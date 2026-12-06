@@ -22,7 +22,8 @@
 | 6 | População e competências | **Concluída** |
 | 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
 | 8 | Variedade alimentar | **Concluída** |
-| 9 a 14 | Versões seguintes | |
+| 9 | Roupa, pedra e minério | **Em curso** |
+| 10 a 14 | Versões seguintes | |
 
 ---
 
@@ -287,15 +288,21 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 **Pronto quando:** o bot de referência chega ao ano 5 sem mortes nas três dificuldades usando pelo menos duas culturas e uma segunda fonte de proteína; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** cada sistema novo tem medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 9 — Roupa, pedra e minério
-| # | Tarefa |
-|---|---|
-| 9.1 | **S** Roupa (couro, lã, quente): prolonga o tempo ao frio; desgaste; alfaiate |
-| 9.2 | **S** Casa de pedra (menos lenha) e pensão |
-| 9.3 | **S** Pedreira e mina: recursos finitos, acidentes de trabalho |
-| 9.4 | **S** Carvão e ferramentas de aço |
-| 9.5 | **S** Estrada de pedra, **ponte de madeira** e túnel |
-| 9.6 | **J** Modelos e painéis correspondentes |
+### Fase 9 — Roupa, pedra e minério (em curso)
+
+**Objetivo:** materiais e conforto do original: pedreira e mina (que se esgotam), carvão e ferramentas de aço, casacos que protegem do frio, casas de pedra e pensão, estradas de pedra e túneis.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 9.3 | **S** Pedreira e mina: junto à montanha, jazigo que se esgota (ferro ou carvão na mina, à escolha), acidentes de trabalho raros; ao remover fica um buraco permanente | Testes: produção até esgotar; colocação só junto à montanha; o buraco não se pisa nem se constrói; acidentes raros e contados à parte |
+| 9.4 | **S** Carvão como combustível (as casas preferem lenha) e ferramentas de aço que duram o dobro; o ferreiro escolhe a receita | Testes: as casas só queimam carvão sem lenha; uma ferramenta de aço dura o dobro; comando de receita com teste de repetição |
+| 9.1 | **S** Casacos (couro, lã, quente): reduzem o frio perdido fora de casa, gastam-se no frio, vão-se buscar ao armazém como as ferramentas; alfaiate | Testes: com casaco aguenta-se mais tempo ao frio; o casaco gasta-se; o alfaiate faz casacos; os testes de derrota continuam a passar |
+| 9.2 | **S** Casa de pedra (gasta menos lenha) e pensão (várias famílias, não conta como casa vazia para casais novos) | Testes: a casa de pedra gasta menos lenha; a pensão aloja várias famílias; um casal não se forma só por haver lugar na pensão |
+| 9.5 | **S** Estrada de pedra (mais rápida, 1 pedra por célula, sobre a de terra) e túnel (atravessa montanha) | Testes: a estrada de pedra é mais rápida; um túnel liga os dois lados da montanha e antes não havia caminho |
+| 9.6 | **J** Modelos, painéis e sobreposições correspondentes, entregues com cada tarefa | Capturas `--art` e percurso de UI |
+
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice e acidentes, estes limitados), construindo pedreira ou mina, alfaiate e casas de pedra; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** cada sistema novo com medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 10 — Saúde e felicidade
 | # | Tarefa |
