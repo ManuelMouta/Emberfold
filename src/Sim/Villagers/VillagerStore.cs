@@ -70,6 +70,12 @@ public enum ActionType : byte
 
     /// <summary>Pick the next tree of the orchard in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
     PickFruit = 20,
+
+    /// <summary>Tend the animals of the pasture in slot <c>Target</c> (generation <c>Arg</c>) and gather eggs or wool; <c>Data1</c> ticks left.</summary>
+    Tend = 21,
+
+    /// <summary>Slaughter one animal of the pasture in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    Slaughter = 22,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -101,6 +107,7 @@ public enum Profession : byte
     Forester = 6,
     Farmer = 7,
     Fisher = 8,
+    Herder = 9,
 }
 
 /// <summary>
@@ -114,7 +121,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 9;
+    public const int ProfessionKinds = 10;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;

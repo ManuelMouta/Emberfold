@@ -27,6 +27,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// versions before 10 grow wheat everywhere and know their difficulty's seeds,
 /// before 11 everyone counts as having eaten every food group on the day of loading,
 /// before 12 there are no orchards and the village has its difficulty's saplings,
+/// before 13 there are no pastures and the village has its difficulty's livestock,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); zlib still catches damage.
@@ -40,7 +41,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 12;
+    public const int Version = 13;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -200,6 +201,11 @@ public static class SaveGame
                 if (version < 12)
                 {
                     simulation.Seeds.StartTreesWith(data.Config, data.Difficulty(difficultyId));
+                }
+
+                if (version < 13)
+                {
+                    simulation.Seeds.StartAnimalsWith(data.Config, data.Difficulty(difficultyId));
                 }
             }
             else

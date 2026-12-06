@@ -206,6 +206,9 @@ public sealed record BuildingDef
     /// <summary>True for orchards (see <see cref="OrchardConfig"/>).</summary>
     public bool IsOrchard { get; set; }
 
+    /// <summary>True for pastures (see <see cref="LivestockConfig"/>).</summary>
+    public bool IsPasture { get; set; }
+
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
 
@@ -360,6 +363,9 @@ public sealed record DifficultyDef
 
     /// <summary>Fruit and nut trees the village can plant from the start.</summary>
     public string[] Saplings { get; set; } = [];
+
+    /// <summary>Kinds of livestock the village has from the start.</summary>
+    public string[] Livestock { get; set; } = [];
 }
 
 public sealed record TimeConfig
@@ -647,6 +653,79 @@ public sealed record FruitTreeDef
     public int ResourceIndex { get; internal set; }
 }
 
+/// <summary>One kind of livestock for pastures (task 8.4).</summary>
+public sealed record AnimalDef
+{
+    public required string Id { get; init; }
+
+    /// <summary>Pasture cells each animal needs: the pasture holds its area divided by this.</summary>
+    public int CellsPerAnimal { get; set; } = 20;
+
+    /// <summary>Chance in ten thousand, per animal and day, of a new animal born.</summary>
+    public int BreedPer10000PerDay { get; set; } = 40;
+
+    /// <summary>Meat each slaughtered animal gives...</summary>
+    public required string Meat { get; init; }
+
+    public int MeatPerAnimal { get; set; } = 100;
+
+    /// <summary>...and its hide, if any (leather).</summary>
+    public string? Hide { get; set; }
+
+    public int HidePerAnimal { get; set; }
+
+    /// <summary>What the living animals give over time (eggs, wool), if anything...</summary>
+    public string? Product { get; set; }
+
+    /// <summary>...per animal and month.</summary>
+    public int ProductPerAnimalPerMonth { get; set; }
+
+    [JsonIgnore]
+    public int MeatIndex { get; internal set; }
+
+    [JsonIgnore]
+    public int HideIndex { get; internal set; } = -1;
+
+    [JsonIgnore]
+    public int ProductIndex { get; internal set; } = -1;
+}
+
+/// <summary>Pastures and livestock (tasks 8.4 and 8.5).</summary>
+public sealed record LivestockConfig
+{
+    /// <summary>The kinds of animal. Saves store the index, so new ones go at the end.</summary>
+    public AnimalDef[] Animals { get; set; } = [];
+
+    /// <summary>Animals a pasture starts with once the village has that kind (a breeding pair; never slaughtered).</summary>
+    public int BreedingStock { get; set; } = 2;
+
+    public int TendTicks { get; set; } = 60;
+
+    public int SlaughterTicks { get; set; } = 80;
+
+    /// <summary>Chance in a hundred that a hunter's kill also brings home a stray animal of a kind the village lacks.</summary>
+    public int StrayPercentPerKill { get; set; } = 15;
+
+    /// <summary>Fields within this many cells of a pasture with animals get its manure...</summary>
+    public int ManureRadius { get; set; } = 12;
+
+    /// <summary>...and their cells regain this much fertility at the turn of every year (task 8.5).</summary>
+    public int ManureRecovery { get; set; } = 10;
+
+    public int AnimalIndexOf(string id)
+    {
+        for (int i = 0; i < Animals.Length; i++)
+        {
+            if (Animals[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+}
+
 /// <summary>Orchards (task 8.2): trees that take years to bear, then grow old and are replanted.</summary>
 public sealed record OrchardConfig
 {
@@ -845,6 +924,8 @@ public sealed record SimConfig
     public FishConfig Fish { get; set; } = new();
 
     public OrchardConfig Orchard { get; set; } = new();
+
+    public LivestockConfig Livestock { get; set; } = new();
 
     public DeerConfig Deer { get; set; } = new();
 

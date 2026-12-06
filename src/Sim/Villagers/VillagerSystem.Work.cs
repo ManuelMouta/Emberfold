@@ -265,6 +265,11 @@ public sealed partial class VillagerSystem
             return PlanOrchard(slot, cell, workplace, tick);
         }
 
+        if (def.IsPasture)
+        {
+            return PlanPasture(slot, cell, workplace, tick);
+        }
+
         if (def.Forestry is { } forestry)
         {
             return PlanForestry(slot, cell, workplace, forestry, tick);
@@ -619,6 +624,18 @@ public sealed partial class VillagerSystem
         HuntDef hunt = _buildings.DefOf(cabin).Hunt!;
         Deer.Remove(deer);
         _buildings.Deposit(cabin, hunt.ResourceIndex, hunt.Amount);
+
+        // Now and then the hunter also brings home a stray animal of a kind the village lacks (task 8.4).
+        LivestockConfig livestock = _data.Config.Livestock;
+        if (Seeds is not null && livestock.Animals.Length > 0 && _rng.NextInt(100) < livestock.StrayPercentPerKill)
+        {
+            int animal = Seeds.UnknownAnimal(livestock.Animals.Length, _rng.NextUInt());
+            if (animal >= 0)
+            {
+                Seeds.LearnAnimal(animal);
+                Events?.Add(new SimEvent(SimEventType.LivestockFound, tick, animal, slot));
+            }
+        }
         _buildings.SetReadyAt(cabin, tick + hunt.CooldownTicks);
     }
 

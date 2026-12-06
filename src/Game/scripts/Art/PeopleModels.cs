@@ -16,6 +16,9 @@ public static class PeopleModels
 
     public static ArrayMesh Woman(int variant) => ModelFile.Load($"res://models/woman{variant}.mdl");
 
+    /// <summary>Livestock (Phase 8), modelled in Blender: "cow", "sheep" or "chicken".</summary>
+    public static ArrayMesh Animal(string id) => ModelFile.Load($"res://models/{id}.mdl");
+
     /// <summary>A stag, about 1.3 long and 0.75 at the shoulder, facing +Z.</summary>
     public static ArrayMesh Deer() => ModelFile.Load("res://models/deer.mdl");
 

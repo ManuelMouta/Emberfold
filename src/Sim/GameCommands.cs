@@ -240,7 +240,8 @@ public sealed record SetFallowCommand(int Slot, int Generation, bool Fallow) : S
 
 /// <summary>
 /// Chooses the crop a field sows (task 8.1), or the tree an orchard grows
-/// (task 8.2). Only what the village has seeds or saplings for; it takes effect
+/// (task 8.2), or the animals a pasture keeps (task 8.4: the herders slaughter
+/// the old herd first). Only what the village has seeds, saplings or stock of; it takes effect
 /// at once while nothing is planted, otherwise next year (fields) or when the
 /// trees are replanted (orchards).
 /// </summary>
@@ -260,7 +261,9 @@ public sealed record ChooseCropCommand(int Slot, int Generation, int Crop) : Sim
         Data.BuildingDef def = simulation.Buildings.DefOf(Slot);
         bool known = def.IsField
             ? Crop < simulation.Data.Config.Farming.Crops.Length && simulation.Seeds.Knows(Crop)
-            : def.IsOrchard && Crop < simulation.Data.Config.Orchard.Trees.Length && simulation.Seeds.KnowsTree(Crop);
+            : def.IsOrchard
+                ? Crop < simulation.Data.Config.Orchard.Trees.Length && simulation.Seeds.KnowsTree(Crop)
+                : def.IsPasture && Crop < simulation.Data.Config.Livestock.Animals.Length && simulation.Seeds.KnowsAnimal(Crop);
         if (known)
         {
             simulation.Buildings.ChooseCrop(Slot, Crop);

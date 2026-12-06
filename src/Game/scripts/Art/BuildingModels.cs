@@ -233,6 +233,11 @@ public static class BuildingModels
             case "orchard":
                 OrchardFence(b, w, h);
                 return true;
+            case "pasture":
+                OrchardFence(b, w, h);
+                b.At(new Vector3(1.4f, 0f, 0.7f), () => Trough(b));
+                b.At(new Vector3(w - 1.2f, 0f, 1.0f), () => HayBale(b));
+                return true;
             default:
                 return false;
         }
@@ -428,6 +433,17 @@ public static class BuildingModels
         Run(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1));
         Run(new Vector3(x0, 0f, z1), new Vector3(gate0, 0f, z1));
         Run(new Vector3(gate1, 0f, z1), new Vector3(x1, 0f, z1));
+    }
+
+    /// <summary>A plank water trough on short legs.</summary>
+    private static void Trough(ModelBuilder b)
+    {
+        b.Box(new Vector3(-0.6f, 0.15f, -0.2f), new Vector3(0.6f, 0.45f, 0.2f), Surface.Planks, DarkStain, bottom: true);
+        b.Box(new Vector3(-0.52f, 0.4f, -0.13f), new Vector3(0.52f, 0.43f, 0.13f), Surface.Plain, new Color(0.16f, 0.24f, 0.30f));
+        foreach (float x in (ReadOnlySpan<float>)[-0.5f, 0.5f])
+        {
+            b.Box(new Vector3(x - 0.05f, 0f, -0.18f), new Vector3(x + 0.05f, 0.16f, 0.18f), Surface.Timber);
+        }
     }
 
     /// <summary>A small clinker rowing boat, about 2.2 long, bow towards +Z.</summary>

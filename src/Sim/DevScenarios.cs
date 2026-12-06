@@ -270,6 +270,23 @@ public static class DevScenarios
             simulation.Buildings.SetCrop(orchard, Buildings.CropStage.Ripe, orchardConfig.Trees[0].DegreeDaysToRipe, trees, 2, 100);
         }
 
+        // Three small pastures north-west of the square: cows, sheep and hens.
+        BuildingDef pastureDef = simulation.Data.Building("pasture");
+        Data.LivestockConfig livestock = simulation.Data.Config.Livestock;
+        for (int i = 0; i < livestock.Animals.Length; i++)
+        {
+            int px = cx - 24 + (i * 8);
+            int py = cy - 16;
+            if (simulation.Buildings.CheckPlacement(pastureDef, px, py, 7, 7) == PlacementResult.Ok)
+            {
+                int pasture = simulation.Buildings.Add(pastureDef, px, py, 7, 7).Slot;
+                simulation.Seeds.LearnAnimal(i);
+                simulation.Buildings.ChooseCrop(pasture, i);
+                int capacity = Farming.LivestockSystem.Capacity(simulation.Buildings, livestock, pasture);
+                simulation.Buildings.SetLivestock(pasture, capacity, 0, 0);
+            }
+        }
+
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])

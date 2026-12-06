@@ -57,6 +57,10 @@ public static class WorkMotions
                 return WorkMotion.Chop;
             case ActionType.Fish:
                 return WorkMotion.Cast;
+            case ActionType.Tend:
+                return WorkMotion.Gather;
+            case ActionType.Slaughter:
+                return WorkMotion.Chop;
             case ActionType.Work:
                 break;
             default:

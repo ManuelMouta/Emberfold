@@ -1,0 +1,176 @@
+using Banished2.Sim;
+using Banished2.Sim.Buildings;
+using Banished2.Sim.Data;
+using Godot;
+
+namespace Banished2.Game;
+
+/// <summary>
+/// Draws the animals of every pasture (task 8.4). The simulation only counts
+/// them; here each one wanders its pasture on its own path: it grazes a while,
+/// then walks to another spot, legs swinging (villager shader, as the deer).
+/// The paths come from a hash of the pasture and the animal, so they need no state.
+/// </summary>
+public partial class PastureView : Node3D
+{
+    private const int Floats = 16; // 3x4 transform + custom data
+    private const float SegmentSeconds = 9f;
+    private const float Margin = 0.8f;
+
+    private Simulation _simulation = null!;
+    private SimRunner _runner = null!;
+    private TerrainPicker _picker = null!;
+    private MultiMeshInstance3D[] _nodes = [];
+    private float[][] _buffers = [];
+    private int[] _counts = [];
+    private float _clock;
+
+    public void Setup(Simulation simulation, SimRunner runner, TerrainPicker picker)
+    {
+        _simulation = simulation;
+        _runner = runner;
+        _picker = picker;
+        AnimalDef[] animals = simulation.Data.Config.Livestock.Animals;
+        _nodes = new MultiMeshInstance3D[animals.Length];
+        _buffers = new float[animals.Length][];
+        _counts = new int[animals.Length];
+        var bounds = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height));
+        for (int kind = 0; kind < animals.Length; kind++)
+        {
+            (float hip, float scale) = animals[kind].Id switch
+            {
+                "cow" => (0.72f, 1f),
+                "sheep" => (0.45f, 1f),
+                _ => (0.12f, 1f),
+            };
+            var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+            material.SetShaderParameter("hip_y", hip * scale);
+            material.SetShaderParameter("leg_swing", 0.4f);
+            _buffers[kind] = [];
+            _nodes[kind] = new MultiMeshInstance3D
+            {
+                Name = $"Animals{kind}",
+                Multimesh = new MultiMesh
+                {
+                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                    UseCustomData = true,
+                    Mesh = Art.PeopleModels.Animal(animals[kind].Id),
+                    CustomAabb = bounds,
+                },
+                MaterialOverride = material,
+            };
+            AddChild(_nodes[kind]);
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_nodes.Length == 0)
+        {
+            return;
+        }
+
+        if (!_runner.Paused)
+        {
+            _clock += (float)delta;
+        }
+
+        BuildingStore buildings = _simulation.Buildings;
+        Array.Clear(_counts);
+        for (int pasture = 0; pasture < buildings.Slots.HighWater; pasture++)
+        {
+            if (!buildings.Slots.IsAlive(pasture) || !buildings.IsComplete(pasture) || !buildings.DefOf(pasture).IsPasture)
+            {
+                continue;
+            }
+
+            int animals = buildings.AnimalsIn(pasture);
+            int kind = buildings.CropOf(pasture);
+            EnsureCapacity(kind, _counts[kind] + animals);
+            (int x, int y, int width, int height) = buildings.RectOf(pasture);
+            for (int animal = 0; animal < animals; animal++)
+            {
+                Write(kind, pasture, animal, x, y, width, height);
+            }
+        }
+
+        for (int kind = 0; kind < _nodes.Length; kind++)
+        {
+            MultiMesh multimesh = _nodes[kind].Multimesh;
+            multimesh.VisibleInstanceCount = _counts[kind];
+            if (_counts[kind] > 0)
+            {
+                RenderingServer.MultimeshSetBuffer(multimesh.GetRid(), new ReadOnlySpan<float>(_buffers[kind], 0, multimesh.InstanceCount * Floats));
+            }
+        }
+    }
+
+    /// <summary>One animal: half of each segment grazing at a spot, half walking to the next.</summary>
+    private void Write(int kind, int pasture, int animal, int x, int y, int width, int height)
+    {
+        uint seed = ((uint)pasture * 73856093u) ^ ((uint)animal * 19349663u);
+        float offset = Hash(seed, 0) * SegmentSeconds;
+        float time = (_clock + offset) / SegmentSeconds;
+        int segment = (int)MathF.Floor(time);
+        float t = time - segment;
+        Vector2 from = Spot(seed, segment, x, y, width, height);
+        Vector2 to = Spot(seed, segment + 1, x, y, width, height);
+        float walk = Math.Clamp((t - 0.5f) * 2f, 0f, 1f);
+        float eased = walk * walk * (3f - (2f * walk));
+        Vector2 at = from.Lerp(to, eased);
+        Vector2 heading = to - from;
+        float yaw = heading.LengthSquared() > 1e-4f ? MathF.Atan2(heading.X, heading.Y) : Hash(seed, 7) * MathF.Tau;
+        bool moving = walk > 0f && walk < 1f && !_runner.Paused;
+
+        float cos = MathF.Cos(yaw);
+        float sin = MathF.Sin(yaw);
+        float[] buffer = _buffers[kind];
+        int o = _counts[kind]++ * Floats;
+        buffer[o + 0] = cos;
+        buffer[o + 1] = 0f;
+        buffer[o + 2] = sin;
+        buffer[o + 3] = at.X;
+        buffer[o + 4] = 0f;
+        buffer[o + 5] = 1f;
+        buffer[o + 6] = 0f;
+        buffer[o + 7] = _picker.HeightAt(at.X, at.Y);
+        buffer[o + 8] = -sin;
+        buffer[o + 9] = 0f;
+        buffer[o + 10] = cos;
+        buffer[o + 11] = at.Y;
+        buffer[o + 12] = 1f;
+        buffer[o + 13] = 1f;
+        buffer[o + 14] = 1f;
+        buffer[o + 15] = moving ? (animal % 5) / 5f : -1f;
+    }
+
+    private static Vector2 Spot(uint seed, int segment, int x, int y, int width, int height) => new(
+        x + Margin + (Hash(seed, (segment * 2) + 11) * (width - (2 * Margin))),
+        y + Margin + (Hash(seed, (segment * 2) + 12) * (height - (2 * Margin))));
+
+    private static float Hash(uint seed, int salt)
+    {
+        uint h = seed ^ ((uint)salt * 0x9E3779B1u);
+        h ^= h >> 15;
+        h *= 0x2C1B3C6Du;
+        h ^= h >> 12;
+        h *= 0x297A2D39u;
+        h ^= h >> 15;
+        return (h & 0xFFFFFF) / 16777216f;
+    }
+
+    private void EnsureCapacity(int kind, int capacity)
+    {
+        MultiMesh multimesh = _nodes[kind].Multimesh;
+        if (multimesh.InstanceCount >= capacity)
+        {
+            return;
+        }
+
+        int size = Math.Max(capacity, Math.Max(64, multimesh.InstanceCount * 2));
+        float[] grown = new float[size * Floats];
+        Array.Copy(_buffers[kind], grown, Math.Min(_buffers[kind].Length, grown.Length));
+        _buffers[kind] = grown;
+        multimesh.InstanceCount = size;
+    }
+}

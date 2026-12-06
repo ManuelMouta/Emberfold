@@ -122,6 +122,14 @@
       "id": "orchard", "name": "Pomar", "category": "Food",
       "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true,
       "isOrchard": true, "workers": 3, "profession": "Farmer", "cellsPerWorker": 75, "workStoragePerCell": 8
+    },
+    {
+      // Original: up to 20x20, herders by area (1 for up to about 200 cells,
+      // 2 above), one kind of animal per pasture. Cost is our estimate (fences).
+      "id": "pasture", "name": "Pasto", "category": "Food",
+      "resizable": true, "minSize": 7, "maxSize": 20, "walkable": true,
+      "cost": { "labor": 20, "items": { "log": 20 } },
+      "isPasture": true, "workers": 2, "profession": "Herder", "cellsPerWorker": 200, "workStoragePerCell": 4
     }
   ]
 }

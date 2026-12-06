@@ -98,6 +98,28 @@ public static partial class Texts
 
     public static string FruitRipe(int picked, int trees) => $"Fruta madura: {picked} de {trees} árvores colhidas";
 
+    /// <summary>Plural name of a kind of livestock.</summary>
+    public static string Animals(string id) => id switch
+    {
+        "cow" => "Vacas",
+        "sheep" => "Ovelhas",
+        "chicken" => "Galinhas",
+        _ => id,
+    };
+
+    public static string LivestockFound(string id) => $"Um caçador trouxe animais perdidos: já se podem criar {Animals(id).ToLowerInvariant()} nos pastos.";
+
+    public static string PanelAnimals(string now, string next, int known, int all) =>
+        now == next ? $"Animais: {now} ({known} de {all} conhecidos)" : $"Animais: {now} · a mudar para: {next} (o pastor abate os atuais)";
+
+    public static string Herd(int animals, int capacity) => $"Rebanho: {animals} de {capacity}";
+
+    public static string HerdEmpty(string kind) => $"Sem animais: a aldeia não tem {kind.ToLowerInvariant()} (os caçadores podem encontrá-los)";
+
+    public static string ProductsWaiting(int units, string product) => $"Por recolher: {units} de {product.ToLowerInvariant()}";
+
+    public const string Manure = "O estrume aduba os campos num raio de 12 células";
+
     public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
 
     public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";

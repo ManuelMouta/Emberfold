@@ -230,6 +230,9 @@ public enum SimEventType : ushort
 
     /// <summary>A: orchard tree index of the saplings found, B: the gatherer's slot.</summary>
     SaplingsFound = 11,
+
+    /// <summary>A: animal index of the stray a hunter brought home, B: the hunter's slot.</summary>
+    LivestockFound = 12,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

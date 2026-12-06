@@ -288,4 +288,105 @@ public sealed partial class VillagerSystem
         CropStage stage = harvested >= _buildings.CropPlanted(orchard) ? CropStage.Done : CropStage.Ripe;
         _buildings.SetCrop(orchard, stage, _buildings.CropGrowth(orchard), _buildings.CropPlanted(orchard), harvested, _buildings.CropHealth(orchard));
     }
+
+    // --- Pastures (task 8.4) ----------------------------------------------------------
+
+    /// <summary>
+    /// Herder: carry off meat, hides, eggs or wool when there is a load (or the
+    /// pasture is full of them); slaughter the animals above what the pasture
+    /// keeps; gather eggs or wool when enough have built up.
+    /// </summary>
+    private bool PlanPasture(int slot, int cell, int pasture, long tick)
+    {
+        LivestockConfig config = _data.Config.Livestock;
+        if (config.Animals.Length == 0)
+        {
+            return false;
+        }
+
+        AnimalDef animal = config.Animals[_buildings.CropOf(pasture)];
+        bool idle = _buildings.AnimalsIn(pasture) <= LivestockSystem.Keep(_buildings, config, pasture);
+        foreach (int resource in (ReadOnlySpan<int>)[animal.MeatIndex, animal.HideIndex, animal.ProductIndex])
+        {
+            if (resource >= 0 && PlanHaulOut(slot, cell, pasture, resource, evenPartLoad: idle))
+            {
+                return true;
+            }
+        }
+
+        int generation = _buildings.Slots.IdOf(pasture).Generation;
+        int spot = _buildings.FieldCell(pasture, (int)((tick + slot) % _buildings.Area(pasture)));
+        int surplus = _buildings.AnimalsIn(pasture) - LivestockSystem.Keep(_buildings, config, pasture) - CoworkersAt(slot, pasture, ActionType.Slaughter);
+        int room = _buildings.FreeWeight(pasture);
+        if (surplus > 0 && room >= animal.MeatPerAnimal * _data.Resources[animal.MeatIndex].Weight)
+        {
+            Store.Enqueue(slot, ActionType.MoveTo, spot, 0);
+            Store.Enqueue(slot, ActionType.Slaughter, pasture, generation, config.SlaughterTicks);
+            return true;
+        }
+
+        int ready = _buildings.ProductsOf(pasture) / LivestockSystem.DaysPerMonth;
+        if (animal.ProductIndex >= 0 && ready >= 10 && room >= _data.Resources[animal.ProductIndex].Weight && CoworkersAt(slot, pasture, ActionType.Tend) == 0)
+        {
+            Store.Enqueue(slot, ActionType.MoveTo, spot, 0);
+            Store.Enqueue(slot, ActionType.Tend, pasture, generation, config.TendTicks);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool PastureStillMine(int slot, int front, out int pasture)
+    {
+        VillagerStore store = Store;
+        pasture = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(pasture, store.ActionArg[front])) || WorkplaceOf(slot) != pasture)
+        {
+            store.PopFront(slot);
+            return false;
+        }
+
+        return true;
+    }
+
+    private void Tend(int slot, int front)
+    {
+        if (!PastureStillMine(slot, front, out int pasture) || !WorkDone(slot, front))
+        {
+            return;
+        }
+
+        AnimalDef animal = _data.Config.Livestock.Animals[_buildings.CropOf(pasture)];
+        if (animal.ProductIndex < 0)
+        {
+            return;
+        }
+
+        int units = Math.Min(_buildings.ProductsOf(pasture) / LivestockSystem.DaysPerMonth, _buildings.FreeWeight(pasture) / _data.Resources[animal.ProductIndex].Weight);
+        int stored = _buildings.Deposit(pasture, animal.ProductIndex, units);
+        _buildings.SetLivestock(pasture, _buildings.AnimalsIn(pasture), _buildings.BreedingOf(pasture), _buildings.ProductsOf(pasture) - (stored * LivestockSystem.DaysPerMonth));
+    }
+
+    private void Slaughter(int slot, int front)
+    {
+        if (!PastureStillMine(slot, front, out int pasture) || !WorkDone(slot, front))
+        {
+            return;
+        }
+
+        LivestockConfig config = _data.Config.Livestock;
+        int animals = _buildings.AnimalsIn(pasture);
+        if (animals <= LivestockSystem.Keep(_buildings, config, pasture))
+        {
+            return; // someone else already did
+        }
+
+        AnimalDef animal = config.Animals[_buildings.CropOf(pasture)];
+        _buildings.SetLivestock(pasture, animals - 1, _buildings.BreedingOf(pasture), _buildings.ProductsOf(pasture));
+        _buildings.Deposit(pasture, animal.MeatIndex, animal.MeatPerAnimal);
+        if (animal.HideIndex >= 0)
+        {
+            _buildings.Deposit(pasture, animal.HideIndex, animal.HidePerAnimal);
+        }
+    }
 }

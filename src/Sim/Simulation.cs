@@ -239,6 +239,7 @@ public sealed class Simulation
             Fish.UpdateDay();
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.OrchardSystem.UpdateDay(Buildings, Data.Config, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
+            Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear);
         }
 
         Timings.Record(SimSystem.Climate, start);

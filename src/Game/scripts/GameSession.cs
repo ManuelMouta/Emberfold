@@ -142,6 +142,10 @@ public partial class GameSession : Node3D
         AddChild(orchards);
         orchards.Setup(simulation, _picker, Features.Material);
 
+        var pastures = new PastureView { Name = "Pastures" };
+        AddChild(pastures);
+        pastures.Setup(simulation, Runner, _picker);
+
         var deer = new DeerView { Name = "Deer" };
         AddChild(deer);
         deer.Setup(simulation, Runner, _picker);
@@ -454,6 +458,10 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.SaplingsFound(Simulation.Data.Resources[resource].Name), toast: true);
                     break;
                 }
+
+                case SimEventType.LivestockFound:
+                    _ui.Notify(UI.Texts.LivestockFound(Simulation.Data.Config.Livestock.Animals[simEvent.A].Id), toast: true);
+                    break;
 
                 case SimEventType.VillagerBorn:
                 {

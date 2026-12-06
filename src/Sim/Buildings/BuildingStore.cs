@@ -87,6 +87,9 @@ public sealed class BuildingStore
     private byte[] _crop = [];
     private byte[] _nextCrop = [];
     private int[] _orchardAge = [];
+    private int[] _animals = [];
+    private int[] _breeding = [];
+    private int[] _products = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -274,10 +277,26 @@ public sealed class BuildingStore
     internal void ChooseCrop(int slot, int crop)
     {
         _nextCrop[slot] = (byte)crop;
-        if (_cropPlanted[slot] == 0)
+        if (_cropPlanted[slot] == 0 && _animals[slot] == 0)
         {
             _crop[slot] = (byte)crop;
         }
+    }
+
+    /// <summary>Animals in a pasture.</summary>
+    public int AnimalsIn(int slot) => _animals[slot];
+
+    /// <summary>Breeding progress of a pasture, in ten-thousandths of an animal.</summary>
+    public int BreedingOf(int slot) => _breeding[slot];
+
+    /// <summary>Eggs or wool waiting in a pasture, in thirtieths of a unit (a month's share per day).</summary>
+    public int ProductsOf(int slot) => _products[slot];
+
+    internal void SetLivestock(int slot, int animals, int breeding, int products)
+    {
+        _animals[slot] = animals;
+        _breeding[slot] = breeding;
+        _products[slot] = products;
     }
 
     /// <summary>Days since an orchard's trees were first planted (0 while none are).</summary>
@@ -614,6 +633,9 @@ public sealed class BuildingStore
         _crop[slot] = 0;
         _nextCrop[slot] = 0;
         _orchardAge[slot] = 0;
+        _animals[slot] = 0;
+        _breeding[slot] = 0;
+        _products[slot] = 0;
         _storedWeight[slot] = 0;
         Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
         Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
@@ -760,6 +782,9 @@ public sealed class BuildingStore
             writer.Write(_crop[slot]);
             writer.Write(_nextCrop[slot]);
             writer.Write(_orchardAge[slot]);
+            writer.Write(_animals[slot]);
+            writer.Write(_breeding[slot]);
+            writer.Write(_products[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -803,6 +828,7 @@ public sealed class BuildingStore
             _fallow[slot] = reader.ReadBoolean();
             (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
             _orchardAge[slot] = SaveFormat.Version >= 12 ? reader.ReadInt32() : 0;
+            (_animals[slot], _breeding[slot], _products[slot]) = SaveFormat.Version >= 13 ? (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()) : (0, 0, 0);
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             // Older saves know fewer resources (new ones are appended): those stay at zero.
@@ -843,6 +869,9 @@ public sealed class BuildingStore
         hasher.Add<byte>(_crop.AsSpan(0, count));
         hasher.Add<byte>(_nextCrop.AsSpan(0, count));
         hasher.Add<int>(_orchardAge.AsSpan(0, count));
+        hasher.Add<int>(_animals.AsSpan(0, count));
+        hasher.Add<int>(_breeding.AsSpan(0, count));
+        hasher.Add<int>(_products.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -891,5 +920,8 @@ public sealed class BuildingStore
         Array.Resize(ref _crop, capacity);
         Array.Resize(ref _nextCrop, capacity);
         Array.Resize(ref _orchardAge, capacity);
+        Array.Resize(ref _animals, capacity);
+        Array.Resize(ref _breeding, capacity);
+        Array.Resize(ref _products, capacity);
     }
 }

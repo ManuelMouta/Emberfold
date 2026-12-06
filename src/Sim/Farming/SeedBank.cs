@@ -12,6 +12,7 @@ public sealed class SeedBank
 {
     private ulong _crops = 1; // wheat, the first crop, is always known
     private ulong _trees;
+    private ulong _animals;
 
     public bool Knows(int crop) => (_crops & (1UL << crop)) != 0;
 
@@ -26,6 +27,34 @@ public sealed class SeedBank
     public int TreeCount => System.Numerics.BitOperations.PopCount(_trees);
 
     internal void LearnTree(int tree) => _trees |= 1UL << tree;
+
+    /// <summary>Whether the village has livestock of a kind (task 8.4).</summary>
+    public bool KnowsAnimal(int animal) => (_animals & (1UL << animal)) != 0;
+
+    public int AnimalCount => System.Numerics.BitOperations.PopCount(_animals);
+
+    internal void LearnAnimal(int animal) => _animals |= 1UL << animal;
+
+    /// <summary>A kind of livestock the village lacks, chosen with <paramref name="roll"/>; -1 when it has all.</summary>
+    internal int UnknownAnimal(int animalCount, uint roll)
+    {
+        int unknown = animalCount - AnimalCount;
+        if (unknown <= 0)
+        {
+            return -1;
+        }
+
+        int pick = (int)(roll % (uint)unknown);
+        for (int animal = 0; animal < animalCount; animal++)
+        {
+            if (!KnowsAnimal(animal) && pick-- == 0)
+            {
+                return animal;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>A tree the village has no saplings of, chosen with <paramref name="roll"/>; -1 when it has all.</summary>
     internal int UnknownTree(int treeCount, uint roll)
@@ -54,6 +83,7 @@ public sealed class SeedBank
         FarmingConfig farming = config.Farming;
         _crops = 1;
         StartTreesWith(config, difficulty);
+        StartAnimalsWith(config, difficulty);
 
         foreach (string seed in difficulty.Seeds)
         {
@@ -103,21 +133,38 @@ public sealed class SeedBank
         }
     }
 
+    /// <summary>The livestock a difficulty starts with (also for saves from before pastures).</summary>
+    internal void StartAnimalsWith(SimConfig config, DifficultyDef difficulty)
+    {
+        _animals = 0;
+        foreach (string id in difficulty.Livestock)
+        {
+            int animal = config.Livestock.AnimalIndexOf(id);
+            if (animal >= 0)
+            {
+                LearnAnimal(animal);
+            }
+        }
+    }
+
     internal void Write(BinaryWriter writer)
     {
         writer.Write(_crops);
         writer.Write(_trees);
+        writer.Write(_animals);
     }
 
     internal void Read(BinaryReader reader)
     {
         _crops = reader.ReadUInt64() | 1;
         _trees = SaveFormat.Version >= 12 ? reader.ReadUInt64() : 0;
+        _animals = SaveFormat.Version >= 13 ? reader.ReadUInt64() : 0;
     }
 
     internal void AddTo(ref StateHasher hasher)
     {
         hasher.Add(_crops);
         hasher.Add(_trees);
+        hasher.Add(_animals);
     }
 }

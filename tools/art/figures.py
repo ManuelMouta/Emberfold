@@ -413,6 +413,101 @@ def deer():
     return pieces
 
 
+# --- Livestock (Phase 8) ------------------------------------------------------------
+
+def legs(pieces, colour, hoof, front_y, back_y, hip_z, spread, thigh_r, length, foot=None):
+    """Four legs in diagonal pairs (tags 1 and 2), from the body down to the ground."""
+    for side in (-1, 1):
+        for y, tag in ((front_y, 1 if side < 0 else 2), (back_y, 2 if side < 0 else 1)):
+            def leg(bm, side=side, y=y):
+                limb(bm, (side * spread, y, hip_z), thigh_r, (side * spread, y, hip_z * 0.45), thigh_r * 0.7)
+                limb(bm, (side * spread, y, hip_z * 0.45), thigh_r * 0.6, (side * spread, y, 0.03), thigh_r * 0.5)
+
+            pieces.append(Piece("leg", OWN, tag, colour, leg, 60, voxel=0.006))
+            if hoof is not None:
+                pieces.append(Piece("hoof", OWN, tag, hoof,
+                                    lambda bm, side=side, y=y: ball(bm, (side * spread, y - 0.01, 0.025), (thigh_r * 0.6, thigh_r * 0.75, 0.025), 8, 6), 24, fuse=False))
+
+
+def cow():
+    """A cow, about 1.6 long and 1.1 at the shoulder, facing -Y (+Z in game)."""
+    hide = (0.48, 0.30, 0.18)
+    patch = (0.90, 0.86, 0.78)
+
+    def body(bm):
+        ball(bm, (0, 0.05, 0.92), (0.30, 0.62, 0.30))
+        ball(bm, (0, -0.42, 0.95), (0.27, 0.24, 0.30))
+        ball(bm, (0, 0.50, 0.90), (0.28, 0.22, 0.28))
+        limb(bm, (0, -0.58, 1.02), 0.16, (0, -0.80, 1.05), 0.12)
+        ball(bm, (0, -0.88, 1.02), (0.12, 0.17, 0.13))
+        ball(bm, (0, -1.02, 0.95), (0.11, 0.08, 0.09))
+
+    pieces = [Piece("body", OWN, 0, hide, body, 520, voxel=0.01, smooth=5)]
+    pieces.append(Piece("patch", OWN, 0, patch, lambda bm: ball(bm, (0.16, 0.1, 1.02), (0.17, 0.32, 0.2), 12, 8), 60, fuse=False))
+    pieces.append(Piece("patch2", OWN, 0, patch, lambda bm: ball(bm, (-0.2, 0.35, 0.95), (0.13, 0.2, 0.18), 10, 7), 50, fuse=False))
+    pieces.append(Piece("muzzle", OWN, 0, (0.78, 0.6, 0.55), lambda bm: ball(bm, (0, -1.06, 0.93), (0.1, 0.05, 0.07), 10, 6), 30, fuse=False))
+    pieces.append(Piece("udder", OWN, 0, (0.88, 0.66, 0.6), lambda bm: ball(bm, (0, 0.38, 0.62), (0.1, 0.1, 0.07), 10, 6), 30, fuse=False))
+    pieces.append(Piece("tail", OWN, 0, hide, lambda bm: limb(bm, (0, 0.7, 1.05), 0.025, (0, 0.76, 0.6), 0.02, 8), 30, fuse=False))
+    for side in (-1, 1):
+        pieces.append(Piece("horn", OWN, 0, (0.86, 0.8, 0.66),
+                            lambda bm, side=side: limb(bm, (side * 0.08, -0.86, 1.12), 0.02, (side * 0.2, -0.86, 1.2), 0.01, 8), 24, fuse=False))
+        pieces.append(Piece("ear", OWN, 0, hide,
+                            lambda bm, side=side: ball(bm, (side * 0.15, -0.84, 1.08), (0.07, 0.025, 0.04), 8, 6), 24, fuse=False))
+        pieces.append(Piece("eye", OWN, 0, DARK,
+                            lambda bm, side=side: ball(bm, (side * 0.1, -0.96, 1.06), (0.015, 0.015, 0.015), 6, 5), 16, fuse=False))
+    legs(pieces, hide, DARK, -0.4, 0.45, 0.72, 0.17, 0.08, 0.7)
+    return pieces
+
+
+def sheep():
+    """A sheep, about 1.0 long, a woolly body on thin dark legs."""
+    wool = (0.88, 0.85, 0.76)
+    face = (0.18, 0.15, 0.13)
+
+    def fleece(bm):
+        ball(bm, (0, 0.02, 0.58), (0.24, 0.40, 0.22))
+        for i in range(9):
+            a = i * 2.39996
+            ball(bm, (0.17 * math.cos(a), 0.3 * math.sin(a * 1.3), 0.62 + 0.08 * math.sin(a * 2.1)), (0.13, 0.13, 0.12), 10, 7)
+
+    pieces = [Piece("fleece", OWN, 0, wool, fleece, 420, voxel=0.008, smooth=3)]
+
+    def head(bm):
+        limb(bm, (0, -0.34, 0.66), 0.07, (0, -0.48, 0.72), 0.06)
+        ball(bm, (0, -0.54, 0.72), (0.07, 0.11, 0.08))
+
+    pieces.append(Piece("head", OWN, 0, face, head, 120, voxel=0.005))
+    for side in (-1, 1):
+        pieces.append(Piece("ear", OWN, 0, face,
+                            lambda bm, side=side: ball(bm, (side * 0.09, -0.5, 0.77), (0.05, 0.02, 0.025), 8, 6), 20, fuse=False))
+    legs(pieces, face, None, -0.25, 0.27, 0.45, 0.12, 0.035, 0.45)
+    return pieces
+
+
+def chicken():
+    """A hen, about 0.35 tall."""
+    feathers = (0.72, 0.46, 0.22)
+
+    def body(bm):
+        ball(bm, (0, 0.02, 0.2), (0.1, 0.14, 0.1))
+        ball(bm, (0, -0.1, 0.3), (0.06, 0.06, 0.07))
+        ball(bm, (0, 0.13, 0.27), (0.06, 0.06, 0.08))
+
+    pieces = [Piece("body", OWN, 0, feathers, body, 160, voxel=0.004, smooth=3)]
+    pieces.append(Piece("comb", OWN, 0, (0.8, 0.12, 0.1), lambda bm: ball(bm, (0, -0.1, 0.38), (0.012, 0.035, 0.025), 8, 6), 20, fuse=False))
+    pieces.append(Piece("wattle", OWN, 0, (0.8, 0.12, 0.1), lambda bm: ball(bm, (0, -0.155, 0.27), (0.01, 0.012, 0.02), 6, 5), 12, fuse=False))
+    pieces.append(Piece("beak", OWN, 0, (0.9, 0.7, 0.2), lambda bm: limb(bm, (0, -0.15, 0.31), 0.015, (0, -0.19, 0.3), 0.003, 8), 16, fuse=False))
+    for side in (-1, 1):
+        tag = 1 if side < 0 else 2
+
+        def leg(bm, side=side):
+            limb(bm, (side * 0.035, 0.0, 0.12), 0.012, (side * 0.035, -0.01, 0.0), 0.01, 8)
+            ball(bm, (side * 0.035, -0.03, 0.005), (0.02, 0.035, 0.006), 6, 4)
+
+        pieces.append(Piece("leg", OWN, tag, (0.9, 0.7, 0.25), leg, 30, fuse=False))
+    return pieces
+
+
 def main():
     out_dir = sys.argv[sys.argv.index("--") + 1]
     os.makedirs(out_dir, exist_ok=True)
@@ -421,6 +516,9 @@ def main():
         build("man%d" % variant, man(variant), out_dir)
         build("woman%d" % variant, woman(variant), out_dir)
     build("deer", deer(), out_dir)
+    build("cow", cow(), out_dir)
+    build("sheep", sheep(), out_dir)
+    build("chicken", chicken(), out_dir)
 
 
 main()

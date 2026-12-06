@@ -158,6 +158,25 @@
     "fallowRecovery": 20,
     "minFertility": 5
   },
+  "livestock": {
+    // Original (doc 01, 6.3): cows need 20 cells, sheep 16, chickens 6; herds
+    // grow to the pasture's capacity and herders slaughter the surplus and
+    // collect eggs and wool. Breeding rates and yields are our estimates.
+    "animals": [
+      { "id": "cow", "cellsPerAnimal": 20, "breedPer10000PerDay": 40, "meat": "beef", "meatPerAnimal": 150, "hide": "leather", "hidePerAnimal": 15 },
+      { "id": "sheep", "cellsPerAnimal": 16, "breedPer10000PerDay": 55, "meat": "mutton", "meatPerAnimal": 60, "product": "wool", "productPerAnimalPerMonth": 3 },
+      { "id": "chicken", "cellsPerAnimal": 6, "breedPer10000PerDay": 120, "meat": "chicken", "meatPerAnimal": 10, "product": "eggs", "productPerAnimalPerMonth": 6 }
+    ],
+    "breedingStock": 2,
+    "tendTicks": 60,
+    "slaughterTicks": 80,
+    // A hunter's kill brings home a stray of a missing kind about one time in seven.
+    "strayPercentPerKill": 15,
+    // Manure (task 8.5): fields within 12 cells of a pasture with animals get
+    // back 10 fertility a year on every cell (a harvest takes 6).
+    "manureRadius": 12,
+    "manureRecovery": 10
+  },
   "orchard": {
     // Original (doc 01, 6.2): eight trees, about 4 years until the first
     // fruit, older trees give more, then die and are replanted; nuts count as

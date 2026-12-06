@@ -114,6 +114,10 @@ public sealed class BuildingPanel
                 {
                     AppendOrchard(text, slot);
                 }
+                else if (def.IsPasture)
+                {
+                    AppendPasture(text, slot);
+                }
                 else if (def.IsHouse)
                 {
                     AppendHouse(text, slot);
@@ -151,8 +155,13 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
-        _cropRow.Visible = _fallow.Visible || (def.IsOrchard && buildings.IsComplete(slot));
-        if (def.IsOrchard && _cropRow.Visible)
+        _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture) && buildings.IsComplete(slot));
+        if (def.IsPasture && _cropRow.Visible)
+        {
+            AnimalDef[] animals = _simulation.Data.Config.Livestock.Animals;
+            _crop.Text = Texts.PanelAnimals(Texts.Animals(animals[buildings.CropOf(slot)].Id), Texts.Animals(animals[buildings.NextCropOf(slot)].Id), _simulation.Seeds.AnimalCount, animals.Length);
+        }
+        else if (def.IsOrchard && _cropRow.Visible)
         {
             FruitTreeDef[] trees = _simulation.Data.Config.Orchard.Trees;
             string now = _simulation.Data.Resources[trees[buildings.CropOf(slot)].ResourceIndex].Name;
@@ -239,18 +248,42 @@ public sealed class BuildingPanel
             return;
         }
 
-        bool orchard = _simulation.Buildings.DefOf(_shown.Slot).IsOrchard;
-        int count = orchard ? _simulation.Data.Config.Orchard.Trees.Length : _simulation.Data.Config.Farming.Crops.Length;
+        BuildingDef def = _simulation.Buildings.DefOf(_shown.Slot);
+        bool orchard = def.IsOrchard;
+        bool pasture = def.IsPasture;
+        int count = pasture ? _simulation.Data.Config.Livestock.Animals.Length : orchard ? _simulation.Data.Config.Orchard.Trees.Length : _simulation.Data.Config.Farming.Crops.Length;
         int crop = _simulation.Buildings.NextCropOf(_shown.Slot);
         for (int i = 0; i < count; i++)
         {
             crop = (crop + step + count) % count;
-            if (orchard ? _simulation.Seeds.KnowsTree(crop) : _simulation.Seeds.Knows(crop))
+            if (pasture ? _simulation.Seeds.KnowsAnimal(crop) : orchard ? _simulation.Seeds.KnowsTree(crop) : _simulation.Seeds.Knows(crop))
             {
                 _simulation.Commands.Enqueue(new ChooseCropCommand(_shown.Slot, _shown.Generation, crop));
                 return;
             }
         }
+    }
+
+    private void AppendPasture(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        LivestockConfig config = _simulation.Data.Config.Livestock;
+        AnimalDef animal = config.Animals[buildings.CropOf(slot)];
+        int animals = buildings.AnimalsIn(slot);
+        text.Append(animals == 0 && !_simulation.Seeds.KnowsAnimal(buildings.CropOf(slot))
+            ? Texts.HerdEmpty(Texts.Animals(animal.Id))
+            : Texts.Herd(animals, Sim.Farming.LivestockSystem.Capacity(buildings, config, slot))).Append('\n');
+        if (animal.ProductIndex >= 0)
+        {
+            text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / Sim.Farming.LivestockSystem.DaysPerMonth, _simulation.Data.Resources[animal.ProductIndex].Name)).Append('\n');
+        }
+
+        if (animals > 0)
+        {
+            text.Append(Texts.Manure).Append('\n');
+        }
+
+        AppendWorkplace(text, slot, buildings.DefOf(slot));
     }
 
     private void AppendOrchard(StringBuilder text, int slot)

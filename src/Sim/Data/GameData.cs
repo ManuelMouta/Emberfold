@@ -263,6 +263,23 @@ public sealed class GameData
             }
         }
 
+        foreach (AnimalDef animal in config.Livestock.Animals)
+        {
+            animal.MeatIndex = resourceIndex.TryGetValue(animal.Meat, out int meat) ? meat : -1;
+            animal.HideIndex = animal.Hide is { } hide && resourceIndex.TryGetValue(hide, out int hideIndex) ? hideIndex : -1;
+            animal.ProductIndex = animal.Product is { } product && resourceIndex.TryGetValue(product, out int productIndex) ? productIndex : -1;
+            if (animal.MeatIndex < 0 || (animal.Hide is not null && animal.HideIndex < 0) || (animal.Product is not null && animal.ProductIndex < 0)
+                || animal.CellsPerAnimal <= 0 || animal.MeatPerAnimal <= 0)
+            {
+                errors.Add($"{ConfigFile}: animal '{animal.Id}' is invalid.");
+            }
+        }
+
+        if (config.Livestock.Animals.Length > 64 || config.Livestock.BreedingStock < 1)
+        {
+            errors.Add($"{ConfigFile}: livestock values are out of range.");
+        }
+
         OrchardConfig orchard = config.Orchard;
         if (orchard.Trees.Length > 64 || orchard.SpacingX <= 0 || orchard.SpacingY <= 0 || orchard.YearsToFruit <= 0
             || orchard.YearsToFullYield < orchard.YearsToFruit || orchard.OldAgeYears < orchard.YearsToFullYield || orchard.MaxAgeYears <= orchard.OldAgeYears)
@@ -468,6 +485,14 @@ public sealed class GameData
                 if (!buildingIds.Contains(buildingId))
                 {
                     errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with unknown building '{buildingId}'.");
+                }
+            }
+
+            foreach (string animal in difficulty.Livestock)
+            {
+                if (config.Livestock.AnimalIndexOf(animal) < 0)
+                {
+                    errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with unknown livestock '{animal}'.");
                 }
             }
 
