@@ -339,7 +339,7 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 **Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói um mercado; onde há rio grande ao alcance, constrói um posto de comércio onde compra sementes ou gado (com os preços do original, em Difícil isso só acontece por volta do ano 7: teste próprio de 10 anos); os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** vendedores e mercadores medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 12 — Educação, nómadas e câmara (em curso)
+### Fase 12 — Educação, nómadas e câmara (concluída)
 
 **Objetivo:** a escola, a câmara municipal e os nómadas do original, com a melhoria escolhida pelo utilizador: a educação acelera a aprendizagem pela prática, em vez de ser um interruptor.
 

@@ -1,5 +1,18 @@
 # 07 — Notas da versão
 
+## Fase 12 — Educação, nómadas e câmara, dezembro de 2026
+
+- **Escola:** com um professor, até 20 jovens dos 10 aos 15 anos vão às aulas em vez de trabalhar.
+- **Escolaridade:** cada dia de aulas conta. Quem andou na escola aprende pela prática até 50% mais depressa para o resto da vida e começa com um pouco mais de competência. Sem professor, os jovens vão trabalhar e não perdem o que aprenderam.
+- **Câmara municipal:** a janela da câmara tem quatro separadores:
+  - gráficos de 1 a 100 anos, incluindo adultos, alunos e crianças;
+  - o inventário de cada bem, com a tendência;
+  - famílias e casas;
+  - nómadas.
+- **Nómadas:** com câmara, chegam de vez em quando grupos de 10 a 30% da população e esperam um mês à porta. Aceitar junta-os à aldeia: vêm contentes, mas sem escolaridade, com poucas competências, sem ferramentas e às vezes com um doente. Depois de recusar um grupo, o seguinte é mais pequeno.
+- **Atenção:** uma escola cheia são 20 jovens que não trabalham, como no original.
+- As gravações das versões anteriores continuam a abrir.
+
 ## Fase 11 — Línguas, comércio e mercados, dezembro de 2026
 
 - **Português e inglês:** o jogo inteiro existe nas duas línguas (menus, painéis, ajuda, avisos e nomes de tudo). Escolhe-se nas Opções; na primeira vez segue a língua do computador. Números e datas escrevem-se à maneira de cada língua.
