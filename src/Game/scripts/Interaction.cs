@@ -206,6 +206,13 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         return false;
     }
 
+    /// <summary>Selects a villager as a click on them would (for the interface tour: pupils inside the school cannot be clicked).</summary>
+    public void SelectVillager(int villager)
+    {
+        ClearSelection();
+        SelectedVillager = simulation.Villagers.Store.Slots.IdOf(villager);
+    }
+
     public void ClearSelection()
     {
         SelectedCell = null;

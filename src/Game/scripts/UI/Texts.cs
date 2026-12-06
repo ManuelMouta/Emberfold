@@ -135,8 +135,14 @@ public static partial class Texts
         Sim.Statistics.StatSeries.Firewood => Lang.T("stats.firewood"),
         Sim.Statistics.StatSeries.Happiness => Lang.T("stats.happiness"),
         Sim.Statistics.StatSeries.Health => Lang.T("stats.health"),
+        Sim.Statistics.StatSeries.Adults => Lang.T("stats.adults"),
+        Sim.Statistics.StatSeries.Students => Lang.T("stats.students"),
+        Sim.Statistics.StatSeries.Children => Lang.T("stats.children"),
         _ => Lang.T("stats.tools"),
     };
+
+    /// <summary>A range of years in the town hall's charts: "1 year", "5 years".</summary>
+    public static string RangeYears(int years) => years == 1 ? Lang.T("townHall.yearOne") : Lang.F("townHall.years", years);
 
     public static string StatValue(int now, int max) => Lang.F("stats.value", now, max);
 

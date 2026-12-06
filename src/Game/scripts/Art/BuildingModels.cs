@@ -314,6 +314,12 @@ public static class BuildingModels
             case "mine":
                 Mine(b, w, h);
                 return true;
+            case "school":
+                School(b, w, h);
+                return true;
+            case "town_hall":
+                TownHall(b, w, h);
+                return true;
             case "pasture":
                 OrchardFence(b, w, h);
                 b.At(new Vector3(1.4f, 0f, 0.7f), () => Trough(b));
@@ -640,6 +646,82 @@ public static class BuildingModels
         b.At(new Vector3(x1 - 1.0f, 0f, h - 0.55f), () => Table(b, 1.0f, 0.55f, 0.48f));
         b.At(new Vector3(x1 - 1.0f, 0f, h - 0.15f), () => Bench(b, 1.0f));
         b.At(new Vector3(x1 - 1.0f, 0f, h - 0.95f), () => Bench(b, 1.0f));
+    }
+
+    /// <summary>A school (task 12.1): a plastered hall with tall windows along both sides and a bell turret over the door.</summary>
+    private static void School(ModelBuilder b, int w, int h)
+    {
+        float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.4f, z1 = h - 1.7f;
+        var plaster = new Color(0.96f, 0.92f, 0.82f);
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        Hall(b, x0, z0, x1, z1, 0.2f, 2.5f, 2.1f, ridgeAlongX: false, Surface.Plaster, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: true, braces: false, wallTint: plaster, roofTint: new Color(0.55f, 0.36f, 0.26f));
+
+        // Tall windows along both sides.
+        for (float z = z0 + 0.8f; z < z1 - 0.5f; z += 1.1f)
+        {
+            b.At(new Vector3(x0, 1.1f, z), -90f, () => Window(b, 0.6f, 0.95f, shutters: false));
+            b.At(new Vector3(x1, 1.1f, z), 90f, () => Window(b, 0.6f, 0.95f, shutters: false));
+        }
+
+        // Bell turret over the porch, with the door below it.
+        float mid = w * 0.5f, t0 = z1 - 0.1f, t1 = z1 + 1.1f;
+        b.Box(new Vector3(mid - 0.6f, 0f, t0), new Vector3(mid + 0.6f, 3.9f, t1), Surface.Plaster, plaster);
+        b.At(new Vector3(mid, 0.05f, t1), () => Door(b, 0.8f, 1.6f));
+        b.At(new Vector3(mid, 2.2f, t1), () => Window(b, 0.4f, 0.5f, shutters: false));
+        var roof = new Color(0.55f, 0.36f, 0.26f);
+        Vector3 apex = new(mid, 5.2f, (t0 + t1) * 0.5f);
+        Vector3 a = new(mid - 0.75f, 3.9f, t0 - 0.1f), bb = new(mid + 0.75f, 3.9f, t0 - 0.1f), cc = new(mid + 0.75f, 3.9f, t1 + 0.1f), d = new(mid - 0.75f, 3.9f, t1 + 0.1f);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, roof);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, roof);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, roof);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, roof);
+        b.Beam(apex, apex + new Vector3(0f, 0.45f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
+        b.Box(new Vector3(mid - 0.12f, 3.35f, t1 - 0.25f), new Vector3(mid + 0.12f, 3.6f, t1 - 0.05f), Surface.Stone, Iron);
+    }
+
+    /// <summary>A town hall (task 12.4): a stone hall with two rows of tall windows, a pillared porch and a clock tower with a flag.</summary>
+    private static void TownHall(ModelBuilder b, int w, int h)
+    {
+        float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.4f, z1 = h - 1.8f;
+        var stone = new Color(0.9f, 0.86f, 0.78f);
+        Footing(b, x0, z0, x1, z1, 0.25f);
+        Hall(b, x0, z0, x1, z1, 0.25f, 3.6f, 2.6f, ridgeAlongX: true, Surface.Stone, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: false, braces: false, wallTint: stone, roofTint: new Color(0.42f, 0.42f, 0.46f));
+
+        // Two rows of tall windows along the sides.
+        for (float z = z0 + 0.9f; z < z1 - 0.6f; z += 1.3f)
+        {
+            foreach (float y in (ReadOnlySpan<float>)[0.95f, 2.45f])
+            {
+                b.At(new Vector3(x0, y, z), -90f, () => Window(b, 0.6f, 0.9f, shutters: true));
+                b.At(new Vector3(x1, y, z), 90f, () => Window(b, 0.6f, 0.9f, shutters: true));
+            }
+        }
+
+        // Pillared porch with steps, and the door.
+        float mid = w * 0.5f;
+        b.Box(new Vector3(mid - 1.5f, 0f, z1), new Vector3(mid + 1.5f, 0.25f, z1 + 1.0f), Surface.Stone, stone * 1.04f);
+        foreach (float x in (ReadOnlySpan<float>)[mid - 1.2f, mid + 1.2f])
+        {
+            Post(b, x, z1 + 0.8f, 0.25f, 2.9f, 0.3f);
+        }
+
+        b.Box(new Vector3(mid - 1.6f, 2.9f, z1), new Vector3(mid + 1.6f, 3.15f, z1 + 1.4f), Surface.Stone, stone);
+        b.At(new Vector3(mid, 0.25f, z1 + 0.4f), () => Door(b, 1.0f, 2.0f));
+
+        // Clock tower over the porch, with a pyramid roof and a flag.
+        float t0 = z1 + 0.2f, t1 = z1 + 1.6f;
+        b.Box(new Vector3(mid - 0.9f, 0f, t0 - 0.1f), new Vector3(mid + 0.9f, 6.2f, t1), Surface.Stone, stone);
+        b.At(new Vector3(mid, 4.6f, t1), () => Window(b, 0.5f, 0.6f, shutters: true));
+        b.Box(new Vector3(mid - 0.45f, 5.4f, t1), new Vector3(mid + 0.45f, 5.4f + 0.02f, t1 + 0.01f), Surface.Stone, Iron);
+        var slate = new Color(0.42f, 0.42f, 0.46f);
+        Vector3 apex = new(mid, 7.6f, (t0 + t1) * 0.5f);
+        Vector3 a = new(mid - 1.05f, 6.2f, t0 - 0.25f), bb = new(mid + 1.05f, 6.2f, t0 - 0.25f), cc = new(mid + 1.05f, 6.2f, t1 + 0.15f), d = new(mid - 1.05f, 6.2f, t1 + 0.15f);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, slate);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, slate);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, slate);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, slate);
+        b.Beam(apex, apex + new Vector3(0f, 1.6f, 0f), 0.06f, 0.06f, Surface.Timber, DarkStain);
+        b.Box(new Vector3(apex.X, apex.Y + 1.2f, apex.Z), new Vector3(apex.X + 0.7f, apex.Y + 1.6f, apex.Z + 0.02f), Surface.Planks, new Color(0.7f, 0.2f, 0.2f));
     }
 
     /// <summary>A cemetery: a low dry-stone wall with a lych gate in the middle of the south side.</summary>

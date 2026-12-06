@@ -567,4 +567,64 @@ public static partial class Texts
         Sim.TradeCommands.Refusal.NoPasture => Lang.T("trade.refusal.noPasture"),
         _ => Lang.T("trade.refusal.tooLittle"),
     };
+
+    // --- Town hall, school and nomads (task 12.4) ---------------------------------------------
+
+    public static string PanelTownHall => Lang.T("panel.townHall");
+
+    public static string TownHallClose => Lang.T("townHall.close");
+
+    public static string TownHallTabCharts => Lang.T("townHall.tabCharts");
+
+    public static string TownHallTabInventory => Lang.T("townHall.tabInventory");
+
+    public static string TownHallTabPeople => Lang.T("townHall.tabPeople");
+
+    public static string TownHallTabNomads => Lang.T("townHall.tabNomads");
+
+    public static string TownHallRange => Lang.T("townHall.range");
+
+    public static string TownHallInventoryNote => Lang.T("townHall.inventoryNote");
+
+    public static string TownHallFamilies(int count) => Lang.F("townHall.families", count);
+
+    public static string TownHallHouses(int houses, int empty) => Lang.F("townHall.houses", houses, empty);
+
+    public static string TownHallHomeless(int count) => Lang.F("townHall.homeless", count);
+
+    public static string TownHallPeople(int people) => Lang.F("townHall.people", people);
+
+    public static string TownHallStages(int adults, int students, int children) => Lang.F("townHall.stages", adults, students, children);
+
+    public static string TownHallNoNomads => Lang.T("townHall.noNomads");
+
+    public static string TownHallNomadsWaiting(int count) => Lang.F("townHall.nomadsWaiting", count);
+
+    public static string TownHallNomadsLeave(string days) => Lang.F("townHall.nomadsLeave", days);
+
+    public static string TownHallNomadsNote => Lang.T("townHall.nomadsNote");
+
+    public static string TownHallAccept => Lang.T("townHall.accept");
+
+    public static string TownHallRefuse => Lang.T("townHall.refuse");
+
+    /// <summary>The town hall's own panel: how many nomads wait at its door, if any.</summary>
+    public static string TownHallPanelNomads(int waiting) => waiting > 0 ? Lang.F("townHall.panelNomads", waiting) : Lang.T("townHall.panelNoNomads");
+
+    public static string SchoolPupils(int pupils, int places) => Lang.F("school.pupils", pupils, places);
+
+    public static string SchoolTeacher(bool present) => Lang.T(present ? "school.teacher" : "school.noTeacher");
+
+    public static string SchoolAverageSchooling(int percent) => Lang.F("school.averageSchooling", percent);
+
+    public static string SchoolNoPupils => Lang.T("school.noPupils");
+
+    /// <summary>A villager's schooling in percent, with "at school" when they have a place there today.</summary>
+    public static string Schooling(int percent, bool atSchool) => Lang.F(atSchool ? "villager.schoolingAt" : "villager.schooling", percent);
+
+    public static string NomadsArrived(int size) => Lang.F("event.nomadsArrived", size);
+
+    public static string NomadsLeft(int size) => Lang.F("event.nomadsLeft", size);
+
+    public static string NomadsJoined(int size) => Lang.F("event.nomadsJoined", size);
 }

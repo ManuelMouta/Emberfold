@@ -369,6 +369,20 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - 40% de grupos com um doente;
   - competência 20 e felicidade 90 à chegada.
 
+### D28 — Janela da câmara, escola e nómadas na interface (tarefa 12.4)
+
+- **Janela da câmara** (`UI/TownHallPanel`, abre-se pelo botão do painel do edifício): quatro separadores.
+  - Gráficos: as nove séries do histórico (população, adultos, alunos, crianças, comida, lenha, ferramentas, felicidade, saúde) com períodos de 1, 2, 5, 10, 25, 50 e 100 anos. Os gráficos são os mesmos do painel K (`SeriesCharts`).
+  - Inventário: cada bem com o que os edifícios terminados guardam hoje e a tendência do mesmo período (sem eixos, para caber em linha).
+  - Famílias e casas: famílias (agregados), casas, casas vazias, sem casa e pessoas por fase.
+  - Nómadas: o grupo à porta, quanto tempo fica, e Aceitar e Recusar (comandos).
+- **Relatórios**: a tecla K continua a abrir os gráficos sem depender da câmara, para não quebrar o percurso de interface. A câmara tem os mesmos gráficos com período escolhido.
+- **Escola**: o painel do edifício mostra alunos de quantos lugares, se há professor e a escolaridade média dos alunos. Sem professor não há alunos.
+- **Aldeão**: uma linha "Escolaridade X%", com "na escola" quando tem lugar.
+- **Registo e avisos**: a chegada dos nómadas aparece como aviso e no registo; a saída e a entrada só no registo.
+- **Modelos**: escola e câmara são feitas em código (`Art/BuildingModels`); os nómadas à espera são figuras à porta da câmara (`NomadsView`, até 12).
+- **Percurso de UI**: `CheckTownHall` fotografa a escola, um aluno, a câmara e os seus quatro separadores, e aceita o grupo. Usa `DevScenarios.AddSchoolAndTownHall`, que põe um edifício de cada e um professor já no lugar (sem isto, um aldeão novo ia primeiro para outros postos).
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

@@ -60,6 +60,7 @@ public partial class GameUi : CanvasLayer
     private HelpPanel _help = null!;
     private StatisticsPanel _statistics = null!;
     private TradePanel _trade = null!;
+    private TownHallPanel _townHall = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -97,7 +98,23 @@ public partial class GameUi : CanvasLayer
     {
         _help.Hide();
         _statistics.Hide();
+        _townHall.Hide();
         _trade.Show(post);
+    }
+
+    /// <summary>The town hall window (task 12.4).</summary>
+    public TownHallPanel TownHall => _townHall;
+
+    public bool TownHallVisible => _townHall.Visible;
+
+    public void HideTownHall() => _townHall.Hide();
+
+    private void OpenTownHall(EntityId hall)
+    {
+        _help.Hide();
+        _statistics.Hide();
+        _trade.Hide();
+        _townHall.Show(hall);
     }
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
@@ -156,11 +173,13 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_statistics.Root));
         _trade = new TradePanel(session.Simulation);
         root.AddChild(Ui.Centered(_trade.Root));
+        _townHall = new TownHallPanel(session.Simulation);
+        root.AddChild(Ui.Centered(_townHall.Root));
 
         _cellText = Ui.Label(string.Empty, 14);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
-        _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade);
+        _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade, OpenTownHall);
         VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root);
         right.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(right, Control.LayoutPreset.BottomRight));
@@ -235,6 +254,7 @@ public partial class GameUi : CanvasLayer
         _help.Refresh();
         _statistics.Refresh();
         _trade.Refresh();
+        _townHall.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();
@@ -451,6 +471,7 @@ public partial class GameUi : CanvasLayer
         _cellText.Text = Texts.VillagerHeader(villagers.NameOf(slot), age, Texts.Stage(villagers.StageOf(slot), store.Sex[slot])) + "\n"
             + family + expecting + "\n"
             + profession + "\n"
+            + Texts.Schooling(villagers.SchoolingOf(slot), villagers.IsPupil(slot)) + "\n"
             + activity + carrying + "\n"
             + Texts.VillagerNeeds(
                 Texts.Percent(store.Fullness[slot], needs.MaxFullness),

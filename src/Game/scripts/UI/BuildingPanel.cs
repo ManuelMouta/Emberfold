@@ -18,6 +18,7 @@ public sealed class BuildingPanel
 {
     private readonly Simulation _simulation;
     private readonly Action<EntityId> _openTrade;
+    private readonly Action<EntityId> _openTownHall;
     private readonly Label _text;
     private readonly Button _pause;
     private readonly Button _demolish;
@@ -27,13 +28,15 @@ public sealed class BuildingPanel
     private readonly HBoxContainer _cropRow;
     private readonly Label _crop;
     private readonly Button _trade;
+    private readonly Button _townHall;
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
-    public BuildingPanel(Simulation simulation, Action<EntityId> openTrade)
+    public BuildingPanel(Simulation simulation, Action<EntityId> openTrade, Action<EntityId> openTownHall)
     {
         _simulation = simulation;
         _openTrade = openTrade;
+        _openTownHall = openTownHall;
         _text = Ui.Label(string.Empty, 14);
         _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
         _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
@@ -60,7 +63,9 @@ public sealed class BuildingPanel
         _cropRow = Ui.HBox(8, _crop, previous, next);
         _trade = Ui.Button(Texts.PanelTrade, OpenTradeWindow, 120);
         _trade.FocusMode = Control.FocusModeEnum.None;
-        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, Ui.HBox(8, _pause, _fallow, _demolish)));
+        _townHall = Ui.Button(Texts.PanelTownHall, OpenTownHallWindow, 120);
+        _townHall.FocusMode = Control.FocusModeEnum.None;
+        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, _townHall, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -128,6 +133,11 @@ public sealed class BuildingPanel
                 else if (def.IsWorkplace)
                 {
                     AppendService(text, slot, def); // chapel, tavern, herbalist
+                    if (def.Pupils > 0)
+                    {
+                        AppendSchool(text, slot, def);
+                    }
+
                     AppendWorkplace(text, slot, def);
                     if (def.IsMarket)
                     {
@@ -138,6 +148,10 @@ public sealed class BuildingPanel
                 else if (def.IsCemetery || def.HappinessNearby != 0)
                 {
                     AppendService(text, slot, def);
+                }
+                else if (def.IsTownHall)
+                {
+                    AppendTownHall(text);
                 }
                 else if (def.IsStorage)
                 {
@@ -155,6 +169,7 @@ public sealed class BuildingPanel
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
         _trade.Visible = def.IsTradingPost && buildings.IsComplete(slot);
+        _townHall.Visible = def.IsTownHall && buildings.IsComplete(slot);
         bool mine = def.Extraction is { Outputs.Length: > 1 };
         bool recipes = def.Recipes.Length > 1;
         _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture || mine || recipes) && buildings.IsComplete(slot));
@@ -366,6 +381,41 @@ public sealed class BuildingPanel
         {
             _openTrade(_shown);
         }
+    }
+
+    private void OpenTownHallWindow()
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _openTownHall(_shown);
+        }
+    }
+
+    /// <summary>The school (task 12.1): pupils of the places, whether a teacher is there, and how schooled they are.</summary>
+    private void AppendSchool(StringBuilder text, int slot, BuildingDef def)
+    {
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        Sim.Villagers.VillagerStore store = villagers.Store;
+        int pupils = 0;
+        int schooling = 0;
+        for (int person = 0; person < store.Slots.HighWater; person++)
+        {
+            if (store.Slots.IsAlive(person) && villagers.SchoolOf(person) == slot)
+            {
+                pupils++;
+                schooling += villagers.SchoolingOf(person);
+            }
+        }
+
+        text.Append(Texts.SchoolPupils(pupils, def.Pupils)).Append('\n');
+        text.Append(Texts.SchoolTeacher(villagers.IsStaffed(slot))).Append('\n');
+        text.Append(pupils == 0 ? Texts.SchoolNoPupils : Texts.SchoolAverageSchooling(schooling / pupils)).Append('\n');
+    }
+
+    /// <summary>The town hall (task 12.4): the nomads at its door, if any.</summary>
+    private void AppendTownHall(StringBuilder text)
+    {
+        text.Append(Texts.TownHallPanelNomads(_simulation.Nomads.Waiting)).Append('\n');
     }
 
     /// <summary>How full a storage building is and what it holds.</summary>

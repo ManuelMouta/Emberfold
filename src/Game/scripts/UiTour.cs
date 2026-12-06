@@ -43,6 +43,7 @@ public partial class UiTour : Node
             await CheckVillagerWork(session);
             await CheckConstruction(session);
             await CheckTrade(session);
+            await CheckTownHall(session);
             await CheckSound(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
@@ -556,6 +557,84 @@ public partial class UiTour : Node
         Expect(!session.TradeVisible, "close hides the trade window");
         session.Interaction.ClearSelection();
         GD.Print("TOUR|trade|ok");
+    }
+
+    /// <summary>
+    /// The school and the town hall (tasks 12.1 to 12.4): the school panel and a pupil at school; the
+    /// town hall window on each tab, a range of years, and the nomads waiting at its door taken in.
+    /// </summary>
+    private async Task CheckTownHall(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        CameraRig camera = session.Camera;
+        (int school, int hall) = Sim.DevScenarios.AddSchoolAndTownHall(sim);
+        Expect(school >= 0 && hall >= 0, "a school and a town hall fit near the start");
+
+        // A teacher comes, the pupils go to lessons, and within a few months a group of nomads waits at the door.
+        int day = sim.Data.Config.Time.TicksPerDay;
+        for (int d = 0; d < 400 && sim.Nomads.Waiting == 0; d++)
+        {
+            sim.Run(day);
+        }
+
+        Expect(sim.Villagers.IsStaffed(school), "a teacher works at the school");
+        Expect(sim.Villagers.PupilsAt(school) > 0, "pupils go to the school");
+        Expect(sim.Nomads.Waiting > 0, "a group of nomads waits at the town hall door");
+
+        await ShowBuildingPanel(session, school, "painel-escola", distance: 35f);
+        // A pupil at lessons is inside the school, so it is selected directly rather than clicked.
+        int pupil = -1;
+        for (int p = 0; p < sim.Villagers.Store.Slots.HighWater && pupil < 0; p++)
+        {
+            pupil = sim.Villagers.Store.Slots.IsAlive(p) && sim.Villagers.IsPupil(p) ? p : -1;
+        }
+
+        Expect(pupil >= 0, "a pupil has a place at the school");
+        session.Interaction.SelectVillager(pupil);
+        Expect(session.Interaction.HasVillagerSelected && session.Interaction.SelectedVillager.Slot == pupil, "a pupil can be selected");
+        await Frames(20);
+        await Shot("aldeao-na-escola");
+        session.Interaction.ClearSelection();
+
+        // The town hall's panel, and its button opens the window on the charts.
+        await ShowBuildingPanel(session, hall, "painel-camara", distance: 40f);
+        Button? open = FindButton(session, UI.Texts.PanelTownHall) ?? throw new InvalidOperationException("The town hall panel has no button.");
+        open.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(20);
+        Expect(session.TownHallVisible, "the town hall button opens the town hall window");
+        UI.TownHallPanel hallWindow = session.TownHallWindow;
+        await Shot("camara-graficos");
+
+        // A range of one year; the charts show only the last twelve months.
+        Button? oneYear = FindButton(session, UI.Texts.RangeYears(1)) ?? throw new InvalidOperationException("The town hall has no one-year range button.");
+        oneYear.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(20);
+        Expect(hallWindow.Years == 1, "the range button shows one year");
+        await Shot("camara-graficos-um-ano");
+
+        hallWindow.Tab = 1;
+        await Frames(20);
+        await Shot("camara-inventario");
+        hallWindow.Tab = 2;
+        await Frames(20);
+        await Shot("camara-familias");
+
+        // The nomads: the group waiting, and taking it in joins it to the village.
+        hallWindow.Tab = 3;
+        await Frames(20);
+        await Shot("camara-nomadas");
+        int waiting = sim.Nomads.Waiting;
+        int villagers = sim.Villagers.Store.Slots.Count;
+        hallWindow.AcceptButton.EmitSignal(BaseButton.SignalName.Pressed);
+        sim.Run(1);
+        Expect(sim.Nomads.Waiting == 0 && sim.Villagers.Store.Slots.Count == villagers + waiting, "accepting the nomads joins them to the village");
+        await Frames(20);
+        await Shot("camara-nomadas-aceites");
+
+        FindButton(session, UI.Texts.TownHallClose)?.EmitSignal(BaseButton.SignalName.Pressed);
+        Expect(!session.TownHallVisible, "close hides the town hall window");
+        session.Interaction.ClearSelection();
+        GD.Print("TOUR|town-hall|ok");
     }
 
     /// <summary>The first visible button with this text under a node, as a player would find it.</summary>

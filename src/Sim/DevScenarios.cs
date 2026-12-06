@@ -411,6 +411,61 @@ public static class DevScenarios
     }
 
     /// <summary>
+    /// A finished school and town hall on clear ground near the start, a teacher
+    /// wanted, and <paramref name="pupils"/> young people of school age in the
+    /// settlement (photographs and the interface tour). Returns their slots, or -1
+    /// for a building there is no room for.
+    /// </summary>
+    public static (int School, int TownHall) AddSchoolAndTownHall(Simulation simulation, int pupils = 6)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        int school = PlaceFinished(simulation, simulation.Data.Building("school"));
+        int hall = PlaceFinished(simulation, simulation.Data.Building("town_hall"));
+        // A grown man is the teacher, put at the school now: a new labourer would go first to the
+        // workplaces earlier in the order, which the scenario's villagers may have free places in.
+        if (school >= 0)
+        {
+            Villagers.VillagerStore store = simulation.Villagers.Store;
+            int teacher = simulation.Villagers.SpawnPerson(0, simulation.SettlementCell, simulation.Clock.Tick, -1, Villagers.Sex.Male, 35).Slot;
+            store.Profession[teacher] = Villagers.Profession.Teacher;
+            store.Workplace[teacher] = school;
+            store.WorkplaceGeneration[teacher] = simulation.Buildings.Slots.IdOf(school).Generation;
+            simulation.Villagers.SetProfessionTarget(Villagers.Profession.Teacher, 1);
+        }
+        for (int i = 0; i < pupils; i++)
+        {
+            Villagers.Sex sex = i % 2 == 0 ? Villagers.Sex.Male : Villagers.Sex.Female;
+            simulation.Villagers.SpawnPerson(0, simulation.SettlementCell, simulation.Clock.Tick, -1, sex, 11 + (i % 4));
+        }
+
+        return (school, hall);
+    }
+
+    /// <summary>A finished building of this kind on clear ground, as near the start as possible; -1 when there is none.</summary>
+    private static int PlaceFinished(Simulation simulation, BuildingDef def)
+    {
+        for (int r = 6; r < 80; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = simulation.StartX + dx;
+                    int y = simulation.StartY + dy;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r
+                        && simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height) == PlacementResult.Ok
+                        && IsClear(simulation, x, y, def.Width, def.Height))
+                    {
+                        return simulation.Buildings.Add(def, x, y, def.Width, def.Height).Slot;
+                    }
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     /// A finished fishing dock on the nearest good shore to the start (for
     /// photographs). Returns its centre, or (-1, -1) when there is no shore in reach.
     /// </summary>

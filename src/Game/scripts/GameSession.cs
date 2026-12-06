@@ -73,6 +73,10 @@ public partial class GameSession : Node3D
 
     public UI.TradePanel TradeWindow => _ui.Trade;
 
+    public UI.TownHallPanel TownHallWindow => _ui.TownHall;
+
+    public bool TownHallVisible => _ui.TownHallVisible;
+
     /// <summary>When false, a new game opens with the help panel (first steps).</summary>
     public static bool HelpAtStartDisabled { get; set; }
 
@@ -138,6 +142,10 @@ public partial class GameSession : Node3D
         var merchants = new MerchantView { Name = "Merchants" };
         AddChild(merchants);
         merchants.Setup(simulation);
+
+        var nomads = new NomadsView { Name = "Nomads" };
+        AddChild(nomads);
+        nomads.Setup(simulation, _picker);
 
         var graves = new GraveView { Name = "Graves" };
         AddChild(graves);
@@ -301,6 +309,10 @@ public partial class GameSession : Node3D
             else if (_ui.StatisticsVisible)
             {
                 _ui.ToggleStatistics();
+            }
+            else if (_ui.TownHallVisible)
+            {
+                _ui.HideTownHall();
             }
             else if (!Interaction.Cancel())
             {
@@ -483,6 +495,18 @@ public partial class GameSession : Node3D
 
                 case SimEventType.MerchantLeft:
                     _ui.Notify(UI.Texts.MerchantLeft(Lang.Name(Simulation.Data.Config.Trade.Merchants[simEvent.A])), toast: false);
+                    break;
+
+                case SimEventType.NomadsArrived:
+                    _ui.Notify(UI.Texts.NomadsArrived(simEvent.A), toast: true);
+                    break;
+
+                case SimEventType.NomadsLeft:
+                    _ui.Notify(UI.Texts.NomadsLeft(simEvent.A), toast: false);
+                    break;
+
+                case SimEventType.NomadsJoined:
+                    _ui.Notify(UI.Texts.NomadsJoined(simEvent.A), toast: false);
                     break;
 
                 case SimEventType.Outbreak:
