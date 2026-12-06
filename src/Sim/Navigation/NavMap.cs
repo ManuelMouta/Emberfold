@@ -67,13 +67,16 @@ public sealed class NavMap
         : CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
 
     /// <summary>
-    /// Cost from the ground, roads and buildings alone, ignoring trees and rocks
-    /// (used by the coarse graph, which must not change when a tree grows).
+    /// Cost from the ground and buildings alone, for the coarse graph. It must
+    /// change only when passability changes (which bumps
+    /// <see cref="TopologyVersion"/> and rebuilds the graph): trees and dirt
+    /// roads are ignored, and a bridge only makes water passable. Otherwise a
+    /// graph rebuilt after loading would differ from the live one.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte GroundCostAt(int index) =>
         _blocked[index] != 0 ? Blocked
-        : _grid.Road[index] != 0 ? RoadCost
+        : _grid.Road[index] == (byte)RoadKind.WoodenBridge ? BaseCost
         : CostTable[_grid.Terrain[index] * FeatureKinds];
 
     /// <summary>Marks a cell as blocked or free because of a building (not walkable).</summary>

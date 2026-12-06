@@ -34,7 +34,9 @@
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
       "storageCapacity": 6000,
-      "accepts": ["Food", "Tool"]
+      "accepts": ["Food", "Tool"],
+      // Nothing produces food or tools yet, and goods are not moved out of the cart.
+      "inactive": true
     },
     {
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",

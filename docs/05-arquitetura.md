@@ -103,7 +103,7 @@ Banished 2/
 - `PathFinder` é um A* de 8 direções, sem cortar esquinas, com custos inteiros e memória reutilizada (zero lixo por pesquisa).
 - `PathService` partilha o A* com um **orçamento por tick contado em nós expandidos, nunca em tempo** (um orçamento em tempo dependeria da velocidade do computador e quebraria o determinismo). Quem fica sem orçamento tenta no tick seguinte.
 - `CoarseGraph` estima distâncias a pé para as decisões: cada chunk divide-se nas suas zonas ligadas (nós), ligadas às zonas vizinhas que se tocam. Se há linha de vista, usa a distância em linha reta; senão, A* sobre os nós e "esticar a corda" com linha de vista. Erro médio medido abaixo de 15% em mapas reais e com desvios.
-- O grafo depende só do terreno e dos edifícios (nunca de árvores), por isso é função pura da topologia: não se grava e reconstrói-se ao carregar, sempre igual.
+- O grafo depende só do terreno, dos edifícios sólidos e das pontes (nunca de árvores nem de estradas de terra), por isso é função pura da topologia: não se grava e reconstrói-se ao carregar, sempre igual. **Regra:** tudo o que `GroundCostAt` lê tem de incrementar `TopologyVersion` quando muda. Uma versão anterior lia as estradas de terra sem as declarar e fazia os jogos carregados divergirem; um teste compara agora um grafo novo com o vivo depois de construir estradas, pontes e casas.
 
 ### D15 — Aldeões, tarefas e edifícios
 - **Entidades em arrays por campo** (`VillagerStore`, `BuildingStore`, `TaskBoard`), com posições reutilizadas e identificadores com geração (`EntityId`), para que uma referência antiga nunca aponte para outra entidade. A lista de posições livres e as gerações fazem parte do estado (gravadas e no hash). Percorre-se sempre por ordem de posição, nunca por ordem de um dicionário.
@@ -202,7 +202,7 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | **300 aldeões: memória alocada, 2.º ano** | **0 KB** | 64 KB |
 | 300 aldeões: cópia para gravar | 1,3 ms | 4 ms |
 
-Com 300 aldeões a trabalhar no ecrã (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS e 4 a 8 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
+Com 300 aldeões a trabalhar no ecrã (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
 ### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
 

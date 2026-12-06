@@ -74,6 +74,50 @@ public static class DevScenarios
         return placed;
     }
 
+    /// <summary>
+    /// Places one finished copy of every buildable building in a row on clear
+    /// ground near the start, to look at the models. Returns the centre of the row.
+    /// </summary>
+    public static (int X, int Y) AddShowcase(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        int startX = simulation.StartX;
+        int startY = simulation.StartY;
+        int placed = 0;
+        int sumX = 0;
+        int sumY = 0;
+        foreach (BuildingDef def in simulation.Data.Buildings)
+        {
+            if (!def.Buildable || def.Shape != PlacementShape.Area)
+            {
+                continue;
+            }
+
+            int width = def.Resizable ? Math.Clamp(5, def.MinSize, def.MaxSize) : def.Width;
+            int height = def.Resizable ? Math.Clamp(5, def.MinSize, def.MaxSize) : def.Height;
+            bool done = false;
+            for (int r = 6; r < 80 && !done; r++)
+            {
+                for (int dx = -r; dx <= r && !done; dx++)
+                {
+                    int x = startX + dx;
+                    int y = startY + r;
+                    if (simulation.Buildings.CheckPlacement(def, x, y, width, height) == PlacementResult.Ok
+                        && IsClear(simulation, x, y, width, height))
+                    {
+                        simulation.Buildings.Add(def, x, y, width, height);
+                        sumX += x + (width / 2);
+                        sumY += y + (height / 2);
+                        placed++;
+                        done = true;
+                    }
+                }
+            }
+        }
+
+        return placed == 0 ? (startX, startY) : (sumX / placed, sumY / placed);
+    }
+
     private static bool IsClear(Simulation simulation, int x, int y, int width, int height)
     {
         for (int cy = y; cy < y + height; cy++)

@@ -233,6 +233,77 @@ public class ConstructionTests
         Assert.Equal(40 - 7, simulation.Buildings.AmountOf(pile, Resource(simulation, "stone")));
     }
 
+    /// <summary>
+    /// The coarse graph is not saved: a loaded game rebuilds it from the map.
+    /// So after anything is built, a graph built from scratch must give exactly
+    /// the same estimates as the live one, or loaded games would diverge.
+    /// </summary>
+    [Fact]
+    public void ARebuiltCoarseGraphMatchesTheLiveOneAfterBuilding()
+    {
+        (Simulation simulation, _) = Village(logs: 200, stone: 80);
+        for (int y = 0; y < 64; y++)
+        {
+            for (int x = 40; x < 45; x++)
+            {
+                simulation.Grid.Terrain[simulation.Grid.Index(x, y)] = (byte)TerrainType.Water;
+            }
+        }
+
+        simulation.Navigation.InvalidateRegions();
+        for (int y = 5; y < 60; y += 3)
+        {
+            for (int x = 20; x < 36; x++)
+            {
+                Scenario.Tree(simulation, x, y); // obstacles, so estimates go through the coarse search
+            }
+        }
+
+        int bridge = Place(simulation, "wooden_bridge", 39, 20, 7, 1);
+        int road = Place(simulation, "dirt_road", 8, 2, 30, 1);
+        int house = Place(simulation, "wooden_house", 50, 30, 4, 4);
+        RunUntil(
+            simulation,
+            () => !simulation.Buildings.Slots.IsAlive(bridge) && !simulation.Buildings.Slots.IsAlive(road) && simulation.Buildings.IsComplete(house),
+            80_000);
+
+        var fresh = new CoarseGraph(simulation.Navigation);
+        var rng = new Core.Rng(3, 9);
+        for (int i = 0; i < 400; i++)
+        {
+            int a = rng.NextInt(simulation.Grid.CellCount);
+            int b = rng.NextInt(simulation.Grid.CellCount);
+            Assert.Equal(fresh.Estimate(a, b), simulation.Coarse.Estimate(a, b));
+        }
+    }
+
+    [Fact]
+    public void TreesDoNotGrowOnRoads()
+    {
+        Simulation simulation = Scenario.Flat();
+        for (int y = 0; y < 64; y++)
+        {
+            for (int x = 0; x < 64; x++)
+            {
+                if (y != 32 && (x + y) % 2 == 0)
+                {
+                    Scenario.Tree(simulation, x, y, 200);
+                }
+            }
+        }
+
+        for (int x = 0; x < 64; x++)
+        {
+            simulation.Grid.SetRoad(x, 32, RoadKind.Dirt);
+        }
+
+        simulation.Run(simulation.Clock.TicksPerYear * 5);
+        for (int x = 0; x < 64; x++)
+        {
+            Assert.Equal(FeatureKind.None, simulation.Grid.FeatureAt(x, 32));
+        }
+    }
+
     [Fact]
     public void PlacementRulesForLinesAndSlopes()
     {

@@ -146,11 +146,13 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 **Pronto quando:** se constrói uma casa, um celeiro e uma estrada a ligá-los, e a aldeia fica gravada e carregada corretamente.
 
 **Resultado (6 de dezembro de 2026):**
-- Todas as tarefas feitas. 80 testes, incluindo: casa construída com exatamente 16 toros e 8 pedras; terreno limpo antes de construir; pausar e retomar; cancelar devolve tudo; demolir devolve metade; aldeão dentro do edifício não fica preso; estrada 17,6% mais rápida; ponte liga as margens; gravar a meio de obras e continuar igual.
-- `tools/ui-tour.sh` coloca uma casa e uma estrada com as ferramentas reais, confirma a entrega de materiais e abre o painel do edifício.
+- Todas as tarefas feitas. 82 testes, incluindo: casa construída com exatamente 16 toros e 8 pedras; terreno limpo antes de construir; pausar e retomar; cancelar devolve tudo; demolir devolve metade; aldeão dentro do edifício não fica preso; estrada 17,6% mais rápida; ponte liga as margens; árvores não nascem em estradas; grafo grosseiro reconstruído igual ao vivo depois de construir; gravar a meio de obras e continuar igual.
+- **Critério cumprido no jogo real:** `tools/ui-tour.sh` (jogo Médio) coloca uma casa e uma estrada com as ferramentas, junta um celeiro, deixa a aldeia trabalhar até casa e celeiro ficarem concluídos e ligados pela estrada (dia 36), abre o painel do edifício e confirma que gravar e carregar dá o mesmo estado.
+- `tools/bench-render.sh` fotografa todos os edifícios do MVP concluídos (`out/bench-edificios.png`).
+- O celeiro ainda não tem função: nada produz comida ou ferramentas, e os bens não saem da carroça. Está marcado "função na próxima fase".
 - **Decisões do utilizador:** ponte de madeira já nesta fase (Q1); todos os edifícios no menu, os que ainda não fazem nada marcados "função na próxima fase" (Q5).
 - **Diferenças face ao plano:**
-  - estradas e pontes são feitas pelos construtores (o original usa trabalhadores para estradas; a decidir no equilíbrio);
+  - estradas e pontes são feitas pelos construtores (no original, os construtores fazem as pontes; quem faz as estradas não está documentado);
   - as devoluções de demolições vão diretas para o armazém, sem transporte;
   - o modo Difícil não traz pedra: a primeira casa espera pela recolha de pedras (como no original).
 - Desempenho mantido: 300 aldeões a 80 µs por tick; 115 FPS no zoom máximo.

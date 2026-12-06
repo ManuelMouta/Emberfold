@@ -34,7 +34,8 @@ public partial class UiTour : Node
             await Frames(5);
             await Shot("menu-novo-jogo");
 
-            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "hard", "Vale da Prova"));
+            // Medium: the cart brings stone, so a house and a barn can be finished.
+            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "medium", "Vale da Prova"));
             await Frames(30);
             GameSession session = _app.Session ?? throw new InvalidOperationException("The game did not start.");
             await CheckCamera(session);
@@ -268,7 +269,11 @@ public partial class UiTour : Node
         session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = spot });
         session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = spot });
         await Frames(5);
-        Expect(sim.Buildings.Slots.Count == before + 1, "the house tool placed a construction site");
+        sim.Run(1); // commands apply on the next tick; at 1x that can be a dozen frames away
+        Vector2I? picked = new TerrainPicker(session.GetNode<TerrainView>("Terrain"), sim.Grid.Width, sim.Grid.Height).PickCell(camera.Camera, spot);
+        Expect(
+            sim.Buildings.Slots.Count == before + 1,
+            $"the house tool placed a construction site (target {hx},{hy}, picked {picked}, state {session.Interaction.PlacementState}, tool {session.Interaction.ActiveTool})");
         int site = sim.Buildings.BuildingAt(sim.Grid.Index(hx, hy));
         Expect(site >= 0 && !sim.Buildings.IsComplete(site), "the site is a construction site");
 
@@ -283,21 +288,51 @@ public partial class UiTour : Node
         Press(InputActions.Menu);
         await Frames(5);
 
-        sim.Run(sim.Data.Config.Time.TicksPerDay * 10);
-        await Frames(30);
-        int logs = sim.Buildings.DeliveredAmount(site, sim.Data.Resource("log").Index);
-        GD.Print($"TOUR|construction|state={sim.Buildings.StateOf(site)}|logs_delivered={logs}|progress={sim.Buildings.Progress(site):F2}|road_cells={sim.Grid.RoadCellCount}");
-        Expect(logs > 0 || sim.Buildings.IsComplete(site), "materials reached the house site");
+        // A barn on the other side of the road (placed directly: same rules, already shown above).
+        Sim.Data.BuildingDef barnDef = sim.Data.Building("storage_barn");
+        int barn = -1;
+        for (int dx = -8; dx <= 8 && barn < 0; dx++)
+        {
+            int bx = hx + dx;
+            int by = hy + 5;
+            if (sim.Buildings.CheckPlacement(barnDef, bx, by, 5, 6) == Sim.Buildings.PlacementResult.Ok)
+            {
+                sim.Commands.Enqueue(new Sim.PlaceBuildingCommand("storage_barn", bx, by, 5, 6));
+                sim.Run(1);
+                barn = sim.Buildings.BuildingAt(sim.Grid.Index(bx, by));
+            }
+        }
 
-        // Click the site: the building panel opens.
-        camera.JumpTo(hx, hy, 30f, 20f);
-        await Frames(5);
+        Expect(barn >= 0, "a barn site was placed");
+
+        // Let the village work until both are finished (or give up after 60 days).
+        for (int day = 0; day < 60 && !(sim.Buildings.IsComplete(site) && sim.Buildings.IsComplete(barn)); day++)
+        {
+            sim.Run(sim.Data.Config.Time.TicksPerDay);
+        }
+
+        GD.Print($"TOUR|construction|house={sim.Buildings.StateOf(site)}|barn={sim.Buildings.StateOf(barn)}|road_cells={sim.Grid.RoadCellCount}|day={sim.Clock.DayOfYear}");
+        Expect(sim.Buildings.IsComplete(site) && sim.Buildings.IsComplete(barn), "the house and the barn were finished");
+        Expect(sim.Grid.RoadCellCount > 0, "the road was finished");
+        await Frames(30);
+
+        // Click the house: the building panel opens.
+        camera.JumpTo(hx, hy + 3, 38f, 20f);
+        await Frames(10);
         Vector2 onSite = Screen(session, hx + 0.5f, hy + 0.5f);
         session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = onSite });
         Expect(session.Interaction.HasBuildingSelected, "clicking a building selects it");
         await Frames(20);
         await Shot("construcao");
         session.Interaction.ClearSelection();
+
+        // Saved and loaded, the finished village is still there.
+        using var stream = new MemoryStream();
+        Sim.SaveGame.Save(sim, stream);
+        stream.Position = 0;
+        Sim.Simulation reloaded = Sim.SaveGame.Load(stream, sim.Data);
+        Expect(reloaded.ComputeStateHash() == sim.ComputeStateHash(), "the saved village loads identically");
+        Expect(reloaded.Buildings.IsComplete(site) && reloaded.Buildings.IsComplete(barn), "the loaded village keeps its buildings");
         GD.Print("TOUR|construction|ok");
     }
 

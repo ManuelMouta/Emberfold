@@ -139,6 +139,7 @@ public sealed class EcologySystem
         int index = grid.Index(x, y);
         if (grid.Terrain[index] != (byte)TerrainType.Grass
             || grid.Feature[index] != (byte)FeatureKind.None
+            || grid.Road[index] != 0
             || (Occupancy is { } occupancy && occupancy[index] != 0))
         {
             return false;

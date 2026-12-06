@@ -95,6 +95,12 @@ public partial class BenchmarkRunner : Node
         _steps.Add(Step.Photo("estacao-inverno", startX, startZ, 70f, toMonth: 10.8f * ticksPerMonth, OverlayMode.None));
         _steps.Add(Step.Photo("estacao-inverno-longe", centreX, centreZ, 180f, toMonth: 10.8f * ticksPerMonth, OverlayMode.None));
         _steps.Add(Step.Photo("estacao-primavera", startX, startZ, 70f, toMonth: 12.6f * ticksPerMonth, OverlayMode.None));
+        if (!options.ContainsKey("crowd"))
+        {
+            (int showX, int showZ) = Sim.DevScenarios.AddShowcase(session.Simulation);
+            _steps.Add(Step.Photo("edificios", showX, showZ, 45f, toMonth: 12.6f * ticksPerMonth, OverlayMode.None));
+        }
+
         _steps.Add(Step.Photo("sobreposicao-fertilidade", startX, startZ, 120f, toMonth: 0, OverlayMode.Fertility));
         _steps.Add(Step.Photo("sobreposicao-passagem", startX, startZ, 120f, toMonth: 0, OverlayMode.Walkability));
 
