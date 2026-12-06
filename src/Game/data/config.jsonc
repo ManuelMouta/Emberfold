@@ -36,5 +36,17 @@
     "taskSearchRadius": 40,
     "taskRadiusGrowthPerDay": 6,
     "candidatesToRank": 4
+  },
+  "construction": {
+    // The original's costs are in "labour" units; one unit = 30 ticks (0.3 game
+    // days) of one builder. A wooden house (10) takes one builder 3 days.
+    "laborTicksPerUnit": 30,
+    // Largest height difference (metres) under a building that blocks the way.
+    "maxSlope": 1.5,
+    // Share of the materials returned when a finished building is demolished (original: ~50%).
+    "demolishRefundPercent": 50,
+    // A builder works this long before choosing again.
+    "builderSessionTicks": 300,
+    "startingBuilders": 2
   }
 }

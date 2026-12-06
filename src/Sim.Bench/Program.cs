@@ -116,7 +116,7 @@ if (loaded.ComputeStateHash() != hash)
 NavMap nav = simulation.Navigation;
 nav.InvalidateRegions();
 startTicks = Stopwatch.GetTimestamp();
-int startRegion = nav.RegionOf(grid.Index(simulation.StartX, simulation.StartY));
+int startRegion = nav.RegionOf(simulation.SettlementCell);
 results.Add(new Measurement("Mapa de conectividade", ElapsedMs(startTicks), "ms", 20));
 Console.WriteLine($"Regiões ligadas: {nav.RegionCount}");
 
@@ -221,7 +221,9 @@ return check && failed ? 1 : 0;
         double us = ElapsedMs(queryStart) * 1000;
         if (!found)
         {
-            throw new InvalidOperationException("A reachable pair had no path.");
+            throw new InvalidOperationException(
+                $"A reachable pair had no path: {from % grid.Width},{from / grid.Width} (region {nav.RegionOf(from)}, cost {nav.CostAt(from)}) -> "
+                + $"{to % grid.Width},{to / grid.Width} (region {nav.RegionOf(to)}, cost {nav.CostAt(to)}), expansions {pathFinder.LastExpansions}.");
         }
 
         total += us;

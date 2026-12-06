@@ -54,6 +54,19 @@ public sealed record BuildingCostDef
 
 public readonly record struct ResourceAmount(int ResourceIndex, int Amount);
 
+/// <summary>How a building is laid out when placed.</summary>
+public enum PlacementShape
+{
+    /// <summary>A rectangle on dry land (houses, stockpiles, fields).</summary>
+    Area,
+
+    /// <summary>A straight line, 1 cell wide, on dry land (roads).</summary>
+    Line,
+
+    /// <summary>A straight line over water with dry land at both ends (bridges).</summary>
+    Bridge,
+}
+
 public sealed record BuildingDef
 {
     public required string Id { get; init; }
@@ -81,6 +94,17 @@ public sealed record BuildingDef
 
     public BuildingCostDef Cost { get; set; } = new();
 
+    /// <summary>Extra cost for every covered cell (roads, bridges).</summary>
+    public BuildingCostDef CostPerCell { get; set; } = new();
+
+    public PlacementShape Shape { get; set; } = PlacementShape.Area;
+
+    /// <summary>When set, the finished construction turns into this road on the map and the site disappears.</summary>
+    public RoadKind BecomesRoad { get; set; } = RoadKind.None;
+
+    /// <summary>True while the building has no function yet (it arrives in a later phase of development).</summary>
+    public bool Inactive { get; set; }
+
     public int Workers { get; set; }
 
     /// <summary>Diameter of the work area in cells, 0 when the building has none.</summary>
@@ -103,6 +127,29 @@ public sealed record BuildingDef
     /// <summary>Material costs resolved to resource indices at load time.</summary>
     [JsonIgnore]
     public ResourceAmount[] ResolvedCost { get; internal set; } = [];
+
+    [JsonIgnore]
+    public ResourceAmount[] ResolvedCostPerCell { get; internal set; } = [];
+
+    /// <summary>Materials needed for a building covering <paramref name="cells"/> cells.</summary>
+    public int RequiredAmount(int resourceIndex, int cells)
+    {
+        int total = 0;
+        foreach (ResourceAmount item in ResolvedCost)
+        {
+            total += item.ResourceIndex == resourceIndex ? item.Amount : 0;
+        }
+
+        foreach (ResourceAmount item in ResolvedCostPerCell)
+        {
+            total += item.ResourceIndex == resourceIndex ? item.Amount * cells : 0;
+        }
+
+        return total;
+    }
+
+    /// <summary>Builder work needed, in labour units.</summary>
+    public int RequiredLabor(int cells) => Cost.Labor + (CostPerCell.Labor * cells);
 
     /// <summary>Dense index assigned at load time.</summary>
     [JsonIgnore]
@@ -243,6 +290,24 @@ public sealed record VillagerConfig
     public int CandidatesToRank { get; set; } = 4;
 }
 
+public sealed record ConstructionConfig
+{
+    /// <summary>Ticks of builder work per labour unit of the original game's costs.</summary>
+    public int LaborTicksPerUnit { get; set; } = 30;
+
+    /// <summary>Largest height difference (metres) allowed under a building that is not walkable.</summary>
+    public float MaxSlope { get; set; } = 1.5f;
+
+    /// <summary>Share of the materials given back when a finished building is demolished.</summary>
+    public int DemolishRefundPercent { get; set; } = 50;
+
+    /// <summary>A builder works this long before deciding again (to eat, later).</summary>
+    public int BuilderSessionTicks { get; set; } = 300;
+
+    /// <summary>Builders assigned at the start of a game.</summary>
+    public int StartingBuilders { get; set; } = 2;
+}
+
 public sealed record SimConfig
 {
     public TimeConfig Time { get; set; } = new();
@@ -250,6 +315,8 @@ public sealed record SimConfig
     public EcologyConfig Ecology { get; set; } = new();
 
     public VillagerConfig Villagers { get; set; } = new();
+
+    public ConstructionConfig Construction { get; set; } = new();
 }
 
 // File wrappers ---------------------------------------------------------

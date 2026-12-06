@@ -50,6 +50,8 @@ internal static class Settlement
                 simulation.Villagers.Spawn(familyName, cells[next++], simulation.Clock.Tick);
             }
         }
+
+        simulation.Villagers.Rebalance();
     }
 
     private static (int X, int Y) FindSpot(Simulation simulation, BuildingDef def)
@@ -69,7 +71,10 @@ internal static class Settlement
 
                     int x = startX + dx;
                     int y = startY + dy;
-                    if (simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height, allowUnbuildable: true) == PlacementResult.Ok)
+
+                    // The cart arrives finished: its ground must already be clear.
+                    if (simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height, allowUnbuildable: true) == PlacementResult.Ok
+                        && IsClear(simulation.Grid, x, y, def.Width, def.Height))
                     {
                         return (x, y);
                     }
@@ -87,6 +92,22 @@ internal static class Settlement
         }
 
         return (startX, startY);
+    }
+
+    private static bool IsClear(WorldGrid grid, int x, int y, int width, int height)
+    {
+        for (int cy = y; cy < y + height; cy++)
+        {
+            for (int cx = x; cx < x + width; cx++)
+            {
+                if (grid.Feature[grid.Index(cx, cy)] != (byte)FeatureKind.None)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static int[] FindStandingCells(Simulation simulation, int anchor, int count)

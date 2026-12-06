@@ -13,6 +13,9 @@ public enum CommandType : ushort
     MarkGather = 2,
     CancelGather = 3,
     PlaceBuilding = 4,
+    Demolish = 5,
+    SetPaused = 6,
+    SetProfession = 7,
 }
 
 /// <summary>
@@ -48,6 +51,9 @@ public abstract record SimCommand
             CommandType.MarkGather => MarkGatherCommand.ReadBody(reader),
             CommandType.CancelGather => CancelGatherCommand.ReadBody(reader),
             CommandType.PlaceBuilding => PlaceBuildingCommand.ReadBody(reader),
+            CommandType.Demolish => DemolishCommand.ReadBody(reader),
+            CommandType.SetPaused => SetPausedCommand.ReadBody(reader),
+            CommandType.SetProfession => SetProfessionCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
@@ -202,6 +208,10 @@ public enum SimEventType : ushort
     GatherMarked = 3,
     BuildingPlaced = 4,
     PlacementRejected = 5,
+
+    /// <summary>A: building slot (or -1 when it became a road), B: building definition index.</summary>
+    BuildingCompleted = 6,
+    BuildingRemoved = 7,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

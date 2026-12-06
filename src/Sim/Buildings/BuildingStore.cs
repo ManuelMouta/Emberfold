@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Banished2.Sim.Core;
 using Banished2.Sim.Data;
 using Banished2.Sim.Entities;
@@ -17,12 +18,29 @@ public enum PlacementResult
     Mountain,
     Occupied,
     FeatureInTheWay,
+    TooSteep,
+    Road,
+    NeedsWater,
+    NeedsLandAtEnds,
+}
+
+/// <summary>Life of a building. Values are part of the save format.</summary>
+public enum BuildState : byte
+{
+    /// <summary>Placed: trees and rocks on the site are being removed.</summary>
+    Clearing = 0,
+
+    /// <summary>Clear: materials are being delivered and builders are working.</summary>
+    Building = 1,
+
+    Complete = 2,
 }
 
 /// <summary>
 /// Every building on the map, as arrays indexed by slot, plus the occupancy
-/// layer (which building covers each cell). Storage buildings also keep their
-/// inventory here, in weight-limited slots per resource.
+/// layer (which building covers each cell). Storage buildings keep their
+/// inventory here; construction sites use the same inventory slots for the
+/// materials delivered so far.
 /// </summary>
 public sealed class BuildingStore
 {
@@ -35,9 +53,14 @@ public sealed class BuildingStore
     private int[] _y = [];
     private int[] _width = [];
     private int[] _height = [];
+    private byte[] _rotation = [];
+    private BuildState[] _state = [];
+    private bool[] _paused = [];
+    private int[] _laborDone = [];
     private int[] _capacity = [];
     private int[] _storedWeight = [];
     private int[] _inventory = [];
+    private int[] _reserved = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -56,12 +79,23 @@ public sealed class BuildingStore
     /// <summary>Building slot + 1 for every cell, 0 where there is no building.</summary>
     public int[] Occupancy { get; }
 
-    /// <summary>Incremented whenever a building is added or removed (for the renderer).</summary>
+    /// <summary>Incremented whenever a building is added, removed or changes state (for the renderer).</summary>
     public int Version { get; private set; }
 
     public BuildingDef DefOf(int slot) => _data.Buildings[_def[slot]];
 
     public (int X, int Y, int Width, int Height) RectOf(int slot) => (_x[slot], _y[slot], _width[slot], _height[slot]);
+
+    public int CellsOf(int slot) => _width[slot] * _height[slot];
+
+    /// <summary>Quarter turns (0-3) applied to the building's model.</summary>
+    public int RotationOf(int slot) => _rotation[slot];
+
+    public BuildState StateOf(int slot) => _state[slot];
+
+    public bool IsComplete(int slot) => _state[slot] == BuildState.Complete;
+
+    public bool IsPaused(int slot) => _paused[slot];
 
     public int StoredWeight(int slot) => _storedWeight[slot];
 
@@ -71,13 +105,97 @@ public sealed class BuildingStore
 
     public int AmountOf(int slot, int resource) => _inventory[(slot * _resourceCount) + resource];
 
-    /// <summary>Total of a resource in every storage building.</summary>
+    // --- Construction -----------------------------------------------------------
+
+    public int RequiredAmount(int slot, int resource) => DefOf(slot).RequiredAmount(resource, CellsOf(slot));
+
+    /// <summary>Materials of a resource delivered to a construction site.</summary>
+    public int DeliveredAmount(int slot, int resource) => _inventory[(slot * _resourceCount) + resource];
+
+    /// <summary>Materials of a resource on their way to a construction site.</summary>
+    public int ReservedAmount(int slot, int resource) => _reserved[(slot * _resourceCount) + resource];
+
+    /// <summary>Materials still to be fetched for a site (not delivered and not on the way).</summary>
+    public int MissingAmount(int slot, int resource) =>
+        RequiredAmount(slot, resource) - DeliveredAmount(slot, resource) - ReservedAmount(slot, resource);
+
+    public bool AllMaterialsDelivered(int slot)
+    {
+        BuildingDef def = DefOf(slot);
+        int cells = CellsOf(slot);
+        for (int r = 0; r < _resourceCount; r++)
+        {
+            if (DeliveredAmount(slot, r) < def.RequiredAmount(r, cells))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Builder work done so far, in ticks.</summary>
+    public int LaborDone(int slot) => _laborDone[slot];
+
+    public int LaborRequiredTicks(int slot) =>
+        DefOf(slot).RequiredLabor(CellsOf(slot)) * _data.Config.Construction.LaborTicksPerUnit;
+
+    /// <summary>0 to 1: materials and builder work together, for progress bars.</summary>
+    public float Progress(int slot)
+    {
+        if (_state[slot] == BuildState.Complete)
+        {
+            return 1f;
+        }
+
+        BuildDef(slot, out int requiredMaterials, out int delivered);
+        int labor = LaborRequiredTicks(slot);
+        float materials = requiredMaterials == 0 ? 1f : (float)delivered / requiredMaterials;
+        float work = labor == 0 ? 1f : (float)_laborDone[slot] / labor;
+        return (materials + work) * 0.5f;
+    }
+
+    internal void Reserve(int slot, int resource, int amount) => _reserved[(slot * _resourceCount) + resource] += amount;
+
+    internal void Unreserve(int slot, int resource, int amount)
+    {
+        int index = (slot * _resourceCount) + resource;
+        _reserved[index] = Math.Max(0, _reserved[index] - amount);
+    }
+
+    internal void Deliver(int slot, int resource, int amount) => _inventory[(slot * _resourceCount) + resource] += amount;
+
+    internal void AddLabor(int slot, int ticks) => _laborDone[slot] += ticks;
+
+    internal void SetState(int slot, BuildState state)
+    {
+        _state[slot] = state;
+        Version++;
+    }
+
+    internal void SetPaused(int slot, bool paused)
+    {
+        _paused[slot] = paused;
+        Version++;
+    }
+
+    /// <summary>Materials are consumed when the building is finished.</summary>
+    internal void ClearMaterials(int slot)
+    {
+        Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
+        Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
+        _storedWeight[slot] = 0;
+    }
+
+    // --- Storage ------------------------------------------------------------------
+
+    /// <summary>Total of a resource in every finished storage building.</summary>
     public int TotalStock(int resource)
     {
         int total = 0;
         for (int slot = 0; slot < Slots.HighWater; slot++)
         {
-            if (Slots.IsAlive(slot))
+            if (Slots.IsAlive(slot) && _state[slot] == BuildState.Complete && DefOf(slot).IsStorage)
             {
                 total += _inventory[(slot * _resourceCount) + resource];
             }
@@ -87,89 +205,6 @@ public sealed class BuildingStore
     }
 
     public int BuildingAt(int cellIndex) => Occupancy[cellIndex] - 1;
-
-    /// <summary>
-    /// Checks whether a building fits. Pure function of the map: the interface
-    /// calls it for the placement preview, and the command calls it again.
-    /// </summary>
-    public PlacementResult CheckPlacement(BuildingDef def, int x, int y, int width, int height, bool allowUnbuildable = false)
-    {
-        if (!def.Buildable && !allowUnbuildable)
-        {
-            return PlacementResult.NotBuildable;
-        }
-
-        if (def.Resizable
-            ? width < def.MinSize || height < def.MinSize || width > def.MaxSize || height > def.MaxSize
-            : !((width == def.Width && height == def.Height) || (width == def.Height && height == def.Width)))
-        {
-            return PlacementResult.BadSize;
-        }
-
-        if (x < 0 || y < 0 || x + width > _grid.Width || y + height > _grid.Height)
-        {
-            return PlacementResult.OutOfMap;
-        }
-
-        for (int cy = y; cy < y + height; cy++)
-        {
-            for (int cx = x; cx < x + width; cx++)
-            {
-                int index = _grid.Index(cx, cy);
-                switch ((TerrainType)_grid.Terrain[index])
-                {
-                    case TerrainType.Water:
-                        return PlacementResult.Water;
-                    case TerrainType.Mountain:
-                        return PlacementResult.Mountain;
-                }
-
-                if (Occupancy[index] != 0)
-                {
-                    return PlacementResult.Occupied;
-                }
-
-                // Automatic clearing of the site is task 3.8; until then the site must be clear.
-                if (_grid.Feature[index] != (byte)FeatureKind.None)
-                {
-                    return PlacementResult.FeatureInTheWay;
-                }
-            }
-        }
-
-        return PlacementResult.Ok;
-    }
-
-    /// <summary>Adds a building. The caller must have checked the placement.</summary>
-    public EntityId Add(BuildingDef def, int x, int y, int width, int height)
-    {
-        EntityId id = Slots.Allocate();
-        int slot = id.Slot;
-        _def[slot] = def.Index;
-        _x[slot] = x;
-        _y[slot] = y;
-        _width[slot] = width;
-        _height[slot] = height;
-        _capacity[slot] = def.StorageCapacity + (def.StorageCapacityPerCell * width * height);
-        _storedWeight[slot] = 0;
-        Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
-
-        for (int cy = y; cy < y + height; cy++)
-        {
-            for (int cx = x; cx < x + width; cx++)
-            {
-                int index = _grid.Index(cx, cy);
-                Occupancy[index] = slot + 1;
-                if (!def.Walkable)
-                {
-                    _nav.SetBlockedByBuilding(index, true);
-                }
-            }
-        }
-
-        Version++;
-        return id;
-    }
 
     public bool Accepts(int slot, int resource) =>
         DefOf(slot).AcceptsCategory(_data.Resources[resource].Category);
@@ -200,9 +235,227 @@ public sealed class BuildingStore
     }
 
     /// <summary>
+    /// Puts goods into the closest storage buildings with room (straight-line
+    /// distance), without anyone carrying them. Used for refunds when a site is
+    /// cancelled or demolished. Returns what did not fit anywhere (lost).
+    /// </summary>
+    internal int DistributeToStorage(int resource, int amount, int nearCell)
+    {
+        int nearX = nearCell % _grid.Width;
+        int nearY = nearCell / _grid.Width;
+        while (amount > 0)
+        {
+            int best = -1;
+            int bestDistance = int.MaxValue;
+            int weight = _data.Resources[resource].Weight;
+            for (int slot = 0; slot < Slots.HighWater; slot++)
+            {
+                if (!Slots.IsAlive(slot) || _state[slot] != BuildState.Complete || !DefOf(slot).IsStorage
+                    || !DefOf(slot).ReceivesDeliveries || !Accepts(slot, resource) || FreeWeight(slot) < weight)
+                {
+                    continue;
+                }
+
+                int distance = CoarseGraph.Octile(nearX, nearY, _x[slot], _y[slot]);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = slot;
+                }
+            }
+
+            if (best < 0)
+            {
+                return amount;
+            }
+
+            amount -= Deposit(best, resource, amount);
+        }
+
+        return 0;
+    }
+
+    // --- Placement ----------------------------------------------------------------
+
+    /// <summary>
+    /// Checks whether a building fits. Pure function of the map: the interface
+    /// calls it for the placement preview, and the command calls it again.
+    /// Trees and rocks are allowed: they are cleared before building starts.
+    /// </summary>
+    public PlacementResult CheckPlacement(BuildingDef def, int x, int y, int width, int height, bool allowUnbuildable = false)
+    {
+        if (!def.Buildable && !allowUnbuildable)
+        {
+            return PlacementResult.NotBuildable;
+        }
+
+        if (!SizeAllowed(def, width, height))
+        {
+            return PlacementResult.BadSize;
+        }
+
+        if (x < 0 || y < 0 || x + width > _grid.Width || y + height > _grid.Height)
+        {
+            return PlacementResult.OutOfMap;
+        }
+
+        return def.Shape == PlacementShape.Bridge
+            ? CheckBridge(x, y, width, height)
+            : CheckLand(def, x, y, width, height);
+    }
+
+    private static bool SizeAllowed(BuildingDef def, int width, int height)
+    {
+        if (def.Shape != PlacementShape.Area)
+        {
+            int length = Math.Max(width, height);
+            return Math.Min(width, height) == 1 && length >= def.MinSize && length <= def.MaxSize;
+        }
+
+        return def.Resizable
+            ? width >= def.MinSize && height >= def.MinSize && width <= def.MaxSize && height <= def.MaxSize
+            : (width == def.Width && height == def.Height) || (width == def.Height && height == def.Width);
+    }
+
+    private PlacementResult CheckLand(BuildingDef def, int x, int y, int width, int height)
+    {
+        float lowest = float.MaxValue;
+        float highest = float.MinValue;
+        for (int cy = y; cy < y + height; cy++)
+        {
+            for (int cx = x; cx < x + width; cx++)
+            {
+                int index = _grid.Index(cx, cy);
+                switch ((TerrainType)_grid.Terrain[index])
+                {
+                    case TerrainType.Water:
+                        return PlacementResult.Water;
+                    case TerrainType.Mountain:
+                        return PlacementResult.Mountain;
+                }
+
+                if (Occupancy[index] != 0)
+                {
+                    return PlacementResult.Occupied;
+                }
+
+                // A road may cross over an existing road; nothing else may.
+                if (_grid.Road[index] != 0 && def.BecomesRoad == RoadKind.None)
+                {
+                    return PlacementResult.Road;
+                }
+
+                lowest = Math.Min(lowest, _grid.Elevation[index]);
+                highest = Math.Max(highest, _grid.Elevation[index]);
+            }
+        }
+
+        float maxSlope = _data.Config.Construction.MaxSlope * (def.Walkable ? 2f : 1f);
+        return highest - lowest > maxSlope ? PlacementResult.TooSteep : PlacementResult.Ok;
+    }
+
+    private PlacementResult CheckBridge(int x, int y, int width, int height)
+    {
+        int length = Math.Max(width, height);
+        for (int i = 0; i < length; i++)
+        {
+            int cx = width > 1 ? x + i : x;
+            int cy = width > 1 ? y : y + i;
+            int index = _grid.Index(cx, cy);
+            var terrain = (TerrainType)_grid.Terrain[index];
+            bool end = i == 0 || i == length - 1;
+
+            if (Occupancy[index] != 0 || (_grid.Road[index] != 0 && !end))
+            {
+                return PlacementResult.Occupied;
+            }
+
+            if (end ? terrain is TerrainType.Water or TerrainType.Mountain : terrain != TerrainType.Water)
+            {
+                return end ? PlacementResult.NeedsLandAtEnds : PlacementResult.NeedsWater;
+            }
+        }
+
+        return PlacementResult.Ok;
+    }
+
+    // --- Adding and removing --------------------------------------------------------
+
+    /// <summary>
+    /// Adds a building. The caller must have checked the placement. When
+    /// <paramref name="complete"/> is false it starts as a construction site.
+    /// </summary>
+    public EntityId Add(BuildingDef def, int x, int y, int width, int height, int rotation = 0, bool complete = true)
+    {
+        EntityId id = Slots.Allocate();
+        int slot = id.Slot;
+        _def[slot] = def.Index;
+        _x[slot] = x;
+        _y[slot] = y;
+        _width[slot] = width;
+        _height[slot] = height;
+        _rotation[slot] = (byte)(rotation & 3);
+        _state[slot] = complete ? BuildState.Complete : BuildState.Clearing;
+        _paused[slot] = false;
+        _laborDone[slot] = 0;
+        _capacity[slot] = def.StorageCapacity + (def.StorageCapacityPerCell * width * height);
+        _storedWeight[slot] = 0;
+        Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
+        Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
+
+        for (int cy = y; cy < y + height; cy++)
+        {
+            for (int cx = x; cx < x + width; cx++)
+            {
+                Occupancy[_grid.Index(cx, cy)] = slot + 1;
+            }
+        }
+
+        if (complete)
+        {
+            ApplyBlocking(slot, true);
+        }
+
+        Version++;
+        return id;
+    }
+
+    public void Remove(int slot)
+    {
+        ApplyBlocking(slot, false);
+        for (int cy = _y[slot]; cy < _y[slot] + _height[slot]; cy++)
+        {
+            for (int cx = _x[slot]; cx < _x[slot] + _width[slot]; cx++)
+            {
+                Occupancy[_grid.Index(cx, cy)] = 0;
+            }
+        }
+
+        Slots.Free(slot);
+        Version++;
+    }
+
+    /// <summary>A finished building that is not walkable blocks movement through its cells.</summary>
+    internal void ApplyBlocking(int slot, bool blocked)
+    {
+        if (DefOf(slot).Walkable || DefOf(slot).BecomesRoad != RoadKind.None)
+        {
+            return;
+        }
+
+        for (int cy = _y[slot]; cy < _y[slot] + _height[slot]; cy++)
+        {
+            for (int cx = _x[slot]; cx < _x[slot] + _width[slot]; cx++)
+            {
+                _nav.SetBlockedByBuilding(_grid.Index(cx, cy), blocked);
+            }
+        }
+    }
+
+    /// <summary>
     /// Cell a villager should walk to in order to use the building: the closest
-    /// cell inside it when walkable, otherwise the closest passable cell around it.
-    /// Returns -1 when there is none.
+    /// cell inside it when it can be walked on, otherwise the closest passable
+    /// cell around it. Returns -1 when there is none.
     /// </summary>
     public int AccessCell(int slot, int fromCell)
     {
@@ -215,7 +468,11 @@ public sealed class BuildingStore
 
         if (DefOf(slot).Walkable)
         {
-            return _grid.Index(Math.Clamp(fromX, x0, x1), Math.Clamp(fromY, y0, y1));
+            int inside = _grid.Index(Math.Clamp(fromX, x0, x1), Math.Clamp(fromY, y0, y1));
+            if (_nav.CostAt(inside) != NavMap.Blocked)
+            {
+                return inside;
+            }
         }
 
         int best = -1;
@@ -248,22 +505,16 @@ public sealed class BuildingStore
         return best;
     }
 
+    // --- Saving -------------------------------------------------------------------------
+
     /// <summary>Re-applies building blocking to the navigation map (after loading).</summary>
     internal void RestoreNavigation()
     {
         for (int slot = 0; slot < Slots.HighWater; slot++)
         {
-            if (!Slots.IsAlive(slot) || DefOf(slot).Walkable)
+            if (Slots.IsAlive(slot) && _state[slot] == BuildState.Complete)
             {
-                continue;
-            }
-
-            for (int y = _y[slot]; y < _y[slot] + _height[slot]; y++)
-            {
-                for (int x = _x[slot]; x < _x[slot] + _width[slot]; x++)
-                {
-                    _nav.SetBlockedByBuilding(_grid.Index(x, y), true);
-                }
+                ApplyBlocking(slot, true);
             }
         }
     }
@@ -278,16 +529,21 @@ public sealed class BuildingStore
             writer.Write(_y[slot]);
             writer.Write(_width[slot]);
             writer.Write(_height[slot]);
+            writer.Write(_rotation[slot]);
+            writer.Write((byte)_state[slot]);
+            writer.Write(_paused[slot]);
+            writer.Write(_laborDone[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
             {
                 writer.Write(_inventory[(slot * _resourceCount) + r]);
+                writer.Write(_reserved[(slot * _resourceCount) + r]);
             }
         }
 
         // One block copy instead of 262 144 separate writes.
-        writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Occupancy.AsSpan()));
+        writer.Write(MemoryMarshal.AsBytes(Occupancy.AsSpan()));
     }
 
     internal void Read(BinaryReader reader)
@@ -305,16 +561,20 @@ public sealed class BuildingStore
             _y[slot] = reader.ReadInt32();
             _width[slot] = reader.ReadInt32();
             _height[slot] = reader.ReadInt32();
+            _rotation[slot] = reader.ReadByte();
+            _state[slot] = (BuildState)reader.ReadByte();
+            _paused[slot] = reader.ReadBoolean();
+            _laborDone[slot] = reader.ReadInt32();
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             for (int r = 0; r < _resourceCount; r++)
             {
                 _inventory[(slot * _resourceCount) + r] = reader.ReadInt32();
+                _reserved[(slot * _resourceCount) + r] = reader.ReadInt32();
             }
         }
 
-        reader.BaseStream.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Occupancy.AsSpan()));
-
+        reader.BaseStream.ReadExactly(MemoryMarshal.AsBytes(Occupancy.AsSpan()));
         RestoreNavigation();
         Version++;
     }
@@ -328,10 +588,29 @@ public sealed class BuildingStore
         hasher.Add<int>(_y.AsSpan(0, count));
         hasher.Add<int>(_width.AsSpan(0, count));
         hasher.Add<int>(_height.AsSpan(0, count));
+        hasher.Add<byte>(_rotation.AsSpan(0, count));
+        hasher.Add<BuildState>(_state.AsSpan(0, count));
+        hasher.Add<bool>(_paused.AsSpan(0, count));
+        hasher.Add<int>(_laborDone.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
+        hasher.Add<int>(_reserved.AsSpan(0, count * _resourceCount));
         hasher.Add<int>(Occupancy);
+    }
+
+    private void BuildDef(int slot, out int requiredMaterials, out int delivered)
+    {
+        requiredMaterials = 0;
+        delivered = 0;
+        BuildingDef def = DefOf(slot);
+        int cells = CellsOf(slot);
+        for (int r = 0; r < _resourceCount; r++)
+        {
+            int required = def.RequiredAmount(r, cells);
+            requiredMaterials += required;
+            delivered += Math.Min(required, DeliveredAmount(slot, r));
+        }
     }
 
     private void Resize(int capacity)
@@ -341,8 +620,13 @@ public sealed class BuildingStore
         Array.Resize(ref _y, capacity);
         Array.Resize(ref _width, capacity);
         Array.Resize(ref _height, capacity);
+        Array.Resize(ref _rotation, capacity);
+        Array.Resize(ref _state, capacity);
+        Array.Resize(ref _paused, capacity);
+        Array.Resize(ref _laborDone, capacity);
         Array.Resize(ref _capacity, capacity);
         Array.Resize(ref _storedWeight, capacity);
         Array.Resize(ref _inventory, capacity * _resourceCount);
+        Array.Resize(ref _reserved, capacity * _resourceCount);
     }
 }

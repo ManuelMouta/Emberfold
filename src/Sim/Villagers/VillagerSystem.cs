@@ -16,19 +16,23 @@ public enum Activity
     Working,
     Carrying,
     WaitingForPath,
+    FetchingMaterials,
+    DeliveringMaterials,
+    Building,
 }
 
 /// <summary>
-/// The behaviour of villagers. Phase 2: every villager is a labourer who
-/// harvests marked trees, rocks and ore and carries the goods to storage.
+/// The behaviour of villagers: labourers harvest marked features, carry goods
+/// to storage and bring materials to construction sites; builders build, and
+/// do labourers' work when no site needs them (as in the original).
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each villager follows a short plan of atomic actions (walk, work,
-/// harvest, deposit). When the plan is empty the villager decides on a new
-/// one. Everything that can change in the meantime (the tree died, the
-/// stockpile is full, the path got blocked) is checked again when the action
-/// runs, and the plan is dropped cleanly if it no longer makes sense.
+/// Each villager follows a short plan of atomic actions. When the plan is
+/// empty the villager decides on a new one. Everything that can change in the
+/// meantime (the tree died, the site was demolished, the stockpile is full,
+/// the path got blocked) is checked again when the action runs, and the plan
+/// is dropped cleanly if it no longer makes sense.
 /// </para>
 /// <para>
 /// Movement uses integer progress: a step onto a cell costs that cell's
@@ -41,6 +45,7 @@ public sealed class VillagerSystem
 {
     private const int DiagonalNumerator = 181;
     private const int FixedShift = 7;
+    private const int ProfessionCount = 2;
 
     private readonly GameData _data;
     private readonly VillagerConfig _config;
@@ -53,6 +58,7 @@ public sealed class VillagerSystem
     private readonly List<int> _pathScratch = new(1024);
     private readonly int[] _candidateTask;
     private readonly int[] _candidateDistance;
+    private readonly int[] _professionTargets = new int[ProfessionCount];
     private Rng _rng;
 
     public VillagerSystem(
@@ -75,11 +81,15 @@ public sealed class VillagerSystem
         _candidateTask = new int[_config.CandidatesToRank];
         _candidateDistance = new int[_config.CandidatesToRank];
         _rng = Rng.ForStream(worldSeed, RngStream.Agents);
+        _professionTargets[(int)Profession.Builder] = data.Config.Construction.StartingBuilders;
     }
 
     public VillagerStore Store { get; } = new();
 
     public PathService Paths => _paths;
+
+    /// <summary>Set by the simulation once both systems exist.</summary>
+    internal ConstructionSystem Construction { get; set; } = null!;
 
     private int Speed => NavMap.BaseCost;
 
@@ -98,6 +108,56 @@ public sealed class VillagerSystem
     public string NameOf(int slot) =>
         $"{_data.Names.FirstNames[Store.FirstName[slot]]} {_data.Names.FamilyNames[Store.FamilyName[slot]]}";
 
+    /// <summary>How many villagers the player wants in a profession.</summary>
+    public int ProfessionTarget(Profession profession) => _professionTargets[(int)profession];
+
+    /// <summary>
+    /// Sets how many villagers should have a profession, then reassigns. Like
+    /// the original's profession panel: the player sets numbers, not people.
+    /// </summary>
+    public void SetProfessionTarget(Profession profession, int count)
+    {
+        if (profession == Profession.Laborer)
+        {
+            return; // labourers are whoever is left
+        }
+
+        _professionTargets[(int)profession] = Math.Max(0, count);
+        Rebalance();
+    }
+
+    /// <summary>
+    /// Moves villagers between professions until the targets are met (or
+    /// there are not enough people). Picks in slot order, so it is deterministic.
+    /// </summary>
+    public void Rebalance()
+    {
+        for (int p = 1; p < ProfessionCount; p++)
+        {
+            var profession = (Profession)p;
+            int current = Store.CountWith(profession);
+            int target = _professionTargets[p];
+
+            for (int slot = Store.Slots.HighWater - 1; slot >= 0 && current > target; slot--)
+            {
+                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == profession)
+                {
+                    Store.Profession[slot] = Profession.Laborer;
+                    current--;
+                }
+            }
+
+            for (int slot = 0; slot < Store.Slots.HighWater && current < target; slot++)
+            {
+                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == Profession.Laborer)
+                {
+                    Store.Profession[slot] = profession;
+                    current++;
+                }
+            }
+        }
+    }
+
     /// <summary>Position in world units (cell centres at +0.5) at the end of the last tick.</summary>
     public (float X, float Y) Position(int slot)
     {
@@ -114,12 +174,18 @@ public sealed class VillagerSystem
     public Activity ActivityOf(int slot)
     {
         ActionType front = Store.FrontKind(slot);
+        ActionType last = Store.LastKind(slot);
         return front switch
         {
             ActionType.None => Activity.Idle,
+            ActionType.Construct => Activity.Building,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
+            ActionType.MoveTo when last == ActionType.Construct => Activity.WalkingToWork,
+            ActionType.MoveTo when last == ActionType.DeliverToSite =>
+                Store.NextKind(slot) == ActionType.Withdraw ? Activity.FetchingMaterials : Activity.DeliveringMaterials,
             ActionType.MoveTo => Store.NextKind(slot) == ActionType.Deposit ? Activity.Carrying : Activity.WalkingToWork,
             ActionType.Deposit => Activity.Carrying,
+            ActionType.Withdraw or ActionType.DeliverToSite => Activity.DeliveringMaterials,
             _ => Activity.Working,
         };
     }
@@ -136,9 +202,14 @@ public sealed class VillagerSystem
         }
     }
 
-    public void Tick(long tick)
+    public void Tick(long tick, bool startOfDay)
     {
         _paths.BeginTick();
+        if (startOfDay)
+        {
+            Rebalance();
+        }
+
         VillagerStore store = Store;
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
@@ -176,43 +247,194 @@ public sealed class VillagerSystem
 
         if (store.CarryAmount[slot] > 0)
         {
-            int storage = FindStorage(cell, store.CarryResource[slot]);
-            if (storage >= 0)
-            {
-                int access = _buildings.AccessCell(storage, cell);
-                EntityId id = _buildings.Slots.IdOf(storage);
-                store.Enqueue(slot, ActionType.MoveTo, access, 0);
-                store.Enqueue(slot, ActionType.Deposit, storage, id.Generation);
-                return;
-            }
-
-            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            PlanDeposit(slot, cell, tick);
             return;
         }
 
-        int task = FindTask(cell, tick);
-        if (task >= 0)
+        if (store.Profession[slot] == Profession.Builder && PlanConstruction(slot, cell))
         {
-            int taskCell = _tasks.CellOf(task);
-            FeatureDef feature = _data.Feature((FeatureKind)_grid.Feature[taskCell])!;
-            _tasks.Reserve(task, slot);
-            store.TaskSlot[slot] = task;
-            store.Enqueue(slot, ActionType.MoveTo, taskCell, 0);
-            store.Enqueue(slot, ActionType.Work, 0, feature.WorkTicks);
-            store.Enqueue(slot, ActionType.Harvest, task, _tasks.Slots.IdOf(task).Generation);
+            return;
+        }
+
+        if (PlanDelivery(slot, cell) || PlanGather(slot, cell, tick))
+        {
             return;
         }
 
         store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
     }
 
+    private void PlanDeposit(int slot, int cell, long tick)
+    {
+        VillagerStore store = Store;
+        int storage = FindStorage(cell, store.CarryResource[slot]);
+        if (storage >= 0)
+        {
+            int access = _buildings.AccessCell(storage, cell);
+            store.Enqueue(slot, ActionType.MoveTo, access, 0);
+            store.Enqueue(slot, ActionType.Deposit, storage, _buildings.Slots.IdOf(storage).Generation);
+            return;
+        }
+
+        store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+    }
+
+    /// <summary>Builder: the closest site with all its materials and work left to do.</summary>
+    private bool PlanConstruction(int slot, int cell)
+    {
+        int best = -1;
+        int bestCost = int.MaxValue;
+        for (int site = 0; site < _buildings.Slots.HighWater; site++)
+        {
+            if (!_buildings.Slots.IsAlive(site)
+                || _buildings.StateOf(site) != BuildState.Building
+                || _buildings.IsPaused(site)
+                || !_buildings.AllMaterialsDelivered(site)
+                || _buildings.LaborDone(site) >= _buildings.LaborRequiredTicks(site))
+            {
+                continue;
+            }
+
+            int access = _buildings.AccessCell(site, cell);
+            if (access < 0)
+            {
+                continue;
+            }
+
+            int cost = _coarse.Estimate(cell, access);
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                best = site;
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        VillagerStore store = Store;
+        store.Enqueue(slot, ActionType.MoveTo, _buildings.AccessCell(best, cell), 0);
+        store.Enqueue(slot, ActionType.Construct, best, _buildings.Slots.IdOf(best).Generation, _data.Config.Construction.BuilderSessionTicks);
+        return true;
+    }
+
     /// <summary>
-    /// Best open task for a villager standing on <paramref name="cell"/>: the
-    /// closest few by straight line (within each task's search radius, which
-    /// grows while the task waits) are re-ranked by estimated walking distance.
-    /// Ties go to the lower slot, so the choice is deterministic.
+    /// Labourer: fetch materials a site is missing from the storage that has
+    /// them. The amount is promised to the site at once, so two villagers never
+    /// bring the same logs.
     /// </summary>
-    private int FindTask(int cell, long tick)
+    private bool PlanDelivery(int slot, int cell)
+    {
+        int bestSite = -1;
+        int bestResource = -1;
+        int bestCost = int.MaxValue;
+        for (int site = 0; site < _buildings.Slots.HighWater; site++)
+        {
+            if (!_buildings.Slots.IsAlive(site) || _buildings.StateOf(site) == BuildState.Complete || _buildings.IsPaused(site))
+            {
+                continue;
+            }
+
+            int resource = MissingResourceInStock(site);
+            if (resource < 0)
+            {
+                continue;
+            }
+
+            int access = _buildings.AccessCell(site, cell);
+            if (access < 0)
+            {
+                continue;
+            }
+
+            int cost = _coarse.Estimate(cell, access);
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                bestSite = site;
+                bestResource = resource;
+            }
+        }
+
+        if (bestSite < 0)
+        {
+            return false;
+        }
+
+        int storage = FindStock(cell, bestResource);
+        if (storage < 0)
+        {
+            return false;
+        }
+
+        int weight = _data.Resources[bestResource].Weight;
+        int amount = Math.Min(
+            Math.Min(_buildings.MissingAmount(bestSite, bestResource), _config.CarryCapacity / weight),
+            _buildings.AmountOf(storage, bestResource));
+
+        VillagerStore store = Store;
+        int siteGeneration = _buildings.Slots.IdOf(bestSite).Generation;
+        _buildings.Reserve(bestSite, bestResource, amount);
+        store.SiteSlot[slot] = bestSite;
+        store.SiteGeneration[slot] = siteGeneration;
+        store.SiteResource[slot] = bestResource;
+        store.SiteAmount[slot] = amount;
+
+        int storageAccess = _buildings.AccessCell(storage, cell);
+        store.Enqueue(slot, ActionType.MoveTo, storageAccess, 0);
+        store.Enqueue(slot, ActionType.Withdraw, storage, _buildings.Slots.IdOf(storage).Generation, bestResource, amount);
+        store.Enqueue(slot, ActionType.MoveTo, _buildings.AccessCell(bestSite, storageAccess), 0);
+        store.Enqueue(slot, ActionType.DeliverToSite, bestSite, siteGeneration);
+        return true;
+    }
+
+    /// <summary>First resource (by index) the site still needs and that some storage has.</summary>
+    private int MissingResourceInStock(int site)
+    {
+        for (int resource = 0; resource < _data.Resources.Count; resource++)
+        {
+            if (_buildings.MissingAmount(site, resource) > 0 && _buildings.TotalStock(resource) > 0)
+            {
+                return resource;
+            }
+        }
+
+        return -1;
+    }
+
+    private bool PlanGather(int slot, int cell, long tick)
+    {
+        int task = _tasks.UrgentCount > 0 ? FindTask(cell, tick, ConstructionSystem.ClearingPriority) : -1;
+        if (task < 0)
+        {
+            task = FindTask(cell, tick, 0);
+        }
+
+        if (task < 0)
+        {
+            return false;
+        }
+
+        VillagerStore store = Store;
+        int taskCell = _tasks.CellOf(task);
+        FeatureDef feature = _data.Feature((FeatureKind)_grid.Feature[taskCell])!;
+        _tasks.Reserve(task, slot);
+        store.TaskSlot[slot] = task;
+        store.Enqueue(slot, ActionType.MoveTo, taskCell, 0);
+        store.Enqueue(slot, ActionType.Work, 0, feature.WorkTicks);
+        store.Enqueue(slot, ActionType.Harvest, task, _tasks.Slots.IdOf(task).Generation);
+        return true;
+    }
+
+    /// <summary>
+    /// Best open task of at least <paramref name="minPriority"/> for a villager
+    /// standing on <paramref name="cell"/>: the closest few by straight line
+    /// (within each task's search radius, which grows while the task waits)
+    /// are re-ranked by estimated walking distance. Ties go to the lower slot.
+    /// </summary>
+    private int FindTask(int cell, long tick, int minPriority)
     {
         int x = cell % _grid.Width;
         int y = cell / _grid.Width;
@@ -221,7 +443,7 @@ public sealed class VillagerSystem
 
         for (int task = 0; task < _tasks.Slots.HighWater; task++)
         {
-            if (!_tasks.Slots.IsAlive(task) || _tasks.ReservedBy(task) >= 0)
+            if (!_tasks.Slots.IsAlive(task) || _tasks.ReservedBy(task) >= 0 || _tasks.PriorityOf(task) < minPriority)
             {
                 continue;
             }
@@ -280,23 +502,66 @@ public sealed class VillagerSystem
         _candidateDistance[i] = distance;
     }
 
-    /// <summary>Closest storage (by estimated walk) that accepts the resource and has room for one unit.</summary>
+    /// <summary>Closest finished storage (by estimated walk) that takes deliveries of the resource and has room.</summary>
     private int FindStorage(int cell, int resource)
     {
         int weight = _data.Resources[resource].Weight;
-        int best = -1;
-        int bestCost = int.MaxValue;
+        int candidates = 0;
         for (int building = 0; building < _buildings.Slots.HighWater; building++)
         {
-            if (!_buildings.Slots.IsAlive(building)
-                || !_buildings.DefOf(building).IsStorage
-                || !_buildings.DefOf(building).ReceivesDeliveries
-                || !_buildings.Accepts(building, resource)
-                || _buildings.FreeWeight(building) < weight)
+            if (_buildings.Slots.IsAlive(building)
+                && _buildings.IsComplete(building)
+                && _buildings.DefOf(building).IsStorage
+                && _buildings.DefOf(building).ReceivesDeliveries
+                && _buildings.Accepts(building, resource)
+                && _buildings.FreeWeight(building) >= weight)
             {
-                continue;
+                AddBuildingCandidate(ref candidates, building, cell);
             }
+        }
 
+        return ClosestByWalk(candidates, cell);
+    }
+
+    /// <summary>Closest finished storage (by estimated walk) holding some of the resource; the cart counts.</summary>
+    private int FindStock(int cell, int resource)
+    {
+        int candidates = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (_buildings.Slots.IsAlive(building)
+                && _buildings.IsComplete(building)
+                && _buildings.DefOf(building).IsStorage
+                && _buildings.AmountOf(building, resource) > 0)
+            {
+                AddBuildingCandidate(ref candidates, building, cell);
+            }
+        }
+
+        return ClosestByWalk(candidates, cell);
+    }
+
+    /// <summary>
+    /// Keeps the closest few buildings by straight line; only those get a
+    /// (more expensive) walking estimate. With a dozen stockpiles this halves
+    /// the cost of a decision.
+    /// </summary>
+    private void AddBuildingCandidate(ref int count, int building, int cell)
+    {
+        (int x, int y, int width, int height) = _buildings.RectOf(building);
+        int cx = cell % _grid.Width;
+        int cy = cell / _grid.Width;
+        int distance = CoarseGraph.Octile(cx, cy, Math.Clamp(cx, x, x + width - 1), Math.Clamp(cy, y, y + height - 1));
+        InsertCandidate(ref count, building, distance);
+    }
+
+    private int ClosestByWalk(int candidates, int cell)
+    {
+        int best = -1;
+        int bestCost = int.MaxValue;
+        for (int i = 0; i < candidates; i++)
+        {
+            int building = _candidateTask[i];
             int access = _buildings.AccessCell(building, cell);
             if (access < 0)
             {
@@ -304,7 +569,7 @@ public sealed class VillagerSystem
             }
 
             int cost = _coarse.Estimate(cell, access);
-            if (cost < bestCost)
+            if (cost < bestCost || (cost == bestCost && building < best))
             {
                 bestCost = cost;
                 best = building;
@@ -348,6 +613,27 @@ public sealed class VillagerSystem
             case ActionType.Deposit:
                 Deposit(slot, store.ActionTarget[front], store.ActionArg[front]);
                 store.PopFront(slot);
+                break;
+
+            case ActionType.Withdraw:
+                if (Withdraw(slot, store.ActionTarget[front], store.ActionArg[front], store.ActionData1[front], store.ActionData2[front]))
+                {
+                    store.PopFront(slot);
+                }
+                else
+                {
+                    Abandon(slot, tick);
+                }
+
+                break;
+
+            case ActionType.DeliverToSite:
+                DeliverToSite(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
+                break;
+
+            case ActionType.Construct:
+                Construct(slot, front, tick);
                 break;
 
             default:
@@ -521,7 +807,80 @@ public sealed class VillagerSystem
         }
     }
 
-    /// <summary>Drops the current plan (target unreachable) and releases the task.</summary>
+    /// <summary>Takes promised materials from storage; false when there is nothing left to take.</summary>
+    private bool Withdraw(int slot, int building, int generation, int resource, int amount)
+    {
+        VillagerStore store = Store;
+        if (!_buildings.Slots.IsAlive(new EntityId(building, generation)))
+        {
+            return false;
+        }
+
+        int taken = _buildings.Withdraw(building, resource, amount);
+        if (taken == 0)
+        {
+            return false;
+        }
+
+        // Someone else took part of it: promise the site only what we carry.
+        if (taken < store.SiteAmount[slot] && SiteStillValid(slot))
+        {
+            _buildings.Unreserve(store.SiteSlot[slot], resource, store.SiteAmount[slot] - taken);
+            store.SiteAmount[slot] = taken;
+        }
+
+        store.CarryResource[slot] = resource;
+        store.CarryAmount[slot] = taken;
+        return true;
+    }
+
+    private void DeliverToSite(int slot, int site, int generation)
+    {
+        VillagerStore store = Store;
+        if (_buildings.Slots.IsAlive(new EntityId(site, generation)) && store.CarryAmount[slot] > 0)
+        {
+            int resource = store.CarryResource[slot];
+            _buildings.Unreserve(site, resource, store.SiteAmount[slot]);
+            _buildings.Deliver(site, resource, store.CarryAmount[slot]);
+            store.CarryAmount[slot] = 0;
+            store.CarryResource[slot] = -1;
+        }
+
+        // If the site is gone the goods stay in hand and go to storage next.
+        ClearSitePromise(slot);
+    }
+
+    private void Construct(int slot, int front, long tick)
+    {
+        VillagerStore store = Store;
+        int site = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(site, store.ActionArg[front]))
+            || _buildings.StateOf(site) != BuildState.Building
+            || _buildings.IsPaused(site))
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        Construction.Work(site, 1, tick);
+        if (--store.ActionData1[front] <= 0 || !_buildings.Slots.IsAlive(site) || _buildings.IsComplete(site))
+        {
+            store.PopFront(slot);
+        }
+    }
+
+    private bool SiteStillValid(int slot) =>
+        Store.SiteSlot[slot] >= 0 && _buildings.Slots.IsAlive(new EntityId(Store.SiteSlot[slot], Store.SiteGeneration[slot]));
+
+    private void ClearSitePromise(int slot)
+    {
+        VillagerStore store = Store;
+        store.SiteSlot[slot] = -1;
+        store.SiteResource[slot] = -1;
+        store.SiteAmount[slot] = 0;
+    }
+
+    /// <summary>Drops the current plan (something became impossible) and releases what it held.</summary>
     private void Abandon(int slot, long tick)
     {
         VillagerStore store = Store;
@@ -532,6 +891,12 @@ public sealed class VillagerSystem
             store.TaskSlot[slot] = -1;
         }
 
+        if (SiteStillValid(slot))
+        {
+            _buildings.Unreserve(store.SiteSlot[slot], store.SiteResource[slot], store.SiteAmount[slot]);
+        }
+
+        ClearSitePromise(slot);
         store.ClearPlan(slot);
         store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
     }
@@ -539,12 +904,22 @@ public sealed class VillagerSystem
     internal void Write(BinaryWriter writer)
     {
         _rng.Write(writer);
+        foreach (int target in _professionTargets)
+        {
+            writer.Write(target);
+        }
+
         Store.Write(writer);
     }
 
     internal void Read(BinaryReader reader)
     {
         _rng = Rng.Read(reader);
+        for (int i = 0; i < _professionTargets.Length; i++)
+        {
+            _professionTargets[i] = reader.ReadInt32();
+        }
+
         Store.Read(reader);
         SnapPreviousPositions();
     }
@@ -552,6 +927,7 @@ public sealed class VillagerSystem
     internal void AddTo(ref StateHasher hasher)
     {
         _rng.AddTo(ref hasher);
+        hasher.Add<int>(_professionTargets);
         Store.AddTo(ref hasher);
     }
 }

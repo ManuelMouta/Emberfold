@@ -80,8 +80,12 @@ public sealed record CancelGatherCommand(int MinX, int MinY, int MaxX, int MaxY)
         new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
 }
 
-/// <summary>Places a building with its top-left cell at (X, Y). Rejected (with an event) when it does not fit.</summary>
-public sealed record PlaceBuildingCommand(string BuildingId, int X, int Y, int Width, int Height) : SimCommand
+/// <summary>
+/// Places a construction site with its top-left cell at (X, Y); the footprint
+/// is already rotated (Width and Height swapped for odd rotations). Rejected
+/// (with an event) when it does not fit.
+/// </summary>
+public sealed record PlaceBuildingCommand(string BuildingId, int X, int Y, int Width, int Height, int Rotation = 0) : SimCommand
 {
     public override CommandType Type => CommandType.PlaceBuilding;
 
@@ -102,8 +106,9 @@ public sealed record PlaceBuildingCommand(string BuildingId, int X, int Y, int W
             return;
         }
 
-        int slot = simulation.Buildings.Add(def, X, Y, Width, Height).Slot;
+        int slot = simulation.Buildings.Add(def, X, Y, Width, Height, Rotation, complete: false).Slot;
         simulation.Events.Add(new SimEvent(SimEventType.BuildingPlaced, tick, slot));
+        simulation.Construction.OnPlaced(slot, tick);
     }
 
     internal override void WriteBody(BinaryWriter writer)
@@ -113,10 +118,73 @@ public sealed record PlaceBuildingCommand(string BuildingId, int X, int Y, int W
         writer.Write(Y);
         writer.Write(Width);
         writer.Write(Height);
+        writer.Write(Rotation);
     }
 
     internal static PlaceBuildingCommand ReadBody(BinaryReader reader) =>
-        new(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+        new(reader.ReadString(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+}
+
+/// <summary>Demolishes a building or cancels a construction site (refunds go to storage).</summary>
+public sealed record DemolishCommand(int Slot, int Generation) : SimCommand
+{
+    public override CommandType Type => CommandType.Demolish;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
+            && simulation.Buildings.DefOf(Slot).Buildable)
+        {
+            simulation.Construction.Demolish(Slot, simulation.Clock.Tick);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+    }
+
+    internal static DemolishCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32());
+}
+
+/// <summary>Pauses or resumes work on a construction site.</summary>
+public sealed record SetPausedCommand(int Slot, int Generation, bool Paused) : SimCommand
+{
+    public override CommandType Type => CommandType.SetPaused;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation)))
+        {
+            simulation.Buildings.SetPaused(Slot, Paused);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+        writer.Write(Paused);
+    }
+
+    internal static SetPausedCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
+}
+
+/// <summary>Sets how many villagers should have a profession (the rest are labourers).</summary>
+public sealed record SetProfessionCommand(Villagers.Profession Profession, int Count) : SimCommand
+{
+    public override CommandType Type => CommandType.SetProfession;
+
+    internal override void Apply(Simulation simulation) => simulation.Villagers.SetProfessionTarget(Profession, Count);
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write((byte)Profession);
+        writer.Write(Count);
+    }
+
+    internal static SetProfessionCommand ReadBody(BinaryReader reader) => new((Villagers.Profession)reader.ReadByte(), reader.ReadInt32());
 }
 
 /// <summary>Rectangle helpers shared by area commands.</summary>

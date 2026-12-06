@@ -49,6 +49,8 @@ public sealed class Simulation
         Buildings = new BuildingStore(data, grid, Navigation);
         Tasks = new TaskBoard(grid);
         Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
+        Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
+        Villagers.Construction = Construction;
         Ecology.Occupancy = Buildings.Occupancy;
     }
 
@@ -75,6 +77,9 @@ public sealed class Simulation
 
     public VillagerSystem Villagers { get; }
 
+    /// <summary>Moves construction sites through their states. Holds no state of its own.</summary>
+    public ConstructionSystem Construction { get; }
+
     public CommandQueue Commands { get; } = new();
 
     public EventBuffer Events { get; } = new();
@@ -82,10 +87,32 @@ public sealed class Simulation
     /// <summary>Time spent per system. Diagnostic only; not part of the game state.</summary>
     public SimTimings Timings { get; } = new();
 
-    /// <summary>Cell where the settlers start.</summary>
+    /// <summary>Cell where the settlers start (it may end up under the cart).</summary>
     public int StartX { get; }
 
     public int StartY { get; }
+
+    /// <summary>
+    /// A walkable cell at the heart of the settlement (beside the settlers'
+    /// cart): the reference point for "can the village reach this?".
+    /// </summary>
+    public int SettlementCell
+    {
+        get
+        {
+            int start = Grid.Index(StartX, StartY);
+            for (int slot = 0; slot < Buildings.Slots.HighWater; slot++)
+            {
+                if (Buildings.Slots.IsAlive(slot) && Buildings.DefOf(slot).Id == GameData.SettlersCartId)
+                {
+                    int access = Buildings.AccessCell(slot, start);
+                    return access >= 0 ? access : start;
+                }
+            }
+
+            return start;
+        }
+    }
 
     public static Simulation CreateNew(GameData data, NewGameParams parameters)
     {
@@ -190,7 +217,8 @@ public sealed class Simulation
         Timings.Record(SimSystem.Ecology, start);
 
         start = SimTimings.Now();
-        Villagers.Tick(Clock.Tick);
+        Villagers.Tick(Clock.Tick, Clock.IsStartOfDay);
+        Construction.Tick(Clock.Tick);
         Timings.Record(SimSystem.Villagers, start);
 
         Timings.RecordTick(tickStart);

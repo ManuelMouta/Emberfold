@@ -3,6 +3,7 @@
   // (docs/01-mecanicas-banished.md, section 4). Footprints marked "estimate"
   // were not found in the sources and are our own choice.
   // Storage capacities are in weight units (a log weighs 11, a stone 15).
+  // "inactive": true marks buildings whose function arrives in a later phase.
   "buildings": [
     {
       // What the settlers arrive with: holds the starting goods and only gives
@@ -19,10 +20,10 @@
       "id": "wooden_house", "name": "Casa de madeira", "category": "Housing",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 16, "stone": 8 } },
-      "housingCapacity": 8
+      "housingCapacity": 8, "inactive": true
     },
     {
-      // Raw materials only, as in the original. Walkable, free and instant.
+      // Raw materials only, as in the original. Walkable and free; only needs clear ground.
       "id": "stockpile", "name": "Pilha de armazenamento", "category": "Storage",
       "resizable": true, "minSize": 2, "maxSize": 10, "walkable": true,
       "storageCapacityPerCell": 250,
@@ -39,39 +40,49 @@
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
-      "workers": 4, "workDiameter": 60
+      "workers": 4, "workDiameter": 60, "inactive": true
     },
     {
       "id": "hunting_cabin", "name": "Cabana de caçador", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
-      "workers": 3, "workDiameter": 67.5
+      "workers": 3, "workDiameter": 67.5, "inactive": true
     },
     {
       "id": "crop_field", "name": "Campo agrícola", "category": "Food",
-      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true
+      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true, "inactive": true
     },
     {
       "id": "wood_cutter", "name": "Cortador de lenha", "category": "Production",
       "width": 4, "height": 3, // estimate
       "cost": { "labor": 45, "items": { "log": 24, "stone": 8 } },
-      "workers": 1
+      "workers": 1, "inactive": true
     },
     {
       "id": "forester_lodge", "name": "Cabana do florestador", "category": "Production",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 32, "stone": 12 } },
-      "workers": 4, "workDiameter": 61
+      "workers": 4, "workDiameter": 61, "inactive": true
     },
     {
       "id": "blacksmith", "name": "Ferreiro", "category": "Production",
       "width": 5, "height": 4, // estimate
       "cost": { "labor": 90, "items": { "log": 55, "stone": 32, "iron": 32 } },
-      "workers": 1
+      "workers": 1, "inactive": true
     },
     {
+      // Labour only, as in the original. Built in straight lines; becomes part of the map.
       "id": "dirt_road", "name": "Estrada de terra", "category": "Infrastructure",
-      "resizable": true, "minSize": 1, "maxSize": 512, "walkable": true
+      "resizable": true, "minSize": 1, "maxSize": 64, "walkable": true,
+      "shape": "Line", "becomesRoad": "Dirt",
+      "costPerCell": { "labor": 1 }
+    },
+    {
+      // Original: 4 logs + 1 stone and 3 labour per unit of length. Crosses water only.
+      "id": "wooden_bridge", "name": "Ponte de madeira", "category": "Infrastructure",
+      "resizable": true, "minSize": 3, "maxSize": 40,
+      "shape": "Bridge", "becomesRoad": "WoodenBridge",
+      "costPerCell": { "labor": 3, "items": { "log": 4, "stone": 1 } }
     }
   ]
 }

@@ -17,7 +17,12 @@ namespace Banished2.Sim.Navigation;
 public sealed class NavMap
 {
     public const byte Blocked = 0;
-    public const byte BaseCost = 10;
+
+    /// <summary>Cost of a cell of open grass. Fine enough that a road can be exactly 17% faster.</summary>
+    public const byte BaseCost = 20;
+
+    /// <summary>Dirt roads and wooden bridges: 20 / 17 = +17.6% speed (original game: about +17%).</summary>
+    public const byte RoadCost = 17;
 
     private const int FeatureKinds = 8;
 
@@ -39,8 +44,12 @@ public sealed class NavMap
 
     public WorldGrid Grid => _grid;
 
-    /// <summary>Lowest cost of any walkable cell; the A* heuristic depends on it.</summary>
-    public int MinCost => BaseCost;
+    /// <summary>
+    /// Lowest cost of any walkable cell; the A* heuristic depends on it. While
+    /// the map has no roads it is the cost of grass, which keeps the estimate
+    /// sharp (2.5 times fewer cells searched than assuming roads everywhere).
+    /// </summary>
+    public int MinCost => _grid.RoadCellCount > 0 ? RoadCost : BaseCost;
 
     public int RegionCount { get; private set; }
 
@@ -53,12 +62,19 @@ public sealed class NavMap
     /// <summary>Cost of stepping onto a cell; <see cref="Blocked"/> when impassable.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte CostAt(int index) =>
-        _blocked[index] != 0 ? Blocked : CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
+        _blocked[index] != 0 ? Blocked
+        : _grid.Road[index] != 0 ? RoadCost
+        : CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
 
-    /// <summary>Cost from the ground alone, ignoring trees and rocks (used by the coarse graph).</summary>
+    /// <summary>
+    /// Cost from the ground, roads and buildings alone, ignoring trees and rocks
+    /// (used by the coarse graph, which must not change when a tree grows).
+    /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte GroundCostAt(int index) =>
-        _blocked[index] != 0 ? Blocked : CostTable[_grid.Terrain[index] * FeatureKinds];
+        _blocked[index] != 0 ? Blocked
+        : _grid.Road[index] != 0 ? RoadCost
+        : CostTable[_grid.Terrain[index] * FeatureKinds];
 
     /// <summary>Marks a cell as blocked or free because of a building (not walkable).</summary>
     public void SetBlockedByBuilding(int index, bool blocked)
@@ -99,18 +115,18 @@ public sealed class NavMap
     {
         byte[] table = new byte[4 * FeatureKinds];
         Fill(TerrainType.Grass, BaseCost);
-        Fill(TerrainType.Shore, 12);
+        Fill(TerrainType.Shore, 24);
         return table;
 
         void Fill(TerrainType terrain, byte ground)
         {
             int offset = (int)terrain * FeatureKinds;
             table[offset + (int)FeatureKind.None] = ground;
-            table[offset + (int)FeatureKind.Conifer] = (byte)(ground + 6);
-            table[offset + (int)FeatureKind.Broadleaf] = (byte)(ground + 6);
-            table[offset + (int)FeatureKind.BerryBush] = (byte)(ground + 4);
-            table[offset + (int)FeatureKind.Stone] = (byte)(ground + 10);
-            table[offset + (int)FeatureKind.IronOre] = (byte)(ground + 10);
+            table[offset + (int)FeatureKind.Conifer] = (byte)(ground + 12);
+            table[offset + (int)FeatureKind.Broadleaf] = (byte)(ground + 12);
+            table[offset + (int)FeatureKind.BerryBush] = (byte)(ground + 8);
+            table[offset + (int)FeatureKind.Stone] = (byte)(ground + 20);
+            table[offset + (int)FeatureKind.IronOre] = (byte)(ground + 20);
         }
     }
 
@@ -177,5 +193,12 @@ public sealed class NavMap
 
         RegionCount = next;
         _regionsDirty = false;
+
+        // Reachability is shown on screen (marked features out of reach are
+        // grey): ask the renderer to refresh every chunk. Render-only, not state.
+        for (int chunk = 0; chunk < _grid.ChunkCount; chunk++)
+        {
+            _grid.FeatureVersion[chunk]++;
+        }
     }
 }

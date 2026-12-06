@@ -23,6 +23,14 @@ public enum FeatureKind : byte
     IronOre = 5,
 }
 
+/// <summary>Finished road on a cell. Values are part of the save format.</summary>
+public enum RoadKind : byte
+{
+    None = 0,
+    Dirt = 1,
+    WoodenBridge = 2,
+}
+
 public enum TreeStage : byte
 {
     Sapling = 0,
@@ -103,6 +111,7 @@ public sealed class WorldGrid
         Fertility = new byte[CellCount];
         Feature = new byte[CellCount];
         FeatureData = new byte[CellCount];
+        Road = new byte[CellCount];
         TerrainVersion = new uint[ChunkCount];
         FeatureVersion = new uint[ChunkCount];
     }
@@ -134,6 +143,9 @@ public sealed class WorldGrid
     /// <summary>Meaning depends on the feature: tree growth (0..255), berries left, stone or ore left.</summary>
     public byte[] FeatureData { get; }
 
+    /// <summary><see cref="RoadKind"/> per cell (finished roads and bridges).</summary>
+    public byte[] Road { get; }
+
     /// <summary>Incremented whenever the ground of a chunk changes visibly.</summary>
     public uint[] TerrainVersion { get; }
 
@@ -152,6 +164,24 @@ public sealed class WorldGrid
     public TerrainType TerrainAt(int x, int y) => (TerrainType)Terrain[Index(x, y)];
 
     public FeatureKind FeatureAt(int x, int y) => (FeatureKind)Feature[Index(x, y)];
+
+    /// <summary>
+    /// Cells with a road. Derived from <see cref="Road"/> (not saved): lets path
+    /// finding use a sharper estimate while the map has no roads at all.
+    /// </summary>
+    public int RoadCellCount { get; private set; }
+
+    /// <summary>Sets the road of a cell and flags its chunk for redraw.</summary>
+    public void SetRoad(int x, int y, RoadKind road)
+    {
+        int index = Index(x, y);
+        RoadCellCount += (road != RoadKind.None ? 1 : 0) - (Road[index] != 0 ? 1 : 0);
+        Road[index] = (byte)road;
+        TerrainVersion[ChunkOfCell(x, y)]++;
+    }
+
+    /// <summary>Recomputes derived counters after the layers were loaded.</summary>
+    internal void RecountRoads() => RoadCellCount = Road.Length - Road.AsSpan().Count((byte)0);
 
     /// <summary>Sets the feature of a cell and flags its chunk for redraw.</summary>
     public void SetFeature(int x, int y, FeatureKind kind, byte data)
@@ -183,7 +213,7 @@ public sealed class WorldGrid
     internal void AddTo(ref StateHasher hasher) => GetLayers().AddTo(ref hasher);
 
     /// <summary>The persistent layers, by reference (no copy).</summary>
-    internal GridLayers GetLayers() => new(Width, Height, Elevation, Terrain, Fertility, Feature, FeatureData);
+    internal GridLayers GetLayers() => new(Width, Height, Elevation, Terrain, Fertility, Feature, FeatureData, Road);
 
     /// <summary>Copies of the persistent layers, safe to read on another thread.</summary>
     internal GridLayers CopyLayers() => new(
@@ -193,7 +223,8 @@ public sealed class WorldGrid
         (byte[])Terrain.Clone(),
         (byte[])Fertility.Clone(),
         (byte[])Feature.Clone(),
-        (byte[])FeatureData.Clone());
+        (byte[])FeatureData.Clone(),
+        (byte[])Road.Clone());
 }
 
 /// <summary>
@@ -208,7 +239,8 @@ internal sealed record GridLayers(
     byte[] Terrain,
     byte[] Fertility,
     byte[] Feature,
-    byte[] FeatureData)
+    byte[] FeatureData,
+    byte[] Road)
 {
     public void AddTo(ref StateHasher hasher)
     {
@@ -219,6 +251,7 @@ internal sealed record GridLayers(
         hasher.Add<byte>(Fertility);
         hasher.Add<byte>(Feature);
         hasher.Add<byte>(FeatureData);
+        hasher.Add<byte>(Road);
     }
 
     public void WriteTo(Stream stream)
@@ -228,6 +261,7 @@ internal sealed record GridLayers(
         stream.Write(Fertility);
         stream.Write(Feature);
         stream.Write(FeatureData);
+        stream.Write(Road);
     }
 
     public void ReadFrom(Stream stream)
@@ -237,5 +271,6 @@ internal sealed record GridLayers(
         stream.ReadExactly(Fertility);
         stream.ReadExactly(Feature);
         stream.ReadExactly(FeatureData);
+        stream.ReadExactly(Road);
     }
 }

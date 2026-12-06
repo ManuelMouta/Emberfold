@@ -271,7 +271,7 @@ public class BuildingTests
         Assert.Equal(PlacementResult.BadSize, buildings.CheckPlacement(pile, 30, 30, 11, 5));
         Assert.Equal(PlacementResult.OutOfMap, buildings.CheckPlacement(pile, 62, 30, 4, 4));
         Assert.Equal(PlacementResult.Water, buildings.CheckPlacement(pile, 4, 4, 3, 3));
-        Assert.Equal(PlacementResult.FeatureInTheWay, buildings.CheckPlacement(pile, 19, 19, 3, 3));
+        Assert.Equal(PlacementResult.Ok, buildings.CheckPlacement(pile, 19, 19, 3, 3)); // trees are cleared first
         Assert.Equal(PlacementResult.NotBuildable, buildings.CheckPlacement(cart, 40, 40, 3, 2));
 
         Scenario.Stockpile(simulation, 30, 30, 3, 5);

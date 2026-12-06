@@ -22,7 +22,7 @@ public static class DevScenarios
         ArgumentNullException.ThrowIfNull(simulation);
         int startX = simulation.StartX;
         int startY = simulation.StartY;
-        int start = simulation.Grid.Index(startX, startY);
+        int start = simulation.SettlementCell;
         NavMap nav = simulation.Navigation;
 
         // Stockpiles spread around the start, on clear ground, well apart.
@@ -34,6 +34,7 @@ public static class DevScenarios
             {
                 // 10 x 10 cells x 250 = 25 000 weight each: room for a year of work.
                 if (simulation.Buildings.CheckPlacement(pile, x, y, 10, 10) != PlacementResult.Ok
+                    || !IsClear(simulation, x, y, 10, 10)
                     || !nav.Reachable(start, simulation.Grid.Index(x, y))
                     || TooClose(simulation, x, y, 24))
                 {
@@ -71,6 +72,22 @@ public static class DevScenarios
 
         simulation.Commands.Enqueue(new MarkGatherCommand(startX - radius, startY - radius, startX + radius, startY + radius));
         return placed;
+    }
+
+    private static bool IsClear(Simulation simulation, int x, int y, int width, int height)
+    {
+        for (int cy = y; cy < y + height; cy++)
+        {
+            for (int cx = x; cx < x + width; cx++)
+            {
+                if (simulation.Grid.Feature[simulation.Grid.Index(cx, cy)] != 0)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private static bool TooClose(Simulation simulation, int x, int y, int distance)

@@ -19,6 +19,22 @@ public enum ActionType : byte
 
     /// <summary>Put what is carried into the building in slot <c>Target</c> (generation <c>Arg</c>).</summary>
     Deposit = 4,
+
+    /// <summary>Take <c>Data2</c> units of resource <c>Data1</c> from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    Withdraw = 5,
+
+    /// <summary>Hand what is carried to the construction site in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    DeliverToSite = 6,
+
+    /// <summary>Build at the site in slot <c>Target</c> (generation <c>Arg</c>) for up to <c>Data1</c> ticks.</summary>
+    Construct = 7,
+}
+
+/// <summary>What a villager does for a living. Values are part of the save format.</summary>
+public enum Profession : byte
+{
+    Laborer = 0,
+    Builder = 1,
 }
 
 /// <summary>
@@ -28,7 +44,7 @@ public enum ActionType : byte
 /// </summary>
 public sealed class VillagerStore
 {
-    /// <summary>Longest plan a villager can hold (walk, work, harvest...).</summary>
+    /// <summary>Longest plan a villager can hold (walk, take, walk, deliver).</summary>
     public const int MaxActions = 4;
 
     public VillagerStore()
@@ -44,6 +60,8 @@ public sealed class VillagerStore
     public int[] FirstName { get; private set; } = [];
 
     public int[] FamilyName { get; private set; } = [];
+
+    public Profession[] Profession { get; private set; } = [];
 
     // Position and movement. A villager at rest has FromCell == ToCell.
     public int[] FromCell { get; private set; } = [];
@@ -69,6 +87,10 @@ public sealed class VillagerStore
 
     public int[] ActionArg { get; private set; } = [];
 
+    public int[] ActionData1 { get; private set; } = [];
+
+    public int[] ActionData2 { get; private set; } = [];
+
     public int[] ActionHead { get; private set; } = [];
 
     public int[] ActionCount { get; private set; } = [];
@@ -78,8 +100,17 @@ public sealed class VillagerStore
 
     public int[] CarryAmount { get; private set; } = [];
 
-    /// <summary>Reserved task slot, or -1.</summary>
+    /// <summary>Reserved gather task slot, or -1.</summary>
     public int[] TaskSlot { get; private set; } = [];
+
+    // Materials promised to a construction site: released if the delivery fails.
+    public int[] SiteSlot { get; private set; } = [];
+
+    public int[] SiteGeneration { get; private set; } = [];
+
+    public int[] SiteResource { get; private set; } = [];
+
+    public int[] SiteAmount { get; private set; } = [];
 
     public long[] NextDecisionTick { get; private set; } = [];
 
@@ -94,6 +125,7 @@ public sealed class VillagerStore
         int slot = id.Slot;
         FirstName[slot] = firstName;
         FamilyName[slot] = familyName;
+        Profession[slot] = Villagers.Profession.Laborer;
         FromCell[slot] = cell;
         ToCell[slot] = cell;
         Progress[slot] = 0;
@@ -105,6 +137,10 @@ public sealed class VillagerStore
         CarryResource[slot] = -1;
         CarryAmount[slot] = 0;
         TaskSlot[slot] = -1;
+        SiteSlot[slot] = -1;
+        SiteGeneration[slot] = 0;
+        SiteResource[slot] = -1;
+        SiteAmount[slot] = 0;
         NextDecisionTick[slot] = nextDecision;
         Path[slot] ??= new int[64];
         return id;
@@ -117,9 +153,20 @@ public sealed class VillagerStore
         Slots.Free(slot);
     }
 
+    public int CountWith(Profession profession)
+    {
+        int count = 0;
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            count += Slots.IsAlive(slot) && Profession[slot] == profession ? 1 : 0;
+        }
+
+        return count;
+    }
+
     // --- Plan (ring buffer) --------------------------------------------------
 
-    public void Enqueue(int slot, ActionType kind, int target, int arg)
+    public void Enqueue(int slot, ActionType kind, int target, int arg, int data1 = 0, int data2 = 0)
     {
         if (ActionCount[slot] == MaxActions)
         {
@@ -130,6 +177,8 @@ public sealed class VillagerStore
         ActionKind[index] = kind;
         ActionTarget[index] = target;
         ActionArg[index] = arg;
+        ActionData1[index] = data1;
+        ActionData2[index] = data2;
         ActionCount[slot]++;
     }
 
@@ -140,6 +189,10 @@ public sealed class VillagerStore
     /// <summary>Kind of the action after the front one, or None.</summary>
     public ActionType NextKind(int slot) =>
         ActionCount[slot] < 2 ? ActionType.None : ActionKind[(slot * MaxActions) + ((ActionHead[slot] + 1) % MaxActions)];
+
+    /// <summary>Kind of the last action in the plan, or None.</summary>
+    public ActionType LastKind(int slot) =>
+        ActionCount[slot] == 0 ? ActionType.None : ActionKind[(slot * MaxActions) + ((ActionHead[slot] + ActionCount[slot] - 1) % MaxActions)];
 
     public void PopFront(int slot)
     {
@@ -174,6 +227,7 @@ public sealed class VillagerStore
         {
             writer.Write(FirstName[slot]);
             writer.Write(FamilyName[slot]);
+            writer.Write((byte)Profession[slot]);
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
             writer.Write(Progress[slot]);
@@ -184,6 +238,10 @@ public sealed class VillagerStore
             writer.Write(CarryResource[slot]);
             writer.Write(CarryAmount[slot]);
             writer.Write(TaskSlot[slot]);
+            writer.Write(SiteSlot[slot]);
+            writer.Write(SiteGeneration[slot]);
+            writer.Write(SiteResource[slot]);
+            writer.Write(SiteAmount[slot]);
             writer.Write(NextDecisionTick[slot]);
             for (int a = 0; a < MaxActions; a++)
             {
@@ -191,6 +249,8 @@ public sealed class VillagerStore
                 writer.Write((byte)ActionKind[index]);
                 writer.Write(ActionTarget[index]);
                 writer.Write(ActionArg[index]);
+                writer.Write(ActionData1[index]);
+                writer.Write(ActionData2[index]);
             }
 
             int length = Slots.IsAlive(slot) ? PathLength[slot] : 0;
@@ -209,6 +269,7 @@ public sealed class VillagerStore
         {
             FirstName[slot] = reader.ReadInt32();
             FamilyName[slot] = reader.ReadInt32();
+            Profession[slot] = (Profession)reader.ReadByte();
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();
@@ -219,6 +280,10 @@ public sealed class VillagerStore
             CarryResource[slot] = reader.ReadInt32();
             CarryAmount[slot] = reader.ReadInt32();
             TaskSlot[slot] = reader.ReadInt32();
+            SiteSlot[slot] = reader.ReadInt32();
+            SiteGeneration[slot] = reader.ReadInt32();
+            SiteResource[slot] = reader.ReadInt32();
+            SiteAmount[slot] = reader.ReadInt32();
             NextDecisionTick[slot] = reader.ReadInt64();
             for (int a = 0; a < MaxActions; a++)
             {
@@ -226,6 +291,8 @@ public sealed class VillagerStore
                 ActionKind[index] = (ActionType)reader.ReadByte();
                 ActionTarget[index] = reader.ReadInt32();
                 ActionArg[index] = reader.ReadInt32();
+                ActionData1[index] = reader.ReadInt32();
+                ActionData2[index] = reader.ReadInt32();
             }
 
             int length = reader.ReadInt32();
@@ -255,6 +322,7 @@ public sealed class VillagerStore
         int count = Slots.HighWater;
         hasher.Add<int>(FirstName.AsSpan(0, count));
         hasher.Add<int>(FamilyName.AsSpan(0, count));
+        hasher.Add<Profession>(Profession.AsSpan(0, count));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
         hasher.Add<int>(Progress.AsSpan(0, count));
@@ -265,10 +333,16 @@ public sealed class VillagerStore
         hasher.Add<int>(CarryResource.AsSpan(0, count));
         hasher.Add<int>(CarryAmount.AsSpan(0, count));
         hasher.Add<int>(TaskSlot.AsSpan(0, count));
+        hasher.Add<int>(SiteSlot.AsSpan(0, count));
+        hasher.Add<int>(SiteGeneration.AsSpan(0, count));
+        hasher.Add<int>(SiteResource.AsSpan(0, count));
+        hasher.Add<int>(SiteAmount.AsSpan(0, count));
         hasher.Add<long>(NextDecisionTick.AsSpan(0, count));
         hasher.Add<ActionType>(ActionKind.AsSpan(0, count * MaxActions));
         hasher.Add<int>(ActionTarget.AsSpan(0, count * MaxActions));
         hasher.Add<int>(ActionArg.AsSpan(0, count * MaxActions));
+        hasher.Add<int>(ActionData1.AsSpan(0, count * MaxActions));
+        hasher.Add<int>(ActionData2.AsSpan(0, count * MaxActions));
         for (int slot = 0; slot < count; slot++)
         {
             int length = Slots.IsAlive(slot) ? PathLength[slot] : 0;
@@ -281,6 +355,7 @@ public sealed class VillagerStore
     {
         FirstName = Grow(FirstName, capacity);
         FamilyName = Grow(FamilyName, capacity);
+        Profession = Grow(Profession, capacity);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);
         Progress = Grow(Progress, capacity);
@@ -291,11 +366,17 @@ public sealed class VillagerStore
         ActionKind = Grow(ActionKind, capacity * MaxActions);
         ActionTarget = Grow(ActionTarget, capacity * MaxActions);
         ActionArg = Grow(ActionArg, capacity * MaxActions);
+        ActionData1 = Grow(ActionData1, capacity * MaxActions);
+        ActionData2 = Grow(ActionData2, capacity * MaxActions);
         ActionHead = Grow(ActionHead, capacity);
         ActionCount = Grow(ActionCount, capacity);
         CarryResource = Grow(CarryResource, capacity);
         CarryAmount = Grow(CarryAmount, capacity);
         TaskSlot = Grow(TaskSlot, capacity);
+        SiteSlot = Grow(SiteSlot, capacity);
+        SiteGeneration = Grow(SiteGeneration, capacity);
+        SiteResource = Grow(SiteResource, capacity);
+        SiteAmount = Grow(SiteAmount, capacity);
         NextDecisionTick = Grow(NextDecisionTick, capacity);
         PreviousX = Grow(PreviousX, capacity);
         PreviousY = Grow(PreviousY, capacity);

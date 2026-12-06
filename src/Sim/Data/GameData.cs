@@ -251,26 +251,13 @@ public sealed class GameData
             BuildingDef building = buildings[i];
             building.Index = i;
             buildingIds.Add(building.Id);
-            var cost = new List<ResourceAmount>();
-            foreach ((string resourceId, int amount) in building.Cost.Items)
-            {
-                if (!resourceIndex.TryGetValue(resourceId, out int index))
-                {
-                    errors.Add($"{BuildingsFileName}: '{building.Id}' costs unknown resource '{resourceId}'.");
-                }
-                else if (amount <= 0)
-                {
-                    errors.Add($"{BuildingsFileName}: '{building.Id}' has a non-positive cost for '{resourceId}'.");
-                }
-                else
-                {
-                    cost.Add(new ResourceAmount(index, amount));
-                }
-            }
+            building.ResolvedCost = ResolveCost(building, building.Cost, resourceIndex, errors);
+            building.ResolvedCostPerCell = ResolveCost(building, building.CostPerCell, resourceIndex, errors);
 
-            // Sorted so that iteration order never depends on JSON key order.
-            cost.Sort((a, b) => a.ResourceIndex.CompareTo(b.ResourceIndex));
-            building.ResolvedCost = [.. cost];
+            if (building.Shape != PlacementShape.Area && !building.Resizable)
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' is laid out as a line and must be resizable.");
+            }
 
             if (building.Resizable)
             {
@@ -373,6 +360,30 @@ public sealed class GameData
                 }
             }
         }
+    }
+
+    private static ResourceAmount[] ResolveCost(BuildingDef building, BuildingCostDef costDef, Dictionary<string, int> resourceIndex, List<string> errors)
+    {
+        var cost = new List<ResourceAmount>();
+        foreach ((string resourceId, int amount) in costDef.Items)
+        {
+            if (!resourceIndex.TryGetValue(resourceId, out int index))
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' costs unknown resource '{resourceId}'.");
+            }
+            else if (amount <= 0)
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' has a non-positive cost for '{resourceId}'.");
+            }
+            else
+            {
+                cost.Add(new ResourceAmount(index, amount));
+            }
+        }
+
+        // Sorted so that iteration order never depends on JSON key order.
+        cost.Sort((a, b) => a.ResourceIndex.CompareTo(b.ResourceIndex));
+        return [.. cost];
     }
 
     private static void CheckUniqueIds(IEnumerable<string> ids, string fileName, List<string> errors)

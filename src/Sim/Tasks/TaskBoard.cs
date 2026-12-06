@@ -26,6 +26,7 @@ public sealed class TaskBoard
     private int[] _cell = [];
     private long[] _created = [];
     private int[] _reservedBy = [];
+    private byte[] _priority = [];
 
     public TaskBoard(WorldGrid grid)
     {
@@ -52,12 +53,30 @@ public sealed class TaskBoard
 
     public bool IsMarked(int cellIndex) => TaskAtCell[cellIndex] != 0;
 
-    /// <summary>Creates a task unless the cell already has one.</summary>
-    public bool Create(TaskType type, int cellIndex, long tick)
+    /// <summary>Higher is more urgent: clearing a construction site comes before ordinary gathering.</summary>
+    public int PriorityOf(int slot) => _priority[slot];
+
+    /// <summary>Open tasks with a priority above 0. Derived (not saved): lets searches skip a pass.</summary>
+    public int UrgentCount { get; private set; }
+
+    /// <summary>Creates a task unless the cell already has one (an existing task can only be made more urgent).</summary>
+    public bool Create(TaskType type, int cellIndex, long tick, int priority = 0)
     {
         if (TaskAtCell[cellIndex] != 0)
         {
+            int existing = TaskAtCell[cellIndex] - 1;
+            if (priority > 0 && _priority[existing] == 0)
+            {
+                UrgentCount++;
+            }
+
+            _priority[existing] = (byte)Math.Max(_priority[existing], priority);
             return false;
+        }
+
+        if (priority > 0)
+        {
+            UrgentCount++;
         }
 
         int slot = Slots.Allocate().Slot;
@@ -65,6 +84,7 @@ public sealed class TaskBoard
         _cell[slot] = cellIndex;
         _created[slot] = tick;
         _reservedBy[slot] = -1;
+        _priority[slot] = (byte)priority;
         TaskAtCell[cellIndex] = slot + 1;
         TouchChunk(cellIndex);
         return true;
@@ -75,6 +95,12 @@ public sealed class TaskBoard
     {
         int cell = _cell[slot];
         TaskAtCell[cell] = 0;
+        if (_priority[slot] > 0)
+        {
+            UrgentCount--;
+        }
+
+        _priority[slot] = 0;
         _type[slot] = TaskType.None;
         _reservedBy[slot] = -1;
         Slots.Free(slot);
@@ -109,6 +135,7 @@ public sealed class TaskBoard
             writer.Write(_cell[slot]);
             writer.Write(_created[slot]);
             writer.Write(_reservedBy[slot]);
+            writer.Write(_priority[slot]);
         }
     }
 
@@ -116,12 +143,14 @@ public sealed class TaskBoard
     {
         Slots.Read(reader);
         Array.Clear(TaskAtCell);
+        UrgentCount = 0;
         for (int slot = 0; slot < Slots.HighWater; slot++)
         {
             _type[slot] = (TaskType)reader.ReadByte();
             _cell[slot] = reader.ReadInt32();
             _created[slot] = reader.ReadInt64();
             _reservedBy[slot] = reader.ReadInt32();
+            _priority[slot] = reader.ReadByte();
             if (Slots.IsAlive(slot))
             {
                 if ((uint)_cell[slot] >= (uint)TaskAtCell.Length)
@@ -130,6 +159,7 @@ public sealed class TaskBoard
                 }
 
                 TaskAtCell[_cell[slot]] = slot + 1;
+                UrgentCount += _priority[slot] > 0 ? 1 : 0;
             }
         }
     }
@@ -142,6 +172,7 @@ public sealed class TaskBoard
         hasher.Add<int>(_cell.AsSpan(0, count));
         hasher.Add<long>(_created.AsSpan(0, count));
         hasher.Add<int>(_reservedBy.AsSpan(0, count));
+        hasher.Add<byte>(_priority.AsSpan(0, count));
     }
 
     // The renderer tints marked features: tell it which chunk changed.
@@ -154,5 +185,6 @@ public sealed class TaskBoard
         Array.Resize(ref _cell, capacity);
         Array.Resize(ref _created, capacity);
         Array.Resize(ref _reservedBy, capacity);
+        Array.Resize(ref _priority, capacity);
     }
 }
