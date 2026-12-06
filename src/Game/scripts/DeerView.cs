@@ -31,10 +31,10 @@ public partial class DeerView : Node3D
             Multimesh = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = MeshLibrary.Deer(),
+                Mesh = Art.PeopleModels.Deer(),
                 CustomAabb = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height)),
             },
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f },
+            MaterialOverride = Art.ArtMaterials.Model,
         };
         AddChild(_node);
         EnsureCapacity(simulation.Deer.Slots.Capacity);

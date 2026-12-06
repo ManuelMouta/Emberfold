@@ -19,6 +19,7 @@ public enum Surface
     Dirt = 10,
     Foliage = 11,
     Needles = 12,
+    Rock = 13,
 }
 
 /// <summary>
@@ -101,6 +102,7 @@ public static class TextureLibrary
                     Surface.Dirt => Dirt(u, v),
                     Surface.Foliage => Foliage(u, v),
                     Surface.Needles => Needles(u, v),
+                    Surface.Rock => Rock(u, v),
                     _ => Plain(u, v),
                 };
                 colour[(y * Size) + x] = c;
@@ -112,7 +114,7 @@ public static class TextureLibrary
         {
             Surface.Plain => 0.6f,
             Surface.Plaster or Surface.Canvas => 1.2f,
-            Surface.Stone or Surface.Logs or Surface.Shingles => 3.2f,
+            Surface.Stone or Surface.Logs or Surface.Shingles or Surface.Rock => 3.2f,
             _ => 2.4f,
         };
     }
@@ -181,17 +183,20 @@ public static class TextureLibrary
     /// <summary>Bundled straw in overlapping courses.</summary>
     private static (Color, float) Thatch(float u, float v)
     {
-        const int Courses = 3;
-        float cv = v * Courses;
+        const int Courses = 4;
+        float cv = (v * Courses) + (Fbm(u, 0.5f, 12, 2, 40) * 0.35f);
         int course = (int)cv;
         float down = cv - course;
         float strand = Fbm(u + (course * 0.31f), v, 128, 2, 6, stretchY: 0.03f);
         float clump = Fbm(u, v, 16, 2, 7, stretchY: 0.25f);
         float edge = Smooth(0.0f, 0.18f, down);
-        var straw = new Color(0.62f, 0.50f, 0.28f);
-        var shadow = new Color(0.30f, 0.23f, 0.12f);
-        Color c = Mix(shadow, straw, 0.25f + (strand * 0.55f) + (clump * 0.3f));
-        c = Mix(shadow * 0.7f, c, 0.45f + (edge * 0.55f));
+        // Weathered straw: grey-brown, with darker damp patches.
+        var straw = new Color(0.50f, 0.42f, 0.27f);
+        var shadow = new Color(0.22f, 0.17f, 0.10f);
+        float damp = Fbm(u, v, 5, 3, 41);
+        Color c = Mix(shadow, straw, 0.15f + (strand * 0.6f) + (clump * 0.3f));
+        c = Mix(c, new Color(0.30f, 0.27f, 0.21f), Smooth(0.45f, 0.8f, damp) * 0.55f);
+        c = Mix(shadow * 0.6f, c, 0.35f + (edge * 0.65f));
         return (c, (strand * 0.5f) + (edge * 0.5f));
     }
 
@@ -211,9 +216,9 @@ public static class TextureLibrary
         float grain = Fbm(u, v, 64, 2, 8, stretchY: 0.08f);
         float side = Smooth(0.0f, 0.07f, across) * Smooth(0.0f, 0.07f, 1f - across);
         float lip = Smooth(0.0f, 0.16f, down);
-        var wood = Mix(new Color(0.42f, 0.33f, 0.25f), new Color(0.50f, 0.36f, 0.24f), tone);
-        var grey = new Color(0.44f, 0.41f, 0.37f);
-        Color c = Mix(wood, grey, Hash(id, row, 15) * 0.6f) * (0.75f + (grain * 0.35f));
+        var wood = Mix(new Color(0.30f, 0.23f, 0.17f), new Color(0.42f, 0.30f, 0.20f), tone);
+        var grey = new Color(0.36f, 0.34f, 0.31f);
+        Color c = Mix(wood, grey, Hash(id, row, 15) * 0.75f) * (0.7f + (grain * 0.4f));
         c = Mix(new Color(0.10f, 0.08f, 0.06f), c, (0.35f + (lip * 0.65f)) * (0.4f + (side * 0.6f)));
         return (c, (lip * 0.6f) + (side * 0.3f) + ((1f - down) * 0.25f) + (grain * 0.1f));
     }
@@ -286,15 +291,17 @@ public static class TextureLibrary
     /// <summary>Clumps of leaves with holes between them (alpha cut-out).</summary>
     private static (Color, float) Foliage(float u, float v)
     {
-        (float f1, float f2, int id) = Voronoi(u, v, 9, 31);
-        float leaf = Smooth(0.085f, 0.05f, f1);
-        float vein = Smooth(0.0f, 0.05f, f2 - f1);
+        // Many small leaves; about a third of the cells are gaps between sprays.
+        (float f1, float f2, int id) = Voronoi(u, v, 18, 31);
+        float spray = Fbm(u, v, 5, 2, 36);
+        bool present = Hash(id, 6, 37) < 0.55f + (spray * 0.55f);
+        float leaf = present ? Smooth(0.0f, 0.012f, f2 - f1) : 0f;
         float tone = Hash(id, 5, 32);
         float light = Fbm(u, v, 6, 2, 33);
-        var green = Mix(new Color(0.20f, 0.36f, 0.12f), new Color(0.36f, 0.52f, 0.18f), tone);
-        Color c = green * (0.7f + (light * 0.4f)) * (0.8f + (vein * 0.2f));
+        var green = Mix(new Color(0.11f, 0.22f, 0.07f), new Color(0.25f, 0.38f, 0.11f), tone);
+        Color c = green * (0.65f + (light * 0.5f)) * (0.75f + (Smooth(0.0f, 0.03f, f1) * 0.25f));
         c.A = leaf;
-        return (c, leaf * (0.5f + (tone * 0.5f)));
+        return (c, leaf * (0.4f + (tone * 0.6f)));
     }
 
     /// <summary>A conifer bough seen from above: needles fanning from a central twig (alpha cut-out).</summary>
@@ -313,6 +320,20 @@ public static class TextureLibrary
         Color c = Mix(new Color(0.25f, 0.18f, 0.11f), green, Smooth(0.03f, 0.08f, side)) * (1.05f - (side * 0.3f));
         c.A = alpha;
         return (c, alpha * (1f - (side * 0.6f)));
+    }
+
+    /// <summary>Natural rock: grainy, cracked, with lichen; nearly white so the tint sets the stone.</summary>
+    private static (Color, float) Rock(float u, float v)
+    {
+        float big = Fbm(u, v, 4, 4, 51);
+        float grain = Fbm(u, v, 48, 3, 52);
+        (float f1, float f2, _) = Voronoi(u + (big * 0.08f), v + (grain * 0.03f), 3, 53);
+        float crack = (1f - Smooth(0.0f, 0.02f, f2 - f1)) * Smooth(0.35f, 0.6f, Fbm(u, v, 6, 2, 55));
+        float lichen = Smooth(0.62f, 0.85f, Fbm(u, v, 7, 3, 54));
+        Color c = Grey(0.55f + (big * 0.35f) + (grain * 0.2f));
+        c = Mix(c, new Color(0.50f, 0.56f, 0.36f), lichen * 0.3f);
+        c = Mix(c, Grey(0.3f), crack * 0.6f);
+        return (c, (big * 0.6f) + (grain * 0.3f) - (crack * 0.4f));
     }
 
     // --- Tileable noise -----------------------------------------------------------

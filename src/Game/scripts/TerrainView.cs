@@ -34,6 +34,7 @@ public partial class TerrainView : Node3D
 
         Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain.gdshader") };
         Material.SetShaderParameter("map_data", mapData);
+        Material.SetShaderParameter("map_data_smooth", mapData);
         Material.SetShaderParameter("map_size", new Vector2(grid.Width, grid.Height));
         ShaderMaterial material = Material;
 

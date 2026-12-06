@@ -213,6 +213,18 @@ public static class DevScenarios
         Put("gatherers_hut", cx + 7, cy + 2);
         Put(GameData.StockpileId, cx + 13, cy + 1, 5, 5);
         Put("crop_field", cx - 12, cy + 9, 8, 6);
+
+        // People of every age standing in the square between the rows.
+        (int Dx, Villagers.Sex Sex, int Age)[] people =
+        [
+            (-4, Villagers.Sex.Male, 30), (-3, Villagers.Sex.Female, 28), (-2, Villagers.Sex.Male, 8), (-1, Villagers.Sex.Female, 7),
+            (0, Villagers.Sex.Male, 66), (1, Villagers.Sex.Female, 64), (2, Villagers.Sex.Male, 22), (3, Villagers.Sex.Female, 19),
+        ];
+        foreach ((int dx, Villagers.Sex sex, int age) in people)
+        {
+            simulation.Villagers.SpawnPerson(dx + 4, grid.Index(cx + dx, cy - 1), simulation.Clock.Tick, -1, sex, age);
+        }
+
         return (cx, cy);
     }
 

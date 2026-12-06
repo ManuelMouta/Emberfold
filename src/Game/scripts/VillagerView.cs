@@ -30,11 +30,15 @@ public partial class VillagerView : Node3D
     private Simulation _simulation = null!;
     private SimRunner _runner = null!;
     private TerrainPicker _picker = null!;
-    private MultiMeshInstance3D _bodies = null!;
-    private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[3];
-    private readonly float[][] _carryBuffers = new float[3][];
-    private readonly int[] _carryCounts = new int[3];
-    private float[] _bodyBuffer = [];
+    // Body shapes: 0 women, 1 men (children and elders are scaled and tinted).
+    private readonly MultiMeshInstance3D[] _bodies = new MultiMeshInstance3D[2];
+    private readonly float[][] _bodyBuffers = new float[2][];
+    private readonly int[] _bodyCounts = new int[2];
+
+    // Carried goods: 0 logs, 1 stone, 2 iron, 3 a sack (everything else).
+    private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[4];
+    private readonly float[][] _carryBuffers = new float[4][];
+    private readonly int[] _carryCounts = new int[4];
     private float[] _yaw = [];
     private Vector3[] _positions = [];
     private int _logIndex;
@@ -57,16 +61,20 @@ public partial class VillagerView : Node3D
         Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
         var bounds = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height));
 
-        _bodies = CreateMultiMesh("Villagers", MeshLibrary.Villager(), useCustomData: true, bounds);
-        _bodies.MaterialOverride = Material;
+        _bodies[0] = CreateMultiMesh("Women", Art.PeopleModels.Woman(), useCustomData: true, bounds);
+        _bodies[1] = CreateMultiMesh("Men", Art.PeopleModels.Man(), useCustomData: true, bounds);
+        foreach (MultiMeshInstance3D node in _bodies)
+        {
+            node.MaterialOverride = Material;
+        }
 
-        var plain = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
-        _carried[0] = CreateMultiMesh("CarriedLogs", MeshLibrary.CarriedLogs(), useCustomData: false, bounds);
-        _carried[1] = CreateMultiMesh("CarriedStone", MeshLibrary.CarriedRock(new Color(0.6f, 0.6f, 0.58f)), useCustomData: false, bounds);
-        _carried[2] = CreateMultiMesh("CarriedIron", MeshLibrary.CarriedRock(new Color(0.45f, 0.28f, 0.2f)), useCustomData: false, bounds);
+        _carried[0] = CreateMultiMesh("CarriedLogs", Art.PeopleModels.CarriedLogs(), useCustomData: false, bounds);
+        _carried[1] = CreateMultiMesh("CarriedStone", Art.PeopleModels.CarriedRock(new Color(0.6f, 0.59f, 0.56f)), useCustomData: false, bounds);
+        _carried[2] = CreateMultiMesh("CarriedIron", Art.PeopleModels.CarriedRock(new Color(0.52f, 0.31f, 0.22f)), useCustomData: false, bounds);
+        _carried[3] = CreateMultiMesh("CarriedSack", Art.PeopleModels.CarriedSack(), useCustomData: false, bounds);
         foreach (MultiMeshInstance3D node in _carried)
         {
-            node.MaterialOverride = plain;
+            node.MaterialOverride = Art.ArtMaterials.Model;
         }
 
         EnsureCapacity(simulation.Villagers.Store.Slots.Capacity);
@@ -111,7 +119,7 @@ public partial class VillagerView : Node3D
         EnsureCapacity(store.Slots.Capacity);
         float alpha = _runner.Alpha;
         Array.Clear(_carryCounts);
-        int count = 0;
+        Array.Clear(_bodyCounts);
 
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
@@ -154,24 +162,24 @@ public partial class VillagerView : Node3D
             };
             float cos = Mathf.Cos(_yaw[slot]) * size;
             float sin = Mathf.Sin(_yaw[slot]) * size;
-            int o = count * VillagerFloats;
-            WriteTransform(_bodyBuffer, o, cos, sin, position, size);
+            int body = store.Sex[slot] == Sim.Villagers.Sex.Female ? 0 : 1;
+            float[] bodyBuffer = _bodyBuffers[body];
+            int o = _bodyCounts[body]++ * VillagerFloats;
+            WriteTransform(bodyBuffer, o, cos, sin, position, size);
             Color clothes = Clothing[store.FamilyName[slot] % Clothing.Length];
             if (stage == Sim.Villagers.LifeStage.Elder)
             {
                 clothes = clothes.Lerp(Faded, 0.55f);
             }
-            _bodyBuffer[o + 12] = clothes.R;
-            _bodyBuffer[o + 13] = clothes.G;
-            _bodyBuffer[o + 14] = clothes.B;
-            _bodyBuffer[o + 15] = moving && !_runner.Paused ? (slot % 7) / 7f : -1f;
-            count++;
+            bodyBuffer[o + 12] = clothes.R;
+            bodyBuffer[o + 13] = clothes.G;
+            bodyBuffer[o + 14] = clothes.B;
+            bodyBuffer[o + 15] = moving && !_runner.Paused ? (slot % 7) / 7f : -1f;
 
             if (store.CarryAmount[slot] > 0)
             {
                 int resource = store.CarryResource[slot];
-                int kind = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : -1;
-                if (kind >= 0)
+                int kind = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : 3;
                 {
                     WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position, size);
                     _carryCounts[kind]++;
@@ -179,7 +187,11 @@ public partial class VillagerView : Node3D
             }
         }
 
-        Upload(_bodies, _bodyBuffer, count, VillagerFloats);
+        for (int body = 0; body < _bodies.Length; body++)
+        {
+            Upload(_bodies[body], _bodyBuffers[body], _bodyCounts[body], VillagerFloats);
+        }
+
         for (int kind = 0; kind < _carried.Length; kind++)
         {
             Upload(_carried[kind], _carryBuffers[kind], _carryCounts[kind], CarryFloats);
@@ -224,8 +236,12 @@ public partial class VillagerView : Node3D
 
         Array.Resize(ref _yaw, capacity);
         Array.Resize(ref _positions, capacity);
-        _bodyBuffer = new float[capacity * VillagerFloats];
-        _bodies.Multimesh.InstanceCount = capacity;
+        for (int body = 0; body < _bodies.Length; body++)
+        {
+            _bodyBuffers[body] = new float[capacity * VillagerFloats];
+            _bodies[body].Multimesh.InstanceCount = capacity;
+        }
+
         for (int kind = 0; kind < _carried.Length; kind++)
         {
             _carryBuffers[kind] = new float[capacity * CarryFloats];

@@ -78,7 +78,7 @@ public partial class GameSession : Node3D
         AddChild(_sun);
 
         long start = Stopwatch.GetTimestamp();
-        _mapData = new MapDataTexture(grid, simulation.Navigation);
+        _mapData = new MapDataTexture(grid, simulation.Navigation, simulation.Buildings);
         double dataMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
         start = Stopwatch.GetTimestamp();
@@ -474,21 +474,44 @@ public partial class GameSession : Node3D
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
             BackgroundColor = new Color(0.55f, 0.68f, 0.78f),
+
+            // Cool sky light against a warm sun, as on a clear afternoon.
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.72f, 0.80f, 0.90f),
-            AmbientLightEnergy = 0.55f,
+            AmbientLightColor = new Color(0.62f, 0.72f, 0.88f),
+            AmbientLightEnergy = 0.5f,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            TonemapExposure = 1.05f,
+
+            // Contact shadows where walls meet the ground, under eaves and between trees.
+            SsaoEnabled = true,
+            SsaoRadius = 1.4f,
+            SsaoIntensity = 2.4f,
+            SsaoPower = 1.6f,
+            SsaoDetail = 0.5f,
+            SsaoLightAffect = 0.25f,
+
+            // A little haze with distance.
+            FogEnabled = true,
+            FogLightColor = new Color(0.70f, 0.78f, 0.85f),
+            FogDensity = 0.0009f,
+            FogSkyAffect = 0f,
+            AdjustmentEnabled = true,
+            AdjustmentContrast = 1.08f,
+            AdjustmentSaturation = 1.06f,
         },
     };
 
     private static DirectionalLight3D CreateSun() => new()
     {
         Name = "Sun",
-        RotationDegrees = new Vector3(-52f, -38f, 0f),
-        LightColor = new Color(1.0f, 0.96f, 0.88f),
-        LightEnergy = 1.25f,
+        RotationDegrees = new Vector3(-46f, -38f, 0f),
+        LightColor = new Color(1.0f, 0.93f, 0.80f),
+        LightEnergy = 1.55f,
+        LightAngularDistance = 0.6f,
         ShadowEnabled = true,
-        DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
+        ShadowBlur = 1.2f,
+        DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,
+        DirectionalShadowBlendSplits = true,
         DirectionalShadowMaxDistance = 320f,
         ShadowBias = 0.06f,
     };

@@ -90,12 +90,12 @@ public partial class BenchmarkRunner : Node
             // judge models and materials (a village of every building, people, forest).
             session.SetHudVisible(false);
             (int artX, int artZ) = Sim.DevScenarios.AddArtVillage(session.Simulation);
+            _steps.Add(Step.Photo("arte-pessoas", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-aldeia", artX, artZ, 42f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-casas", artX - 6, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-celeiro", artX - 8, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-oficinas", artX + 5, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-cabanas", artX + 7, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
-            _steps.Add(Step.Photo("arte-pessoas", startX, startZ, CameraRig.MinDistance, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-floresta", startX + 30, startZ - 30, 30f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-outono", artX, artZ, 42f, toMonth: 8.2f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-inverno", artX, artZ, 42f, toMonth: 10.8f * month, OverlayMode.None));

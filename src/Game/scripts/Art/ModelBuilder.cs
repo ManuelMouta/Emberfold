@@ -32,6 +32,9 @@ public sealed class ModelBuilder
     /// <summary>Value written to the vertex colour alpha (shaders use it to tell parts apart).</summary>
     public float Part { get; set; } = 1f;
 
+    /// <summary>A number written to UV2.y for the next pieces (shaders use it to animate limbs).</summary>
+    public float Tag { get; set; }
+
     public int TriangleCount => _vertices.Count / 3;
 
     /// <summary>Runs <paramref name="build"/> with a transform applied on top of the current one.</summary>
@@ -80,10 +83,23 @@ public sealed class ModelBuilder
         float w = normal.Cross(u).Dot(v) > 0f ? 1f : -1f;
         Color color = tint ?? White;
         color.A = Part;
-        Add(a, normal, u, w, color, new Vector2(a.Dot(u), -a.Dot(v)) * Scale, surface);
-        Add(b, normal, u, w, color, new Vector2(b.Dot(u), -b.Dot(v)) * Scale, surface);
-        Add(c, normal, u, w, color, new Vector2(c.Dot(u), -c.Dot(v)) * Scale, surface);
+        float scale = Scale * Density(surface);
+        Add(a, normal, u, w, color, new Vector2(a.Dot(u), -a.Dot(v)) * scale, surface);
+        Add(b, normal, u, w, color, new Vector2(b.Dot(u), -b.Dot(v)) * scale, surface);
+        Add(c, normal, u, w, color, new Vector2(c.Dot(u), -c.Dot(v)) * scale, surface);
     }
+
+    /// <summary>How finely each surface repeats, so shingles, stones and logs come out the right size.</summary>
+    private static float Density(Surface surface) => surface switch
+    {
+        Surface.Shingles => 1.8f,
+        Surface.Stone => 1.7f,
+        Surface.Logs => 1.7f,
+        Surface.Planks => 1.35f,
+        Surface.Thatch => 1.3f,
+        Surface.Bark => 1.5f,
+        _ => 1f,
+    };
 
     /// <summary>Texture axes of a face: v points up the face (or along +Z on level faces).</summary>
     private static (Vector3 U, Vector3 V) FaceAxes(Vector3 normal)
@@ -335,7 +351,7 @@ public sealed class ModelBuilder
         _tangents.Add(handedness);
         _colors.Add(color);
         _uvs.Add(uv);
-        _layers.Add(new Vector2((float)surface, 0f));
+        _layers.Add(new Vector2((float)surface, Tag));
     }
 
     private static float Hash01(uint x, uint y, uint seed)

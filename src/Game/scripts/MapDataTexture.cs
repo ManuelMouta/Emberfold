@@ -15,7 +15,7 @@ namespace Banished2.Game;
 /// <item>R: soil fertility, 0..255 (0 = not farmable).</item>
 /// <item>G: walkability, 0 = blocked, otherwise 255 for the cheapest ground and lower for slower ground.</item>
 /// <item>B: road kind × 100 (100 dirt road, 200 wooden bridge).</item>
-/// <item>A: reserved for fields (task 5.10).</item>
+/// <item>A: worn ground, 255 under buildings and yards (the shader blends it into packed earth).</item>
 /// </list>
 /// </remarks>
 public sealed class MapDataTexture
@@ -24,16 +24,20 @@ public sealed class MapDataTexture
 
     private readonly WorldGrid _grid;
     private readonly NavMap _nav;
+    private readonly Sim.Buildings.BuildingStore _buildings;
+    private int _buildingsVersion = -1;
     private readonly byte[] _pixels;
     private readonly uint[] _seenVersion;
     private readonly Image _image;
     private double _sinceUpload = MinUploadInterval;
     private bool _dirty;
 
-    public MapDataTexture(WorldGrid grid, NavMap nav)
+    public MapDataTexture(WorldGrid grid, NavMap nav, Sim.Buildings.BuildingStore buildings)
     {
         _grid = grid;
         _nav = nav;
+        _buildings = buildings;
+        _buildingsVersion = buildings.Version;
         _pixels = new byte[grid.CellCount * 4];
         _seenVersion = new uint[grid.ChunkCount];
 
@@ -52,10 +56,12 @@ public sealed class MapDataTexture
     public void Update(double delta)
     {
         _sinceUpload += delta;
+        bool buildingsChanged = _buildingsVersion != _buildings.Version;
+        _buildingsVersion = _buildings.Version;
         for (int chunk = 0; chunk < _grid.ChunkCount; chunk++)
         {
             uint version = _grid.FeatureVersion[chunk] + _grid.TerrainVersion[chunk];
-            if (_seenVersion[chunk] != version)
+            if (_seenVersion[chunk] != version || buildingsChanged)
             {
                 WriteChunk(chunk);
                 _dirty = true;
@@ -87,6 +93,8 @@ public sealed class MapDataTexture
                 _pixels[p] = (byte)(_grid.Fertility[index] * 255 / 100);
                 _pixels[p + 1] = cost == NavMap.Blocked ? (byte)0 : (byte)Math.Clamp(255 - ((cost - NavMap.BaseCost) * 10), 40, 255);
                 _pixels[p + 2] = (byte)(_grid.Road[index] * 100); // 100 dirt road, 200 bridge
+                int building = _buildings.BuildingAt(index);
+                _pixels[p + 3] = building >= 0 && !_buildings.DefOf(building).IsField && _buildings.DefOf(building).BecomesRoad == RoadKind.None ? (byte)255 : (byte)0;
             }
         }
 

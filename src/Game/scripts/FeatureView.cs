@@ -58,18 +58,20 @@ public partial class FeatureView : Node3D
             _scratch[kind] = new float[WorldGrid.CellsPerChunk * FloatsPerInstance];
         }
 
-        _nearMeshes[(int)FeatureKind.Conifer] = MeshLibrary.Conifer();
-        _nearMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.Broadleaf();
-        _nearMeshes[(int)FeatureKind.BerryBush] = MeshLibrary.BerryBush();
-        _nearMeshes[(int)FeatureKind.Stone] = MeshLibrary.Rock(new Color(0.55f, 0.55f, 0.53f), 101);
-        _nearMeshes[(int)FeatureKind.IronOre] = MeshLibrary.Rock(new Color(0.42f, 0.27f, 0.20f), 202);
+        _nearMeshes[(int)FeatureKind.Conifer] = Art.NatureModels.Conifer();
+        _nearMeshes[(int)FeatureKind.Broadleaf] = Art.NatureModels.Broadleaf();
+        _nearMeshes[(int)FeatureKind.BerryBush] = Art.NatureModels.BerryBush();
+        _nearMeshes[(int)FeatureKind.Stone] = Art.NatureModels.Rock(new Color(0.50f, 0.49f, 0.47f), 101);
+        _nearMeshes[(int)FeatureKind.IronOre] = Art.NatureModels.Rock(new Color(0.52f, 0.31f, 0.22f), 202);
 
         Array.Copy(_nearMeshes, _farMeshes, KindCount);
-        _farMeshes[(int)FeatureKind.Conifer] = MeshLibrary.ConiferFar();
-        _farMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.BroadleafFar();
+        _farMeshes[(int)FeatureKind.Conifer] = Art.NatureModels.Conifer(far: true);
+        _farMeshes[(int)FeatureKind.Broadleaf] = Art.NatureModels.Broadleaf(far: true);
         Array.Copy(_nearMeshes, _meshes, KindCount);
 
         Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/features.gdshader") };
+        Material.SetShaderParameter("albedo_array", Art.TextureLibrary.Albedo);
+        Material.SetShaderParameter("normal_array", Art.TextureLibrary.Normal);
 
         for (int chunk = 0; chunk < grid.ChunkCount; chunk++)
         {
