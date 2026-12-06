@@ -66,6 +66,9 @@ public partial class GameSession : Node3D
 
     public bool DebugVisible => _ui.DebugVisible;
 
+    /// <summary>When false, a new game opens with the help panel (first steps).</summary>
+    public static bool HelpAtStartDisabled { get; set; }
+
     /// <summary>Time taken to build the views, for profiling.</summary>
     public (double TerrainMs, double FeaturesMs, double DataMs) BuildTimes { get; private set; }
 
@@ -161,6 +164,10 @@ public partial class GameSession : Node3D
         _ui = new GameUi { Name = "GameUi" };
         AddChild(_ui);
         _ui.Setup(this);
+        if (simulation.Clock.Tick == 0 && !HelpAtStartDisabled)
+        {
+            _ui.ToggleHelp(); // a new game opens with the first steps
+        }
         Interaction.Message += _ui.ShowToast;
     }
 
@@ -246,7 +253,11 @@ public partial class GameSession : Node3D
 
         if (@event.IsActionPressed(InputActions.Menu))
         {
-            if (!Interaction.Cancel())
+            if (_ui.HelpVisible)
+            {
+                _ui.ToggleHelp();
+            }
+            else if (!Interaction.Cancel())
             {
                 OpenPauseMenu();
             }
@@ -291,6 +302,10 @@ public partial class GameSession : Node3D
         else if (@event.IsActionPressed(InputActions.ToggleEventLog))
         {
             _ui.ToggleEventLog();
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleHelp))
+        {
+            _ui.ToggleHelp();
         }
         else if (@event.IsActionPressed(InputActions.QuickSave))
         {

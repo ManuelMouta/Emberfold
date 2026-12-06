@@ -52,6 +52,7 @@ public partial class GameUi : CanvasLayer
     private BuildingPanel _buildingPanel = null!;
     private ProfessionPanel _professions = null!;
     private EventLog _log = null!;
+    private HelpPanel _help = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -63,6 +64,10 @@ public partial class GameUi : CanvasLayer
     public void ToggleProfessions() => _professions.Toggle();
 
     public void ToggleEventLog() => _log.Toggle();
+
+    public void ToggleHelp() => _help.Toggle();
+
+    public bool HelpVisible => _help.Visible;
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
     public void Notify(string message, bool toast)
@@ -110,11 +115,11 @@ public partial class GameUi : CanvasLayer
         toolbar.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
-        Label help = Ui.Label(
-            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha\nP pilha · H casa · N estrada · T rodar · F seguir\nJ profissões · L acontecimentos\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
-            12,
-            GameTheme.TextDim);
+        Label help = Ui.Label(Texts.HudHint, 12, GameTheme.TextDim);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(help), Control.LayoutPreset.BottomLeft));
+
+        _help = new HelpPanel(session.Simulation, ToggleHelp);
+        root.AddChild(Ui.Centered(_help.Root));
 
         _cellText = Ui.Label(string.Empty, 14);
         _cellPanel = Ui.PassivePanel(_cellText);
@@ -155,11 +160,11 @@ public partial class GameUi : CanvasLayer
             10,
             Ui.Label(_session.Simulation.Params.VillageName, GameTheme.TitleFontSize, GameTheme.Accent, HorizontalAlignment.Center),
             Ui.Spacer(6),
-            Ui.Button("Continuar", resume, 260),
-            Ui.Button("Gravar jogo", save, 260),
-            Ui.Button("Carregar jogo", load, 260),
-            Ui.Button("Menu principal", mainMenu, 260),
-            Ui.Button("Sair do jogo", quit, 260));
+            Ui.Button(Texts.MenuResume, resume, 260),
+            Ui.Button(Texts.MenuSave, save, 260),
+            Ui.Button(Texts.MenuLoad, load, 260),
+            Ui.Button(Texts.MenuMainMenu, mainMenu, 260),
+            Ui.Button(Texts.MenuQuit, quit, 260));
         root.AddChild(Ui.Centered(Ui.Panel(menu, GameTheme.PanelStyle(padding: 24))));
         _pauseMenu = root;
         AddChild(root);
@@ -190,6 +195,7 @@ public partial class GameUi : CanvasLayer
         _sinceRefresh = 0;
         RefreshStatus();
         RefreshCell();
+        _help.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();

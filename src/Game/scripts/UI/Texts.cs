@@ -12,6 +12,97 @@ public static class Texts
     public const string NoFood = "Acabou a comida nos armazéns!";
     public const string Homeless = "Há famílias sem casa.";
 
+    // --- Help (task 7.5) -------------------------------------------------------------
+
+    public const string HelpTitle = "Ajuda";
+    public const string HelpControlsTitle = "Controlos";
+    public const string HelpStepsTitle = "Primeiros passos";
+    public const string HelpClose = "Fechar (F1)";
+    public const string HudHint = "F1 ajuda e primeiros passos · Esc menu";
+
+    public const string StepStorage = "Fazer uma pilha de armazenamento (P) ou um celeiro, perto da carroça.";
+    public const string StepGather = "Marcar árvores e pedras para recolha (R, arrastar): os toros e a pedra pagam as obras.";
+    public const string StepHouses = "Construir casas (H) até não haver famílias sem casa antes do outono.";
+    public const string StepFood = "Ter uma fonte de comida: cabana de recolector, de caçador ou um campo.";
+    public const string StepFirewood = "Construir um cortador de lenha: sem lenha, as casas arrefecem e há mortes de frio.";
+    public const string StepForester = "Construir um silvicultor para a floresta não acabar.";
+    public const string StepTools = "Construir um ferreiro antes de as ferramentas se gastarem.";
+
+    public const string HelpTips =
+        "Dicas: o inverno é o teste. Guarda comida e lenha para vários meses e não deixes a pilha encher. "
+        + "Cada profissão tira gente aos trabalhadores livres, que são quem constrói e transporta. "
+        + "Clica num aldeão ou num edifício para ver o estado; J mostra as profissões e L os acontecimentos.";
+
+    /// <summary>Every rebindable action with its name, in the order the help and the options list them.</summary>
+    public static readonly (string Action, string Label)[] ActionLabels =
+    [
+        (InputActions.CameraForward, "Câmara para a frente"),
+        (InputActions.CameraBack, "Câmara para trás"),
+        (InputActions.CameraLeft, "Câmara para a esquerda"),
+        (InputActions.CameraRight, "Câmara para a direita"),
+        (InputActions.CameraRotateLeft, "Rodar para a esquerda"),
+        (InputActions.CameraRotateRight, "Rodar para a direita"),
+        (InputActions.CameraZoomIn, "Aproximar"),
+        (InputActions.CameraZoomOut, "Afastar"),
+        (InputActions.FollowSelected, "Seguir o aldeão selecionado"),
+        (InputActions.Pause, "Pausa"),
+        (InputActions.Speed1, "Velocidade 1×"),
+        (InputActions.Speed2, "Velocidade 2×"),
+        (InputActions.Speed3, "Velocidade 5×"),
+        (InputActions.Speed4, "Velocidade 10×"),
+        (InputActions.ToolGather, "Marcar para recolha"),
+        (InputActions.ToolCancelGather, "Cancelar recolha"),
+        (InputActions.ToolStockpile, "Pilha de armazenamento"),
+        (InputActions.ToolHouse, "Casa"),
+        (InputActions.ToolRoad, "Estrada"),
+        (InputActions.Rotate, "Rodar o edifício"),
+        (InputActions.CycleOverlay, "Sobreposições do terreno"),
+        (InputActions.ToggleGrid, "Grelha"),
+        (InputActions.ToggleProfessions, "Profissões"),
+        (InputActions.ToggleEventLog, "Acontecimentos"),
+        (InputActions.ToggleStatistics, "Estatísticas"),
+        (InputActions.ToggleHelp, "Ajuda"),
+        (InputActions.QuickSave, "Gravação rápida"),
+        (InputActions.QuickLoad, "Carregar a gravação rápida"),
+        (InputActions.ToggleDebug, "Painel de depuração"),
+        (InputActions.Menu, "Menu e cancelar"),
+    ];
+
+    public static readonly string[] MouseHelp =
+    [
+        "Botão esquerdo: selecionar, colocar, arrastar áreas",
+        "Botão direito (arrastar): mover a câmara",
+        "Roda do rato: aproximar e afastar",
+    ];
+
+    /// <summary>Portuguese names of the keys that have English ones.</summary>
+    public static string KeyName(string key) => key switch
+    {
+        "Up" => "Seta acima",
+        "Down" => "Seta abaixo",
+        "Left" => "Seta esquerda",
+        "Right" => "Seta direita",
+        "Space" => "Espaço",
+        "Escape" => "Esc",
+        "Equal" => "=",
+        "Minus" => "-",
+        "Kp Add" => "+ (numérico)",
+        "Kp Subtract" => "- (numérico)",
+        "Enter" => "Enter",
+        "Backspace" => "Retrocesso",
+        "Tab" => "Tab",
+        _ => key,
+    };
+
+    // --- Pause menu --------------------------------------------------------------------
+
+    public const string MenuResume = "Continuar";
+    public const string MenuSave = "Gravar jogo";
+    public const string MenuLoad = "Carregar jogo";
+    public const string MenuOptions = "Opções";
+    public const string MenuMainMenu = "Menu principal";
+    public const string MenuQuit = "Sair do jogo";
+
     private static readonly string[] MonthNames =
     [
         "Início da primavera", "Primavera", "Fim da primavera",

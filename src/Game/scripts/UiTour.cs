@@ -47,6 +47,12 @@ public partial class UiTour : Node
             Click(session, new Vector2(0.55f, 0.6f));
             await Frames(10);
             await Shot("jogo-depuracao");
+            Press(InputActions.ToggleDebug);
+            Press(InputActions.ToggleHelp);
+            await Frames(10);
+            await Shot("ajuda");
+            Press(InputActions.ToggleHelp);
+            Press(InputActions.ToggleDebug);
 
             session.Save(TourSave);
             session.FinishPendingSave();

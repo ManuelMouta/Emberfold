@@ -1,0 +1,140 @@
+using System.Text;
+using Banished2.Sim;
+using Godot;
+
+namespace Banished2.Game.UI;
+
+/// <summary>
+/// In-game help (task 7.5): every control with its current key (read from the
+/// input map, so it follows rebinding), and a checklist of first steps that
+/// ticks itself off as the village gets going. Opens by itself at the start of
+/// a new game.
+/// </summary>
+public sealed class HelpPanel
+{
+    private const string Done = "✓";
+    private const string Todo = "○";
+
+    private readonly Simulation _simulation;
+    private readonly Label _controls;
+    private readonly Label _steps;
+
+    public HelpPanel(Simulation simulation, Action close)
+    {
+        _simulation = simulation;
+        _controls = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        _steps = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        _steps.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _steps.CustomMinimumSize = new Vector2(430, 0);
+
+        VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), _controls);
+        VBoxContainer steps = Ui.VBox(8, Ui.Label(Texts.HelpStepsTitle, GameTheme.FontSize, GameTheme.Accent), _steps);
+        Button closeButton = Ui.Button(Texts.HelpClose, close, 180);
+        closeButton.FocusMode = Control.FocusModeEnum.None;
+        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        VBoxContainer content = Ui.VBox(14, Ui.Title(Texts.HelpTitle), Ui.HBox(36, controls, new VSeparator(), steps), closeButton);
+        Root = Ui.Panel(content, GameTheme.PanelStyle(padding: 22));
+        Root.Visible = false;
+    }
+
+    public PanelContainer Root { get; }
+
+    public bool Visible => Root.Visible;
+
+    public void Toggle()
+    {
+        Root.Visible = !Root.Visible;
+        if (Root.Visible)
+        {
+            Refresh();
+        }
+    }
+
+    public void Hide() => Root.Visible = false;
+
+    /// <summary>Re-reads the keys and the village; cheap enough for a few times a second while open.</summary>
+    public void Refresh()
+    {
+        if (!Root.Visible)
+        {
+            return;
+        }
+
+        var controls = new StringBuilder();
+        foreach ((string action, string label) in Texts.ActionLabels)
+        {
+            controls.Append(label).Append(": ").Append(KeysOf(action)).Append('\n');
+        }
+
+        foreach (string line in Texts.MouseHelp)
+        {
+            controls.Append(line).Append('\n');
+        }
+
+        _controls.Text = controls.ToString().TrimEnd();
+
+        var steps = new StringBuilder();
+        foreach ((bool done, string step) in FirstSteps())
+        {
+            steps.Append(done ? Done : Todo).Append("  ").Append(step).Append('\n');
+        }
+
+        steps.Append('\n').Append(Texts.HelpTips);
+        _steps.Text = steps.ToString();
+    }
+
+    /// <summary>The keys bound to an action, as "W / Seta para cima".</summary>
+    public static string KeysOf(string action)
+    {
+        if (!InputMap.HasAction(action))
+        {
+            return "—";
+        }
+
+        var keys = new List<string>();
+        foreach (InputEvent e in InputMap.ActionGetEvents(action))
+        {
+            if (e is InputEventKey key)
+            {
+                Key code = key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode;
+                keys.Add(Texts.KeyName(OS.GetKeycodeString(code)));
+            }
+        }
+
+        return keys.Count == 0 ? "—" : string.Join(" / ", keys);
+    }
+
+    private IEnumerable<(bool Done, string Step)> FirstSteps()
+    {
+        Sim.Buildings.BuildingStore buildings = _simulation.Buildings;
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        int log = _simulation.Data.Resource("log").Index;
+        bool homeless = false;
+        for (int slot = 0; slot < villagers.Store.Slots.HighWater; slot++)
+        {
+            homeless |= villagers.Store.Slots.IsAlive(slot) && villagers.HomeOf(slot) < 0;
+        }
+
+        yield return (Finished("stockpile") || Finished("storage_barn"), Texts.StepStorage);
+        yield return (_simulation.Tasks.Slots.Count > 0 || buildings.TotalStock(log) > 0, Texts.StepGather);
+        yield return (Finished("wooden_house") && !homeless, Texts.StepHouses);
+        yield return (Finished("gatherers_hut") || Finished("hunting_cabin") || Finished("crop_field"), Texts.StepFood);
+        yield return (Finished("wood_cutter"), Texts.StepFirewood);
+        yield return (Finished("forester_lodge"), Texts.StepForester);
+        yield return (Finished("blacksmith"), Texts.StepTools);
+    }
+
+    private bool Finished(string id)
+    {
+        Sim.Buildings.BuildingStore buildings = _simulation.Buildings;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).Id == id)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

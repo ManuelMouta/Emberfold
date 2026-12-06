@@ -54,6 +54,8 @@ public partial class Main : Node3D, IMenuHost
             return;
         }
 
+        // Automated runs photograph the world: no help panel over it at the start.
+        GameSession.HelpAtStartDisabled = _options.ContainsKey("bench") || _options.ContainsKey("ui-tour");
         if (_options.ContainsKey("bench") || _options.ContainsKey("play"))
         {
             StartNewGame(ParamsFromOptions());
