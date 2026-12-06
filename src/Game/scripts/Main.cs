@@ -37,9 +37,15 @@ public partial class Main : Node3D, IMenuHost
         InputActions.RegisterDefaults();
         Audio.GameAudio.Attach(this);
         _options = ParseOptions(OS.GetCmdlineUserArgs());
-        if (!_options.ContainsKey("bench") && !_options.ContainsKey("ui-tour"))
+        // Automated runs never touch the player's settings: their own file, or none.
+        if (_options.TryGetValue("settings", out string? settingsPath) && settingsPath.Length > 0)
         {
-            GameSettings.Load(GetViewport()); // automated runs keep the defaults
+            GameSettings.FilePath = settingsPath;
+            GameSettings.Load(GetViewport());
+        }
+        else if (!_options.ContainsKey("bench") && !_options.ContainsKey("ui-tour"))
+        {
+            GameSettings.Load(GetViewport());
         }
         else
         {

@@ -4,7 +4,7 @@ using Banished2.Sim.World;
 namespace Banished2.Game.UI;
 
 /// <summary>Display texts in Portuguese. One place, so a translation later is easy.</summary>
-public static class Texts
+public static partial class Texts
 {
     public const string ProfessionsTitle = "Profissões (J)";
     public const string EventLogTitle = "Acontecimentos (L)";

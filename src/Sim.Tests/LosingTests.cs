@@ -9,8 +9,6 @@ namespace Banished2.Sim.Tests;
 /// </summary>
 public class LosingTests
 {
-    private const int TicksPerYear = 36000;
-
     /// <summary>Doing nothing at all: no houses, no firewood. The first winter kills by cold.</summary>
     [Theory]
     [InlineData("hard", 2UL)]
@@ -18,7 +16,7 @@ public class LosingTests
     public void AVillageLeftAloneFreezesInItsFirstWinter(string difficulty, ulong seed)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 128, 128), "fair", difficulty));
-        (int cold, int hunger, int people) = Deaths(simulation, TicksPerYear);
+        (int cold, int hunger, int people) = Deaths(simulation, simulation.Clock.TicksPerYear);
 
         Assert.True(cold > 0, $"cold deaths: {cold}, hunger: {hunger}");
         Assert.True(cold + hunger >= people / 2, $"{cold + hunger} of {people} died");
@@ -32,7 +30,7 @@ public class LosingTests
     public void AVillageWithoutFoodProductionStarves()
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(3, 128, 128), "fair", "easy"));
-        (int cold, int hunger, int people) = Deaths(simulation, 3 * TicksPerYear);
+        (int cold, int hunger, int people) = Deaths(simulation, 3 * simulation.Clock.TicksPerYear);
 
         Assert.True(hunger > 0, $"hunger deaths: {hunger}, cold: {cold}");
         Assert.True(cold + hunger >= people / 2, $"{cold + hunger} of {people} died");

@@ -118,6 +118,7 @@ public partial class WorldSounds : Node3D
             WorkMotion motion = WorkMotions.Of(_simulation, slot);
             if (motion == WorkMotion.None)
             {
+                _lastStroke[slot] = 0f; // back at work, the first stroke waits for the swing
                 continue;
             }
 

@@ -36,7 +36,7 @@ public static class MainMenuScreen
         IReadOnlyList<SaveEntry> saves = store.List();
         SaveEntry? latest = saves.FirstOrDefault(s => s.Summary is not null);
 
-        Button continueButton = Ui.Button("Continuar", () => host.LoadGame(latest!.Name), 280);
+        Button continueButton = Ui.Button(Texts.MenuContinue, () => host.LoadGame(latest!.Name), 280);
         continueButton.Disabled = latest is null;
         if (latest?.Summary is { } summary)
         {
@@ -46,13 +46,13 @@ public static class MainMenuScreen
         VBoxContainer menu = Ui.VBox(
             12,
             Ui.Label("Banished 2", GameTheme.HeroFontSize, GameTheme.Accent, HorizontalAlignment.Center),
-            Ui.Label("Uma aldeia, um inverno de cada vez", GameTheme.FontSize, GameTheme.TextDim, HorizontalAlignment.Center),
+            Ui.Label(Texts.Tagline, GameTheme.FontSize, GameTheme.TextDim, HorizontalAlignment.Center),
             Ui.Spacer(24),
             continueButton,
-            Ui.Button("Novo jogo", host.ShowNewGame, 280),
-            Ui.Button("Carregar jogo", () => host.ShowLoadGame(fromGame: false), 280),
+            Ui.Button(Texts.MenuNewGame, host.ShowNewGame, 280),
+            Ui.Button(Texts.MenuLoad, () => host.ShowLoadGame(fromGame: false), 280),
             Ui.Button(Texts.MenuOptions, () => host.ShowOptions(fromGame: false), 280),
-            Ui.Button("Sair", host.Quit, 280));
+            Ui.Button(Texts.MenuExit, host.Quit, 280));
 
         root.AddChild(Ui.Centered(menu));
         return root;
@@ -91,7 +91,7 @@ public static class NewGameScreen
 
         var name = new LineEdit { Text = Texts.RandomVillageName(random), MaxLength = 32 };
         var seed = new LineEdit { Text = RandomSeed(random), MaxLength = 12 };
-        Button randomSeed = Ui.Button("Aleatória", () => seed.Text = RandomSeed(random));
+        Button randomSeed = Ui.Button(Texts.NewGameRandomSeed, () => seed.Text = RandomSeed(random));
 
         OptionButton style = Ui.Options([Texts.Style(TerrainStyle.Valleys), Texts.Style(TerrainStyle.Mountains)]);
         OptionButton climate = Ui.Options(data.Climates.Select(c => c.Name), IndexOf(data.Climates.Select(c => c.Id), "fair"));
@@ -105,7 +105,7 @@ public static class NewGameScreen
         {
             if (!ulong.TryParse(seed.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out ulong seedValue))
             {
-                error.Text = "A semente tem de ser um número inteiro positivo.";
+                error.Text = Texts.NewGameBadSeed;
                 return;
             }
 
@@ -123,14 +123,14 @@ public static class NewGameScreen
 
         VBoxContainer form = Ui.VBox(
             14,
-            Ui.Title("Novo jogo"),
-            Ui.Field("Nome da aldeia", name),
-            Ui.Field("Semente do mapa", seedRow),
-            Ui.Field("Terreno", style),
-            Ui.Field("Clima", climate),
-            Ui.Field("Dificuldade", difficulty),
+            Ui.Title(Texts.MenuNewGame),
+            Ui.Field(Texts.NewGameName, name),
+            Ui.Field(Texts.NewGameSeed, seedRow),
+            Ui.Field(Texts.NewGameTerrain, style),
+            Ui.Field(Texts.NewGameClimate, climate),
+            Ui.Field(Texts.NewGameDifficulty, difficulty),
             error,
-            Ui.HBox(10, Ui.Button("Voltar", host.ShowMainMenu, 150), Ui.Button("Começar", Start, 150)));
+            Ui.HBox(10, Ui.Button(Texts.Back, host.ShowMainMenu, 150), Ui.Button(Texts.NewGameStart, Start, 150)));
         form.CustomMinimumSize = new Vector2(420, 0);
 
         root.AddChild(Ui.Centered(Ui.Panel(form, GameTheme.PanelStyle(padding: 24))));
@@ -158,8 +158,8 @@ public static class LoadGameScreen
         Label status = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         IReadOnlyList<SaveEntry> entries = [];
 
-        Button load = Ui.Button("Carregar", () => { }, 140);
-        Button delete = Ui.Button("Apagar", () => { }, 140);
+        Button load = Ui.Button(Texts.LoadButton, () => { }, 140);
+        Button delete = Ui.Button(Texts.DeleteButton, () => { }, 140);
 
         void Refresh()
         {
@@ -170,7 +170,7 @@ public static class LoadGameScreen
                 list.AddItem(Describe(entry, data));
             }
 
-            status.Text = entries.Count == 0 ? "Ainda não há jogos gravados." : string.Empty;
+            status.Text = entries.Count == 0 ? Texts.NoSaves : string.Empty;
             load.Disabled = true;
             delete.Disabled = true;
         }
@@ -208,13 +208,13 @@ public static class LoadGameScreen
             if (!confirming)
             {
                 confirming = true;
-                delete.Text = "Confirmar?";
+                delete.Text = Texts.Confirm;
                 return;
             }
 
             store.Delete(entry.Name);
             confirming = false;
-            delete.Text = "Apagar";
+            delete.Text = Texts.DeleteButton;
             Refresh();
         };
 
@@ -222,10 +222,10 @@ public static class LoadGameScreen
 
         VBoxContainer content = Ui.VBox(
             12,
-            Ui.Title("Carregar jogo"),
+            Ui.Title(Texts.MenuLoad),
             list,
             status,
-            Ui.HBox(10, Ui.Button("Voltar", back, 140), delete, load));
+            Ui.HBox(10, Ui.Button(Texts.Back, back, 140), delete, load));
         root.AddChild(Ui.Centered(Ui.Panel(content, GameTheme.PanelStyle(padding: 24))));
         return root;
     }
@@ -235,13 +235,13 @@ public static class LoadGameScreen
         string when = entry.LastWriteUtc.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
         if (entry.Summary is not { } s)
         {
-            return $"{entry.Name}  —  ficheiro danificado  ({when})";
+            return Texts.DamagedSave(entry.Name, when);
         }
 
         string climate = data.HasClimate(s.ClimateId) ? data.Climate(s.ClimateId).Name : s.ClimateId;
         string difficulty = data.HasDifficulty(s.DifficultyId) ? data.Difficulty(s.DifficultyId).Name : s.DifficultyId;
-        string label = entry.Name == SaveStore.AutosaveName ? $"{s.VillageName} (automático)" : s.VillageName;
-        return $"{label}  —  Ano {s.Year}, {Texts.Month(s.Month).ToLowerInvariant()}  ·  {climate}  ·  {difficulty}  ·  {when}";
+        string label = entry.Name == SaveStore.AutosaveName ? Texts.Autosave(s.VillageName) : s.VillageName;
+        return Texts.SaveLine(label, s.Year, s.Month, climate, difficulty, when);
     }
 }
 
@@ -256,7 +256,7 @@ public static class MessageScreen
         VBoxContainer content = Ui.VBox(12, Ui.Title(title), Ui.Label(message));
         if (onClose is not null)
         {
-            content.AddChild(Ui.Button("Voltar", onClose, 160));
+            content.AddChild(Ui.Button(Texts.Back, onClose, 160));
         }
 
         root.AddChild(Ui.Centered(Ui.Panel(content, GameTheme.PanelStyle(padding: 24))));

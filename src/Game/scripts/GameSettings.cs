@@ -22,7 +22,8 @@ public enum GraphicsQuality
 /// </summary>
 public sealed class GameSettings
 {
-    private const string Path = "user://settings.cfg";
+    /// <summary>Where the settings live; automated runs point it at their own file (--settings=PATH).</summary>
+    public static string FilePath { get; set; } = "user://settings.cfg";
 
     public static GameSettings Current { get; private set; } = new();
 
@@ -43,7 +44,7 @@ public sealed class GameSettings
     {
         var settings = new GameSettings();
         var file = new ConfigFile();
-        if (file.Load(Path) == Error.Ok)
+        if (file.Load(FilePath) == Error.Ok)
         {
             settings.Quality = (GraphicsQuality)Math.Clamp((int)file.GetValue("graphics", "quality", (int)settings.Quality), 0, 2);
             settings.Fullscreen = (bool)file.GetValue("graphics", "fullscreen", settings.Fullscreen);
@@ -93,7 +94,7 @@ public sealed class GameSettings
             file.SetValue("keys", action, keys);
         }
 
-        file.Save(Path);
+        file.Save(FilePath);
     }
 
     public void Apply(Viewport viewport)

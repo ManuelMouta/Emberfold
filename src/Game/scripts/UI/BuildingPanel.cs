@@ -28,8 +28,8 @@ public sealed class BuildingPanel
     {
         _simulation = simulation;
         _text = Ui.Label(string.Empty, 14);
-        _pause = Ui.Button("Pausar", TogglePause, 120);
-        _demolish = Ui.Button("Demolir", Demolish, 120);
+        _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
+        _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
         _pause.FocusMode = Control.FocusModeEnum.None;
         _demolish.FocusMode = Control.FocusModeEnum.None;
         _workers = Ui.Label(string.Empty, 14);
@@ -37,12 +37,12 @@ public sealed class BuildingPanel
         Button more = Ui.Button("+", () => ChangeWorkers(1), 34);
         fewer.FocusMode = Control.FocusModeEnum.None;
         more.FocusMode = Control.FocusModeEnum.None;
-        fewer.TooltipText = "Menos trabalhadores";
-        more.TooltipText = "Mais trabalhadores";
+        fewer.TooltipText = Texts.PanelFewerWorkers;
+        more.TooltipText = Texts.PanelMoreWorkers;
         _workersRow = Ui.HBox(8, _workers, fewer, more);
-        _fallow = Ui.Button("Pousio", ToggleFallow, 120);
+        _fallow = Ui.Button(Texts.PanelFallow, ToggleFallow, 120);
         _fallow.FocusMode = Control.FocusModeEnum.None;
-        _fallow.TooltipText = "Deixar o campo descansar no próximo ano (recupera a fertilidade)";
+        _fallow.TooltipText = Texts.PanelFallowTip;
         Root = Ui.Panel(Ui.VBox(8, _text, _workersRow, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
@@ -70,27 +70,27 @@ public sealed class BuildingPanel
         text.Append(def.Name);
         if (def.Inactive)
         {
-            text.Append(" (função na próxima fase)");
+            text.Append(Texts.PanelInactive);
         }
 
         text.Append('\n');
         switch (buildings.StateOf(slot))
         {
             case BuildState.Clearing:
-                text.Append("A limpar o terreno\n");
+                text.Append(Texts.PanelClearing).Append('\n');
                 AppendMaterials(text, slot);
                 break;
             case BuildState.Building:
-                text.Append($"Em construção · {buildings.Progress(slot) * 100:F0}%");
-                text.Append(buildings.IsPaused(slot) ? " · em pausa\n" : "\n");
+                text.Append(Texts.PanelBuilding(buildings.Progress(slot)));
+                text.Append(buildings.IsPaused(slot) ? Texts.PanelPaused : string.Empty).Append('\n');
                 AppendMaterials(text, slot);
                 int labor = buildings.LaborRequiredTicks(slot);
                 if (labor > 0)
                 {
-                    text.Append($"Trabalho: {buildings.LaborDone(slot) * 100 / labor}%");
+                    text.Append(Texts.PanelLabor(buildings.LaborDone(slot) * 100 / labor));
                     if (_simulation.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder) == 0)
                     {
-                        text.Append(" · não há construtores!");
+                        text.Append(Texts.PanelNoBuilders);
                     }
                 }
 
@@ -111,7 +111,7 @@ public sealed class BuildingPanel
                 else if (def.IsStorage)
                 {
                     int capacity = buildings.Capacity(slot);
-                    text.Append($"Ocupado: {buildings.StoredWeight(slot)} de {capacity} ({buildings.StoredWeight(slot) * 100 / Math.Max(1, capacity)}%)\n");
+                    text.Append(Texts.PanelStorageUse(buildings.StoredWeight(slot), capacity)).Append('\n');
                     foreach (ResourceDef resource in _simulation.Data.Resources)
                     {
                         int amount = buildings.AmountOf(slot, resource.Index);
@@ -123,12 +123,12 @@ public sealed class BuildingPanel
 
                     if (buildings.StoredWeight(slot) == 0)
                     {
-                        text.Append("Vazio\n");
+                        text.Append(Texts.PanelEmptyStorage).Append('\n');
                     }
                 }
                 else
                 {
-                    text.Append("Concluído");
+                    text.Append(Texts.PanelFinished);
                 }
 
                 break;
@@ -137,18 +137,18 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
-        _fallow.Text = buildings.IsFallow(slot) ? "Voltar a semear" : "Pousio";
+        _fallow.Text = buildings.IsFallow(slot) ? Texts.PanelSowAgain : Texts.PanelFallow;
         if (_workersRow.Visible)
         {
-            _workers.Text = $"Trabalhadores: {_simulation.Villagers.WorkersAt(slot)} (quer {buildings.WorkerLimit(slot)} de {buildings.MaxWorkers(slot)})";
+            _workers.Text = Texts.PanelWorkers(_simulation.Villagers.WorkersAt(slot), buildings.WorkerLimit(slot), buildings.MaxWorkers(slot));
         }
 
         _pause.Visible = buildings.StateOf(slot) != BuildState.Complete;
-        _pause.Text = buildings.IsPaused(slot) ? "Retomar" : "Pausar";
+        _pause.Text = buildings.IsPaused(slot) ? Texts.PanelResume : Texts.PanelPause;
         _demolish.Visible = def.Buildable;
         _demolish.Text = _confirming
-            ? "Confirmar?"
-            : buildings.IsComplete(slot) ? "Demolir" : "Cancelar obra";
+            ? Texts.Confirm
+            : buildings.IsComplete(slot) ? Texts.PanelDemolish : Texts.PanelCancelSite;
         Root.Visible = true;
     }
 
@@ -176,26 +176,26 @@ public sealed class BuildingPanel
         CropStage stage = buildings.CropStageOf(slot);
         string state = stage switch
         {
-            CropStage.Waiting => "À espera da sementeira (primavera)",
-            CropStage.Sowing => $"Sementeira: {planted} de {area} células",
-            CropStage.Growing => $"A crescer: {Math.Min(100, buildings.CropGrowth(slot) * 100 / farming.DegreeDaysToRipe)}%",
-            CropStage.Ripe => $"Pronto a colher: {harvested} de {planted} células",
-            _ when planted == 0 && buildings.IsFallow(slot) => "Em pousio este ano",
-            _ when planted == 0 => "Nada semeado este ano",
-            _ when harvested < planted => "Perdido com a geada",
-            _ => "Colhido",
+            CropStage.Waiting => Texts.CropWaiting,
+            CropStage.Sowing => Texts.CropSowing(planted, area),
+            CropStage.Growing => Texts.CropGrowing(Math.Min(100, buildings.CropGrowth(slot) * 100 / farming.DegreeDaysToRipe)),
+            CropStage.Ripe => Texts.CropRipe(harvested, planted),
+            _ when planted == 0 && buildings.IsFallow(slot) => Texts.CropFallow,
+            _ when planted == 0 => Texts.CropNothing,
+            _ when harvested < planted => Texts.CropLost,
+            _ => Texts.CropHarvested,
         };
         text.Append(state).Append('\n');
         if (planted > harvested && stage != CropStage.Done)
         {
             int expected = Sim.Farming.FarmingSystem.CellYield(farming, fertility, buildings.CropHealth(slot), _simulation.Climate.Summer) * (planted - harvested);
-            text.Append($"Saúde da cultura: {buildings.CropHealth(slot)}% · colheita prevista: {expected}\n");
+            text.Append(Texts.CropForecast(buildings.CropHealth(slot), expected)).Append('\n');
         }
 
-        text.Append($"Fertilidade média: {fertility}%");
+        text.Append(Texts.FieldFertility(fertility));
         if (buildings.IsFallow(slot))
         {
-            text.Append(" · em pousio a partir do próximo ano");
+            text.Append(Texts.FieldFallowNextYear);
         }
 
         text.Append('\n');
@@ -214,21 +214,21 @@ public sealed class BuildingPanel
     {
         BuildingStore buildings = _simulation.Buildings;
         int residents = _simulation.Villagers.ResidentsOf(slot);
-        text.Append(residents == 0 ? "Vazia\n" : $"Moradores ({residents} de {buildings.DefOf(slot).HousingCapacity}):\n");
+        text.Append(residents == 0 ? Texts.HouseEmpty : Texts.HouseResidents(residents, buildings.DefOf(slot).HousingCapacity)).Append('\n');
         Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
         Sim.Villagers.VillagerStore store = villagers.Store;
         for (int person = 0; person < store.Slots.HighWater; person++)
         {
             if (store.Slots.IsAlive(person) && villagers.HomeOf(person) == slot)
             {
-                text.Append($"  {villagers.NameOf(person)}, {villagers.AgeOf(person)} anos · {Texts.Stage(villagers.StageOf(person), store.Sex[person])}\n");
+                text.Append(Texts.HouseResident(villagers.NameOf(person), villagers.AgeOf(person), Texts.Stage(villagers.StageOf(person), store.Sex[person]))).Append('\n');
             }
         }
 
-        text.Append($"Comida: {buildings.AmountOfCategory(slot, ResourceCategory.Food)} · lenha: {buildings.AmountOfCategory(slot, ResourceCategory.Fuel)}\n");
+        text.Append(Texts.HouseSupplies(buildings.AmountOfCategory(slot, ResourceCategory.Food), buildings.AmountOfCategory(slot, ResourceCategory.Fuel))).Append('\n');
         if (_simulation.Villagers.ColdDegrees > 0 && residents > 0)
         {
-            text.Append(buildings.HeatOf(slot) > 0 ? "Lareira acesa" : "Lareira apagada!");
+            text.Append(buildings.HeatOf(slot) > 0 ? Texts.HouseFireLit : Texts.HouseFireOut);
         }
     }
 
@@ -241,7 +241,7 @@ public sealed class BuildingPanel
         if (def.Hunt is not null && buildings.ReadyAt(slot) > _simulation.Clock.Tick)
         {
             long days = (buildings.ReadyAt(slot) - _simulation.Clock.Tick) / _simulation.Data.Config.Time.TicksPerDay;
-            text.Append($"Próxima caça daqui a {days} dias\n");
+            text.Append(Texts.NextHunt(days)).Append('\n');
         }
 
         foreach (ResourceDef resource in _simulation.Data.Resources)
@@ -251,7 +251,7 @@ public sealed class BuildingPanel
             {
                 if (!header)
                 {
-                    text.Append(def.WorkStorageCapacity > 0 ? $"No local ({buildings.StoredWeight(slot)} de {buildings.Capacity(slot)}):\n" : "No local:\n");
+                    text.Append(def.WorkStorageCapacity > 0 ? Texts.OnSiteWithCapacity(buildings.StoredWeight(slot), buildings.Capacity(slot)) : Texts.OnSite).Append('\n');
                     header = true;
                 }
 
@@ -267,25 +267,25 @@ public sealed class BuildingPanel
         int ticksPerDay = data.Config.Time.TicksPerDay;
         if (def.Recipe is { } recipe)
         {
-            text.Append("Produz: ").Append(Amounts(data, recipe.ResolvedOutputs));
+            text.Append(Texts.Produces).Append(Amounts(data, recipe.ResolvedOutputs));
             if (recipe.ResolvedInputs.Length > 0)
             {
-                text.Append(" a partir de ").Append(Amounts(data, recipe.ResolvedInputs));
+                text.Append(Texts.ProducesFrom).Append(Amounts(data, recipe.ResolvedInputs));
             }
 
-            text.Append($" · {Texts.Days(recipe.WorkTicks, ticksPerDay)} de trabalho por ciclo\n");
+            text.Append(Texts.WorkPerCycle(Texts.Days(recipe.WorkTicks, ticksPerDay))).Append('\n');
         }
         else if (def.Hunt is { } hunt)
         {
-            text.Append($"Caça veados: {hunt.Amount} de {data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant()} por animal, no máximo um a cada {hunt.CooldownTicks / ticksPerDay} dias\n");
+            text.Append(Texts.HuntsDeer(hunt.Amount, data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant(), hunt.CooldownTicks / ticksPerDay)).Append('\n');
         }
         else if (def.Forestry is not null)
         {
-            text.Append($"Planta e abate árvores num raio de {def.WorkDiameter / 2:F0} células\n");
+            text.Append(Texts.ForestsInRadius((int)(def.WorkDiameter / 2))).Append('\n');
         }
         else if (def.Profession == Sim.Villagers.Profession.Gatherer)
         {
-            text.Append($"Apanha bagas, cogumelos e raízes num raio de {def.WorkDiameter / 2:F0} células\n");
+            text.Append(Texts.GathersInRadius((int)(def.WorkDiameter / 2))).Append('\n');
         }
     }
 
@@ -312,12 +312,12 @@ public sealed class BuildingPanel
             {
                 if (!header)
                 {
-                    text.Append("Quem trabalha aqui:\n");
+                    text.Append(Texts.WhoWorksHere).Append('\n');
                     header = true;
                 }
 
                 Sim.Villagers.Profession profession = store.Profession[person];
-                text.Append($"  {villagers.NameOf(person)} · competência {villagers.SkillOf(person, profession)} · {Texts.Activity(villagers.ActivityOf(person)).ToLowerInvariant()}\n");
+                text.Append(Texts.Worker(villagers.NameOf(person), villagers.SkillOf(person, profession), Texts.Activity(villagers.ActivityOf(person)))).Append('\n');
             }
         }
     }
@@ -339,10 +339,10 @@ public sealed class BuildingPanel
             int required = buildings.RequiredAmount(slot, resource.Index);
             if (required > 0)
             {
-                text.Append($"{resource.Name}: {buildings.DeliveredAmount(slot, resource.Index)} de {required}");
+                text.Append(Texts.Delivered(resource.Name, buildings.DeliveredAmount(slot, resource.Index), required));
                 if (_simulation.Buildings.TotalStock(resource.Index) == 0 && buildings.MissingAmount(slot, resource.Index) > 0)
                 {
-                    text.Append(" (não há em armazém)");
+                    text.Append(Texts.NoneInStorage);
                 }
 
                 text.Append('\n');

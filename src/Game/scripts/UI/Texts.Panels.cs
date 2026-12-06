@@ -1,0 +1,113 @@
+namespace Banished2.Game.UI;
+
+/// <summary>Texts of the building panel and of the title, new game and load screens.</summary>
+public static partial class Texts
+{
+    // --- Shared ------------------------------------------------------------------------
+
+    public const string Back = "Voltar";
+    public const string Confirm = "Confirmar?";
+
+    // --- Title, new game and load screens -------------------------------------------------
+
+    public const string Tagline = "Uma aldeia, um inverno de cada vez";
+    public const string MenuContinue = "Continuar";
+    public const string MenuNewGame = "Novo jogo";
+    public const string MenuExit = "Sair";
+    public const string NewGameName = "Nome da aldeia";
+    public const string NewGameSeed = "Semente do mapa";
+    public const string NewGameRandomSeed = "Aleatória";
+    public const string NewGameTerrain = "Terreno";
+    public const string NewGameClimate = "Clima";
+    public const string NewGameDifficulty = "Dificuldade";
+    public const string NewGameStart = "Começar";
+    public const string NewGameBadSeed = "A semente tem de ser um número inteiro positivo.";
+    public const string LoadButton = "Carregar";
+    public const string DeleteButton = "Apagar";
+    public const string NoSaves = "Ainda não há jogos gravados.";
+
+    public static string DamagedSave(string name, string when) => $"{name}  —  ficheiro danificado  ({when})";
+
+    public static string Autosave(string village) => $"{village} (automático)";
+
+    public static string SaveLine(string label, int year, int month, string climate, string difficulty, string when) =>
+        $"{label}  —  Ano {year}, {Month(month).ToLowerInvariant()}  ·  {climate}  ·  {difficulty}  ·  {when}";
+
+    // --- Building panel ------------------------------------------------------------------
+
+    public const string PanelPause = "Pausar";
+    public const string PanelResume = "Retomar";
+    public const string PanelDemolish = "Demolir";
+    public const string PanelCancelSite = "Cancelar obra";
+    public const string PanelFallow = "Pousio";
+    public const string PanelSowAgain = "Voltar a semear";
+    public const string PanelFallowTip = "Deixar o campo descansar no próximo ano (recupera a fertilidade)";
+    public const string PanelFewerWorkers = "Menos trabalhadores";
+    public const string PanelMoreWorkers = "Mais trabalhadores";
+    public const string PanelInactive = " (função na próxima fase)";
+    public const string PanelClearing = "A limpar o terreno";
+    public const string PanelPaused = " · em pausa";
+    public const string PanelNoBuilders = " · não há construtores!";
+    public const string PanelEmptyStorage = "Vazio";
+    public const string PanelFinished = "Concluído";
+    public const string NoneInStorage = " (não há em armazém)";
+
+    public static string PanelBuilding(float progress) => $"Em construção · {progress * 100:F0}%";
+
+    public static string PanelLabor(int percent) => $"Trabalho: {percent}%";
+
+    public static string PanelStorageUse(int stored, int capacity) => $"Ocupado: {stored} de {capacity} ({stored * 100 / Math.Max(1, capacity)}%)";
+
+    public static string PanelWorkers(int working, int wanted, int most) => $"Trabalhadores: {working} (quer {wanted} de {most})";
+
+    public static string Delivered(string resource, int delivered, int required) => $"{resource}: {delivered} de {required}";
+
+    // Fields
+    public const string CropWaiting = "À espera da sementeira (primavera)";
+    public const string CropFallow = "Em pousio este ano";
+    public const string CropNothing = "Nada semeado este ano";
+    public const string CropLost = "Perdido com a geada";
+    public const string CropHarvested = "Colhido";
+    public const string FieldFallowNextYear = " · em pousio a partir do próximo ano";
+
+    public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";
+
+    public static string CropGrowing(int percent) => $"A crescer: {percent}%";
+
+    public static string CropRipe(int harvested, int planted) => $"Pronto a colher: {harvested} de {planted} células";
+
+    public static string CropForecast(int health, int expected) => $"Saúde da cultura: {health}% · colheita prevista: {expected}";
+
+    public static string FieldFertility(int percent) => $"Fertilidade média: {percent}%";
+
+    // Houses
+    public const string HouseEmpty = "Vazia";
+    public const string HouseFireLit = "Lareira acesa";
+    public const string HouseFireOut = "Lareira apagada!";
+
+    public static string HouseResidents(int residents, int capacity) => $"Moradores ({residents} de {capacity}):";
+
+    public static string HouseResident(string name, int age, string stage) => $"  {name}, {age} anos · {stage}";
+
+    public static string HouseSupplies(int food, int firewood) => $"Comida: {food} · lenha: {firewood}";
+
+    // Workplaces
+    public const string Produces = "Produz: ";
+    public const string ProducesFrom = " a partir de ";
+    public const string WhoWorksHere = "Quem trabalha aqui:";
+    public const string OnSite = "No local:";
+
+    public static string OnSiteWithCapacity(int stored, int capacity) => $"No local ({stored} de {capacity}):";
+
+    public static string WorkPerCycle(string duration) => $" · {duration} de trabalho por ciclo";
+
+    public static string NextHunt(long days) => $"Próxima caça daqui a {days} dias";
+
+    public static string HuntsDeer(int amount, string resource, int days) => $"Caça veados: {amount} de {resource} por animal, no máximo um a cada {days} dias";
+
+    public static string ForestsInRadius(int radius) => $"Planta e abate árvores num raio de {radius} células";
+
+    public static string GathersInRadius(int radius) => $"Apanha bagas, cogumelos e raízes num raio de {radius} células";
+
+    public static string Worker(string name, int skill, string activity) => $"  {name} · competência {skill} · {activity.ToLowerInvariant()}";
+}

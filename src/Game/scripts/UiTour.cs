@@ -42,6 +42,7 @@ public partial class UiTour : Node
             await CheckCamera(session);
             await CheckVillagerWork(session);
             await CheckConstruction(session);
+            await CheckSound(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -470,11 +471,70 @@ public partial class UiTour : Node
         Expect(HelpPanelKeys(InputActions.ToggleProfessions) == "—", "a key taken by another action leaves it");
         GameSettings.Current.ResetKeys();
         Expect(HelpPanelKeys(InputActions.ToggleGrid) == "G" && HelpPanelKeys(InputActions.ToggleProfessions) == "J", "reset restores the default keys");
+
+        // Saved and read back from disk: quality, a volume and a key survive.
+        GameSettings.Current.Quality = GraphicsQuality.Low;
+        GameSettings.Current.Volumes[(int)Audio.AudioBus.Effects] = 0.35f;
+        GameSettings.Current.Bind(InputActions.ToggleGrid, Key.Y);
+        GameSettings.Current.Save();
+        GameSettings.Current.ResetKeys();
+        GameSettings.Load(GetViewport());
+        Expect(GameSettings.Current.Quality == GraphicsQuality.Low, "the quality was saved");
+        Expect(Mathf.Abs(GameSettings.Current.Volumes[(int)Audio.AudioBus.Effects] - 0.35f) < 0.01f, "the volume was saved");
+        Expect(HelpPanelKeys(InputActions.ToggleGrid) == "Y", "the key was saved");
+        Expect(Mathf.IsEqualApprox(GetViewport().Scaling3DScale, 0.75f), "low quality draws the 3D at 75%");
+        GameSettings.Current.ResetKeys();
+        GameSettings.Current.Quality = GraphicsQuality.High;
+        GameSettings.Current.Volumes[(int)Audio.AudioBus.Effects] = 0.8f;
+        GameSettings.Current.Apply(GetViewport());
+        GameSettings.Current.Save();
         _app.ShowMainMenu();
         await Frames(3);
         GD.Print("TOUR|options|ok");
 
         static string HelpPanelKeys(string action) => UI.HelpPanel.KeysOf(action);
+    }
+
+    /// <summary>
+    /// Sound reaches the mixer (task 7.8): the ambience bus plays, and the work
+    /// bus peaks when the camera is next to someone working.
+    /// </summary>
+    private async Task CheckSound(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        session.Runner.SetSpeedIndex(1);
+        int worker = -1;
+        for (int day = 0; day < 10 && worker < 0; day++)
+        {
+            for (int slot = 0; slot < sim.Villagers.Store.Slots.HighWater && worker < 0; slot++)
+            {
+                if (sim.Villagers.Store.Slots.IsAlive(slot) && WorkMotions.Of(sim, slot) != WorkMotion.None)
+                {
+                    worker = slot;
+                }
+            }
+
+            await Frames(30);
+        }
+
+        Expect(worker >= 0, "someone is working");
+        Vector3 at = session.VillagerView.PositionOf(worker);
+        session.Camera.JumpTo(at.X, at.Z, 20f, 20f);
+        float ambience = -200f;
+        float effects = -200f;
+        int ambienceBus = AudioServer.GetBusIndex(Audio.GameAudio.BusName(Audio.AudioBus.Ambience));
+        int effectsBus = AudioServer.GetBusIndex(Audio.GameAudio.BusName(Audio.AudioBus.Effects));
+        for (int frame = 0; frame < 240; frame++)
+        {
+            await NextFrame();
+            ambience = Math.Max(ambience, AudioServer.GetBusPeakVolumeLeftDb(ambienceBus, 0));
+            effects = Math.Max(effects, AudioServer.GetBusPeakVolumeLeftDb(effectsBus, 0));
+        }
+
+        GD.Print($"TOUR|sound|driver={AudioServer.GetDriverName()}|ambience_db={ambience:F0}|effects_db={effects:F0}|work={WorkMotions.Of(sim, worker)}");
+        Expect(ambience > -60f, "the ambience is audible");
+        Expect(effects > -60f, "work near the camera is audible");
+        session.Runner.SetSpeedIndex(0);
     }
 
     private static T? FindChild<T>(Node node)
