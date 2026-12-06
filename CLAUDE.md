@@ -15,6 +15,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 - `tools/test.sh`: compila (avisos são erros), corre os testes e verifica os orçamentos. Correr antes de dar algo por feito.
 - `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
+- `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
 - `tools/ui-tour.sh`: percorre menus, grava e carrega; tem de terminar com `TOUR ok`.
 - `tools/editor.sh`: abre o editor do Godot com o ambiente certo.
 

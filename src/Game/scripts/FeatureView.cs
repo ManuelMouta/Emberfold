@@ -61,7 +61,7 @@ public partial class FeatureView : Node3D
         _nearMeshes[(int)FeatureKind.Conifer] = Art.NatureModels.Conifer();
         _nearMeshes[(int)FeatureKind.Broadleaf] = Art.NatureModels.Broadleaf();
         _nearMeshes[(int)FeatureKind.BerryBush] = Art.NatureModels.BerryBush();
-        _nearMeshes[(int)FeatureKind.Stone] = Art.NatureModels.Rock(new Color(0.50f, 0.49f, 0.47f), 101);
+        _nearMeshes[(int)FeatureKind.Stone] = Art.NatureModels.Rock(new Color(0.37f, 0.36f, 0.34f), 101);
         _nearMeshes[(int)FeatureKind.IronOre] = Art.NatureModels.Rock(new Color(0.52f, 0.31f, 0.22f), 202);
 
         Array.Copy(_nearMeshes, _farMeshes, KindCount);

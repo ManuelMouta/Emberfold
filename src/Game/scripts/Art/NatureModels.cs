@@ -64,6 +64,8 @@ public static class NatureModels
         return b.ToMesh();
     }
 
+    private const int SpraysPerClump = 14;
+
     public static ArrayMesh Broadleaf(bool far = false)
     {
         var b = new ModelBuilder { Part = Solid };
@@ -93,13 +95,37 @@ public static class NatureModels
 
         b.Part = Deciduous;
 
-        // A dark heart, then the leafy clumps around it.
-        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.15f, 0.85f, 1.15f), 3, 6, Surface.Plain, new Color(0.07f, 0.14f, 0.05f), 5, 0.1f);
+        // Each clump: a dark leafy heart, wrapped in sprays of leaves that face
+        // outwards (lit like a ball, with a ragged outline).
+        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.0f, 0.75f, 1.0f), 3, 6, Surface.Plain, new Color(0.06f, 0.12f, 0.04f), 5, 0.1f);
         uint seed = 20;
         foreach ((Vector3 centre, float size) in clumps)
         {
-            float shade = 0.8f + ((centre.Y - 2.9f) * 0.35f);
-            b.Blob(centre, new Vector3(size, size * 0.72f, size), 4, 6, Surface.Foliage, new Color(shade, shade, shade * 0.9f), seed++, 0.22f);
+            b.Blob(centre, new Vector3(size, size * 0.72f, size) * 0.66f, 4, 7, Surface.Plain, new Color(0.08f, 0.16f, 0.05f), seed, 0.12f);
+            for (int i = 0; i < SpraysPerClump; i++)
+            {
+                // Spread evenly over the ball (golden-angle spiral), leaving out the underside.
+                float y = 1f - ((i + 0.5f) / SpraysPerClump * 1.55f);
+                float ring = Mathf.Sqrt(Mathf.Max(0f, 1f - (y * y)));
+                float turn = (i * 2.39996f) + (seed * 1.7f);
+                var outward = new Vector3(Mathf.Cos(turn) * ring, y, Mathf.Sin(turn) * ring);
+                Vector3 middle = centre + (new Vector3(outward.X * size, outward.Y * size * 0.72f, outward.Z * size) * 0.86f);
+                Vector3 across = outward.Cross(Vector3.Up);
+                across = across.LengthSquared() < 0.01f ? Vector3.Right : across.Normalized();
+                Vector3 along = across.Cross(outward).Normalized();
+                float spin = Rand(seed, (uint)i, 1) * Mathf.Tau;
+                Vector3 u = ((across * Mathf.Cos(spin)) + (along * Mathf.Sin(spin))) * size * (0.56f + (Rand(seed, (uint)i, 2) * 0.14f));
+                Vector3 v = outward.Cross(u);
+
+                // Tip each spray a little so no two lie in the same plane.
+                Vector3 tilt = outward * (Rand(seed, (uint)i, 3) - 0.5f) * size * 0.3f;
+                float shade = (0.74f + (0.30f * ((outward.Y * 0.5f) + 0.5f))) * (0.9f + (Rand(seed, (uint)i, 4) * 0.2f)) * (0.86f + ((centre.Y - 2.9f) * 0.2f));
+                var tint = new Color(shade, shade, shade * 0.92f);
+                Vector3 normal = (outward + (Vector3.Up * 0.35f)).Normalized();
+                b.Card(middle - u - v - tilt, middle + u - v + tilt, middle + u + v + tilt, middle - u + v - tilt, Surface.Leaves, tint, normal);
+            }
+
+            seed++;
         }
 
         return b.ToMesh();
@@ -130,5 +156,14 @@ public static class NatureModels
         b.Blob(new Vector3(0.36f, 0.1f, 0.24f), new Vector3(0.24f, 0.18f, 0.2f), 3, 6, Surface.Rock, tint * 0.9f, seed + 1, 0.22f);
         b.Blob(new Vector3(-0.3f, 0.06f, -0.3f), new Vector3(0.15f, 0.11f, 0.13f), 3, 5, Surface.Rock, tint * 1.05f, seed + 2, 0.22f);
         return b.ToMesh();
+    }
+
+    private static float Rand(uint a, uint b, uint c)
+    {
+        uint h = (a * 0x9E3779B1u) ^ (b * 0x85EBCA77u) ^ (c * 0xC2B2AE3Du);
+        h ^= h >> 15;
+        h *= 0x2C1B3C6Du;
+        h ^= h >> 12;
+        return (h & 0xFFFFFF) / (float)0x1000000;
     }
 }

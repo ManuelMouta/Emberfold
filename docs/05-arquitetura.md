@@ -211,6 +211,19 @@ Banished 2/
 - Nos caminhos críticos (tudo o que corre por tick ou por fotograma): sem LINQ, sem alocações, sem `foreach` sobre interfaces.
 - Um ficheiro por conceito. Comentários explicam o porquê, não o quê.
 
+### D20 — Arte gerada em código
+
+Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de modelos: tudo é gerado no arranque, em `src/Game/scripts/Art/`.
+
+- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno.
+- `ModelBuilder`: constrói malhas com UV em unidades do mundo; UV2.x é a camada da textura, UV2.y a marca de animação e o alfa da cor a "parte" (folha caduca, perene, sólido).
+- `BuildingModels`, `NatureModels`, `PeopleModels`, `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
+- Shaders: `model` (edifícios, adereços, veados, searas; neve; `reveal_height` por instância para a obra), `features` (árvores e pedras), `villager`, `terrain` (relva, terra batida dos pátios e estradas, solo lavrado dos campos pelo canal A = 128 do `MapDataTexture`, neve).
+- Luz: sol quente, cascatas de sombra adaptativas (4 perto, 2 longe), SSAO só perto, nevoeiro leve, FXAA. A exposição desce com a neve para o branco não estourar.
+- `tools/art-shots.sh` fotografa a aldeia de teste (`DevScenarios.AddArtVillage`) para `out/bench-arte-*.png`: é a forma de rever a arte.
+- Custo: com 300 aldeões a 2560×1440, 57 a 92 FPS (antes 110 a 120). Acima dos 60 FPS pedidos exceto no zoom médio (57); recuperar margem fica na tarefa 7.11.
+- Se este caminho deixar de chegar (por exemplo, animais e pessoas com mais detalhe), o passo seguinte é modelar no Blender e importar glTF; o resto do pipeline (instâncias, shaders) mantém-se.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

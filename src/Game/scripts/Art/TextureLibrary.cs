@@ -20,6 +20,9 @@ public enum Surface
     Foliage = 11,
     Needles = 12,
     Rock = 13,
+
+    /// <summary>A round spray of leaves with a ragged edge, for canopy cards (alpha cut-out).</summary>
+    Leaves = 14,
 }
 
 /// <summary>
@@ -133,6 +136,7 @@ public static class TextureLibrary
                     Surface.Foliage => Foliage(u, v),
                     Surface.Needles => Needles(u, v),
                     Surface.Rock => Rock(u, v),
+                    Surface.Leaves => Leaves(u, v),
                     _ => Plain(u, v),
                 };
                 colour[(y * Size) + x] = c;
@@ -332,6 +336,26 @@ public static class TextureLibrary
         Color c = green * (0.65f + (light * 0.5f)) * (0.75f + (Smooth(0.0f, 0.03f, f1) * 0.25f));
         c.A = leaf;
         return (c, leaf * (0.4f + (tone * 0.6f)));
+    }
+
+    private static (Color, float) Leaves(float u, float v)
+    {
+        // Overlapping leaves filling a ragged disc: solid in the middle, single leaves at the rim.
+        (float f1, float f2, int id) = Voronoi(u, v, 11, 41);
+        float du = u - 0.5f;
+        float dv = v - 0.5f;
+        float r = MathF.Sqrt((du * du) + (dv * dv)) * 2f;
+        float rim = 0.62f + (Fbm(u, v, 6, 2, 42) * 0.34f) + (Hash(id, 3, 43) * 0.16f);
+        bool present = Hash(id, 6, 44) < 1.25f - r;
+        float leaf = present && r < rim ? Smooth(0.0f, 0.02f, f2 - f1) : 0f;
+        float tone = Hash(id, 5, 45);
+        float light = Fbm(u, v, 5, 2, 46);
+        var green = Mix(new Color(0.15f, 0.30f, 0.08f), new Color(0.36f, 0.53f, 0.15f), tone);
+
+        // Each leaf is lighter at its middle (the vein side catches the light).
+        Color c = green * (0.7f + (light * 0.45f)) * (1.08f - (Smooth(0.0f, 0.06f, f1) * 0.3f));
+        c.A = leaf;
+        return (c, leaf * (0.45f + (tone * 0.55f)));
     }
 
     /// <summary>A conifer bough seen from above: needles fanning from a central twig (alpha cut-out).</summary>

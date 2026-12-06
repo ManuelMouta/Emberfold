@@ -61,8 +61,8 @@ void fragment() {
 	float broad = n_far.r;
 	float mottle = n_mid.g;
 	float tuft = n_near.b * 0.6 + n_near.g * 0.4;
-	vec3 lush = vec3(0.042, 0.092, 0.022);
-	vec3 dry = vec3(0.105, 0.112, 0.040);
+	vec3 lush = vec3(0.030, 0.076, 0.016);
+	vec3 dry = vec3(0.078, 0.094, 0.030);
 	vec3 meadow = mix(lush, dry, clamp(broad * 1.6 - 0.35 + (mottle - 0.5) * 1.1, 0.0, 1.0));
 	meadow = mix(meadow, base * 0.4, 0.15);
 	// Tussocks: darker clumps with lighter grass between, and a few bare specks.
