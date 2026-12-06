@@ -16,7 +16,7 @@ namespace Banished2.Sim;
 /// one house per family; once the houses stand, a wood cutter and a
 /// gatherer's hut (placed where the bushes are), with two gatherers, then a
 /// barn; once the barn stands, a 56-cell field on the most fertile ground and
-/// a hunting cabin towards the closest herd, with one hunter. Whenever wood or stone runs short it marks more of the closest.
+/// a hunting cabin by the closest herd (if one is within 55 cells), with one hunter. Whenever wood or stone runs short it marks more of the closest.
 /// </remarks>
 public sealed class ReferenceBot
 {
@@ -24,6 +24,7 @@ public sealed class ReferenceBot
     private const int StockpileSize = 6;
     private const int Gatherers = 2;
     private const int Hunters = 1;
+    private const int MaxHuntDistance = 55; // no hunting cabin when every herd is further away
     private const int FieldWidth = 8;
     private const int FieldHeight = 7;
     private const int MaterialsCheckTicks = 100;
@@ -155,7 +156,7 @@ public sealed class ReferenceBot
         {
             int c = simulation.Deer.HerdCenter(herd);
             int distance = Math.Max(Math.Abs((c % grid.Width) - cx), Math.Abs((c / grid.Width) - cy));
-            if (distance < herdDistance && simulation.Navigation.Reachable(center, c))
+            if (distance < herdDistance && distance <= MaxHuntDistance && simulation.Navigation.Reachable(center, c))
             {
                 herdDistance = distance;
                 herdCell = c;
@@ -164,10 +165,8 @@ public sealed class ReferenceBot
 
         if (herdCell >= 0)
         {
-            // Halfway between the village and the herd: in reach of both.
-            int hx = (cx + (herdCell % grid.Width)) / 2;
-            int hy = (cy + (herdCell / grid.Width)) / 2;
-            PlaceNear(simulation, "hunting_cabin", hx, hy, reserved);
+            // By the herd (deer keep away from the village, as in the original).
+            PlaceNear(simulation, "hunting_cabin", herdCell % grid.Width, herdCell / grid.Width, reserved);
         }
     }
 

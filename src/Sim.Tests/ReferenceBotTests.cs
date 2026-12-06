@@ -52,8 +52,8 @@ public class ReferenceBotTests
     /// which the test checks).
     /// </summary>
     [Theory]
-    [InlineData(1UL)]
     [InlineData(6UL)]
+    [InlineData(13UL)]
     [InlineData(20UL)]
     public void AVillageWithFieldsGetsThroughThreeYearsIncludingAHarshWinter(ulong seed)
     {
@@ -64,6 +64,9 @@ public class ReferenceBotTests
         int wheat = simulation.Data.Resource("wheat").Index;
         int lastWheat = 0;
         int wheatIn = 0;
+        int venison = simulation.Data.Resource("venison").Index;
+        int lastVenison = 0;
+        int venisonIn = 0;
         for (int i = 0; i <= 3 * TicksPerYear; i++)
         {
             bot.Update(simulation);
@@ -72,6 +75,9 @@ public class ReferenceBotTests
             int stock = simulation.Buildings.TotalStock(wheat);
             wheatIn += Math.Max(0, stock - lastWheat);
             lastWheat = stock;
+            int meat = simulation.Buildings.TotalStock(venison);
+            venisonIn += Math.Max(0, meat - lastVenison);
+            lastVenison = meat;
             foreach (SimEvent e in simulation.Events.Pending)
             {
                 deaths += e.Type == SimEventType.VillagerDied ? 1 : 0;
@@ -85,6 +91,7 @@ public class ReferenceBotTests
         Assert.Equal(8, simulation.Villagers.Store.Slots.Count);
         Assert.True(wheatIn > 600, $"wheat harvested: {wheatIn}");
         Assert.True(simulation.Villagers.Store.CountWith(Profession.Gatherer) > 0);
+        Assert.True(venisonIn > 0, "The hunter should have brought in meat.");
     }
 
     private static int HouseFirewood(Simulation simulation)

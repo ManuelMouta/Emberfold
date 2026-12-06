@@ -148,7 +148,8 @@ Banished 2/
 - **Veados:** crias na primavera, mortes todos os meses e mais nos invernos rigorosos, teto de densidade e divisão de manadas grandes. Estável a 10 anos nos três climas.
 - **Florestas:** cada bloco de 32×32 guarda uma capacidade (as árvores iniciais + 20%, pelo menos +16), gravada; as sementes só pegam abaixo dela. Sem pessoas, 20 anos estabilizam em cerca de +16%.
 - **Gravação v6:** estado dos campos, pousio e capacidade de árvores por bloco.
-- **Critério da fase:** o plano de referência (com campo e cabana de caça) atravessa três anos sem mortes em 30 de 30 mapas; três mapas com inverno rigoroso estão nos testes.
+- **Critério da fase:** o plano de referência (com campo e, quando há uma manada a 55 células ou menos, cabana de caça junto a ela) atravessa três anos sem mortes em 30 de 30 mapas; caça em 20 deles. Três mapas com inverno rigoroso e caça estão nos testes, que confirmam o inverno e a carne.
+- **Testes de determinismo** gravam a meio de semear, colher, abater e plantar, e repetem um pousio através da viragem do ano. Um teste mede a lenha: 31 no outono e inverno temperados (original: 25-30).
 
 ### D8 — Gravação binária versionada com verificação
 - Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.

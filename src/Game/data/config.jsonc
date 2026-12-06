@@ -136,7 +136,7 @@
     // Fed and warm: +1 health every this many ticks (empty to full in 50 days).
     "recoveryEveryTicks": 5,
     // Original: a wooden house burns 25-30 firewood per winter. One firewood
-    // = 4800 degree-ticks below 7 C: about 30 in a "fair" winter (measured).
+    // = 4800 degree-ticks below 7 C: 31 over a "fair" autumn and winter (measured in a test).
     "firewoodEnergy": 4800,
     // Per resident: fetch food below 2 meals, up to 5 (several trips at once
     // for a big household).
