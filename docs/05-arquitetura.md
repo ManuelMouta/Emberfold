@@ -342,6 +342,33 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - os 250 de cada bem no mercado;
   - a cerveja e o hospital como antes.
 
+### D27 — Escola, câmara e nómadas (Fase 12)
+
+- **Escola** (`VillagerSystem.School`): professor (profissão nova) e 20 lugares. Os jovens dos 10 aos 15 anos com lugar vão às aulas em vez de trabalhar; sem professor, trabalham como os outros. Quem tem lugar é decidido em cada tick, por ordem de posição, numa lista derivada que não se grava (uma lista diária ficava diferente num jogo carregado a meio do dia, quando um aluno faz 16 anos).
+- **Escolaridade** (melhoria escolhida pelo utilizador: não é um interruptor): cada tick de aula conta. Com escolaridade completa (20 000 ticks, cerca de dois terços de um ano), aprende-se pela prática até +50% mais depressa, para sempre e na proporção; cada 1500 ticks de aula dão um ponto em todas as competências (cerca de 13). A prática passou a guardar-se em centésimos para a proporção não se perder.
+- **Câmara** (`IsTownHall`, sem trabalhadores): o histórico mensal passa a guardar adultos, estudantes e crianças e o stock de cada bem. A câmara desbloqueia os nómadas.
+- **Nómadas** (`Villagers/NomadSystem`, fluxo aleatório próprio):
+  - só com câmara: o primeiro grupo 180 dias depois, os seguintes de 300 a 600 dias depois;
+  - cada grupo tem 10 a 30% da população (mínimo 2) e espera 30 dias à porta da câmara;
+  - depois de cada recusa, o grupo seguinte é metade;
+  - aceites (comando `AcceptNomads`), chegam em famílias (casal e até dois filhos), com competência 20, felicidade 90, sem escolaridade nem ferramentas; em 40% dos grupos, um vem doente.
+- **Gravações v24 a v26**: escolaridade (e prática em centésimos); histórico por idade e stock; nómadas.
+- **Bot**:
+  - os edifícios que levam ferro fazem-se um de cada vez, por esta ordem: alfaiate, mercado, taberna, escola, capela, câmara, hospital, posto;
+  - quando o ferro acaba, marca minério mais longe;
+  - o lenhador para quando há lenha que chegue, e há mais lenhadores nas aldeias grandes;
+  - só leva lenha e toros para o posto quando sobram;
+  - com câmara, mantém casas vazias à espera e aceita um grupo quando há casa para cada família, comida e lenha.
+- **Critério** (no plano): a câmara chega por volta dos anos 4 a 6, por isso a câmara e os nómadas têm teste próprio de 8 anos. A faixa de população dos 5 anos conta só o crescimento da própria aldeia.
+- **Os alunos tiram mão de obra**, como no original: uma escola cheia são 20 jovens que não trabalham.
+- **Decisões nossas, para o utilizador confirmar:**
+  - idades da escola (10 a 15);
+  - escolaridade completa em 20 000 ticks, +50% e um ponto por 1500 ticks;
+  - quando chegam os nómadas: aos 180 dias, de 300 a 600 dias e 30 de espera;
+  - tamanho dos grupos (10 a 30%, metade depois de cada recusa);
+  - 40% de grupos com um doente;
+  - competência 20 e felicidade 90 à chegada.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -378,6 +405,10 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Mercado com 20 vendedores: tick médio da aldeia | 9 µs | 300 µs |
 | Mercadores (10 postos): um dia | 0,3 µs | 100 µs |
 | Mercadores: memória por dia | 0,2 B | 0,5 B |
+| Escola com 20 alunos (100 aldeões): tick médio | 7 µs | 300 µs |
+| Nómadas: um dia | < 0,1 µs | 50 µs |
+| Nómadas: memória por dia | 0 B | 0,5 B |
+| Nómadas: aceitar um grupo (14 pessoas) | 0,3 ms | 2 ms |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -478,5 +509,6 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
 | 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
 | 2026-12-06 | Fase 11: o jogo em pt-PT e EN (D25), mercado, posto de comércio, mercadores, sementes, gado e encomendas (D26), gravações v22 e v23. |
+| 2026-12-06 | Fase 12: escola e escolaridade, câmara, histórico por idade e stock, nómadas (D27), gravações v24 a v26. |
 | 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |

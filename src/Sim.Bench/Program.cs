@@ -338,6 +338,76 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement("Mercadores: memória por dia", tradeBytes / (double)TradeDays, "B", 0.5));
 }
 
+// --- School and nomads (Phase 12) ------------------------------------------
+{
+    // A school with its teacher and 20 pupils among 100 people: the village's average tick.
+    Simulation schooling = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed), "fair", "easy"));
+    BuildingDef schoolDef = data.Building("school");
+    BuildingDef hallDef = data.Building("town_hall");
+    int school = -1;
+    int hall = -1;
+    for (int r = 6; r < 80 && (school < 0 || hall < 0); r += 2)
+    {
+        for (int d = -r; d <= r && (school < 0 || hall < 0); d += 2)
+        {
+            if (school < 0 && schooling.Buildings.CheckPlacement(schoolDef, schooling.StartX + d, schooling.StartY - r, schoolDef.Width, schoolDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            {
+                school = schooling.Buildings.Add(schoolDef, schooling.StartX + d, schooling.StartY - r, schoolDef.Width, schoolDef.Height).Slot;
+            }
+            else if (hall < 0 && schooling.Buildings.CheckPlacement(hallDef, schooling.StartX + d, schooling.StartY + r, hallDef.Width, hallDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            {
+                hall = schooling.Buildings.Add(hallDef, schooling.StartX + d, schooling.StartY + r, hallDef.Width, hallDef.Height).Slot;
+            }
+        }
+    }
+
+    for (int i = 0; i < 80; i++)
+    {
+        schooling.Villagers.SpawnPerson(0, schooling.SettlementCell, 0, -1, i % 2 == 0 ? Sex.Male : Sex.Female, i < 25 ? 10 + (i % 6) : 25);
+    }
+
+    schooling.Commands.Enqueue(new SetWorkersCommand(school, schooling.Buildings.Slots.IdOf(school).Generation, 1));
+    schooling.Run(data.Config.Time.TicksPerDay);
+    const int SchoolTicks = 3000;
+    startTicks = Stopwatch.GetTimestamp();
+    schooling.Run(SchoolTicks);
+    Console.WriteLine($"Escola: {schooling.Villagers.PupilsAt(school)} alunos, {schooling.Villagers.Store.Slots.Count} aldeões");
+    results.Add(new Measurement("Escola com 20 alunos (100 aldeões): tick médio", ElapsedMs(startTicks) * 1000 / SchoolTicks, "us", 300));
+
+    // Nomads: a year of days with a town hall (arrivals, waiting, leaving), then
+    // the largest group (30% of the village) taken in at once.
+    const int NomadDays = 360;
+    int day = data.Config.Time.TicksPerDay;
+    for (int d = 0; d < NomadDays; d++)
+    {
+        schooling.Nomads.UpdateDay(schooling.Clock.Tick + (d * (long)day), day, schooling.Events); // warm-up
+        schooling.Events.Clear();
+    }
+
+    long nomadAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int d = 0; d < NomadDays; d++)
+    {
+        schooling.Nomads.UpdateDay(schooling.Clock.Tick + ((NomadDays + d) * (long)day), day, schooling.Events);
+        schooling.Events.Clear();
+    }
+
+    long nomadBytes = GC.GetAllocatedBytesForCurrentThread() - nomadAlloc;
+    results.Add(new Measurement("Nómadas: um dia", ElapsedMs(startTicks) * 1000 / NomadDays, "us", 50));
+    results.Add(new Measurement("Nómadas: memória por dia", nomadBytes / (double)NomadDays, "B", 0.5));
+
+    long waitUntil = schooling.Clock.Tick + (3L * NomadDays * day);
+    for (long t = schooling.Clock.Tick + (2L * NomadDays * day); schooling.Nomads.Waiting == 0 && t < waitUntil; t += day)
+    {
+        schooling.Nomads.UpdateDay(t, day, schooling.Events);
+    }
+
+    int group = schooling.Nomads.Waiting;
+    startTicks = Stopwatch.GetTimestamp();
+    schooling.Nomads.Accept(schooling.Clock.Tick, day, schooling.Events);
+    results.Add(new Measurement($"Nómadas: aceitar um grupo ({group} pessoas)", ElapsedMs(startTicks) * 1000, "us", 2000));
+}
+
 // --- Hash, save, load ---------------------------------------------------
 startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();
