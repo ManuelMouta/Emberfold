@@ -12,6 +12,13 @@
     { "id": "wheat", "name": "Trigo", "category": "Food", "weight": 1 },
     { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 },
     // Phase 8. New resources go at the end: saves store resource indices.
-    { "id": "fish", "name": "Peixe", "category": "Food", "weight": 1 }
+    { "id": "fish", "name": "Peixe", "category": "Food", "weight": 1 },
+    { "id": "corn", "name": "Milho", "category": "Food", "weight": 1 },
+    { "id": "beans", "name": "Feijão", "category": "Food", "weight": 1 },
+    { "id": "cabbage", "name": "Couve", "category": "Food", "weight": 1 },
+    { "id": "potato", "name": "Batata", "category": "Food", "weight": 1 },
+    { "id": "squash", "name": "Abóbora-menina", "category": "Food", "weight": 1 },
+    { "id": "pumpkin", "name": "Abóbora", "category": "Food", "weight": 1 },
+    { "id": "peppers", "name": "Pimento", "category": "Food", "weight": 1 }
   ]
 }

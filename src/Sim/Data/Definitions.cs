@@ -567,10 +567,37 @@ public sealed record FishConfig
 /// from late summer, frost kills what is left) and about 600 food per farmer a
 /// year; the rest are our estimates.
 /// </summary>
+/// <summary>
+/// One kind of field crop (task 8.1): what it yields, how much warmth it
+/// needs to ripen and how much cold it stands.
+/// </summary>
+public sealed record CropDef
+{
+    public required string Id { get; init; }
+
+    /// <summary>Resource the harvest gives.</summary>
+    public required string Resource { get; init; }
+
+    /// <summary>Degree-days above <see cref="FarmingConfig.GrowthBaseC"/> until ripe.</summary>
+    public int DegreeDaysToRipe { get; set; } = 1400;
+
+    /// <summary>A day at or below this (Celsius) is a frost for this crop.</summary>
+    public int FrostC { get; set; } = -1;
+
+    /// <summary>Units per cell at the reference fertility and full health.</summary>
+    public int YieldPerCell { get; set; } = 11;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
+}
+
 public sealed record FarmingConfig
 {
-    /// <summary>Resource the fields grow.</summary>
-    public string Crop { get; set; } = "wheat";
+    /// <summary>Every crop a field can grow. The first is the default (wheat); saves store the index, so new crops go at the end.</summary>
+    public CropDef[] Crops { get; set; } = [];
+
+    /// <summary>Chance in ten thousand that a gatherer's trip turns up seeds of a crop the village does not know.</summary>
+    public int SeedFindPer10000 { get; set; } = 150;
 
     /// <summary>Planting happens from the start of this month...</summary>
     public int PlantFromMonth { get; set; }
@@ -588,20 +615,11 @@ public sealed record FarmingConfig
     /// <summary>Growth: each day adds the degrees above this (Celsius)...</summary>
     public int GrowthBaseC { get; set; } = 5;
 
-    /// <summary>...until the field has this many degree-days and is ripe.</summary>
-    public int DegreeDaysToRipe { get; set; } = 1400;
-
-    /// <summary>A day at or below this (Celsius) is a frost for growing crops.</summary>
-    public int FrostC { get; set; } = -1;
-
     /// <summary>Crop health (out of 100) lost per frost day while the crop grows (it yields less).</summary>
     public int FrostDamage { get; set; } = 5;
 
     /// <summary>Crop health lost per frost day once ripe: a few frosts kill a crop left unharvested.</summary>
     public int RipeFrostDamage { get; set; } = 34;
-
-    /// <summary>Units per cell at <see cref="ReferenceFertility"/> and full health.</summary>
-    public int YieldPerCell { get; set; } = 11;
 
     public int ReferenceFertility { get; set; } = 45;
 
@@ -617,8 +635,18 @@ public sealed record FarmingConfig
 
     public int MinFertility { get; set; } = 5;
 
-    [JsonIgnore]
-    public int CropIndex { get; internal set; }
+    public int CropIndexOf(string id)
+    {
+        for (int i = 0; i < Crops.Length; i++)
+        {
+            if (Crops[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 }
 
 /// <summary>

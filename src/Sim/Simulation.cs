@@ -57,6 +57,7 @@ public sealed class Simulation
         Villagers.Events = Events;
         Villagers.Deer = Deer;
         Villagers.Fish = Fish;
+        Villagers.Seeds = Seeds;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
     }
@@ -74,6 +75,9 @@ public sealed class Simulation
     public EcologySystem Ecology { get; }
 
     public DeerSystem Deer { get; }
+
+    /// <summary>The crops the village knows how to sow.</summary>
+    public Farming.SeedBank Seeds { get; } = new();
 
     /// <summary>Fish in the water, per map chunk.</summary>
     public Fishing.FishSystem Fish { get; }
@@ -151,6 +155,7 @@ public sealed class Simulation
         Settlement.Arrive(simulation);
         simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
         simulation.Fish.Initialize(simulation.Grid, fill: true);
+        simulation.Seeds.StartWith(data.Config.Farming, data.Difficulty(parameters.DifficultyId));
         simulation.RecordStatistics(); // month 0: what the settlers brought
         return simulation;
     }
@@ -286,6 +291,7 @@ public sealed class Simulation
         Ecology.AddTo(ref hasher);
         Deer.AddTo(ref hasher);
         Fish.AddTo(ref hasher);
+        Seeds.AddTo(ref hasher);
         Buildings.AddTo(ref hasher);
         Tasks.AddTo(ref hasher);
         Villagers.AddTo(ref hasher);

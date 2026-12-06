@@ -243,6 +243,21 @@ public static class DevScenarios
             simulation.Villagers.SpawnPerson(dx + 4, grid.Index(cx + dx, cy - 1), simulation.Clock.Tick, -1, sex, age);
         }
 
+        // Every crop ripe in a block of small fields south-east of the square.
+        BuildingDef fieldDef = simulation.Data.Building("crop_field");
+        Data.CropDef[] crops = simulation.Data.Config.Farming.Crops;
+        for (int i = 0; i < crops.Length; i++)
+        {
+            int fx = cx - 2 + (i % 4 * 5);
+            int fy = cy + 9 + (i / 4 * 5);
+            if (simulation.Buildings.CheckPlacement(fieldDef, fx, fy, 4, 4) == PlacementResult.Ok)
+            {
+                int field = simulation.Buildings.Add(fieldDef, fx, fy, 4, 4).Slot;
+                PlantCrop(simulation, field, crops[i].Id);
+                ShowCrop(simulation, field, Buildings.CropStage.Ripe, 100, 0);
+            }
+        }
+
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])
@@ -302,7 +317,18 @@ public static class DevScenarios
     {
         ArgumentNullException.ThrowIfNull(simulation);
         int area = simulation.Buildings.Area(field);
-        simulation.Buildings.SetCrop(field, stage, simulation.Data.Config.Farming.DegreeDaysToRipe * growthPercent / 100, area, Math.Min(harvested, area), 100);
+        Data.CropDef crop = simulation.Data.Config.Farming.Crops[simulation.Buildings.CropOf(field)];
+        simulation.Buildings.SetCrop(field, stage, crop.DegreeDaysToRipe * growthPercent / 100, area, Math.Min(harvested, area), 100);
+    }
+
+    /// <summary>Makes a field grow another crop at once (photographs and tests; the player uses <see cref="ChooseCropCommand"/>).</summary>
+    public static void PlantCrop(Simulation simulation, int field, string crop)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        int index = simulation.Data.Config.Farming.CropIndexOf(crop);
+        simulation.Seeds.Learn(index);
+        simulation.Buildings.ChooseCrop(field, index);
+        simulation.Buildings.StartCropYear(field);
     }
 
     /// <summary>

@@ -21,6 +21,8 @@ public sealed class BuildingPanel
     private readonly HBoxContainer _workersRow;
     private readonly Label _workers;
     private readonly Button _fallow;
+    private readonly HBoxContainer _cropRow;
+    private readonly Label _crop;
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
@@ -43,7 +45,15 @@ public sealed class BuildingPanel
         _fallow = Ui.Button(Texts.PanelFallow, ToggleFallow, 120);
         _fallow.FocusMode = Control.FocusModeEnum.None;
         _fallow.TooltipText = Texts.PanelFallowTip;
-        Root = Ui.Panel(Ui.VBox(8, _text, _workersRow, Ui.HBox(8, _pause, _fallow, _demolish)));
+        _crop = Ui.Label(string.Empty, 14);
+        Button previous = Ui.Button("◀", () => CycleCrop(-1), 34);
+        Button next = Ui.Button("▶", () => CycleCrop(1), 34);
+        previous.FocusMode = Control.FocusModeEnum.None;
+        next.FocusMode = Control.FocusModeEnum.None;
+        previous.TooltipText = Texts.PanelCropTip;
+        next.TooltipText = Texts.PanelCropTip;
+        _cropRow = Ui.HBox(8, _crop, previous, next);
+        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -137,6 +147,14 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
+        _cropRow.Visible = _fallow.Visible;
+        if (_cropRow.Visible)
+        {
+            CropDef[] crops = _simulation.Data.Config.Farming.Crops;
+            string now = _simulation.Data.Resources[crops[buildings.CropOf(slot)].ResourceIndex].Name;
+            string next = _simulation.Data.Resources[crops[buildings.NextCropOf(slot)].ResourceIndex].Name;
+            _crop.Text = Texts.PanelCrop(now, next, _simulation.Seeds.Count, crops.Length);
+        }
         _fallow.Text = buildings.IsFallow(slot) ? Texts.PanelSowAgain : Texts.PanelFallow;
         if (_workersRow.Visible)
         {
@@ -178,7 +196,7 @@ public sealed class BuildingPanel
         {
             CropStage.Waiting => Texts.CropWaiting,
             CropStage.Sowing => Texts.CropSowing(planted, area),
-            CropStage.Growing => Texts.CropGrowing(Math.Min(100, buildings.CropGrowth(slot) * 100 / farming.DegreeDaysToRipe)),
+            CropStage.Growing => Texts.CropGrowing(Math.Min(100, buildings.CropGrowth(slot) * 100 / farming.Crops[buildings.CropOf(slot)].DegreeDaysToRipe)),
             CropStage.Ripe => Texts.CropRipe(harvested, planted),
             _ when planted == 0 && buildings.IsFallow(slot) => Texts.CropFallow,
             _ when planted == 0 => Texts.CropNothing,
@@ -188,7 +206,7 @@ public sealed class BuildingPanel
         text.Append(state).Append('\n');
         if (planted > harvested && stage != CropStage.Done)
         {
-            int expected = Sim.Farming.FarmingSystem.CellYield(farming, fertility, buildings.CropHealth(slot), _simulation.Climate.Summer) * (planted - harvested);
+            int expected = Sim.Farming.FarmingSystem.CellYield(farming, farming.Crops[buildings.CropOf(slot)], fertility, buildings.CropHealth(slot), _simulation.Climate.Summer) * (planted - harvested);
             text.Append(Texts.CropForecast(buildings.CropHealth(slot), expected)).Append('\n');
         }
 
@@ -200,6 +218,27 @@ public sealed class BuildingPanel
 
         text.Append('\n');
         AppendWorkplace(text, slot, buildings.DefOf(slot));
+    }
+
+    /// <summary>Steps to the previous or next crop the village has seeds for.</summary>
+    private void CycleCrop(int step)
+    {
+        if (!_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            return;
+        }
+
+        int count = _simulation.Data.Config.Farming.Crops.Length;
+        int crop = _simulation.Buildings.NextCropOf(_shown.Slot);
+        for (int i = 0; i < count; i++)
+        {
+            crop = (crop + step + count) % count;
+            if (_simulation.Seeds.Knows(crop))
+            {
+                _simulation.Commands.Enqueue(new ChooseCropCommand(_shown.Slot, _shown.Generation, crop));
+                return;
+            }
+        }
     }
 
     private void ToggleFallow()

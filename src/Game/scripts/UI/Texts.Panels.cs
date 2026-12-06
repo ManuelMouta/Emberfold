@@ -70,6 +70,13 @@ public static partial class Texts
     public const string CropHarvested = "Colhido";
     public const string FieldFallowNextYear = " · em pousio a partir do próximo ano";
 
+    public const string PanelCropTip = "Mudar a cultura (só as que a aldeia tem sementes; se o campo já foi semeado, muda no próximo ano)";
+
+    public static string PanelCrop(string now, string next, int known, int all) =>
+        now == next ? $"Cultura: {now} ({known} de {all} conhecidas)" : $"Cultura: {now} · no próximo ano: {next}";
+
+    public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
+
     public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";
 
     public static string CropGrowing(int percent) => $"A crescer: {percent}%";

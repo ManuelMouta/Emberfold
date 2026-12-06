@@ -151,11 +151,12 @@ public class FarmingTests(ITestOutputHelper output)
     public void DryAndWetSummersLowerTheYield()
     {
         FarmingConfig farming = TestWorld.Data.Config.Farming;
-        int normal = FarmingSystem.CellYield(farming, farming.ReferenceFertility, 100, SummerKind.Normal);
-        Assert.Equal(farming.YieldPerCell, normal);
-        Assert.True(FarmingSystem.CellYield(farming, farming.ReferenceFertility, 100, SummerKind.Dry) < normal);
-        Assert.True(FarmingSystem.CellYield(farming, farming.ReferenceFertility, 100, SummerKind.Wet) < normal);
-        Assert.True(FarmingSystem.CellYield(farming, farming.ReferenceFertility / 2, 100, SummerKind.Normal) < normal);
+        CropDef wheat = farming.Crops[0];
+        int normal = FarmingSystem.CellYield(farming, wheat, farming.ReferenceFertility, 100, SummerKind.Normal);
+        Assert.Equal(wheat.YieldPerCell, normal);
+        Assert.True(FarmingSystem.CellYield(farming, wheat, farming.ReferenceFertility, 100, SummerKind.Dry) < normal);
+        Assert.True(FarmingSystem.CellYield(farming, wheat, farming.ReferenceFertility, 100, SummerKind.Wet) < normal);
+        Assert.True(FarmingSystem.CellYield(farming, wheat, farming.ReferenceFertility / 2, 100, SummerKind.Normal) < normal);
     }
 
     [Fact]

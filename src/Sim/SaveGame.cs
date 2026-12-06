@@ -24,6 +24,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// Versions 1 to 6 (Phases 0 to 5, before ages and families) are not supported.
 /// Older versions are migrated on load: version 7 gets an empty statistics
 /// history (added in 8), versions 7 and 8 get full fish stocks (added in 9),
+/// versions before 10 grow wheat everywhere and know their difficulty's seeds,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); zlib still catches damage.
@@ -37,7 +38,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -108,6 +109,7 @@ public static class SaveGame
             simulation.Ecology.Write(writer);
             simulation.Deer.Write(writer);
             simulation.Fish.Write(writer);
+            simulation.Seeds.Write(writer);
             simulation.Buildings.Write(writer);
             simulation.Tasks.Write(writer);
             simulation.Villagers.Write(writer);
@@ -165,6 +167,7 @@ public static class SaveGame
             int startX = reader.ReadInt32();
             int startY = reader.ReadInt32();
             long tick = reader.ReadInt64();
+            SaveFormat.Version = version;
             SaveFormat.ResourceCount = version >= 9 ? reader.ReadInt32() : 8;
             SaveFormat.ProfessionKinds = version >= 9 ? reader.ReadInt32() : 8;
             if (SaveFormat.ResourceCount > data.Resources.Count || SaveFormat.ProfessionKinds > Villagers.VillagerStore.ProfessionKinds)
@@ -187,6 +190,15 @@ public static class SaveGame
             if (version >= 9)
             {
                 simulation.Fish.Read(reader);
+            }
+
+            if (version >= 10)
+            {
+                simulation.Seeds.Read(reader);
+            }
+            else
+            {
+                simulation.Seeds.StartWith(data.Config.Farming, data.Difficulty(difficultyId));
             }
             simulation.Buildings.Read(reader);
             simulation.Tasks.Read(reader);
@@ -276,10 +288,19 @@ public static class SaveGame
 internal static class SaveFormat
 {
     [ThreadStatic]
+    private static int _version;
+
+    [ThreadStatic]
     private static int _resourceCount;
 
     [ThreadStatic]
     private static int _professionKinds;
+
+    public static int Version
+    {
+        get => _version;
+        set => _version = value;
+    }
 
     public static int ResourceCount
     {

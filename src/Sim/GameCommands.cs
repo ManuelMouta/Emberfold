@@ -238,6 +238,35 @@ public sealed record SetFallowCommand(int Slot, int Generation, bool Fallow) : S
     internal static SetFallowCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
 }
 
+/// <summary>
+/// Chooses the crop a field sows (task 8.1). Only crops the village has seeds
+/// for; it takes effect at once while nothing is sown, otherwise next year.
+/// </summary>
+public sealed record ChooseCropCommand(int Slot, int Generation, int Crop) : SimCommand
+{
+    public override CommandType Type => CommandType.ChooseCrop;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
+            && simulation.Buildings.DefOf(Slot).IsField
+            && Crop >= 0 && Crop < simulation.Data.Config.Farming.Crops.Length
+            && simulation.Seeds.Knows(Crop))
+        {
+            simulation.Buildings.ChooseCrop(Slot, Crop);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+        writer.Write(Crop);
+    }
+
+    internal static ChooseCropCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+}
+
 /// <summary>Rectangle helpers shared by area commands.</summary>
 internal static class Rect
 {

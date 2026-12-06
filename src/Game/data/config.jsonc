@@ -120,7 +120,24 @@
     // Original: plant from early spring, harvest from late summer, an early
     // autumn frost kills what is left; about 600 food per farmer a year on
     // 56 cells. Growth, yield and soil numbers are our estimates.
-    "crop": "wheat",
+    // The crops a field can grow (task 8.1). The first is the default; saves
+    // store the index, so new crops go at the end. Original (doc 01, 6.1):
+    // beans grow fastest and yield most, squash stands frost down to about
+    // -2 C, cabbage likes a long warm autumn, pumpkin grows slowly; the
+    // numbers are our estimates on that pattern. frostC: a day at or below
+    // it is a frost for that crop.
+    "crops": [
+      { "id": "wheat", "resource": "wheat", "degreeDaysToRipe": 1400, "frostC": -1, "yieldPerCell": 11 },
+      { "id": "corn", "resource": "corn", "degreeDaysToRipe": 1700, "frostC": 1, "yieldPerCell": 13 },
+      { "id": "beans", "resource": "beans", "degreeDaysToRipe": 1050, "frostC": 0, "yieldPerCell": 12 },
+      { "id": "cabbage", "resource": "cabbage", "degreeDaysToRipe": 1300, "frostC": -3, "yieldPerCell": 10 },
+      { "id": "potato", "resource": "potato", "degreeDaysToRipe": 1250, "frostC": -2, "yieldPerCell": 12 },
+      { "id": "squash", "resource": "squash", "degreeDaysToRipe": 1500, "frostC": -4, "yieldPerCell": 10 },
+      { "id": "pumpkin", "resource": "pumpkin", "degreeDaysToRipe": 1850, "frostC": -1, "yieldPerCell": 14 },
+      { "id": "peppers", "resource": "peppers", "degreeDaysToRipe": 1600, "frostC": 2, "yieldPerCell": 12 }
+    ],
+    // About one find in 70 trips of a gatherer: one or two new crops a year with two gatherers.
+    "seedFindPer10000": 150,
     "plantFromMonth": 0,
     "plantUntilMonth": 2,
     "plantMinTemperatureC": 4,
@@ -128,14 +145,11 @@
     "reapTicksPerCell": 15,
     // Degree-days above 5 C: a "fair" year ripens in late summer.
     "growthBaseC": 5,
-    "degreeDaysToRipe": 1400,
     // Frost hurts a growing crop (less yield) and soon kills a ripe one left
     // in the field (original: an early autumn frost kills unharvested crops).
-    "frostC": -1,
     "frostDamage": 5,
     "ripeFrostDamage": 34,
     // Yield at the mean fertility of grass on generated maps (45).
-    "yieldPerCell": 11,
     "referenceFertility": 45,
     "drySummerYieldPercent": 70,
     "wetSummerYieldPercent": 85,

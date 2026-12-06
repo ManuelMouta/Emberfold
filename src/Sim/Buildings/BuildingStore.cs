@@ -84,6 +84,8 @@ public sealed class BuildingStore
     private int[] _cropHarvested = [];
     private int[] _cropHealth = [];
     private bool[] _fallow = [];
+    private byte[] _crop = [];
+    private byte[] _nextCrop = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -257,6 +259,28 @@ public sealed class BuildingStore
     public bool IsFallow(int slot) => _fallow[slot];
 
     internal void SetFallow(int slot, bool fallow) => _fallow[slot] = fallow;
+
+    /// <summary>Crop index (into <see cref="FarmingConfig.Crops"/>) of what the field grows this year.</summary>
+    public int CropOf(int slot) => _crop[slot];
+
+    /// <summary>Crop the field will sow next (the player's choice; the same as <see cref="CropOf"/> unless changed mid-season).</summary>
+    public int NextCropOf(int slot) => _nextCrop[slot];
+
+    /// <summary>
+    /// Chooses what a field sows. It takes effect at once while nothing is
+    /// sown yet this year, otherwise from the next year.
+    /// </summary>
+    internal void ChooseCrop(int slot, int crop)
+    {
+        _nextCrop[slot] = (byte)crop;
+        if (_cropPlanted[slot] == 0)
+        {
+            _crop[slot] = (byte)crop;
+        }
+    }
+
+    /// <summary>The turn of the year: the chosen crop becomes this year's.</summary>
+    internal void StartCropYear(int slot) => _crop[slot] = _nextCrop[slot];
 
     internal void SetCrop(int slot, CropStage stage, int growth, int planted, int harvested, int health)
     {
@@ -578,6 +602,8 @@ public sealed class BuildingStore
         _cropHarvested[slot] = 0;
         _cropHealth[slot] = 100;
         _fallow[slot] = false;
+        _crop[slot] = 0;
+        _nextCrop[slot] = 0;
         _storedWeight[slot] = 0;
         Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
         Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
@@ -721,6 +747,8 @@ public sealed class BuildingStore
             writer.Write(_cropHarvested[slot]);
             writer.Write(_cropHealth[slot]);
             writer.Write(_fallow[slot]);
+            writer.Write(_crop[slot]);
+            writer.Write(_nextCrop[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -762,6 +790,7 @@ public sealed class BuildingStore
             _cropHarvested[slot] = reader.ReadInt32();
             _cropHealth[slot] = reader.ReadInt32();
             _fallow[slot] = reader.ReadBoolean();
+            (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             // Older saves know fewer resources (new ones are appended): those stay at zero.
@@ -799,6 +828,8 @@ public sealed class BuildingStore
         hasher.Add<int>(_cropHarvested.AsSpan(0, count));
         hasher.Add<int>(_cropHealth.AsSpan(0, count));
         hasher.Add<bool>(_fallow.AsSpan(0, count));
+        hasher.Add<byte>(_crop.AsSpan(0, count));
+        hasher.Add<byte>(_nextCrop.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -844,5 +875,7 @@ public sealed class BuildingStore
         Array.Resize(ref _cropHarvested, capacity);
         Array.Resize(ref _cropHealth, capacity);
         Array.Resize(ref _fallow, capacity);
+        Array.Resize(ref _crop, capacity);
+        Array.Resize(ref _nextCrop, capacity);
     }
 }

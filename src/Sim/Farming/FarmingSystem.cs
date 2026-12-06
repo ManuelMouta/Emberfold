@@ -34,7 +34,7 @@ public static class FarmingSystem
     }
 
     /// <summary>Yield of one cell when reaped now (before the soil pays for it).</summary>
-    public static int CellYield(FarmingConfig config, int fertility, int health, SummerKind summer)
+    public static int CellYield(FarmingConfig config, CropDef crop, int fertility, int health, SummerKind summer)
     {
         int summerPercent = summer switch
         {
@@ -43,7 +43,7 @@ public static class FarmingSystem
             _ => 100,
         };
 
-        long units = (long)config.YieldPerCell * fertility * health * summerPercent;
+        long units = (long)crop.YieldPerCell * fertility * health * summerPercent;
         return (int)(units / ((long)config.ReferenceFertility * 100 * 100));
     }
 
@@ -62,11 +62,13 @@ public static class FarmingSystem
         }
 
         // What is still in the field at the turn of the year is lost (winter killed it).
+        buildings.StartCropYear(field);
         buildings.SetCrop(field, buildings.IsFallow(field) ? CropStage.Done : CropStage.Waiting, 0, 0, 0, 100);
     }
 
     private static void UpdateField(BuildingStore buildings, FarmingConfig config, int field, int month, int temperatureC)
     {
+        CropDef crop = config.Crops[buildings.CropOf(field)];
         CropStage stage = buildings.CropStageOf(field);
         int growth = buildings.CropGrowth(field);
         int planted = buildings.CropPlanted(field);
@@ -90,13 +92,13 @@ public static class FarmingSystem
             if (stage != CropStage.Ripe)
             {
                 growth += Math.Max(0, temperatureC - config.GrowthBaseC);
-                if (growth >= config.DegreeDaysToRipe && stage == CropStage.Growing)
+                if (growth >= crop.DegreeDaysToRipe && stage == CropStage.Growing)
                 {
                     stage = CropStage.Ripe;
                 }
             }
 
-            if (temperatureC <= config.FrostC)
+            if (temperatureC <= crop.FrostC)
             {
                 health = Math.Max(0, health - (stage == CropStage.Ripe ? config.RipeFrostDamage : config.FrostDamage));
                 if (health == 0)

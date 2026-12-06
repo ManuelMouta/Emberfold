@@ -9,13 +9,13 @@
       "id": "easy", "name": "Fácil", "families": 6, "children": 6,
       "resources": { "berries": 2400, "firewood": 300, "tool": 40, "log": 120, "stone": 60, "iron": 20 },
       "buildings": ["wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "storage_barn", "stockpile"],
-      "seeds": ["wheat"]
+      "seeds": ["wheat", "corn", "beans", "cabbage", "potato", "squash", "pumpkin", "peppers"]
     },
     {
       "id": "medium", "name": "Médio", "families": 5, "children": 5,
       "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20 },
       "buildings": ["storage_barn"],
-      "seeds": ["wheat"]
+      "seeds": ["wheat", "beans", "cabbage"]
     },
     {
       // Original: 8 adults and 5 children.

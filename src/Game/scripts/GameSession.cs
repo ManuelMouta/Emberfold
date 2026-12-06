@@ -437,6 +437,13 @@ public partial class GameSession : Node3D
                     break;
                 }
 
+                case SimEventType.SeedsFound:
+                {
+                    int resource = Simulation.Data.Config.Farming.Crops[simEvent.A].ResourceIndex;
+                    _ui.Notify(UI.Texts.SeedsFound(Simulation.Data.Resources[resource].Name), toast: true);
+                    break;
+                }
+
                 case SimEventType.VillagerBorn:
                 {
                     int first = simEvent.A >> 16;

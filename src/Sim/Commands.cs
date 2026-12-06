@@ -18,6 +18,7 @@ public enum CommandType : ushort
     SetProfession = 7,
     SetWorkers = 8,
     SetFallow = 9,
+    ChooseCrop = 10,
 }
 
 /// <summary>
@@ -58,6 +59,7 @@ public abstract record SimCommand
             CommandType.SetProfession => SetProfessionCommand.ReadBody(reader),
             CommandType.SetWorkers => SetWorkersCommand.ReadBody(reader),
             CommandType.SetFallow => SetFallowCommand.ReadBody(reader),
+            CommandType.ChooseCrop => ChooseCropCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
@@ -222,6 +224,9 @@ public enum SimEventType : ushort
 
     /// <summary>A: first name index &lt;&lt; 16 | family name index, B: mother's slot.</summary>
     VillagerBorn = 9,
+
+    /// <summary>A: crop index of the seeds found, B: the gatherer's slot.</summary>
+    SeedsFound = 10,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

@@ -20,6 +20,11 @@ public sealed partial class VillagerSystem
 
     private FarmingConfig Farming => _data.Config.Farming;
 
+    /// <summary>Set by the simulation once both exist.</summary>
+    internal SeedBank? Seeds { get; set; }
+
+    private int HarvestOf(int field) => Farming.Crops[_buildings.CropOf(field)].ResourceIndex;
+
     private int MonthOf(long tick)
     {
         TimeConfig time = _data.Config.Time;
@@ -30,10 +35,11 @@ public sealed partial class VillagerSystem
     {
         FarmingConfig farming = Farming;
         CropStage stage = _buildings.CropStageOf(field);
-        int load = CarryOf(slot) / _data.Resources[farming.CropIndex].Weight;
+        int harvest = HarvestOf(field);
+        int load = CarryOf(slot) / _data.Resources[harvest].Weight;
         bool busy = stage is CropStage.Sowing or CropStage.Ripe;
         bool full = _buildings.FreeWeight(field) < load;
-        if (PlanHaulOut(slot, cell, field, farming.CropIndex, evenPartLoad: !busy || full))
+        if (PlanHaulOut(slot, cell, field, harvest, evenPartLoad: !busy || full))
         {
             return true;
         }
@@ -148,11 +154,12 @@ public sealed partial class VillagerSystem
         int harvested = _buildings.CropHarvested(field);
         int cell = _buildings.FieldCell(field, harvested);
         int fertility = _grid.Fertility[cell];
-        int crop = FarmingSystem.CellYield(farming, fertility, _buildings.CropHealth(field), Climate?.Summer ?? SummerKind.Normal);
-        int stored = _buildings.Deposit(field, farming.CropIndex, crop);
+        CropDef kind = farming.Crops[_buildings.CropOf(field)];
+        int crop = FarmingSystem.CellYield(farming, kind, fertility, _buildings.CropHealth(field), Climate?.Summer ?? SummerKind.Normal);
+        int stored = _buildings.Deposit(field, kind.ResourceIndex, crop);
         if (stored < crop && store.CarryAmount[slot] == 0)
         {
-            store.CarryResource[slot] = farming.CropIndex;
+            store.CarryResource[slot] = kind.ResourceIndex;
             store.CarryAmount[slot] = crop - stored;
         }
 

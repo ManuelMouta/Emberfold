@@ -379,6 +379,17 @@ public sealed partial class VillagerSystem
         _grid.SetFeature(cell % _grid.Width, cell / _grid.Width, kind, (byte)(_grid.FeatureData[cell] - taken));
         store.CarryResource[slot] = feature.ResourceIndex;
         store.CarryAmount[slot] = taken;
+
+        // Now and then a gatherer turns up seeds of a crop the village does not know (task 8.1).
+        if (store.Profession[slot] == Profession.Gatherer && Seeds is not null && _rng.NextInt(10000) < Farming.SeedFindPer10000)
+        {
+            int crop = Seeds.Unknown(Farming.Crops.Length, _rng.NextUInt());
+            if (crop >= 0)
+            {
+                Seeds.Learn(crop);
+                Events?.Add(new SimEvent(SimEventType.SeedsFound, tick, crop, slot));
+            }
+        }
     }
 
     /// <summary>

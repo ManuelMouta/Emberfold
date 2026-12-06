@@ -246,16 +246,28 @@ public sealed class GameData
         }
 
         FarmingConfig farming = config.Farming;
-        if (!resourceIndex.TryGetValue(farming.Crop, out int cropIndex))
+        if (farming.Crops.Length == 0 || farming.Crops.Length > 64)
         {
-            errors.Add($"{ConfigFile}: farming.crop '{farming.Crop}' is not a resource.");
-        }
-        else
-        {
-            farming.CropIndex = cropIndex;
+            errors.Add($"{ConfigFile}: farming.crops must list between 1 and 64 crops.");
         }
 
-        if (farming.DegreeDaysToRipe <= 0 || farming.ReferenceFertility <= 0 || farming.SowTicksPerCell <= 0 || farming.ReapTicksPerCell <= 0
+        foreach (CropDef crop in farming.Crops)
+        {
+            if (!resourceIndex.TryGetValue(crop.Resource, out int cropIndex))
+            {
+                errors.Add($"{ConfigFile}: crop '{crop.Id}' grows '{crop.Resource}', which is not a resource.");
+            }
+            else if (crop.DegreeDaysToRipe <= 0 || crop.YieldPerCell <= 0)
+            {
+                errors.Add($"{ConfigFile}: crop '{crop.Id}' values are out of range.");
+            }
+            else
+            {
+                crop.ResourceIndex = cropIndex;
+            }
+        }
+
+        if ( farming.ReferenceFertility <= 0 || farming.SowTicksPerCell <= 0 || farming.ReapTicksPerCell <= 0
             || farming.PlantFromMonth < 0 || farming.PlantUntilMonth > 11 || farming.PlantFromMonth > farming.PlantUntilMonth)
         {
             errors.Add($"{ConfigFile}: farming values are out of range.");
@@ -418,6 +430,14 @@ public sealed class GameData
                 if (!buildingIds.Contains(buildingId))
                 {
                     errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with unknown building '{buildingId}'.");
+                }
+            }
+
+            foreach (string seed in difficulty.Seeds)
+            {
+                if (config.Farming.CropIndexOf(seed) < 0)
+                {
+                    errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with seeds of unknown crop '{seed}'.");
                 }
             }
         }
