@@ -1,5 +1,7 @@
 using Banished2.Sim.Data;
 using Banished2.Sim.Entities;
+using Banished2.Sim.Navigation;
+using Banished2.Sim.World;
 
 namespace Banished2.Sim.Villagers;
 
@@ -229,8 +231,115 @@ public sealed partial class VillagerSystem
 
     private bool PlanWorkplace(int slot, int cell, int workplace)
     {
-        RecipeDef? recipe = _buildings.DefOf(workplace).Recipe;
-        return recipe is not null && PlanCraft(slot, cell, workplace, recipe);
+        BuildingDef def = _buildings.DefOf(workplace);
+        if (def.Recipe is { } recipe)
+        {
+            return PlanCraft(slot, cell, workplace, recipe);
+        }
+
+        return def.Profession == Profession.Gatherer && PlanForage(slot, cell, workplace);
+    }
+
+    // --- Gathering ---------------------------------------------------------------
+
+    /// <summary>
+    /// Gatherer: the closest bush in the hut's circle with enough berries for
+    /// a good load and that no co-worker is heading for; pick, then carry the
+    /// berries to storage (the next decision).
+    /// </summary>
+    private bool PlanForage(int slot, int cell, int workplace)
+    {
+        FeatureDef? bush = _data.Feature(FeatureKind.BerryBush);
+        if (bush is null || bush.GatherTicksPerUnit <= 0)
+        {
+            return false;
+        }
+
+        int load = _config.CarryCapacity / _data.Resources[bush.ResourceIndex].Weight;
+        int enough = Math.Max(1, load / 5);
+        (int bx, int by, int width, int height) = _buildings.RectOf(workplace);
+        int centerX = bx + (width / 2);
+        int centerY = by + (height / 2);
+        int radius = (int)(_buildings.DefOf(workplace).WorkDiameter / 2);
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+
+        int best = -1;
+        int bestDistance = int.MaxValue;
+        for (int cy = Math.Max(0, centerY - radius); cy <= Math.Min(_grid.Height - 1, centerY + radius); cy++)
+        {
+            int dy = cy - centerY;
+            for (int cx = Math.Max(0, centerX - radius); cx <= Math.Min(_grid.Width - 1, centerX + radius); cx++)
+            {
+                int dx = cx - centerX;
+                int candidate = (cy * _grid.Width) + cx;
+                if ((dx * dx) + (dy * dy) > radius * radius
+                    || _grid.Feature[candidate] != (byte)FeatureKind.BerryBush
+                    || _grid.FeatureData[candidate] < enough)
+                {
+                    continue;
+                }
+
+                int distance = CoarseGraph.Octile(x, y, cx, cy);
+                if (distance < bestDistance && _nav.Reachable(cell, candidate) && !CoworkerForaging(slot, workplace, candidate))
+                {
+                    bestDistance = distance;
+                    best = candidate;
+                }
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        int amount = Math.Min(load, _grid.FeatureData[best]);
+        Store.Enqueue(slot, ActionType.MoveTo, best, 0);
+        Store.Enqueue(slot, ActionType.Work, 0, amount * bush.GatherTicksPerUnit);
+        Store.Enqueue(slot, ActionType.Forage, best, amount);
+        return true;
+    }
+
+    private bool CoworkerForaging(int slot, int workplace, int cell)
+    {
+        VillagerStore store = Store;
+        for (int other = 0; other < store.Slots.HighWater; other++)
+        {
+            if (other != slot
+                && store.Slots.IsAlive(other)
+                && store.Workplace[other] == workplace
+                && store.LastKind(other) == ActionType.Forage
+                && store.ActionTarget[store.LastIndex(other)] == cell)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Picks berries from the bush the villager stands on; the bush stays and regrows.</summary>
+    private void Forage(int slot, int cell, int most, long tick)
+    {
+        VillagerStore store = Store;
+        store.NextDecisionTick[slot] = tick;
+        var kind = (FeatureKind)_grid.Feature[cell];
+        FeatureDef? feature = _data.Feature(kind);
+        if (store.FromCell[slot] != cell || feature is null || feature.GatherTicksPerUnit <= 0 || store.CarryAmount[slot] > 0)
+        {
+            return;
+        }
+
+        int taken = Math.Min(most, (int)_grid.FeatureData[cell]);
+        if (taken <= 0)
+        {
+            return;
+        }
+
+        _grid.SetFeature(cell % _grid.Width, cell / _grid.Width, kind, (byte)(_grid.FeatureData[cell] - taken));
+        store.CarryResource[slot] = feature.ResourceIndex;
+        store.CarryAmount[slot] = taken;
     }
 
     /// <summary>

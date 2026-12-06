@@ -22,7 +22,7 @@ public class GameDataTests
 
         Assert.Equal(11, data.Resource("log").Weight);
         Assert.Equal(2, data.Feature(Banished2.Sim.World.FeatureKind.Conifer)!.YieldByStage[2]);
-        Assert.Null(data.Feature(Banished2.Sim.World.FeatureKind.BerryBush));
+        Assert.True(data.Feature(Banished2.Sim.World.FeatureKind.BerryBush)!.GatherTicksPerUnit > 0);
         Assert.False(data.Building(GameData.SettlersCartId).Buildable);
         Assert.True(data.Building(GameData.StockpileId).Walkable);
         Assert.True(data.Names.FirstNames.Length > 10);

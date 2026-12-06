@@ -262,7 +262,7 @@ public static class MapGenerator
                 continue;
             }
 
-            if (density > 0.10f && Hashing.Cell01(x, y, seed + 33) < 0.012f)
+            if (density > 0.10f && Hashing.Cell01(x, y, seed + 33) < 0.03f)
             {
                 grid.Feature[index] = (byte)FeatureKind.BerryBush;
                 grid.FeatureData[index] = 100;

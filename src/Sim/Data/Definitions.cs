@@ -215,6 +215,9 @@ public sealed record FeatureDef
     /// <summary>Work needed for one harvest, in ticks.</summary>
     public int WorkTicks { get; set; } = 60;
 
+    /// <summary>For features gatherers pick from without removing them: ticks per unit picked (0 = not gatherable).</summary>
+    public int GatherTicksPerUnit { get; set; }
+
     [JsonIgnore]
     public int ResourceIndex { get; internal set; }
 }

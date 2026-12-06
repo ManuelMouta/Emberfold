@@ -19,7 +19,10 @@
     "treeSeedRadius": 3,
     "maxNeighbourTrees": 5,
     "oldTreeDeathChance": 0.01,
-    "bushRegrowChance": 0.25,
+    // A bush grows one berry per visit while it is warm: about 90 a year.
+    // With ~25 bushes in a gatherer's circle that is ~2500 food a year, near
+    // the original's ~3000 per hut (estimate).
+    "bushRegrowChance": 1.0,
     "bushMaxBerries": 100
   },
   "villagers": {

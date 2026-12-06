@@ -41,7 +41,8 @@
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
-      "workers": 4, "profession": "Gatherer", "workDiameter": 60, "inactive": true
+      // Original: about 750 food per gatherer a year in a good spot.
+      "workers": 4, "profession": "Gatherer", "workDiameter": 60
     },
     {
       "id": "hunting_cabin", "name": "Cabana de caçador", "category": "Food",

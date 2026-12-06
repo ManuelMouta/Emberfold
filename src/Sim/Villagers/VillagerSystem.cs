@@ -310,14 +310,22 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && PlanWarmUp(slot, cell))
+        if (IsCold(slot, cell) && PlanWarmUp(slot, cell))
         {
             return;
         }
 
         if (store.CarryAmount[slot] > 0)
         {
-            PlanDeposit(slot, cell, tick);
+            // Nowhere to store it: hand it to a site that needs it, or (builders)
+            // keep building with it in hand. Everything else needs empty hands.
+            if (PlanDeposit(slot, cell) || PlanDeliverCarried(slot, cell)
+                || (store.Profession[slot] == Profession.Builder && PlanConstruction(slot, cell)))
+            {
+                return;
+            }
+
+            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
             return;
         }
 
@@ -350,19 +358,62 @@ public sealed partial class VillagerSystem
         store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
     }
 
-    private void PlanDeposit(int slot, int cell, long tick)
+    private bool PlanDeposit(int slot, int cell)
     {
         VillagerStore store = Store;
         int storage = FindStorage(cell, store.CarryResource[slot]);
-        if (storage >= 0)
+        if (storage < 0)
         {
-            int access = _buildings.AccessCell(storage, cell);
-            store.Enqueue(slot, ActionType.MoveTo, access, 0);
-            store.Enqueue(slot, ActionType.Deposit, storage, _buildings.Slots.IdOf(storage).Generation);
-            return;
+            return false;
         }
 
-        store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+        int access = _buildings.AccessCell(storage, cell);
+        store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        store.Enqueue(slot, ActionType.Deposit, storage, _buildings.Slots.IdOf(storage).Generation);
+        return true;
+    }
+
+    /// <summary>Takes what the villager carries straight to the closest site still missing it.</summary>
+    private bool PlanDeliverCarried(int slot, int cell)
+    {
+        VillagerStore store = Store;
+        int resource = store.CarryResource[slot];
+        int best = -1;
+        int bestCost = int.MaxValue;
+        for (int site = 0; site < _buildings.Slots.HighWater; site++)
+        {
+            if (!_buildings.Slots.IsAlive(site)
+                || _buildings.StateOf(site) == BuildState.Complete
+                || _buildings.IsPaused(site)
+                || _buildings.MissingAmount(site, resource) <= 0)
+            {
+                continue;
+            }
+
+            int access = _buildings.AccessCell(site, cell);
+            int cost = access < 0 ? int.MaxValue : _coarse.Estimate(cell, access);
+            if (cost < bestCost)
+            {
+                bestCost = cost;
+                best = site;
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        int amount = Math.Min(store.CarryAmount[slot], _buildings.MissingAmount(best, resource));
+        int generation = _buildings.Slots.IdOf(best).Generation;
+        _buildings.Reserve(best, resource, amount);
+        store.SiteSlot[slot] = best;
+        store.SiteGeneration[slot] = generation;
+        store.SiteResource[slot] = resource;
+        store.SiteAmount[slot] = amount;
+        store.Enqueue(slot, ActionType.MoveTo, _buildings.AccessCell(best, cell), 0);
+        store.Enqueue(slot, ActionType.DeliverToSite, best, generation);
+        return true;
     }
 
     /// <summary>Builder: the closest site with all its materials and work left to do.</summary>
@@ -588,8 +639,22 @@ public sealed partial class VillagerSystem
         _candidateDistance[i] = distance;
     }
 
-    /// <summary>Closest finished storage (by estimated walk) that takes deliveries of the resource and has room.</summary>
+    /// <summary>
+    /// Closest finished storage (by estimated walk) that takes deliveries of
+    /// the resource and has room. Food with nowhere to go (berries from a
+    /// cleared bush before the first barn) goes to storage that normally only
+    /// gives goods out, the settlers' cart, where people can still eat it.
+    /// Other goods wait in hand for a stockpile.
+    /// </summary>
     private int FindStorage(int cell, int resource)
+    {
+        int storage = FindStorage(cell, resource, lastResort: false);
+        return storage < 0 && _data.Resources[resource].Category == ResourceCategory.Food
+            ? FindStorage(cell, resource, lastResort: true)
+            : storage;
+    }
+
+    private int FindStorage(int cell, int resource, bool lastResort)
     {
         int weight = _data.Resources[resource].Weight;
         int candidates = 0;
@@ -598,7 +663,7 @@ public sealed partial class VillagerSystem
             if (_buildings.Slots.IsAlive(building)
                 && _buildings.IsComplete(building)
                 && _buildings.DefOf(building).IsStorage
-                && _buildings.DefOf(building).ReceivesDeliveries
+                && _buildings.DefOf(building).ReceivesDeliveries != lastResort
                 && _buildings.Accepts(building, resource)
                 && _buildings.FreeWeight(building) >= weight)
             {
@@ -738,6 +803,11 @@ public sealed partial class VillagerSystem
 
             case ActionType.Craft:
                 Craft(slot, front, tick);
+                break;
+
+            case ActionType.Forage:
+                Forage(slot, store.ActionTarget[front], store.ActionArg[front], tick);
+                store.PopFront(slot);
                 break;
 
             case ActionType.WarmUp:
@@ -960,10 +1030,14 @@ public sealed partial class VillagerSystem
         if (_buildings.Slots.IsAlive(new EntityId(site, generation)) && store.CarryAmount[slot] > 0)
         {
             int resource = store.CarryResource[slot];
+            int amount = Math.Min(store.CarryAmount[slot], store.SiteAmount[slot]);
             _buildings.Unreserve(site, resource, store.SiteAmount[slot]);
-            _buildings.Deliver(site, resource, store.CarryAmount[slot]);
-            store.CarryAmount[slot] = 0;
-            store.CarryResource[slot] = -1;
+            _buildings.Deliver(site, resource, amount);
+            store.CarryAmount[slot] -= amount;
+            if (store.CarryAmount[slot] == 0)
+            {
+                store.CarryResource[slot] = -1;
+            }
         }
 
         // If the site is gone the goods stay in hand and go to storage next.

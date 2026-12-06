@@ -40,6 +40,9 @@ public enum ActionType : byte
 
     /// <summary>One production cycle at the workplace in slot <c>Target</c> (generation <c>Arg</c>), <c>Data1</c> ticks of work left.</summary>
     Craft = 11,
+
+    /// <summary>Pick from the bush on cell <c>Target</c> (without removing it); <c>Arg</c> is the most to pick.</summary>
+    Forage = 12,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -251,6 +254,9 @@ public sealed class VillagerStore
     /// <summary>Kind of the last action in the plan, or None.</summary>
     public ActionType LastKind(int slot) =>
         ActionCount[slot] == 0 ? ActionType.None : ActionKind[(slot * MaxActions) + ((ActionHead[slot] + ActionCount[slot] - 1) % MaxActions)];
+
+    /// <summary>Index of the last action of the plan (only meaningful when the plan is not empty).</summary>
+    public int LastIndex(int slot) => (slot * MaxActions) + ((ActionHead[slot] + ActionCount[slot] - 1) % MaxActions);
 
     public void PopFront(int slot)
     {

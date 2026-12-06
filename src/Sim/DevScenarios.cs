@@ -74,8 +74,12 @@ public static class DevScenarios
         // A house for every household, packed around the start (the ground is cleared for them).
         BuildingDef house = simulation.Data.Building("wooden_house");
         int houses = 0;
-        int newcomers = Math.Max(0, villagers - simulation.Villagers.Store.Slots.Count);
-        int housesWanted = simulation.Villagers.FamilyCount + ((newcomers + house.HousingCapacity - 1) / house.HousingCapacity);
+        // One house per household: the settlers' families, then newcomers in groups of HousingCapacity.
+        int housesWanted = simulation.Villagers.FamilyCount;
+        for (int k = simulation.Villagers.Store.Slots.Count; k < villagers; k++)
+        {
+            housesWanted += k % house.HousingCapacity == 0 || k == simulation.Villagers.Store.Slots.Count ? 1 : 0;
+        }
         for (int r = 6; r < 60 && houses < housesWanted; r += 5)
         {
             for (int dy = -r; dy <= r && houses < housesWanted; dy += 5)
@@ -106,7 +110,8 @@ public static class DevScenarios
         }
 
         int spawned = simulation.Villagers.Store.Slots.Count;
-        int family = simulation.Villagers.NewFamily();
+        int firstNewcomer = spawned;
+        int family = -1;
         for (int r = 1; spawned < villagers && r < 80; r++)
         {
             for (int dy = -r; dy <= r && spawned < villagers; dy++)
@@ -123,7 +128,7 @@ public static class DevScenarios
                     int cell = simulation.Grid.Index(x, y);
                     if (nav.CostAt(cell) != NavMap.Blocked && nav.Reachable(start, cell))
                     {
-                        if (spawned % house.HousingCapacity == 0)
+                        if (spawned % house.HousingCapacity == 0 || spawned == firstNewcomer)
                         {
                             family = simulation.Villagers.NewFamily();
                         }

@@ -152,13 +152,56 @@ public sealed partial class VillagerSystem
         return access >= 0 && fullness < WalkTicks(cell, access) + (needs.HungryAt / 2);
     }
 
-    /// <summary>Where the villager would eat: home when it has food, else the nearest storage with food (or -1).</summary>
+    /// <summary>
+    /// Where the villager would eat: home when it has food, unless a storage
+    /// with food is closer (a villager far from home stops at the nearest
+    /// barn, as in the original). -1 when there is no food anywhere.
+    /// </summary>
     private int FoodSource(int slot, int cell)
     {
+        int storage = FindStockOfCategory(cell, ResourceCategory.Food);
         int home = HomeOf(slot);
-        return home >= 0 && _buildings.AmountOfCategory(home, ResourceCategory.Food) > 0
-            ? home
-            : FindStockOfCategory(cell, ResourceCategory.Food);
+        if (home < 0 || _buildings.AmountOfCategory(home, ResourceCategory.Food) == 0)
+        {
+            return storage;
+        }
+
+        if (storage < 0)
+        {
+            return home;
+        }
+
+        int homeAccess = _buildings.AccessCell(home, cell);
+        int storageAccess = _buildings.AccessCell(storage, cell);
+        if (homeAccess < 0 || storageAccess < 0)
+        {
+            return homeAccess < 0 ? storage : home;
+        }
+
+        return _coarse.Estimate(cell, storageAccess) < _coarse.Estimate(cell, homeAccess) ? storage : home;
+    }
+
+    /// <summary>
+    /// Time to warm up: below the cold threshold, or with too little warmth
+    /// left to walk home in this weather and still arrive above freezing.
+    /// </summary>
+    private bool IsCold(int slot, int cell)
+    {
+        if (_coldDegrees == 0)
+        {
+            return false;
+        }
+
+        NeedsConfig needs = Needs;
+        int warmth = Store.Warmth[slot];
+        if (warmth < needs.ColdAt)
+        {
+            return true;
+        }
+
+        int home = HomeOf(slot);
+        int access = home < 0 ? -1 : _buildings.AccessCell(home, cell);
+        return access >= 0 && warmth < needs.FreezingAt + ((long)WalkTicks(cell, access) * _coldDegrees);
     }
 
     /// <summary>Estimated ticks to walk between two cells.</summary>

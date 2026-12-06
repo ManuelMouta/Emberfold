@@ -8,6 +8,9 @@
     { "kind": "Conifer", "resource": "log", "yieldByStage": [0, 1, 2, 2], "workTicks": 60 },
     { "kind": "Broadleaf", "resource": "log", "yieldByStage": [0, 1, 2, 2], "workTicks": 60 },
     { "kind": "Stone", "resource": "stone", "yieldFromData": true, "workTicks": 50 },
-    { "kind": "IronOre", "resource": "iron", "yieldFromData": true, "workTicks": 70 }
+    { "kind": "IronOre", "resource": "iron", "yieldFromData": true, "workTicks": 70 },
+    // Berry bushes: labourers clearing one take what is left; gatherers pick
+    // berries and leave the bush to regrow (3 ticks per berry, our estimate).
+    { "kind": "BerryBush", "resource": "berries", "yieldFromData": true, "workTicks": 40, "gatherTicksPerUnit": 3 }
   ]
 }
