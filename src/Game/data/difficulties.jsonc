@@ -1,7 +1,9 @@
 {
   // Starting conditions (docs/04-ambito-mvp.md, section 3.1).
-  // "hard" uses the original game's values. "easy" and "medium" quantities are
-  // placeholders to be tuned in balance tests: the originals are not documented.
+  // "hard" uses the original game's values. "easy" and "medium" are ours (the
+  // originals are not documented), checked by the balance tests (task 7.9): the
+  // reference bot grows each start for five years with no deaths
+  // (ReferenceBotTests), and a neglected village dies (LosingTests).
   "difficulties": [
     {
       "id": "easy", "name": "Fácil", "families": 6, "children": 6,

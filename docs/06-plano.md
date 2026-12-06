@@ -252,7 +252,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã · **feita** antes da fase (doc 05, D20) |
 | 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual |
 | 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual |
-| 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades |
+| 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades: o bot chega ao ano 5 sem mortes (Difícil 32 a 48 habitantes, Médio 40 a 60, Fácil 48 a 72) e uma aldeia abandonada morre (`LosingTests`) · **feito** |
 | 7.10 | **S** Decidir a duração do ano (era 60 minutos a 1×) com base em jogo real | **Decidido:** 30 minutos a 1× (3 a 10×), 20 ticks por segundo; o equilíbrio não muda |
 | 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas |
 | 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
@@ -367,6 +367,6 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 |---|---|---|
 | Q1 | **O rio divide o mapa em dois e as pontes estão fora do MVP.** Opções: trazer a ponte de madeira para a Fase 3; garantir um vau (passagem a pé) no gerador; ou aceitar meio mapa no MVP | Fase 3 |
 | Q2 | ~~Duração do ano~~ **Fechada:** 30 minutos a 1× (3 a 10×) | Fase 7 (tarefa 7.10) |
-| Q3 | Valores de partida de Easy e Medium (hoje provisórios) | Fase 7 (tarefa 7.9) |
+| Q3 | ~~Valores de partida de Easy e Medium~~ **Fechada:** os atuais, validados pelos testes de equilíbrio da tarefa 7.9 | Fase 7 (tarefa 7.9) |
 | Q4 | ~~Como gerar a arte~~ **Fechada:** modelos em código; pessoas e veados no Blender por script (doc 05, D20) | Fase 7 (tarefa 7.6) |
 | Q5 | A lista de edifícios do MVP está fechada? | Fase 3 |
