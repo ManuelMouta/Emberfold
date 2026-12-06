@@ -52,12 +52,16 @@ public sealed class ReferenceBot
     private const int TavernFromPeople = 26;
     private const int ChapelFromPeople = 30;
     private const int HospitalFromPeople = 34;
+    private const int MarketFromPeople = 28;
+    private const int TradingPostFromPeople = 22;
+    private const int PostSearchRadius = 70;
     private const int StoneHouseStone = 80; // stone in store before a house is built of stone
     private const int DockReach = 45;
 
     private readonly List<(int Slot, int Generation)> _houses = [];
     private int _stage;
     private bool _ironMarked;
+    private bool _postSearched;
     private int _hut = -1;
 
     /// <summary>Call before every tick; issues the next commands of the plan when their time comes.</summary>
@@ -169,6 +173,7 @@ public sealed class ReferenceBot
         if (_stage >= 4) // the barn is up (a hunting cabin may never come: no herd within reach)
         {
             AddVariety(simulation, people);
+            TradeWithMerchants(simulation, people);
         }
 
         // Another barn when the barns are nearly full (food would otherwise leave
@@ -252,7 +257,8 @@ public sealed class ReferenceBot
             int staff = def.Id switch
             {
                 "fishing_dock" => 2,
-                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" => 1,
+                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" or "trading_post" => 1,
+                "market" => 2,
                 "quarry" or "mine" => 2,
                 _ => -1,
             };
@@ -305,6 +311,117 @@ public sealed class ReferenceBot
         PlaceOnce(simulation, "tavern", stoneHouse && people >= TavernFromPeople && Affords(simulation, "tavern"), 0, 0, 4, 30);
         PlaceOnce(simulation, "chapel", stoneHouse && people >= ChapelFromPeople && Affords(simulation, "chapel"), 0, 0, 4, 30);
         PlaceOnce(simulation, "hospital", stoneHouse && people >= HospitalFromPeople && Affords(simulation, "hospital"), 0, 0, 6, 35);
+
+        // Phase 11: a market, and a trading post where a big river is in reach.
+        PlaceOnce(simulation, "market", stoneHouse && people >= MarketFromPeople && Affords(simulation, "market"), 0, 0, 6, 30);
+    }
+
+    /// <summary>
+    /// Phase 11 trade: a trading post on a big river (searched once), leather,
+    /// wool, firewood and logs kept there to pay with, an order for the seeds of a crop the
+    /// village lacks, and, when a merchant calls, seeds, saplings or animals
+    /// (for pastures with room) bought with what is there.
+    /// </summary>
+    private void TradeWithMerchants(Simulation simulation, int people)
+    {
+        // Iron and stone go to the first stone house first.
+        bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
+        if (!_postSearched && stoneHouse && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
+            && Count(simulation, b => b.IsTradingPost, finishedOnly: false) == 0)
+        {
+            _postSearched = true;
+            Place(simulation, "trading_post", 0, 0, 6, PostSearchRadius, []);
+        }
+
+        BuildingStore buildings = simulation.Buildings;
+        Trade.TradeSystem trade = simulation.Trade;
+        for (int post = 0; post < buildings.Slots.HighWater; post++)
+        {
+            if (!buildings.Slots.IsAlive(post) || !buildings.IsComplete(post) || !buildings.DefOf(post).IsTradingPost)
+            {
+                continue;
+            }
+
+            int generation = buildings.Slots.IdOf(post).Generation;
+            // Enough to pay for seeds ordered (2500 + 25%) even without leather or wool.
+            foreach ((string id, int amount) in (ReadOnlySpan<(string, int)>)[("leather", 300), ("wool", 300), ("firewood", 400), ("log", 1000)])
+            {
+                int resource = simulation.Data.Resource(id).Index;
+                if (trade.TargetOf(post, resource) != amount)
+                {
+                    simulation.Commands.Enqueue(new SetTradeTargetCommand(post, generation, resource, amount));
+                }
+            }
+
+            int unknownCrop = -1;
+            for (int crop = 0; crop < simulation.Data.Config.Farming.Crops.Length && unknownCrop < 0; crop++)
+            {
+                unknownCrop = simulation.Seeds.Knows(crop) ? -1 : crop;
+            }
+
+            if (unknownCrop >= 0 && trade.OrderAt(post).Kind == Trade.OfferKind.None && trade.MerchantAt(post) < 0)
+            {
+                simulation.Commands.Enqueue(new PlaceOrderCommand(post, generation, Trade.OfferKind.Seeds, unknownCrop, 1));
+            }
+
+            // A village with no animals makes room for some it may buy.
+            if (simulation.Seeds.AnimalCount == 0 && Count(simulation, b => b.IsPasture, finishedOnly: false) == 0)
+            {
+                Place(simulation, "pasture", 10, 10, 8, 30, []);
+            }
+
+            if (trade.MerchantAt(post) >= 0)
+            {
+                BuyFrom(simulation, post, generation);
+            }
+        }
+    }
+
+    /// <summary>Buys one wanted line (seeds or saplings the village lacks, or animals with pasture room), paying with the post's goods.</summary>
+    private static void BuyFrom(Simulation simulation, int post, int generation)
+    {
+        Trade.TradeSystem trade = simulation.Trade;
+        for (int line = 0; line < Trade.TradeSystem.MaxOffers; line++)
+        {
+            Trade.OfferKind kind = trade.OfferKindOf(post, line);
+            int index = trade.OfferIndex(post, line);
+            int amount = kind switch
+            {
+                Trade.OfferKind.Seeds when !simulation.Seeds.Knows(index) => 1,
+                Trade.OfferKind.Saplings when !simulation.Seeds.KnowsTree(index) => 1,
+                Trade.OfferKind.Animals => Math.Min(2, Math.Min(trade.OfferAmount(post, line), TradeCommands.PastureRoom(simulation, index))),
+                _ => 0,
+            };
+            if (amount <= 0 || trade.OfferAmount(post, line) < amount)
+            {
+                continue;
+            }
+
+            // Pay with what the merchant takes, until the value is covered.
+            long needed = (long)amount * trade.UnitValue(kind, index, trade.OfferIsOrder(post, line));
+            var give = new List<int>();
+            var giveAmounts = new List<int>();
+            for (int r = 0; r < simulation.Data.Resources.Count && needed > 0; r++)
+            {
+                int have = simulation.Buildings.AmountOf(post, r);
+                int value = simulation.Data.Resources[r].TradeValue;
+                if (have <= 0 || !trade.Buys(post, r))
+                {
+                    continue;
+                }
+
+                int units = (int)Math.Min(have, (needed + value - 1) / value);
+                give.Add(r);
+                giveAmounts.Add(units);
+                needed -= (long)units * value;
+            }
+
+            if (needed <= 0 && TradeCommands.Check(simulation, post, generation, [.. give], [.. giveAmounts], [line], [amount]) is null)
+            {
+                simulation.Commands.Enqueue(new TradeCommand(post, generation, [.. give], [.. giveAmounts], [line], [amount]));
+                return;
+            }
+        }
     }
 
     /// <summary>Places a building of this kind when the condition holds and there is none yet (built or being built).</summary>
@@ -658,7 +775,7 @@ public sealed class ReferenceBot
     /// Places a building on the first free spot on rings around the settlement,
     /// keeping a one-cell walkway around it and away from spots already chosen this tick.
     /// </summary>
-    private static void Place(Simulation simulation, string id, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
+    private static bool Place(Simulation simulation, string id, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
     {
         BuildingDef def = simulation.Data.Building(id);
         width = width > 0 ? width : def.Width;
@@ -683,11 +800,13 @@ public sealed class ReferenceBot
                     {
                         reserved.Add((x, y, width, height));
                         simulation.Commands.Enqueue(new PlaceBuildingCommand(id, x, y, width, height));
-                        return;
+                        return true;
                     }
                 }
             }
         }
+
+        return false;
     }
 
     private static bool Fits(Simulation simulation, BuildingDef def, int x, int y, int width, int height, List<(int X, int Y, int W, int H)> reserved)
@@ -697,7 +816,13 @@ public sealed class ReferenceBot
             return false;
         }
 
+        // By the water the village may be on the other bank: the site must be reachable.
         WorldGrid grid = simulation.Grid;
+        if (def.NeedsShore && !simulation.Navigation.Reachable(simulation.SettlementCell, grid.Index(x, y)))
+        {
+            return false;
+        }
+
         for (int cy = y - 1; cy <= y + height; cy++)
         {
             for (int cx = x - 1; cx <= x + width; cx++)
@@ -706,7 +831,8 @@ public sealed class ReferenceBot
                 if (!grid.InBounds(cx, cy)
                     || simulation.Buildings.Occupancy[grid.Index(cx, cy)] != 0
                     || (grid.Terrain[grid.Index(cx, cy)] != (byte)TerrainType.Grass
-                        && !(def.NeedsMountain && grid.Terrain[grid.Index(cx, cy)] == (byte)TerrainType.Mountain)))
+                        && !(def.NeedsMountain && grid.Terrain[grid.Index(cx, cy)] == (byte)TerrainType.Mountain)
+                        && !(def.NeedsShore && grid.Terrain[grid.Index(cx, cy)] is (byte)TerrainType.Water or (byte)TerrainType.Shore)))
                 {
                     return false;
                 }

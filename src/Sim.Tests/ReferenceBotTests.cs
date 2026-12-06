@@ -198,12 +198,17 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             coats += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
         }
 
+        int trades = simulation.Commands.Log.Count(logged => logged.Command is TradeCommand);
+        output.WriteLine($"  trade: post {built.GetValueOrDefault("trading_post")}, market {built.GetValueOrDefault("market")}, trades {trades}, seeds known {simulation.Seeds.Count}, animals known {simulation.Seeds.AnimalCount}");
         output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, illness {illness}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
 
         // Phase 9 ready criterion: a quarry or mine, stone houses, and a tailor
         // whose coats are worn wherever the village has leather or wool.
         Assert.True(built.GetValueOrDefault("quarry") + built.GetValueOrDefault("mine") > 0, "a quarry or mine");
         Assert.True(built.GetValueOrDefault("stone_house") > 0, "a stone house");
+
+        // Phase 11 ready criterion: a market everywhere (the trading post: see the test below).
+        Assert.True(built.GetValueOrDefault("market") > 0, "a market");
 
         // Phase 10 ready criterion: a herbalist, a chapel or tavern, and a cemetery.
         Assert.True(built.GetValueOrDefault("herbalist") > 0, "a herbalist");
@@ -231,5 +236,31 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// Phase 11 ready criterion: on a map with a big river in reach, the bot
+    /// builds a trading post and buys seeds there. Seeds cost 2500 (the
+    /// original's price), so a poor Hard village needs a few years to pay.
+    /// </summary>
+    [Fact]
+    public void TheBotBuysSeedsAtItsTradingPost()
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
+        var bot = new ReferenceBot();
+        int seedsBefore = -1;
+        for (int i = 0; i <= 10 * TicksPerYear; i++)
+        {
+            bot.Update(simulation);
+            simulation.Tick();
+            simulation.Events.Clear();
+            if (seedsBefore < 0 && simulation.Commands.Log.Any(logged => logged.Command is PlaceOrderCommand))
+            {
+                seedsBefore = simulation.Seeds.Count;
+            }
+        }
+
+        Assert.Contains(simulation.Commands.Log, logged => logged.Command is TradeCommand);
+        Assert.True(simulation.Seeds.Count > seedsBefore, $"seeds known: {seedsBefore} when the first order was placed, {simulation.Seeds.Count} now");
     }
 }
