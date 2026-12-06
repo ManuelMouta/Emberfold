@@ -157,6 +157,15 @@ public sealed record BuildingDef
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
 
+    /// <summary>Work storage for every covered cell (fields keep their harvest until it is carried off).</summary>
+    public int WorkStoragePerCell { get; set; }
+
+    /// <summary>For resizable workplaces (fields): one worker per this many cells, up to <see cref="Workers"/>.</summary>
+    public int CellsPerWorker { get; set; }
+
+    /// <summary>True for crop fields (see <see cref="FarmingConfig"/>).</summary>
+    public bool IsField { get; set; }
+
     [JsonIgnore]
     public bool IsWorkplace => Workers > 0;
 
@@ -471,9 +480,70 @@ public sealed record DeerConfig
     public int QuietRadius { get; set; } = 10;
 }
 
+/// <summary>
+/// Crop fields. The original documents the season (plant in spring, harvest
+/// from late summer, frost kills what is left) and about 600 food per farmer a
+/// year; the rest are our estimates.
+/// </summary>
+public sealed record FarmingConfig
+{
+    /// <summary>Resource the fields grow.</summary>
+    public string Crop { get; set; } = "wheat";
+
+    /// <summary>Planting happens from the start of this month...</summary>
+    public int PlantFromMonth { get; set; }
+
+    /// <summary>...to the end of this one (0-11).</summary>
+    public int PlantUntilMonth { get; set; } = 2;
+
+    /// <summary>No sowing on days colder than this (Celsius).</summary>
+    public int PlantMinTemperatureC { get; set; } = 4;
+
+    public int SowTicksPerCell { get; set; } = 15;
+
+    public int ReapTicksPerCell { get; set; } = 15;
+
+    /// <summary>Growth: each day adds the degrees above this (Celsius)...</summary>
+    public int GrowthBaseC { get; set; } = 5;
+
+    /// <summary>...until the field has this many degree-days and is ripe.</summary>
+    public int DegreeDaysToRipe { get; set; } = 1400;
+
+    /// <summary>A day at or below this (Celsius) is a frost for growing crops.</summary>
+    public int FrostC { get; set; } = -1;
+
+    /// <summary>Crop health (out of 100) lost per frost day while the crop grows (it yields less).</summary>
+    public int FrostDamage { get; set; } = 5;
+
+    /// <summary>Crop health lost per frost day once ripe: a few frosts kill a crop left unharvested.</summary>
+    public int RipeFrostDamage { get; set; } = 34;
+
+    /// <summary>Units per cell at <see cref="ReferenceFertility"/> and full health.</summary>
+    public int YieldPerCell { get; set; } = 11;
+
+    public int ReferenceFertility { get; set; } = 45;
+
+    public int DrySummerYieldPercent { get; set; } = 70;
+
+    public int WetSummerYieldPercent { get; set; } = 85;
+
+    /// <summary>Fertility a harvest takes from its cell.</summary>
+    public int HarvestFertilityCost { get; set; } = 6;
+
+    /// <summary>Fertility a fallow field's cells regain each year.</summary>
+    public int FallowRecovery { get; set; } = 20;
+
+    public int MinFertility { get; set; } = 5;
+
+    [JsonIgnore]
+    public int CropIndex { get; internal set; }
+}
+
 public sealed record SimConfig
 {
     public NeedsConfig Needs { get; set; } = new();
+
+    public FarmingConfig Farming { get; set; } = new();
 
     public DeerConfig Deer { get; set; } = new();
 

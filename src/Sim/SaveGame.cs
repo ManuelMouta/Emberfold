@@ -21,7 +21,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// <para>
 /// The full map is stored (not just the seed) so that saves keep working when
 /// the map generator changes. Bump <see cref="Version"/> on any format change.
-/// Versions 1 to 4 (Phases 0 to 3, before needs and homes) are not supported.
+/// Versions 1 to 5 (Phases 0 to 4, before fields) are not supported.
 /// </para>
 /// <para>
 /// Saving is split in two so the game never stutters: <see cref="Capture"/>
@@ -31,7 +31,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 5;
+    public const int Version = 6;
 
     private const uint Magic = 0x56533242; // "B2SV"
 

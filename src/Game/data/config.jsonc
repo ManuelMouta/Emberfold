@@ -61,6 +61,34 @@
     "relocateDistance": 12,
     "quietRadius": 10
   },
+  "farming": {
+    // Original: plant from early spring, harvest from late summer, an early
+    // autumn frost kills what is left; about 600 food per farmer a year on
+    // 56 cells. Growth, yield and soil numbers are our estimates.
+    "crop": "wheat",
+    "plantFromMonth": 0,
+    "plantUntilMonth": 2,
+    "plantMinTemperatureC": 4,
+    "sowTicksPerCell": 15,
+    "reapTicksPerCell": 15,
+    // Degree-days above 5 C: a "fair" year ripens in late summer.
+    "growthBaseC": 5,
+    "degreeDaysToRipe": 1400,
+    // Frost hurts a growing crop (less yield) and soon kills a ripe one left
+    // in the field (original: an early autumn frost kills unharvested crops).
+    "frostC": -1,
+    "frostDamage": 5,
+    "ripeFrostDamage": 34,
+    // Yield at the mean fertility of grass on generated maps (45).
+    "yieldPerCell": 11,
+    "referenceFertility": 45,
+    "drySummerYieldPercent": 70,
+    "wetSummerYieldPercent": 85,
+    // Soil: each harvest spends fertility; a fallow year restores it.
+    "harvestFertilityCost": 6,
+    "fallowRecovery": 20,
+    "minFertility": 5
+  },
   "needs": {
     // Original: about 100 food per person per year. 5 food per meal, one meal
     // lasting 1800 ticks: 20 meals = 100 food a year.

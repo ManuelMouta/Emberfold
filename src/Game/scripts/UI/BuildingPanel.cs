@@ -124,7 +124,7 @@ public sealed class BuildingPanel
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         if (_workersRow.Visible)
         {
-            _workers.Text = $"Trabalhadores: {_simulation.Villagers.WorkersAt(slot)} (quer {buildings.WorkerLimit(slot)} de {def.Workers})";
+            _workers.Text = $"Trabalhadores: {_simulation.Villagers.WorkersAt(slot)} (quer {buildings.WorkerLimit(slot)} de {buildings.MaxWorkers(slot)})";
         }
 
         _pause.Visible = buildings.StateOf(slot) != BuildState.Complete;
@@ -178,7 +178,7 @@ public sealed class BuildingPanel
     {
         if (_simulation.Buildings.Slots.IsAlive(_shown))
         {
-            int count = Math.Clamp(_simulation.Buildings.WorkerLimit(_shown.Slot) + delta, 0, _simulation.Buildings.DefOf(_shown.Slot).Workers);
+            int count = Math.Clamp(_simulation.Buildings.WorkerLimit(_shown.Slot) + delta, 0, _simulation.Buildings.MaxWorkers(_shown.Slot));
             _simulation.Commands.Enqueue(new SetWorkersCommand(_shown.Slot, _shown.Generation, count));
         }
     }

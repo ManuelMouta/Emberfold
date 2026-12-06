@@ -25,6 +25,8 @@ public enum Activity
     StockingHome,
     FetchingTool,
     Hunting,
+    Sowing,
+    Reaping,
 }
 
 /// <summary>
@@ -215,6 +217,8 @@ public sealed partial class VillagerSystem
             ActionType.WarmUp => Activity.WarmingUp,
             ActionType.TakeTool => Activity.FetchingTool,
             ActionType.Hunt => Activity.Hunting,
+            ActionType.Sow => Activity.Sowing,
+            ActionType.Reap => Activity.Reaping,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
@@ -808,6 +812,14 @@ public sealed partial class VillagerSystem
 
             case ActionType.Hunt:
                 Hunt(slot, front, tick);
+                break;
+
+            case ActionType.Sow:
+                Sow(slot, front, tick);
+                break;
+
+            case ActionType.Reap:
+                Reap(slot, front, tick);
                 break;
 
             case ActionType.Forage:

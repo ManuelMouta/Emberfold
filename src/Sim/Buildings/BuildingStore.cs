@@ -42,6 +42,19 @@ public enum BuildState : byte
 /// inventory here; construction sites use the same inventory slots for the
 /// materials delivered so far.
 /// </summary>
+/// <summary>Where a field is in its year. Values are part of the save format.</summary>
+public enum CropStage : byte
+{
+    /// <summary>Waiting for the sowing season.</summary>
+    Waiting = 0,
+    Sowing = 1,
+    Growing = 2,
+    Ripe = 3,
+
+    /// <summary>Harvested, killed by frost, or resting (fallow) until next year.</summary>
+    Done = 4,
+}
+
 public sealed class BuildingStore
 {
     private readonly GameData _data;
@@ -64,6 +77,12 @@ public sealed class BuildingStore
     private int[] _heat = [];
     private int[] _workerLimit = [];
     private long[] _readyAt = [];
+    private CropStage[] _cropStage = [];
+    private int[] _cropGrowth = [];
+    private int[] _cropPlanted = [];
+    private int[] _cropHarvested = [];
+    private int[] _cropHealth = [];
+    private bool[] _fallow = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -202,7 +221,56 @@ public sealed class BuildingStore
     /// <summary>How many workers the player wants in a workplace (at most its definition's maximum).</summary>
     public int WorkerLimit(int slot) => _workerLimit[slot];
 
-    internal void SetWorkerLimit(int slot, int count) => _workerLimit[slot] = Math.Clamp(count, 0, DefOf(slot).Workers);
+    internal void SetWorkerLimit(int slot, int count) => _workerLimit[slot] = Math.Clamp(count, 0, MaxWorkers(slot));
+
+    /// <summary>Most workers the building can take: fixed, or by area for fields (one per CellsPerWorker cells).</summary>
+    public int MaxWorkers(int slot)
+    {
+        BuildingDef def = DefOf(slot);
+        if (def.CellsPerWorker <= 0)
+        {
+            return def.Workers;
+        }
+
+        int area = _width[slot] * _height[slot];
+        return Math.Clamp((area + def.CellsPerWorker - 1) / def.CellsPerWorker, 1, def.Workers);
+    }
+
+    // --- Fields -------------------------------------------------------------------
+
+    public CropStage CropStageOf(int slot) => _cropStage[slot];
+
+    /// <summary>Degree-days the crop has had since it was sown.</summary>
+    public int CropGrowth(int slot) => _cropGrowth[slot];
+
+    /// <summary>Cells sown this year (in cell order).</summary>
+    public int CropPlanted(int slot) => _cropPlanted[slot];
+
+    /// <summary>Cells harvested this year (in cell order).</summary>
+    public int CropHarvested(int slot) => _cropHarvested[slot];
+
+    /// <summary>Crop health, 0-100; frost lowers it.</summary>
+    public int CropHealth(int slot) => _cropHealth[slot];
+
+    /// <summary>True when the player left the field to rest this year.</summary>
+    public bool IsFallow(int slot) => _fallow[slot];
+
+    internal void SetFallow(int slot, bool fallow) => _fallow[slot] = fallow;
+
+    internal void SetCrop(int slot, CropStage stage, int growth, int planted, int harvested, int health)
+    {
+        _cropStage[slot] = stage;
+        _cropGrowth[slot] = growth;
+        _cropPlanted[slot] = planted;
+        _cropHarvested[slot] = harvested;
+        _cropHealth[slot] = health;
+    }
+
+    /// <summary>The cell of a field with the given number, counting row by row.</summary>
+    public int FieldCell(int slot, int number) =>
+        _grid.Index(_x[slot] + (number % _width[slot]), _y[slot] + (number / _width[slot]));
+
+    public int Area(int slot) => _width[slot] * _height[slot];
 
     /// <summary>Tick from which the workplace may act again (hunting cabins after a kill).</summary>
     public long ReadyAt(int slot) => _readyAt[slot];
@@ -473,9 +541,15 @@ public sealed class BuildingStore
         _paused[slot] = false;
         _laborDone[slot] = 0;
         _heat[slot] = 0;
-        _capacity[slot] = def.StorageCapacity + (def.StorageCapacityPerCell * width * height) + def.HomeStorageCapacity + def.WorkStorageCapacity;
-        _workerLimit[slot] = def.Workers;
+        _capacity[slot] = def.StorageCapacity + ((def.StorageCapacityPerCell + def.WorkStoragePerCell) * width * height) + def.HomeStorageCapacity + def.WorkStorageCapacity;
+        _workerLimit[slot] = MaxWorkers(slot);
         _readyAt[slot] = 0;
+        _cropStage[slot] = CropStage.Waiting;
+        _cropGrowth[slot] = 0;
+        _cropPlanted[slot] = 0;
+        _cropHarvested[slot] = 0;
+        _cropHealth[slot] = 100;
+        _fallow[slot] = false;
         _storedWeight[slot] = 0;
         Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
         Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
@@ -613,6 +687,12 @@ public sealed class BuildingStore
             writer.Write(_heat[slot]);
             writer.Write(_workerLimit[slot]);
             writer.Write(_readyAt[slot]);
+            writer.Write((byte)_cropStage[slot]);
+            writer.Write(_cropGrowth[slot]);
+            writer.Write(_cropPlanted[slot]);
+            writer.Write(_cropHarvested[slot]);
+            writer.Write(_cropHealth[slot]);
+            writer.Write(_fallow[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -648,6 +728,12 @@ public sealed class BuildingStore
             _heat[slot] = reader.ReadInt32();
             _workerLimit[slot] = reader.ReadInt32();
             _readyAt[slot] = reader.ReadInt64();
+            _cropStage[slot] = (CropStage)reader.ReadByte();
+            _cropGrowth[slot] = reader.ReadInt32();
+            _cropPlanted[slot] = reader.ReadInt32();
+            _cropHarvested[slot] = reader.ReadInt32();
+            _cropHealth[slot] = reader.ReadInt32();
+            _fallow[slot] = reader.ReadBoolean();
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             for (int r = 0; r < _resourceCount; r++)
@@ -678,6 +764,12 @@ public sealed class BuildingStore
         hasher.Add<int>(_heat.AsSpan(0, count));
         hasher.Add<int>(_workerLimit.AsSpan(0, count));
         hasher.Add<long>(_readyAt.AsSpan(0, count));
+        hasher.Add<CropStage>(_cropStage.AsSpan(0, count));
+        hasher.Add<int>(_cropGrowth.AsSpan(0, count));
+        hasher.Add<int>(_cropPlanted.AsSpan(0, count));
+        hasher.Add<int>(_cropHarvested.AsSpan(0, count));
+        hasher.Add<int>(_cropHealth.AsSpan(0, count));
+        hasher.Add<bool>(_fallow.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -717,5 +809,11 @@ public sealed class BuildingStore
         Array.Resize(ref _heat, capacity);
         Array.Resize(ref _workerLimit, capacity);
         Array.Resize(ref _readyAt, capacity);
+        Array.Resize(ref _cropStage, capacity);
+        Array.Resize(ref _cropGrowth, capacity);
+        Array.Resize(ref _cropPlanted, capacity);
+        Array.Resize(ref _cropHarvested, capacity);
+        Array.Resize(ref _cropHealth, capacity);
+        Array.Resize(ref _fallow, capacity);
     }
 }

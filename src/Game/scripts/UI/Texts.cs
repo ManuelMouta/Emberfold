@@ -103,6 +103,8 @@ public static class Texts
         Sim.Villagers.Activity.StockingHome => "A abastecer a casa",
         Sim.Villagers.Activity.FetchingTool => "A buscar uma ferramenta",
         Sim.Villagers.Activity.Hunting => "A caçar",
+        Sim.Villagers.Activity.Sowing => "A semear",
+        Sim.Villagers.Activity.Reaping => "A colher",
         _ => "Sem trabalho",
     };
 
@@ -114,6 +116,7 @@ public static class Texts
         Sim.Villagers.Profession.WoodCutter => "Lenhador",
         Sim.Villagers.Profession.Blacksmith => "Ferreiro",
         Sim.Villagers.Profession.Forester => "Florestador",
+        Sim.Villagers.Profession.Farmer => "Agricultor",
         _ => "Trabalhador",
     };
 

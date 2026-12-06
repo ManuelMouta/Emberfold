@@ -17,6 +17,7 @@ public enum CommandType : ushort
     SetPaused = 6,
     SetProfession = 7,
     SetWorkers = 8,
+    SetFallow = 9,
 }
 
 /// <summary>
@@ -56,6 +57,7 @@ public abstract record SimCommand
             CommandType.SetPaused => SetPausedCommand.ReadBody(reader),
             CommandType.SetProfession => SetProfessionCommand.ReadBody(reader),
             CommandType.SetWorkers => SetWorkersCommand.ReadBody(reader),
+            CommandType.SetFallow => SetFallowCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }

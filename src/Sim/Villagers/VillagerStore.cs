@@ -49,6 +49,12 @@ public enum ActionType : byte
     /// <c>Data2</c>; <c>Data1</c> ticks of stalking left.
     /// </summary>
     Hunt = 13,
+
+    /// <summary>Sow the next cell of the field in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    Sow = 14,
+
+    /// <summary>Reap the next cell of the field in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    Reap = 15,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -70,6 +76,7 @@ public enum Profession : byte
     WoodCutter = 4,
     Blacksmith = 5,
     Forester = 6,
+    Farmer = 7,
 }
 
 /// <summary>

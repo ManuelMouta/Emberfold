@@ -23,6 +23,7 @@ public sealed partial class VillagerSystem
     private int[] _familyHome = [];
     private int _nextFamily;
     private int _coldDegrees;
+    private int _temperatureC;
     private long _foodCheckTick = -1;
     private bool _foodInStorage;
 
@@ -71,8 +72,11 @@ public sealed partial class VillagerSystem
         Store.Health[slot] = needs.MaxHealth;
     }
 
-    private void SetWeather(float temperatureC) =>
-        _coldDegrees = Math.Max(0, Needs.ColdBelowC - (int)MathF.Floor(temperatureC));
+    private void SetWeather(float temperatureC)
+    {
+        _temperatureC = (int)MathF.Floor(temperatureC);
+        _coldDegrees = Math.Max(0, Needs.ColdBelowC - _temperatureC);
+    }
 
     // --- Body --------------------------------------------------------------------
 

@@ -56,7 +56,10 @@
     },
     {
       "id": "crop_field", "name": "Campo agrícola", "category": "Food",
-      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true, "inactive": true
+      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true,
+      // Original: one farmer per about 56 cells, up to 4 on a 15x15 field.
+      // The harvest waits on the field (15 per cell) until it is carried off.
+      "isField": true, "workers": 4, "profession": "Farmer", "cellsPerWorker": 56, "workStoragePerCell": 15
     },
     {
       "id": "wood_cutter", "name": "Cortador de lenha", "category": "Production",

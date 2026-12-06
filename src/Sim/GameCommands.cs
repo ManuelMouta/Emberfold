@@ -211,6 +211,33 @@ public sealed record SetWorkersCommand(int Slot, int Generation, int Count) : Si
     internal static SetWorkersCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
 }
 
+/// <summary>
+/// Leaves a field to rest (fallow) or brings it back into use. Takes effect
+/// at the start of the next year: this year's crop is not abandoned.
+/// </summary>
+public sealed record SetFallowCommand(int Slot, int Generation, bool Fallow) : SimCommand
+{
+    public override CommandType Type => CommandType.SetFallow;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
+            && simulation.Buildings.DefOf(Slot).IsField)
+        {
+            simulation.Buildings.SetFallow(Slot, Fallow);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+        writer.Write(Fallow);
+    }
+
+    internal static SetFallowCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
+}
+
 /// <summary>Rectangle helpers shared by area commands.</summary>
 internal static class Rect
 {

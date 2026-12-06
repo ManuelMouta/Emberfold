@@ -52,7 +52,7 @@ public sealed partial class VillagerSystem
         {
             if (_buildings.Slots.IsAlive(building) && _buildings.IsWorkplace(building) && _buildings.DefOf(building).Profession == profession)
             {
-                total += _buildings.DefOf(building).Workers;
+                total += _buildings.MaxWorkers(building);
             }
         }
 
@@ -85,7 +85,7 @@ public sealed partial class VillagerSystem
         {
             if (IsWorkplaceOf(building, profession))
             {
-                int room = Math.Min(_buildings.DefOf(building).Workers - _buildings.WorkerLimit(building), count - total);
+                int room = Math.Min(_buildings.MaxWorkers(building) - _buildings.WorkerLimit(building), count - total);
                 _buildings.SetWorkerLimit(building, _buildings.WorkerLimit(building) + room);
                 total += room;
             }
@@ -238,6 +238,11 @@ public sealed partial class VillagerSystem
         if (def.Recipe is { } recipe)
         {
             return PlanCraft(slot, cell, workplace, recipe);
+        }
+
+        if (def.IsField)
+        {
+            return PlanFarm(slot, cell, workplace, tick);
         }
 
         if (def.Hunt is { } hunt)

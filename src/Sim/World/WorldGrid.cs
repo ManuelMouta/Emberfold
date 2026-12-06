@@ -183,6 +183,13 @@ public sealed class WorldGrid
     /// <summary>Recomputes derived counters after the layers were loaded.</summary>
     internal void RecountRoads() => RoadCellCount = Road.Length - Road.AsSpan().Count((byte)0);
 
+    /// <summary>Sets the fertility of a cell (0-100) and flags its chunk for redraw.</summary>
+    public void SetFertility(int index, int value)
+    {
+        Fertility[index] = (byte)Math.Clamp(value, 0, 100);
+        TerrainVersion[ChunkOfCell(index % Width, index / Width)]++;
+    }
+
     /// <summary>Sets the feature of a cell and flags its chunk for redraw.</summary>
     public void SetFeature(int x, int y, FeatureKind kind, byte data)
     {

@@ -55,6 +55,7 @@ public sealed class Simulation
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
+        Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
     }
 
@@ -215,6 +216,7 @@ public sealed class Simulation
             }
 
             Climate.UpdateDay(Clock);
+            Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
         }
 
         Timings.Record(SimSystem.Climate, start);

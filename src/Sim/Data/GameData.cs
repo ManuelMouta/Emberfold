@@ -245,6 +245,22 @@ public sealed class GameData
             }
         }
 
+        FarmingConfig farming = config.Farming;
+        if (!resourceIndex.TryGetValue(farming.Crop, out int cropIndex))
+        {
+            errors.Add($"{ConfigFile}: farming.crop '{farming.Crop}' is not a resource.");
+        }
+        else
+        {
+            farming.CropIndex = cropIndex;
+        }
+
+        if (farming.DegreeDaysToRipe <= 0 || farming.ReferenceFertility <= 0 || farming.SowTicksPerCell <= 0 || farming.ReapTicksPerCell <= 0
+            || farming.PlantFromMonth < 0 || farming.PlantUntilMonth > 11 || farming.PlantFromMonth > farming.PlantUntilMonth)
+        {
+            errors.Add($"{ConfigFile}: farming values are out of range.");
+        }
+
         var buildingIds = new HashSet<string>();
         for (int i = 0; i < buildings.Length; i++)
         {
@@ -279,6 +295,11 @@ public sealed class GameData
             if (building.IsWorkplace != (building.Profession != Villagers.Profession.Laborer))
             {
                 errors.Add($"{BuildingsFileName}: '{building.Id}' needs both workers and a profession (or neither).");
+            }
+
+            if (building.CellsPerWorker > 0 && (!building.Resizable || building.Workers <= 0))
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' sets workers per cell but is not a resizable workplace.");
             }
 
             if (building.Hunt is { } hunt)
