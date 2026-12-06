@@ -83,4 +83,6 @@ public static class Lang
     public static string Name(DifficultyDef def) => English ? def.NameEn : def.Name;
 
     public static string Name(DiseaseDef def) => English ? def.NameEn : def.Name;
+
+    public static string Name(MerchantDef def) => English ? def.NameEn : def.Name;
 }

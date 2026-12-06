@@ -285,6 +285,17 @@
       "isMarket": true, "storageCapacity": 10000, "receivesDeliveries": false,
       "accepts": ["Food", "Fuel", "Tool", "Clothing", "Drink", "Medicine"],
       "happinessNearby": 5, "happinessRadius": 45
+    },
+    {
+      // Task 11.2. Original: 82 logs, 80 stone, 40 iron; on a big river; traders
+      // carry goods there up to the targets set; 60 000 of room; counts as
+      // "shopping" for happiness. Labour, size, traders and room: our estimates.
+      "id": "trading_post", "name": "Posto de comércio", "nameEn": "Trading post", "category": "Storage",
+      "width": 6, "height": 6, "needsShore": true, "needsBigRiver": true,
+      "cost": { "labor": 120, "items": { "log": 82, "stone": 80, "iron": 40 } },
+      "workers": 3, "profession": "Trader", "isTradingPost": true,
+      "workStorageCapacity": 20000,
+      "happinessNearby": 5, "happinessRadius": 45
     }
   ]
 }

@@ -354,6 +354,49 @@ public static class DevScenarios
     }
 
     /// <summary>
+    /// A finished trading post on the nearest big river to the start, with a
+    /// general merchant moored (for photographs). Returns its centre, or (-1, -1).
+    /// </summary>
+    public static (int X, int Y) AddTradingPost(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingDef post = simulation.Data.Building("trading_post");
+        for (int r = 4; r < 160; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                foreach (int dx in (ReadOnlySpan<int>)[-r, r])
+                {
+                    int x = simulation.StartX + dx;
+                    int y = simulation.StartY + dy;
+                    if (simulation.Buildings.CheckPlacement(post, x, y, post.Width, post.Height) is not (Buildings.PlacementResult.Ok or Buildings.PlacementResult.FeatureInTheWay))
+                    {
+                        continue;
+                    }
+
+                    for (int cy = y - 5; cy < y + post.Height + 5; cy++)
+                    {
+                        for (int cx = x - 5; cx < x + post.Width + 5; cx++)
+                        {
+                            if (simulation.Grid.InBounds(cx, cy))
+                            {
+                                simulation.Grid.ClearFeature(cx, cy);
+                            }
+                        }
+                    }
+
+                    int slot = simulation.Buildings.Add(post, x, y, post.Width, post.Height).Slot;
+                    int general = Array.FindIndex(simulation.Data.Config.Trade.Merchants, m => m.Id == "general");
+                    simulation.Trade.Moor(slot, Math.Max(0, general), simulation.Clock.Tick, simulation.Data.Config.Time.TicksPerDay * 1000, simulation.Seeds, simulation.Events);
+                    return (x + (post.Width / 2), y + (post.Height / 2));
+                }
+            }
+        }
+
+        return (-1, -1);
+    }
+
+    /// <summary>
     /// A finished fishing dock on the nearest good shore to the start (for
     /// photographs). Returns its centre, or (-1, -1) when there is no shore in reach.
     /// </summary>

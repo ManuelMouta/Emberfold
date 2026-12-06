@@ -273,6 +273,11 @@ public sealed partial class VillagerSystem
             return PlanVend(slot, cell, workplace);
         }
 
+        if (def.IsTradingPost)
+        {
+            return PlanTrade(slot, cell, workplace);
+        }
+
         if (def.Seats > 0 || def.Beds > 0)
         {
             return PlanServe(slot, cell, workplace);
@@ -333,9 +338,9 @@ public sealed partial class VillagerSystem
     /// </summary>
     private bool PlanHaulLeftovers(int slot, int cell, int workplace, BuildingDef def)
     {
-        if (def.IsMarket)
+        if (def.IsMarket || def.IsTradingPost)
         {
-            return false; // a market's goods never go back to storage
+            return false; // a market's goods never go back; a post's are handled by its traders
         }
 
         Span<int> current = stackalloc int[4];

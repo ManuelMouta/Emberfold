@@ -150,6 +150,7 @@ public enum Profession : byte
 
     // Phase 11.
     Vendor = 17,
+    Trader = 18,
 }
 
 /// <summary>
@@ -163,7 +164,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 18;
+    public const int ProfessionKinds = 19;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;

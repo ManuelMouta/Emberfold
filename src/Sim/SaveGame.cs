@@ -29,7 +29,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// before 12 there are no orchards and the village has its difficulty's saplings,
 /// before 13 there are no pastures and the village has its difficulty's livestock,
 /// before 14 there are no quarries or mines (and no pits), before 15 no steel tools,
-/// before 16 nobody wears a coat, before 17 everyone is fairly content (happiness 70), before 18 no graves and nobody has drunk ale, before 19 nobody has taken herbs, before 20 nobody is ill, before 21 the history has no happiness or health, before 22 there are no vendors,
+/// before 16 nobody wears a coat, before 17 everyone is fairly content (happiness 70), before 18 no graves and nobody has drunk ale, before 19 nobody has taken herbs, before 20 nobody is ill, before 21 the history has no happiness or health, before 22 there are no vendors, before 23 no trading posts or merchants,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); a damaged body is still caught by
@@ -44,7 +44,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 22;
+    public const int Version = 23;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -122,6 +122,7 @@ public static class SaveGame
             simulation.Commands.WriteLog(writer);
             simulation.Commands.WritePending(writer);
             simulation.Statistics.Write(writer);
+            simulation.Trade.Write(writer);
         }
 
         var summary = new SaveSummary(
@@ -224,6 +225,11 @@ public static class SaveGame
             if (version >= 8)
             {
                 simulation.Statistics.Read(reader);
+            }
+
+            if (version >= 23)
+            {
+                simulation.Trade.Read(reader);
             }
 
             grid.GetLayers().ReadFrom(zlib);

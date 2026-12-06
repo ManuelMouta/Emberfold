@@ -56,6 +56,9 @@ public sealed record ResourceDef
     /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
     public required string NameEn { get; init; }
 
+    /// <summary>What a merchant counts one unit as worth (0: not traded). Original values (doc 01, section 3.5).</summary>
+    public int TradeValue { get; set; }
+
     public required ResourceCategory Category { get; init; }
 
     /// <summary>Weight of one unit; limits how much a villager carries and a store holds.</summary>
@@ -342,6 +345,16 @@ public sealed record BuildingDef
 
     /// <summary>Workers wanted when built (0: all of <see cref="Workers"/>).</summary>
     public int StartingWorkers { get; set; }
+
+    /// <summary>
+    /// A trading post (task 11.2): on the shore of a big river; traders bring
+    /// goods up to the player's targets; merchants call by boat. Not storage:
+    /// villagers never take from it or deliver to it.
+    /// </summary>
+    public bool IsTradingPost { get; set; }
+
+    /// <summary>Along the shore of a big river: water joined to the map's edge, of at least <see cref="TradeConfig.BigRiverCells"/> cells.</summary>
+    public bool NeedsBigRiver { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -826,6 +839,9 @@ public sealed record AnimalDef
     /// <summary>Pasture cells each animal needs: the pasture holds its area divided by this.</summary>
     public int CellsPerAnimal { get; set; } = 20;
 
+    /// <summary>Price of one animal at a merchant's (task 11.3).</summary>
+    public int TradeValue { get; set; } = 500;
+
     /// <summary>Chance in ten thousand, per animal and day, of a new animal born.</summary>
     public int BreedPer10000PerDay { get; set; } = 40;
 
@@ -1218,6 +1234,65 @@ public sealed record DiseaseConfig
     public int HerbDeathPercent { get; set; } = 50;
 }
 
+/// <summary>A kind of merchant (task 11.2): what it sells and what it takes in payment.</summary>
+public sealed record MerchantDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    /// <summary>How often this kind is the one that calls (a weight).</summary>
+    public int Weight { get; set; } = 20;
+
+    /// <summary>Categories of goods it sells.</summary>
+    public ResourceCategory[] Sells { get; set; } = [];
+
+    /// <summary>Categories of goods it takes in payment.</summary>
+    public ResourceCategory[] Buys { get; set; } = [];
+
+    public bool SellsSeeds { get; set; }
+
+    public bool SellsLivestock { get; set; }
+}
+
+/// <summary>Trade (task 11.2). See config.jsonc.</summary>
+public sealed record TradeConfig
+{
+    public MerchantDef[] Merchants { get; set; } = [];
+
+    /// <summary>Water cells a river joined to the map's edge must have to bring boats.</summary>
+    public int BigRiverCells { get; set; } = 1500;
+
+    /// <summary>Days after a post is finished before the first merchant calls.</summary>
+    public int FirstVisitDays { get; set; } = 60;
+
+    /// <summary>Days between visits to the same post, from Min to Max.</summary>
+    public int VisitEveryDaysMin { get; set; } = 270;
+
+    public int VisitEveryDaysMax { get; set; } = 450;
+
+    /// <summary>Days a merchant stays.</summary>
+    public int StayDays { get; set; } = 90;
+
+    /// <summary>Kinds of goods a merchant brings, and the value of each lot (from Min to Max).</summary>
+    public int GoodsPerVisit { get; set; } = 8;
+
+    public int LotValueMin { get; set; } = 150;
+
+    public int LotValueMax { get; set; } = 600;
+
+    /// <summary>Value of the seeds of one crop or the saplings of one fruit tree.</summary>
+    public int SeedValue { get; set; } = 2500;
+
+    /// <summary>Extra price of goods ordered for the next visit, in percent (truncated per unit).</summary>
+    public int OrderMarkupPercent { get; set; } = 25;
+
+    /// <summary>Chance, per 10 000, that a merchant's arrival brings an illness.</summary>
+    public int IllnessPer10000 { get; set; } = 500;
+}
+
 /// <summary>Markets (task 11.1). See config.jsonc.</summary>
 public sealed record MarketConfig
 {
@@ -1231,6 +1306,8 @@ public sealed record MarketConfig
 public sealed record SimConfig
 {
     public MarketConfig Market { get; set; } = new();
+
+    public TradeConfig Trade { get; set; } = new();
 
     public DiseaseConfig Disease { get; set; } = new();
 

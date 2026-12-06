@@ -117,3 +117,94 @@ public sealed partial class VillagerSystem
         return true;
     }
 }
+
+/// <summary>Traders at a trading post (task 11.2).</summary>
+public sealed partial class VillagerSystem
+{
+    /// <summary>The trading posts and their merchants (set by the simulation).</summary>
+    public Trade.TradeSystem? Trade { get; set; }
+
+    /// <summary>
+    /// Trader: goods above the post's targets (bought from merchants, or a
+    /// lowered target) go to storage first; then a cartload of the good furthest
+    /// below its target comes from the storehouses.
+    /// </summary>
+    private bool PlanTrade(int slot, int cell, int post)
+    {
+        if (Trade is null)
+        {
+            return false;
+        }
+
+        VillagerStore store = Store;
+        int access = _buildings.AccessCell(post, cell);
+        if (access < 0)
+        {
+            return false;
+        }
+
+        int generation = _buildings.Slots.IdOf(post).Generation;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            int extra = _buildings.AmountOf(post, r) - Trade.TargetOf(post, r);
+            if (extra <= 0)
+            {
+                continue;
+            }
+
+            int storage = FindStorage(access, r);
+            int storageAccess = storage < 0 ? -1 : _buildings.AccessCell(storage, access);
+            int amount = Math.Min(extra, CarryOf(slot) / _data.Resources[r].Weight);
+            if (storageAccess < 0 || amount <= 0)
+            {
+                continue;
+            }
+
+            store.Enqueue(slot, ActionType.MoveTo, access, 0);
+            store.Enqueue(slot, ActionType.Withdraw, post, generation, r, amount);
+            store.Enqueue(slot, ActionType.MoveTo, storageAccess, 0);
+            store.Enqueue(slot, ActionType.Deposit, storage, _buildings.Slots.IdOf(storage).Generation);
+            return true;
+        }
+
+        int best = -1;
+        int bestShort = 0;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            int shortfall = (Trade.TargetOf(post, r) - _buildings.AmountOf(post, r) - _buildings.ReservedAmount(post, r)) * _data.Resources[r].Weight;
+            if (shortfall > bestShort && InStorehouses(r))
+            {
+                best = r;
+                bestShort = shortfall;
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        int source = FindStock(cell, best);
+        int weight = _data.Resources[best].Weight;
+        int load = Math.Min(
+            Math.Min(bestShort / weight, CarryOf(slot) / weight),
+            Math.Min(_buildings.AmountOf(source, best), _buildings.FreeWeight(post) / weight));
+        int sourceAccess = _buildings.AccessCell(source, cell);
+        int postAccess = sourceAccess < 0 ? -1 : _buildings.AccessCell(post, sourceAccess);
+        if (load <= 0 || postAccess < 0)
+        {
+            return false;
+        }
+
+        _buildings.Reserve(post, best, load);
+        store.SiteSlot[slot] = post;
+        store.SiteGeneration[slot] = generation;
+        store.SiteResource[slot] = best;
+        store.SiteAmount[slot] = load;
+        store.Enqueue(slot, ActionType.MoveTo, sourceAccess, 0);
+        store.Enqueue(slot, ActionType.Withdraw, source, _buildings.Slots.IdOf(source).Generation, best, load);
+        store.Enqueue(slot, ActionType.MoveTo, postAccess, 0);
+        store.Enqueue(slot, ActionType.Deposit, post, generation);
+        return true;
+    }
+}

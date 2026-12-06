@@ -55,10 +55,29 @@ public sealed partial class VillagerSystem
         }
 
         int chance = illness.OutbreakPer10000 + (illness.PoorHealthExtraPer10000 * poor / store.Slots.Count);
-        if (_healthRng.NextInt(10000) >= chance)
+        if (_healthRng.NextInt(10000) < chance)
         {
-            return;
+            StartOutbreak(tick);
         }
+    }
+
+    /// <summary>A merchant's crew brought an illness ashore (task 11.2): an outbreak starts.</summary>
+    public bool IllnessFromVisitors(long tick)
+    {
+        if (Illness.Diseases.Length == 0 || Store.Slots.Count == 0)
+        {
+            return false;
+        }
+
+        StartOutbreak(tick);
+        return true;
+    }
+
+    /// <summary>An illness by weight, in a villager at random.</summary>
+    private void StartOutbreak(long tick)
+    {
+        DiseaseConfig illness = Illness;
+        VillagerStore store = Store;
 
         // Which illness: by weight. Who: a villager at random.
         int total = 0;

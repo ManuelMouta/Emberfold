@@ -131,6 +131,10 @@ public partial class GameSession : Node3D
         AddChild(_moodOverlay);
         _moodOverlay.Setup(simulation, _picker);
 
+        var merchants = new MerchantView { Name = "Merchants" };
+        AddChild(merchants);
+        merchants.Setup(simulation);
+
         var graves = new GraveView { Name = "Graves" };
         AddChild(graves);
         graves.Setup(simulation, _picker);
@@ -468,6 +472,14 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.SaplingsFound(Lang.Name(Simulation.Data.Resources[resource])), toast: true);
                     break;
                 }
+
+                case SimEventType.MerchantArrived:
+                    _ui.Notify(UI.Texts.MerchantArrived(Lang.Name(Simulation.Data.Config.Trade.Merchants[simEvent.A])), toast: true);
+                    break;
+
+                case SimEventType.MerchantLeft:
+                    _ui.Notify(UI.Texts.MerchantLeft(Lang.Name(Simulation.Data.Config.Trade.Merchants[simEvent.A])), toast: false);
+                    break;
 
                 case SimEventType.Outbreak:
                     _ui.Notify(UI.Texts.Outbreak(Lang.Name(Simulation.Data.Config.Disease.Diseases[simEvent.A])), toast: true);

@@ -201,6 +201,10 @@ public static partial class Texts
 
     public static string Outbreak(string disease) => Lang.F("event.outbreak", disease.ToLowerInvariant());
 
+    public static string MerchantArrived(string merchant) => Lang.F("event.merchantArrived", merchant.ToLowerInvariant());
+
+    public static string MerchantLeft(string merchant) => Lang.F("event.merchantLeft", merchant.ToLowerInvariant());
+
     public static string Illness(string disease, int daysLeft, bool inHospital) =>
         Lang.F(inHospital ? "villager.illnessHospital" : "villager.illness", disease.ToLowerInvariant(), DayCount(daysLeft));
 
@@ -352,6 +356,7 @@ public static partial class Texts
         PlacementResult.NeedsWater => Lang.T("placement.needsWater"),
         PlacementResult.NeedsLandAtEnds => Lang.T("placement.needsLandAtEnds"),
         PlacementResult.NeedsRock => Lang.T("placement.needsRock"),
+        PlacementResult.NeedsBigRiver => Lang.T("placement.needsBigRiver"),
         PlacementResult.NeedsShore => Lang.T("placement.needsShore"),
         PlacementResult.NeedsMountain => Lang.T("placement.needsMountain"),
         PlacementResult.Pit => Lang.T("placement.pit"),

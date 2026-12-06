@@ -167,9 +167,9 @@
     // grow to the pasture's capacity and herders slaughter the surplus and
     // collect eggs and wool. Breeding rates and yields are our estimates.
     "animals": [
-      { "id": "cow", "cellsPerAnimal": 20, "breedPer10000PerDay": 40, "meat": "beef", "meatPerAnimal": 150, "hide": "leather", "hidePerAnimal": 15 },
-      { "id": "sheep", "cellsPerAnimal": 16, "breedPer10000PerDay": 55, "meat": "mutton", "meatPerAnimal": 60, "product": "wool", "productPerAnimalPerMonth": 3 },
-      { "id": "chicken", "cellsPerAnimal": 6, "breedPer10000PerDay": 120, "meat": "chicken", "meatPerAnimal": 10, "product": "eggs", "productPerAnimalPerMonth": 6 }
+      { "id": "cow", "tradeValue": 800, "cellsPerAnimal": 20, "breedPer10000PerDay": 40, "meat": "beef", "meatPerAnimal": 150, "hide": "leather", "hidePerAnimal": 15 },
+      { "id": "sheep", "tradeValue": 600, "cellsPerAnimal": 16, "breedPer10000PerDay": 55, "meat": "mutton", "meatPerAnimal": 60, "product": "wool", "productPerAnimalPerMonth": 3 },
+      { "id": "chicken", "tradeValue": 400, "cellsPerAnimal": 6, "breedPer10000PerDay": 120, "meat": "chicken", "meatPerAnimal": 10, "product": "eggs", "productPerAnimalPerMonth": 6 }
     ],
     "breedingStock": 2,
     "tendTicks": 60,
@@ -220,6 +220,28 @@
     "fishPerWaterCell": 20,
     "regrowPer10000PerDay": 28,
     "regrowFloorPercent": 5
+  },
+  "trade": {
+    // Task 11.2. Original: merchants come by boat up a big river, about once
+    // a year per post, and stay a season; five kinds (doc 01, section 5.3).
+    // Seeds 2500 each, livestock 400-800 a head, orders +25%. A big river: our
+    // reading (water joined to the map's edge, 1500 cells or more). Lots per
+    // visit and the chance of bringing an illness (5%): our estimates.
+    "merchants": [
+      { "id": "food", "name": "Mercador de comida", "nameEn": "Food merchant", "weight": 25,
+        "sells": ["Food"], "buys": ["Material", "Fuel", "Tool", "Food", "Clothing", "Drink", "Medicine"] },
+      { "id": "goods", "name": "Mercador de bens", "nameEn": "Goods merchant", "weight": 25,
+        "sells": ["Material", "Fuel", "Tool", "Clothing", "Drink"], "buys": ["Material", "Fuel", "Tool", "Clothing", "Drink"] },
+      { "id": "general", "name": "Mercador geral", "nameEn": "General merchant", "weight": 20,
+        "sells": ["Material", "Fuel", "Tool", "Food", "Clothing", "Drink", "Medicine"], "buys": ["Material", "Fuel", "Tool", "Food", "Clothing", "Drink", "Medicine"] },
+      { "id": "seeds", "name": "Mercador de sementes", "nameEn": "Seed merchant", "weight": 15,
+        "sellsSeeds": true, "buys": ["Material", "Fuel", "Tool", "Clothing"] },
+      { "id": "livestock", "name": "Mercador de gado", "nameEn": "Livestock merchant", "weight": 15,
+        "sellsLivestock": true, "buys": ["Material", "Fuel", "Tool", "Clothing"] }
+    ],
+    "bigRiverCells": 1500, "firstVisitDays": 60, "visitEveryDaysMin": 270, "visitEveryDaysMax": 450, "stayDays": 90,
+    "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
+    "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
   "market": {
     // Task 11.1. Original: vendors' handcarts hold 500. Our estimate: a market

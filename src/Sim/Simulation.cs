@@ -53,6 +53,8 @@ public sealed class Simulation
         Tasks = new TaskBoard(grid);
         Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
+        Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
+        Villagers.Trade = Trade;
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
@@ -100,6 +102,9 @@ public sealed class Simulation
 
     /// <summary>Monthly history of the village, for the statistics charts.</summary>
     public Statistics.VillageStatistics Statistics { get; } = new();
+
+    /// <summary>Trading posts and merchants (tasks 11.2 and 11.3).</summary>
+    public Trade.TradeSystem Trade { get; }
 
     public EventBuffer Events { get; } = new();
 
@@ -240,6 +245,7 @@ public sealed class Simulation
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.OrchardSystem.UpdateDay(Buildings, Data.Config, Seeds, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear);
+            Trade.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Seeds, Events, Villagers.IllnessFromVisitors);
         }
 
         Timings.Record(SimSystem.Climate, start);
@@ -298,6 +304,7 @@ public sealed class Simulation
         Tasks.AddTo(ref hasher);
         Villagers.AddTo(ref hasher);
         Commands.AddPendingTo(ref hasher);
+        Trade.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
 
         return hasher;

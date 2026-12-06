@@ -139,6 +139,12 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-hospital", artX - 2, artZ + 22, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-servicos", artX - 11, artZ + 21, 24f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-casas-pedra", artX + 18, artZ + 6, 20f, toMonth: 4.5f * month, OverlayMode.None));
+            (int postX, int postZ) = Sim.DevScenarios.AddTradingPost(session.Simulation);
+            if (postX >= 0)
+            {
+                _steps.Add(Step.Photo("arte-posto", postX, postZ, 18f, toMonth: 4.5f * month, OverlayMode.None));
+            }
+
             (int dockX, int dockZ) = Sim.DevScenarios.AddFishingDock(session.Simulation);
             if (dockX >= 0)
             {

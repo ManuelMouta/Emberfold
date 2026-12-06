@@ -278,6 +278,9 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "trading_post":
+                TradingPost(b, w, h, smoke);
+                return true;
             case "market":
                 Market(b, w, h);
                 return true;
@@ -355,6 +358,83 @@ public static class BuildingModels
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
         }
+    }
+
+    /// <summary>
+    /// A trading post: a big plank warehouse at the back, crates and barrels on
+    /// the landing, and a pier with a hoist reaching into the river (+Z side).
+    /// </summary>
+    private static void TradingPost(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.3f, z1 = h * 0.55f;
+        Footing(b, x0, z0, x1, z1, 0.25f);
+        Hall(b, x0, z0, x1, z1, 0.25f, 2.4f, 1.6f, ridgeAlongX: true, Surface.Planks, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.92f, 0.82f, 0.7f));
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid, 0.25f, z1), () =>
+        {
+            b.Box(new Vector3(-0.85f, 0f, 0f), new Vector3(0.85f, 1.6f, 0.05f), Surface.Planks, DarkStain);
+            Frame(b, 1.7f, 1.6f, 0.1f);
+        });
+        b.At(new Vector3(x0 + 0.8f, 1.2f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
+        b.At(new Vector3(x1 - 0.8f, 1.2f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
+        smoke.Add(Chimney(b, x1 - 0.5f, z0 + 0.3f, 0.36f, 0.36f, 4.2f));
+
+        // Landing and pier.
+        float deckY = 0.22f;
+        b.Box(new Vector3(0.2f, 0.02f, z1 + 0.1f), new Vector3(w - 0.2f, deckY, h - 0.05f), Surface.Planks, new Color(0.85f, 0.8f, 0.72f), bottom: true);
+        float pier0 = mid - 0.8f, pier1 = mid + 0.8f, pierEnd = h + 3.0f;
+        b.Box(new Vector3(pier0, deckY - 0.12f, h - 0.1f), new Vector3(pier1, deckY, pierEnd), Surface.Planks, new Color(0.8f, 0.75f, 0.68f), bottom: true);
+        for (float z = h + 0.6f; z <= pierEnd; z += 1.1f)
+        {
+            foreach (float x in (ReadOnlySpan<float>)[pier0 + 0.08f, pier1 - 0.08f])
+            {
+                b.Cylinder(new Vector3(x, -1.6f, z), new Vector3(x, deckY + 0.25f, z), 0.08f, 0.07f, 6, Surface.Bark);
+            }
+        }
+
+        // A hoist at the end of the pier.
+        Post(b, pier1 - 0.15f, pierEnd - 0.3f, deckY, 2.6f, 0.1f);
+        b.Beam(new Vector3(pier1 - 0.15f, 2.5f, pierEnd - 0.3f), new Vector3(pier1 + 0.9f, 2.5f, pierEnd - 0.3f), 0.08f, 0.08f, Surface.Timber);
+        b.Beam(new Vector3(pier1 + 0.85f, 2.48f, pierEnd - 0.3f), new Vector3(pier1 + 0.85f, 1.2f, pierEnd - 0.3f), 0.015f, 0.015f, Surface.Plain, new Color(0.45f, 0.38f, 0.28f));
+
+        // Goods waiting on the landing.
+        for (int i = 0; i < 4; i++)
+        {
+            b.At(new Vector3(0.7f + (i * 0.55f), deckY, z1 + 0.6f), i * 15f, () => Crate(b, 0.42f));
+        }
+
+        b.At(new Vector3(0.9f, deckY + 0.42f, z1 + 0.6f), 30f, () => Crate(b, 0.36f));
+        b.At(new Vector3(x1 - 0.5f, deckY, z1 + 0.7f), () => Barrel(b));
+        b.At(new Vector3(x1 - 1.0f, deckY, z1 + 0.75f), () => Barrel(b));
+        b.At(new Vector3(x1 - 0.75f, deckY, z1 + 1.25f), () => Sack(b));
+    }
+
+    /// <summary>A merchant's boat (bow towards +X): a plank hull, a mast with a furled sail, and cargo amidships.</summary>
+    public static ArrayMesh MerchantBoat()
+    {
+        var b = new ModelBuilder();
+        var hull = new Color(0.55f, 0.38f, 0.24f);
+        const float L = 2.6f, W = 0.85f, D = 0.55f;
+
+        // Hull: a box tapering to a bow, open at the top.
+        b.Slab(new Vector3(-L, -D, -W * 0.7f), new Vector3(L * 0.7f, -D, -W * 0.7f), new Vector3(L * 0.7f, -D, W * 0.7f), new Vector3(-L, -D, W * 0.7f), 0.08f, Surface.Planks, hull);
+        foreach (float side in (ReadOnlySpan<float>)[-1f, 1f])
+        {
+            b.Quad(new Vector3(-L, -D, side * W * 0.7f), new Vector3(L * 0.7f, -D, side * W * 0.7f), new Vector3(L * 0.7f, 0.3f, side * W), new Vector3(-L, 0.3f, side * W), new Vector3(0f, 0f, side), Surface.Planks, hull);
+            b.Quad(new Vector3(L * 0.7f, -D, side * W * 0.7f), new Vector3(L, 0.35f, 0f), new Vector3(L, 0.35f, 0f), new Vector3(L * 0.7f, 0.3f, side * W), new Vector3(0.5f, 0f, side), Surface.Planks, hull * 0.9f);
+            b.Beam(new Vector3(-L, 0.32f, side * W), new Vector3(L * 0.7f, 0.32f, side * W), 0.08f, 0.08f, Surface.Timber, DarkStain);
+        }
+
+        b.Quad(new Vector3(-L, -D, W * 0.7f), new Vector3(-L, -D, -W * 0.7f), new Vector3(-L, 0.3f, -W), new Vector3(-L, 0.3f, W), Vector3.Left, Surface.Planks, hull * 0.9f);
+
+        // Mast, yard and a furled sail; cargo.
+        b.Cylinder(new Vector3(0.2f, -D, 0f), new Vector3(0.2f, 4.2f, 0f), 0.09f, 0.06f, 8, Surface.Timber);
+        b.Cylinder(new Vector3(0.2f, 3.6f, -1.4f), new Vector3(0.2f, 3.6f, 1.4f), 0.05f, 0.05f, 6, Surface.Timber);
+        b.Cylinder(new Vector3(0.2f, 3.48f, -1.3f), new Vector3(0.2f, 3.48f, 1.3f), 0.14f, 0.14f, 8, Surface.Canvas, new Color(0.92f, 0.88f, 0.78f));
+        b.At(new Vector3(-1.2f, -0.1f, 0f), () => Crate(b, 0.5f));
+        b.At(new Vector3(-0.6f, -0.1f, 0.2f), 20f, () => Crate(b, 0.45f));
+        b.At(new Vector3(1.0f, -0.1f, -0.1f), () => Barrel(b));
+        return b.ToMesh();
     }
 
     /// <summary>A market: a paved square with striped stalls round the edge, goods on the counters and a well in the middle.</summary>

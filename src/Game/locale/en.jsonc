@@ -97,6 +97,7 @@
   "placement.needsWater": "The bridge must cross water.",
   "placement.needsLandAtEnds": "Both ends must be on dry land.",
   "placement.needsRock": "The tunnel must go through a mountain.",
+  "placement.needsBigRiver": "The post must stand on the bank of a big river, where boats can come.",
   "placement.needsShore": "The quay must be on land, with one side against the water.",
   "placement.needsMountain": "The mine must be against a mountain.",
   "placement.pit": "This is the pit of an old quarry or mine: nothing can be built here any more.",
@@ -258,6 +259,8 @@
   "event.saplings": "The gatherers brought back saplings: {0} can now be planted in the orchards.",
   "event.livestock": "A hunter brought back lost animals: {0} can now be kept in the pastures.",
   "event.outbreak": "An outbreak of {0}! The sick infect anyone nearby; a hospital with a doctor isolates them and saves lives.",
+  "event.merchantArrived": "A {0} has moored at the trading post. They stay for a season.",
+  "event.merchantLeft": "The {0} has sailed away from the trading post.",
   "event.seeds": "The gatherers found seeds: {0} can now be sown.",
 
   // --- People (villagers and families) ---
@@ -312,6 +315,7 @@
   "profession.herbalist": "Herbalist",
   "profession.physician": "Doctor",
   "profession.vendor": "Vendor",
+  "profession.trader": "Trader",
   "profession.laborer": "Labourer",
   "profession.count": "{0} of {1} (wants {2})",
   "profession.countBuilder": "{0} (wants {1})",

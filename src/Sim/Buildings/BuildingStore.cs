@@ -26,6 +26,7 @@ public enum PlacementResult
     NeedsMountain,
     Pit,
     NeedsRock,
+    NeedsBigRiver,
 }
 
 /// <summary>Life of a building. Values are part of the save format.</summary>
@@ -602,6 +603,11 @@ public sealed class BuildingStore
             return PlacementResult.NeedsShore;
         }
 
+        if (def.NeedsBigRiver && BigRiverAlongside(x, y, width, height) < Math.Min(width, height))
+        {
+            return PlacementResult.NeedsBigRiver;
+        }
+
         return def.NeedsMountain && MountainAlongside(x, y, width, height) < Math.Min(width, height)
             ? PlacementResult.NeedsMountain
             : PlacementResult.Ok;
@@ -622,6 +628,92 @@ public sealed class BuildingStore
         }
 
         return water;
+    }
+
+    /// <summary>Per cell: water of a big river (joined to the map's edge, large enough for boats). Worked out once: water never changes.</summary>
+    private bool[]? _bigRiver;
+
+    /// <summary>Big-river water cells touching the outside of a rectangle (its four sides, not the corners).</summary>
+    public int BigRiverAlongside(int x, int y, int width, int height)
+    {
+        bool[] river = BigRiver();
+        int count = 0;
+        for (int i = 0; i < width; i++)
+        {
+            count += IsBigRiver(river, x + i, y - 1) + IsBigRiver(river, x + i, y + height);
+        }
+
+        for (int i = 0; i < height; i++)
+        {
+            count += IsBigRiver(river, x - 1, y + i) + IsBigRiver(river, x + width, y + i);
+        }
+
+        return count;
+    }
+
+    private int IsBigRiver(bool[] river, int x, int y) => _grid.InBounds(x, y) && river[_grid.Index(x, y)] ? 1 : 0;
+
+    /// <summary>Water regions (4-connected) that touch the map's edge and have enough cells.</summary>
+    private bool[] BigRiver()
+    {
+        if (_bigRiver is not null)
+        {
+            return _bigRiver;
+        }
+
+        var river = new bool[_grid.CellCount];
+        int[] region = new int[_grid.CellCount];
+        var queue = new int[_grid.CellCount];
+        var members = new List<int>();
+        int next = 0;
+        for (int start = 0; start < _grid.CellCount; start++)
+        {
+            if (region[start] != 0 || _grid.Terrain[start] != (byte)TerrainType.Water)
+            {
+                continue;
+            }
+
+            next++;
+            members.Clear();
+            bool edge = false;
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = start;
+            region[start] = next;
+            while (head < tail)
+            {
+                int cell = queue[head++];
+                members.Add(cell);
+                int cx = cell % _grid.Width;
+                int cy = cell / _grid.Width;
+                edge |= cx == 0 || cy == 0 || cx == _grid.Width - 1 || cy == _grid.Height - 1;
+                foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                {
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (_grid.InBounds(nx, ny))
+                    {
+                        int n = _grid.Index(nx, ny);
+                        if (region[n] == 0 && _grid.Terrain[n] == (byte)TerrainType.Water)
+                        {
+                            region[n] = next;
+                            queue[tail++] = n;
+                        }
+                    }
+                }
+            }
+
+            if (edge && members.Count >= _data.Config.Trade.BigRiverCells)
+            {
+                foreach (int cell in members)
+                {
+                    river[cell] = true;
+                }
+            }
+        }
+
+        _bigRiver = river;
+        return river;
     }
 
     /// <summary>Mountain cells touching the outside of a rectangle (its four sides, not the corners).</summary>

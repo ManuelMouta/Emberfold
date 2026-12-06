@@ -97,6 +97,7 @@
   "placement.needsWater": "A ponte tem de atravessar água.",
   "placement.needsLandAtEnds": "As duas pontas têm de ficar em terra firme.",
   "placement.needsRock": "O túnel tem de atravessar montanha.",
+  "placement.needsBigRiver": "O posto tem de ficar na margem de um rio grande, por onde chegam os barcos.",
   "placement.needsShore": "O cais tem de ficar em terra, com um lado encostado à água.",
   "placement.needsMountain": "A mina tem de ficar encostada a uma montanha.",
   "placement.pit": "Aqui ficou o buraco de uma pedreira ou mina: já não se pode construir.",
@@ -258,6 +259,8 @@
   "event.saplings": "Os recolectores trouxeram rebentos: já se pode plantar {0} nos pomares.",
   "event.livestock": "Um caçador trouxe animais perdidos: já se podem criar {0} nos pastos.",
   "event.outbreak": "Surto de {0}! Os doentes contagiam quem anda perto; um hospital com médico isola-os e salva vidas.",
+  "event.merchantArrived": "Chegou um {0} ao posto de comércio. Fica uma estação.",
+  "event.merchantLeft": "O {0} partiu do posto de comércio.",
   "event.seeds": "Os recolectores encontraram sementes: já se pode semear {0}.",
 
   // --- Pessoas (aldeões e famílias) ---
@@ -312,6 +315,7 @@
   "profession.herbalist": "Ervanário",
   "profession.physician": "Médico",
   "profession.vendor": "Vendedor",
+  "profession.trader": "Comerciante",
   "profession.laborer": "Trabalhador",
   "profession.count": "{0} de {1} (quer {2})",
   "profession.countBuilder": "{0} (quer {1})",

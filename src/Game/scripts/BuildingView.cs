@@ -109,9 +109,12 @@ public partial class BuildingView : Node3D
     /// the model's front (its +Z edge: the pier, the mine's mouth) towards the
     /// side with most of that terrain.
     /// </summary>
-    private int SideFacing(int x, int y, int width, int height, Sim.World.TerrainType terrain)
+    private int SideFacing(int x, int y, int width, int height, Sim.World.TerrainType terrain) =>
+        SideFacing(_simulation.Grid, x, y, width, height, terrain);
+
+    /// <summary>The side of a rectangle with most of a terrain: 0 south (+Z), 1 west, 2 north, 3 east.</summary>
+    public static int SideFacing(Sim.World.WorldGrid grid, int x, int y, int width, int height, Sim.World.TerrainType terrain)
     {
-        Sim.World.WorldGrid grid = _simulation.Grid;
         int Water(int cx, int cy) => grid.InBounds(cx, cy) && grid.Terrain[grid.Index(cx, cy)] == (byte)terrain ? 1 : 0;
         Span<int> sides = stackalloc int[4]; // rotation 0: south (+Z), 1: west, 2: north, 3: east
         for (int i = 0; i < width; i++)

@@ -19,6 +19,10 @@ public enum CommandType : ushort
     SetWorkers = 8,
     SetFallow = 9,
     ChooseCrop = 10,
+    SetTradeTarget = 11,
+    Trade = 12,
+    DismissMerchant = 13,
+    PlaceOrder = 14,
 }
 
 /// <summary>
@@ -60,6 +64,10 @@ public abstract record SimCommand
             CommandType.SetWorkers => SetWorkersCommand.ReadBody(reader),
             CommandType.SetFallow => SetFallowCommand.ReadBody(reader),
             CommandType.ChooseCrop => ChooseCropCommand.ReadBody(reader),
+            CommandType.SetTradeTarget => SetTradeTargetCommand.ReadBody(reader),
+            CommandType.Trade => TradeCommand.ReadBody(reader),
+            CommandType.DismissMerchant => DismissMerchantCommand.ReadBody(reader),
+            CommandType.PlaceOrder => PlaceOrderCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
@@ -233,6 +241,12 @@ public enum SimEventType : ushort
 
     /// <summary>A: animal index of the stray a hunter brought home, B: the hunter's slot.</summary>
     LivestockFound = 12,
+
+    /// <summary>A merchant moored at a trading post (task 11.2). A: merchant kind, B: the post's slot.</summary>
+    MerchantArrived = 14,
+
+    /// <summary>A merchant sailed away. A: merchant kind, B: the post's slot.</summary>
+    MerchantLeft = 15,
 
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
