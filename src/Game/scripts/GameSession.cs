@@ -146,6 +146,10 @@ public partial class GameSession : Node3D
         AddChild(icons);
         icons.Setup(simulation, VillagerView, _picker);
 
+        var sounds = new Audio.WorldSounds { Name = "Sounds" };
+        AddChild(sounds);
+        sounds.Setup(simulation, Runner, VillagerView, _camera, Seasons);
+
         Interaction = new Interaction(simulation, _picker, _camera, VillagerView, _terrain.Material);
 
         _pathMesh = new ImmediateMesh();

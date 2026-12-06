@@ -88,6 +88,46 @@ public partial class VillagerView : Node3D
     }
 
     /// <summary>Drawn position of a villager (feet), as of the last frame.</summary>
+    /// <summary>
+    /// Animation state for the shader (INSTANCE_CUSTOM.a): a walk phase, -1 to
+    /// stand, or the work motion and stroke phase, on the same clock as the work sounds.
+    /// </summary>
+    private float Pose(int slot, bool moving, float now)
+    {
+        if (ShowcaseWork && !moving)
+        {
+            return Working((WorkMotion)((slot % 6) + 1), slot, now);
+        }
+
+        if (_runner.Paused)
+        {
+            return -1f;
+        }
+
+        if (moving)
+        {
+            return (slot % 7) / 7f;
+        }
+
+        WorkMotion motion = WorkMotions.Of(_simulation, slot);
+        if (motion == WorkMotion.None)
+        {
+            return -1f;
+        }
+
+        return Working(motion, slot, now);
+    }
+
+    private static float Working(WorkMotion motion, int slot, float now)
+    {
+        float period = Audio.WorkRhythm.Period(motion);
+        float phase = ((now + Audio.WorkRhythm.Offset(slot)) / period) % 1f;
+        return -2f - (int)motion - (phase * 0.999f);
+    }
+
+    /// <summary>Photographs only (bench "arte-trabalho"): every standing villager shows a work pose, one kind each.</summary>
+    public static bool ShowcaseWork { get; set; }
+
     public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
 
     /// <summary>The villager drawn closest to a screen point, within a few pixels, or -1.</summary>
@@ -125,6 +165,7 @@ public partial class VillagerView : Node3D
         VillagerStore store = _simulation.Villagers.Store;
         EnsureCapacity(store.Slots.Capacity);
         float alpha = _runner.Alpha;
+        float now = (float)(Time.GetTicksMsec() / 1000.0);
         Array.Clear(_carryCounts);
         Array.Clear(_bodyCounts);
 
@@ -183,7 +224,7 @@ public partial class VillagerView : Node3D
             bodyBuffer[o + 12] = clothes.R;
             bodyBuffer[o + 13] = clothes.G;
             bodyBuffer[o + 14] = clothes.B;
-            bodyBuffer[o + 15] = moving && !_runner.Paused ? (slot % 7) / 7f : -1f;
+            bodyBuffer[o + 15] = Pose(slot, moving, now);
 
             if (store.CarryAmount[slot] > 0)
             {

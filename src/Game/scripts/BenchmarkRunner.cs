@@ -107,6 +107,7 @@ public partial class BenchmarkRunner : Node
             session.SetHudVisible(false);
             (int artX, int artZ) = Sim.DevScenarios.AddArtVillage(session.Simulation);
             _steps.Add(Step.Photo("arte-pessoas", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-trabalho", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-obra", artX + 14, artZ - 2, 17f, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-campo", artX - 8, artZ + 11, 13f, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-veados", artX - 18.5f, artZ + 4, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
@@ -221,6 +222,7 @@ public partial class BenchmarkRunner : Node
 
             _session.Seasons.Snap();
             _session.SetOverlay(step.Overlay);
+            VillagerView.ShowcaseWork = step.Name == "arte-trabalho";
         }
         else
         {

@@ -287,10 +287,12 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
                 if (PlacementState == PlacementResult.Ok)
                 {
                     simulation.Commands.Enqueue(new PlaceBuildingCommand(def.Id, x0, y0, x1 - x0 + 1, y1 - y0 + 1, Rotation));
+                    Audio.GameAudio.Play(Audio.Sound.Place);
                 }
                 else
                 {
                     Message?.Invoke(PlacementText(PlacementState));
+                    Audio.GameAudio.Play(Audio.Sound.Error);
                 }
 
                 break;

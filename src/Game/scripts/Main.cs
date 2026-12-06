@@ -35,6 +35,7 @@ public partial class Main : Node3D, IMenuHost
     public override void _Ready()
     {
         InputActions.RegisterDefaults();
+        Audio.GameAudio.Attach(this);
         _options = ParseOptions(OS.GetCmdlineUserArgs());
         _menuLayer = new CanvasLayer { Name = "Menus", Layer = 10 };
         AddChild(_menuLayer);

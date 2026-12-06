@@ -90,6 +90,7 @@ public partial class GameUi : CanvasLayer
         if (toast)
         {
             ShowToast(message);
+            Audio.GameAudio.Play(Audio.Sound.Notice);
         }
     }
 

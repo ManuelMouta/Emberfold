@@ -29,6 +29,7 @@ public static class Ui
     public static Button Button(string text, Action onPressed, int minWidth = 0)
     {
         var button = new Button { Text = text, CustomMinimumSize = new Vector2(minWidth, 38) };
+        button.Pressed += () => Audio.GameAudio.Play(Audio.Sound.Click);
         button.Pressed += onPressed;
         return button;
     }

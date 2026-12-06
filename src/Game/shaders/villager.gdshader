@@ -1,5 +1,6 @@
 // Villagers and deer (one MultiMesh per body shape). Per instance, INSTANCE_CUSTOM
-// holds the clothing colour (rgb) and a walk phase (a; negative when standing).
+// holds the clothing colour (rgb) and in a: a walk phase (0..1), -1 standing,
+// or -2 - work motion - stroke phase when working (see work_pose).
 // The vertex colour alpha names the part: 1 main clothing, 0.75 second
 // garment, 0.5 hair, 0 its own colour; on the first three the colour rgb is
 // the baked shading (ambient occlusion). UV2.y names the limb that swings when
@@ -26,15 +27,82 @@ vec3 swing(vec3 v, float pivot_y, float angle) {
 	return vec3(v.x, pivot_y + p.x * c - p.y * s, p.x * s + p.y * c);
 }
 
+// How much of a vertex belongs to the upper body (bends and turns with it); legs never do.
+float upper_weight(float y, float limb) {
+	if (limb > 0.5 && limb < 2.5) {
+		return 0.0;
+	}
+	return smoothstep(hip_y - 0.02, hip_y + 0.12, y);
+}
+
+// Turns a vector about the vertical axis.
+vec3 turn_y(vec3 v, float angle) {
+	float c = cos(angle);
+	float s = sin(angle);
+	return vec3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+}
+
+// Work poses (see WorkMotion in WorkMotion.cs). phase runs 0..1 per stroke and
+// the stroke lands as it wraps to 0, when the sound plays.
+void work_pose(inout vec3 v, inout vec3 n, float limb, float motion, float phase) {
+	bool left = limb > 2.5 && limb < 3.5;
+	bool right = limb > 3.5;
+	bool arm = left || right;
+	float arm_angle = -0.5;
+	float body = 0.0;
+	float turn = 0.0;
+	if (motion < 2.5) {
+		// Chop (1) and pick (2): both arms raised slowly overhead, then brought down hard.
+		float up = smoothstep(0.1, 0.78, phase);
+		float down = clamp((phase - 0.8) / 0.2, 0.0, 1.0);
+		arm_angle = mix(-0.5, -2.7, up);
+		arm_angle = mix(arm_angle, -0.45, down * down);
+		body = mix(-0.08, 0.32, down * down) * (phase > 0.8 ? 1.0 : up * 0.3);
+	} else if (motion < 4.5) {
+		// Hammer (3) and anvil (4): the right arm strikes, the left holds the work.
+		float reach = motion < 3.5 ? 0.9 : 1.3;
+		float up = smoothstep(0.05, 0.7, phase);
+		float down = clamp((phase - 0.75) / 0.25, 0.0, 1.0);
+		float a = mix(-0.9, -0.9 - reach, up);
+		a = mix(a, -0.85, down * down);
+		arm_angle = right ? a : -0.95;
+		body = 0.18;
+	} else if (motion < 5.5) {
+		// Gather (5): bent over, hands low and working in turns.
+		float wave = sin(phase * 6.2831);
+		arm_angle = -0.85 + (left ? wave : -wave) * 0.25;
+		body = 0.55;
+	} else {
+		// Reap (6): leaning in, arms forward, the body sweeping from side to side.
+		arm_angle = -1.0;
+		body = 0.3;
+		turn = sin(phase * 6.2831 + 1.5708) * 0.55;
+	}
+	float w = upper_weight(v.y, limb);
+	if (arm) {
+		v = swing(v, shoulder_y, arm_angle);
+		n = swing(n, 0.0, arm_angle);
+	}
+	v = swing(v, hip_y, body * w);
+	n = swing(n, 0.0, body * w);
+	v = turn_y(v, turn * w);
+	n = turn_y(n, turn * w);
+}
+
 void vertex() {
 	part = COLOR.a;
 	tint = INSTANCE_CUSTOM.rgb;
 
 	float phase = INSTANCE_CUSTOM.a;
-	if (phase >= 0.0) {
+	float limb = UV2.y;
+	if (phase <= -2.0) {
+		// Working: a = -2 - motion - phase (VillagerView).
+		float w = -phase - 2.0;
+		float motion = floor(w);
+		work_pose(VERTEX, NORMAL, limb, motion, fract(w));
+	} else if (phase >= 0.0) {
 		float t = TIME * 8.0 + phase * 6.2831;
 		float stride = sin(t);
-		float limb = UV2.y;
 		if (limb > 0.5 && limb < 1.5) {
 			VERTEX = swing(VERTEX, hip_y, stride * leg_swing);
 			NORMAL = swing(NORMAL, 0.0, stride * leg_swing);
