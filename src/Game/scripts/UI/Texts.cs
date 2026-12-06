@@ -58,6 +58,13 @@ public static class Texts
     };
 
     /// <summary>A 0-to-max value as a rounded percentage.</summary>
+    /// <summary>A duration in game days ("meio dia", "1 dia", "3 dias").</summary>
+    public static string Days(int ticks, int ticksPerDay)
+    {
+        float days = (float)ticks / ticksPerDay;
+        return days < 0.75f ? "meio dia" : days < 1.5f ? "1 dia" : $"{MathF.Round(days):F0} dias";
+    }
+
     public static string Percent(int value, int max) => $"{(max <= 0 ? 0 : value * 100 / max)}%";
 
     public static string Winter(WinterSeverity winter) => winter switch

@@ -110,14 +110,20 @@ public sealed class BuildingPanel
                 }
                 else if (def.IsStorage)
                 {
-                    text.Append($"Ocupado: {buildings.StoredWeight(slot)} de {buildings.Capacity(slot)}\n");
+                    int capacity = buildings.Capacity(slot);
+                    text.Append($"Ocupado: {buildings.StoredWeight(slot)} de {capacity} ({buildings.StoredWeight(slot) * 100 / Math.Max(1, capacity)}%)\n");
                     foreach (ResourceDef resource in _simulation.Data.Resources)
                     {
                         int amount = buildings.AmountOf(slot, resource.Index);
                         if (amount > 0)
                         {
-                            text.Append($"{resource.Name}: {amount}\n");
+                            text.Append($"  {resource.Name}: {amount}\n");
                         }
+                    }
+
+                    if (buildings.StoredWeight(slot) == 0)
+                    {
+                        text.Append("Vazio\n");
                     }
                 }
                 else
@@ -208,7 +214,17 @@ public sealed class BuildingPanel
     {
         BuildingStore buildings = _simulation.Buildings;
         int residents = _simulation.Villagers.ResidentsOf(slot);
-        text.Append(residents == 0 ? "Vazia\n" : $"Moradores: {residents}\n");
+        text.Append(residents == 0 ? "Vazia\n" : $"Moradores ({residents} de {buildings.DefOf(slot).HousingCapacity}):\n");
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        Sim.Villagers.VillagerStore store = villagers.Store;
+        for (int person = 0; person < store.Slots.HighWater; person++)
+        {
+            if (store.Slots.IsAlive(person) && villagers.HomeOf(person) == slot)
+            {
+                text.Append($"  {villagers.NameOf(person)}, {villagers.AgeOf(person)} anos · {Texts.Stage(villagers.StageOf(person), store.Sex[person])}\n");
+            }
+        }
+
         text.Append($"Comida: {buildings.AmountOfCategory(slot, ResourceCategory.Food)} · lenha: {buildings.AmountOfCategory(slot, ResourceCategory.Fuel)}\n");
         if (_simulation.Villagers.ColdDegrees > 0 && residents > 0)
         {
@@ -219,6 +235,9 @@ public sealed class BuildingPanel
     private void AppendWorkplace(StringBuilder text, int slot, BuildingDef def)
     {
         BuildingStore buildings = _simulation.Buildings;
+        AppendProduction(text, def);
+        AppendWorkers(text, slot);
+        bool header = false;
         if (def.Hunt is not null && buildings.ReadyAt(slot) > _simulation.Clock.Tick)
         {
             long days = (buildings.ReadyAt(slot) - _simulation.Clock.Tick) / _simulation.Data.Config.Time.TicksPerDay;
@@ -230,7 +249,75 @@ public sealed class BuildingPanel
             int amount = buildings.AmountOf(slot, resource.Index);
             if (amount > 0)
             {
-                text.Append($"{resource.Name}: {amount}\n");
+                if (!header)
+                {
+                    text.Append(def.WorkStorageCapacity > 0 ? $"No local ({buildings.StoredWeight(slot)} de {buildings.Capacity(slot)}):\n" : "No local:\n");
+                    header = true;
+                }
+
+                text.Append($"  {resource.Name}: {amount}\n");
+            }
+        }
+    }
+
+    /// <summary>What the building makes, in one line.</summary>
+    private void AppendProduction(StringBuilder text, BuildingDef def)
+    {
+        GameData data = _simulation.Data;
+        int ticksPerDay = data.Config.Time.TicksPerDay;
+        if (def.Recipe is { } recipe)
+        {
+            text.Append("Produz: ").Append(Amounts(data, recipe.ResolvedOutputs));
+            if (recipe.ResolvedInputs.Length > 0)
+            {
+                text.Append(" a partir de ").Append(Amounts(data, recipe.ResolvedInputs));
+            }
+
+            text.Append($" · {Texts.Days(recipe.WorkTicks, ticksPerDay)} de trabalho por ciclo\n");
+        }
+        else if (def.Hunt is { } hunt)
+        {
+            text.Append($"Caça veados: {hunt.Amount} de {data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant()} por animal, no máximo um a cada {hunt.CooldownTicks / ticksPerDay} dias\n");
+        }
+        else if (def.Forestry is not null)
+        {
+            text.Append($"Planta e abate árvores num raio de {def.WorkDiameter / 2:F0} células\n");
+        }
+        else if (def.Profession == Sim.Villagers.Profession.Gatherer)
+        {
+            text.Append($"Apanha bagas, cogumelos e raízes num raio de {def.WorkDiameter / 2:F0} células\n");
+        }
+    }
+
+    private static string Amounts(GameData data, ResourceAmount[] amounts)
+    {
+        var parts = new string[amounts.Length];
+        for (int i = 0; i < amounts.Length; i++)
+        {
+            parts[i] = $"{amounts[i].Amount} {data.Resources[amounts[i].ResourceIndex].Name.ToLowerInvariant()}";
+        }
+
+        return string.Join(" + ", parts);
+    }
+
+    /// <summary>Who works here: name, skill and what they are doing now.</summary>
+    private void AppendWorkers(StringBuilder text, int slot)
+    {
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        Sim.Villagers.VillagerStore store = villagers.Store;
+        bool header = false;
+        for (int person = 0; person < store.Slots.HighWater; person++)
+        {
+            if (store.Slots.IsAlive(person) && villagers.WorkplaceOf(person) == slot)
+            {
+                if (!header)
+                {
+                    text.Append("Quem trabalha aqui:\n");
+                    header = true;
+                }
+
+                Sim.Villagers.Profession profession = store.Profession[person];
+                text.Append($"  {villagers.NameOf(person)} · competência {villagers.SkillOf(person, profession)} · {Texts.Activity(villagers.ActivityOf(person)).ToLowerInvariant()}\n");
             }
         }
     }

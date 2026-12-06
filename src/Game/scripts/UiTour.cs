@@ -331,6 +331,23 @@ public partial class UiTour : Node
         await Shot("construcao");
         session.Interaction.ClearSelection();
 
+        // Panels of a storage barn and of a workplace with its workers (task 7.2).
+        await ShowBuildingPanel(session, barn, "painel-celeiro");
+        Sim.Data.BuildingDef cutterDef = sim.Data.Building("wood_cutter");
+        int cutter = -1;
+        for (int dx = -14; dx <= 14 && cutter < 0; dx += 2)
+        {
+            if (sim.Buildings.CheckPlacement(cutterDef, hx + dx, hy - 7, cutterDef.Width, cutterDef.Height) == Sim.Buildings.PlacementResult.Ok)
+            {
+                cutter = sim.Buildings.Add(cutterDef, hx + dx, hy - 7, cutterDef.Width, cutterDef.Height).Slot;
+            }
+        }
+
+        Expect(cutter >= 0, "a wood cutter could be placed");
+        sim.Buildings.Deposit(cutter, sim.Data.Resource("log").Index, 20);
+        sim.Run(sim.Data.Config.Time.TicksPerDay * 2);
+        await ShowBuildingPanel(session, cutter, "painel-oficina");
+
         // Need icons: an empty house and a hungry villager (forced here, to look at them).
         foreach (Sim.Data.ResourceDef resource in sim.Data.Resources)
         {
@@ -386,6 +403,21 @@ public partial class UiTour : Node
         Expect(reloaded.ComputeStateHash() == sim.ComputeStateHash(), "the saved village loads identically");
         Expect(reloaded.Buildings.IsComplete(site) && reloaded.Buildings.IsComplete(barn), "the loaded village keeps its buildings");
         GD.Print("TOUR|construction|ok");
+    }
+
+    /// <summary>Clicks the middle of a building and photographs its panel.</summary>
+    private async Task ShowBuildingPanel(GameSession session, int building, string shot)
+    {
+        Sim.Simulation sim = session.Simulation;
+        (int x, int y, int w, int h) = sim.Buildings.RectOf(building);
+        session.Camera.JumpTo(x + (w / 2f), y + (h / 2f) + 3, 30f, 20f);
+        await Frames(10);
+        Vector2 on = Screen(session, x + (w / 2f), y + (h / 2f));
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = on });
+        Expect(session.Interaction.HasBuildingSelected, $"clicking selects building {building}");
+        await Frames(20);
+        await Shot(shot);
+        session.Interaction.ClearSelection();
     }
 
     private static Vector2 Screen(GameSession session, float x, float z) =>
