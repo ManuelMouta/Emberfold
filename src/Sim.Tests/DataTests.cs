@@ -75,15 +75,15 @@ public class GameDataTests
         var files = new Dictionary<string, string>
         {
             [GameData.ConfigFile] = "{}",
-            [GameData.ResourcesFileName] = """{ "resources": [ { "id": "log", "name": "Toros", "category": "Material" } ] }""",
+            [GameData.ResourcesFileName] = """{ "resources": [ { "id": "log", "name": "Toros", "nameEn": "Toros", "category": "Material" } ] }""",
             [GameData.BuildingsFileName] = """
                 { "buildings": [
-                    { "id": "hut", "name": "Hut", "category": "Housing", "cost": { "items": { "gold": 5 } } },
-                    { "id": "hut", "name": "Hut again", "category": "Housing" }
+                    { "id": "hut", "name": "Hut", "nameEn": "Hut", "category": "Housing", "cost": { "items": { "gold": 5 } } },
+                    { "id": "hut", "name": "Hut again", "nameEn": "Hut again", "category": "Housing" }
                 ] }
                 """,
-            [GameData.ClimatesFileName] = """{ "climates": [ { "id": "c", "name": "C", "monthlyMeanC": [1, 2, 3] } ] }""",
-            [GameData.DifficultiesFileName] = """{ "difficulties": [ { "id": "d", "name": "D", "families": 2, "buildings": ["castle"] } ] }""",
+            [GameData.ClimatesFileName] = """{ "climates": [ { "id": "c", "name": "C", "nameEn": "C", "monthlyMeanC": [1, 2, 3] } ] }""",
+            [GameData.DifficultiesFileName] = """{ "difficulties": [ { "id": "d", "name": "D", "nameEn": "D", "families": 2, "buildings": ["castle"] } ] }""",
             [GameData.FeaturesFileName] = """{ "features": [ { "kind": "Conifer", "resource": "plank", "yieldByStage": [1] } ] }""",
             [GameData.NamesFileName] = """{ "femaleNames": [], "maleNames": ["Rui"], "familyNames": ["Silva"] }""",
         };

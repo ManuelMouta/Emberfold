@@ -68,8 +68,8 @@ public sealed class ProfessionPanel
             int current = store.CountWith(profession);
             int wanted = _simulation.Villagers.ProfessionTarget(profession);
             _counts[i].Text = profession == Profession.Builder
-                ? $"{current} (quer {wanted})"
-                : $"{current} de {_simulation.Villagers.ProfessionCapacity(profession)} (quer {wanted})";
+                ? Texts.BuilderCount(current, wanted)
+                : Texts.ProfessionCount(current, _simulation.Villagers.ProfessionCapacity(profession), wanted);
             _skills[i].Text = SkillSummary(profession);
         }
 
@@ -105,8 +105,8 @@ public sealed class ProfessionPanel
             }
         }
 
-        string average = count > 0 ? $"média {sum / count}" : "—";
-        return best >= 0 ? $"{average} · melhor: {_simulation.Villagers.NameOf(best)} ({bestSkill})" : average;
+        string average = count > 0 ? Texts.Average(sum / count) : "—";
+        return best >= 0 ? Texts.BestSkill(average, _simulation.Villagers.NameOf(best), bestSkill) : average;
     }
 
     private void Change(Profession profession, int delta)

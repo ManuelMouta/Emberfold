@@ -77,12 +77,7 @@ public sealed class BuildingPanel
         int slot = building.Slot;
         BuildingDef def = buildings.DefOf(slot);
         var text = new StringBuilder();
-        text.Append(def.Name);
-        if (def.Inactive)
-        {
-            text.Append(Texts.PanelInactive);
-        }
-
+        text.Append(def.Inactive ? Texts.NameInactive(Lang.Name(def)) : Lang.Name(def));
         text.Append('\n');
         switch (buildings.StateOf(slot))
         {
@@ -91,17 +86,13 @@ public sealed class BuildingPanel
                 AppendMaterials(text, slot);
                 break;
             case BuildState.Building:
-                text.Append(Texts.PanelBuilding(buildings.Progress(slot)));
-                text.Append(buildings.IsPaused(slot) ? Texts.PanelPaused : string.Empty).Append('\n');
+                text.Append(Texts.PanelBuilding(buildings.Progress(slot), buildings.IsPaused(slot))).Append('\n');
                 AppendMaterials(text, slot);
                 int labor = buildings.LaborRequiredTicks(slot);
                 if (labor > 0)
                 {
-                    text.Append(Texts.PanelLabor(buildings.LaborDone(slot) * 100 / labor));
-                    if (_simulation.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder) == 0)
-                    {
-                        text.Append(Texts.PanelNoBuilders);
-                    }
+                    bool noBuilders = _simulation.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder) == 0;
+                    text.Append(Texts.PanelLabor(buildings.LaborDone(slot) * 100 / labor, noBuilders));
                 }
 
                 break;
@@ -140,7 +131,7 @@ public sealed class BuildingPanel
                         int amount = buildings.AmountOf(slot, resource.Index);
                         if (amount > 0)
                         {
-                            text.Append($"  {resource.Name}: {amount}\n");
+                            text.Append($"  {Lang.Name(resource)}: {amount}\n");
                         }
                     }
 
@@ -166,11 +157,11 @@ public sealed class BuildingPanel
         if (recipes && _cropRow.Visible)
         {
             RecipeDef recipe = buildings.RecipeOf(slot)!;
-            _crop.Text = Texts.Makes(_simulation.Data.Resources[recipe.ResolvedOutputs[0].ResourceIndex].Name);
+            _crop.Text = Texts.Makes(Lang.Name(_simulation.Data.Resources[recipe.ResolvedOutputs[0].ResourceIndex]));
         }
         else if (mine && _cropRow.Visible)
         {
-            _crop.Text = Texts.MineDigs(_simulation.Data.Resources[def.Extraction!.Outputs[buildings.CropOf(slot)].ResourceIndex].Name);
+            _crop.Text = Texts.MineDigs(Lang.Name(_simulation.Data.Resources[def.Extraction!.Outputs[buildings.CropOf(slot)].ResourceIndex]));
         }
         else if (def.IsPasture && _cropRow.Visible)
         {
@@ -180,15 +171,15 @@ public sealed class BuildingPanel
         else if (def.IsOrchard && _cropRow.Visible)
         {
             FruitTreeDef[] trees = _simulation.Data.Config.Orchard.Trees;
-            string now = _simulation.Data.Resources[trees[buildings.CropOf(slot)].ResourceIndex].Name;
-            string next = _simulation.Data.Resources[trees[buildings.NextCropOf(slot)].ResourceIndex].Name;
+            string now = Lang.Name(_simulation.Data.Resources[trees[buildings.CropOf(slot)].ResourceIndex]);
+            string next = Lang.Name(_simulation.Data.Resources[trees[buildings.NextCropOf(slot)].ResourceIndex]);
             _crop.Text = Texts.PanelTree(now, next, _simulation.Seeds.TreeCount, trees.Length);
         }
         else if (_cropRow.Visible)
         {
             CropDef[] crops = _simulation.Data.Config.Farming.Crops;
-            string now = _simulation.Data.Resources[crops[buildings.CropOf(slot)].ResourceIndex].Name;
-            string next = _simulation.Data.Resources[crops[buildings.NextCropOf(slot)].ResourceIndex].Name;
+            string now = Lang.Name(_simulation.Data.Resources[crops[buildings.CropOf(slot)].ResourceIndex]);
+            string next = Lang.Name(_simulation.Data.Resources[crops[buildings.NextCropOf(slot)].ResourceIndex]);
             _crop.Text = Texts.PanelCrop(now, next, _simulation.Seeds.Count, crops.Length);
         }
         _fallow.Text = buildings.IsFallow(slot) ? Texts.PanelSowAgain : Texts.PanelFallow;
@@ -246,13 +237,7 @@ public sealed class BuildingPanel
             text.Append(Texts.CropForecast(buildings.CropHealth(slot), expected)).Append('\n');
         }
 
-        text.Append(Texts.FieldFertility(fertility));
-        if (buildings.IsFallow(slot))
-        {
-            text.Append(Texts.FieldFallowNextYear);
-        }
-
-        text.Append('\n');
+        text.Append(Texts.FieldFertility(fertility, buildings.IsFallow(slot))).Append('\n');
         AppendWorkplace(text, slot, buildings.DefOf(slot));
     }
 
@@ -299,7 +284,7 @@ public sealed class BuildingPanel
             : Texts.Herd(animals, Sim.Farming.LivestockSystem.Capacity(buildings, config, slot))).Append('\n');
         if (animal.ProductIndex >= 0)
         {
-            text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / _simulation.Data.Config.Time.DaysPerMonth, _simulation.Data.Resources[animal.ProductIndex].Name)).Append('\n');
+            text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / _simulation.Data.Config.Time.DaysPerMonth, Lang.Name(_simulation.Data.Resources[animal.ProductIndex]))).Append('\n');
         }
 
         if (animals > 0)
@@ -447,7 +432,7 @@ public sealed class BuildingPanel
                     header = true;
                 }
 
-                text.Append($"  {resource.Name}: {amount}\n");
+                text.Append($"  {Lang.Name(resource)}: {amount}\n");
             }
         }
     }
@@ -459,27 +444,22 @@ public sealed class BuildingPanel
         int ticksPerDay = data.Config.Time.TicksPerDay;
         if (_shown.Slot >= 0 && _simulation.Buildings.RecipeOf(_shown.Slot) is { } recipe)
         {
-            text.Append(Texts.Produces).Append(Amounts(data, recipe.ResolvedOutputs));
-            if (recipe.ResolvedInputs.Length > 0)
-            {
-                text.Append(Texts.ProducesFrom).Append(Amounts(data, recipe.ResolvedInputs));
-            }
-
-            text.Append(Texts.WorkPerCycle(Texts.Days(recipe.WorkTicks, ticksPerDay))).Append('\n');
+            string? inputs = recipe.ResolvedInputs.Length > 0 ? Amounts(data, recipe.ResolvedInputs) : null;
+            text.Append(Texts.Production(Amounts(data, recipe.ResolvedOutputs), inputs, Texts.Days(recipe.WorkTicks, ticksPerDay))).Append('\n');
         }
         else if (def.Hunt is { } hunt)
         {
-            text.Append(Texts.HuntsDeer(hunt.Amount, data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant(), hunt.CooldownTicks / ticksPerDay)).Append('\n');
+            text.Append(Texts.HuntsDeer(hunt.Amount, Lang.Name(data.Resources[hunt.ResourceIndex]).ToLowerInvariant(), hunt.CooldownTicks / ticksPerDay)).Append('\n');
         }
         else if (def.Extraction is { } extraction && _shown.Slot >= 0)
         {
             int slot = _shown.Slot;
             ExtractionOutputDef output = extraction.Outputs[_simulation.Buildings.CropOf(slot)];
             int reserve = _simulation.Buildings.ReserveOf(slot);
-            text.Append(Texts.Extracts(output.AmountPerCycle, data.Resources[output.ResourceIndex].Name, Texts.Days(extraction.WorkTicks, ticksPerDay))).Append('\n');
+            text.Append(Texts.Extracts(output.AmountPerCycle, Lang.Name(data.Resources[output.ResourceIndex]), Texts.Days(extraction.WorkTicks, ticksPerDay))).Append('\n');
             text.Append(reserve < output.ReserveCost
                 ? Texts.DepositSpent
-                : Texts.Deposit(reserve * 100 / extraction.Reserve, reserve / output.ReserveCost * output.AmountPerCycle, data.Resources[output.ResourceIndex].Name)).Append('\n');
+                : Texts.Deposit(reserve * 100 / extraction.Reserve, reserve / output.ReserveCost * output.AmountPerCycle, Lang.Name(data.Resources[output.ResourceIndex]))).Append('\n');
         }
         else if (def.Fishing is { } fishing && _shown.Slot >= 0)
         {
@@ -502,7 +482,7 @@ public sealed class BuildingPanel
         var parts = new string[amounts.Length];
         for (int i = 0; i < amounts.Length; i++)
         {
-            parts[i] = $"{amounts[i].Amount} {data.Resources[amounts[i].ResourceIndex].Name.ToLowerInvariant()}";
+            parts[i] = $"{amounts[i].Amount} {Lang.Name(data.Resources[amounts[i].ResourceIndex]).ToLowerInvariant()}";
         }
 
         return string.Join(" + ", parts);
@@ -547,13 +527,8 @@ public sealed class BuildingPanel
             int required = buildings.RequiredAmount(slot, resource.Index);
             if (required > 0)
             {
-                text.Append(Texts.Delivered(resource.Name, buildings.DeliveredAmount(slot, resource.Index), required));
-                if (_simulation.Buildings.TotalStock(resource.Index) == 0 && buildings.MissingAmount(slot, resource.Index) > 0)
-                {
-                    text.Append(Texts.NoneInStorage);
-                }
-
-                text.Append('\n');
+                bool noneInStorage = _simulation.Buildings.TotalStock(resource.Index) == 0 && buildings.MissingAmount(slot, resource.Index) > 0;
+                text.Append(Texts.Delivered(Lang.Name(resource), buildings.DeliveredAmount(slot, resource.Index), required, noneInStorage)).Append('\n');
             }
         }
     }

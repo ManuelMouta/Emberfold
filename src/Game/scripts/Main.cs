@@ -51,6 +51,14 @@ public partial class Main : Node3D, IMenuHost
         {
             GameSettings.Persist = false;
         }
+
+        // --lang=pt|en (automated runs) overrides the language of the settings.
+        if (_options.TryGetValue("lang", out string? lang))
+        {
+            GameSettings.Current.Language = lang.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? Language.English : Language.Portuguese;
+        }
+
+        Lang.Use(GameSettings.Current.Language);
         _menuLayer = new CanvasLayer { Name = "Menus", Layer = 10 };
         AddChild(_menuLayer);
         // Automated runs pass --saves=DIR so they never touch the player's real saves.
@@ -65,7 +73,7 @@ public partial class Main : Node3D, IMenuHost
         catch (Exception e) when (e is GameDataException or FileNotFoundException)
         {
             GD.PushError(e.Message);
-            ShowScreen(MessageScreen.Create("Erro nos dados do jogo", e.Message, Quit));
+            ShowScreen(MessageScreen.Create(Texts.DataError, e.Message, Quit));
             return;
         }
 
@@ -99,7 +107,7 @@ public partial class Main : Node3D, IMenuHost
         ShowScreen(MainMenuScreen.Create(this, _store));
     }
 
-    public void ShowOptions(bool fromGame) => ShowScreen(OptionsScreen.Create(fromGame ? CloseScreen : ShowMainMenu));
+    public void ShowOptions(bool fromGame) => ShowScreen(OptionsScreen.Create(fromGame ? CloseScreen : ShowMainMenu, () => ShowOptions(fromGame)));
 
     /// <summary>True while a menu screen (load, options) covers the game.</summary>
     public bool HasScreen => _screen is not null;
@@ -114,21 +122,21 @@ public partial class Main : Node3D, IMenuHost
 
     public async void StartNewGame(NewGameParams parameters)
     {
-        await ShowLoading("A gerar o mundo…");
+        await ShowLoading(Texts.Generating);
         try
         {
             StartSession(Simulation.CreateNew(_data!, parameters));
         }
         catch (Exception e) when (e is ArgumentException)
         {
-            ShowScreen(MessageScreen.Create("Não foi possível criar o jogo", e.Message, ShowMainMenu));
+            ShowScreen(MessageScreen.Create(Texts.CreateError, e.Message, ShowMainMenu));
         }
     }
 
     public async void LoadGame(string saveName)
     {
         _session?.FinishPendingSave();
-        await ShowLoading("A carregar…");
+        await ShowLoading(Texts.Loading);
         try
         {
             StartSession(_store.Load(saveName, _data!));
@@ -136,7 +144,7 @@ public partial class Main : Node3D, IMenuHost
         catch (Exception e) when (e is InvalidDataException or IOException)
         {
             EndSession();
-            ShowScreen(MessageScreen.Create("Não foi possível carregar o jogo", e.Message, ShowMainMenu));
+            ShowScreen(MessageScreen.Create(Texts.LoadError, e.Message, ShowMainMenu));
         }
     }
 
@@ -185,7 +193,7 @@ public partial class Main : Node3D, IMenuHost
     private async Task ShowLoading(string message)
     {
         EndSession();
-        ShowScreen(MessageScreen.Create(message, "Um momento."));
+        ShowScreen(MessageScreen.Create(message, Texts.Moment));
 
         // Let the loading screen reach the display before the heavy work.
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -217,7 +225,7 @@ public partial class Main : Node3D, IMenuHost
             new MapGenParams(seed, Style: style),
             _options.GetValueOrDefault("climate", "fair"),
             _options.GetValueOrDefault("difficulty", "medium"),
-            "Aldeia de Teste");
+            Texts.TestVillage);
     }
 
     private static Dictionary<string, string> ParseOptions(string[] arguments)

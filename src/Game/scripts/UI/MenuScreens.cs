@@ -40,12 +40,12 @@ public static class MainMenuScreen
         continueButton.Disabled = latest is null;
         if (latest?.Summary is { } summary)
         {
-            continueButton.TooltipText = $"{summary.VillageName} · Ano {summary.Year}";
+            continueButton.TooltipText = Texts.ContinueTooltip(summary.VillageName, summary.Year);
         }
 
         VBoxContainer menu = Ui.VBox(
             12,
-            Ui.Label("Banished 2", GameTheme.HeroFontSize, GameTheme.Accent, HorizontalAlignment.Center),
+            Ui.Label(Texts.GameTitle, GameTheme.HeroFontSize, GameTheme.Accent, HorizontalAlignment.Center),
             Ui.Label(Texts.Tagline, GameTheme.FontSize, GameTheme.TextDim, HorizontalAlignment.Center),
             Ui.Spacer(24),
             continueButton,
@@ -94,9 +94,9 @@ public static class NewGameScreen
         Button randomSeed = Ui.Button(Texts.NewGameRandomSeed, () => seed.Text = RandomSeed(random));
 
         OptionButton style = Ui.Options([Texts.Style(TerrainStyle.Valleys), Texts.Style(TerrainStyle.Mountains)]);
-        OptionButton climate = Ui.Options(data.Climates.Select(c => c.Name), IndexOf(data.Climates.Select(c => c.Id), "fair"));
+        OptionButton climate = Ui.Options(data.Climates.Select(c => Lang.Name(c)), IndexOf(data.Climates.Select(c => c.Id), "fair"));
         OptionButton difficulty = Ui.Options(
-            data.Difficulties.Select(d => $"{d.Name} · {d.Families} famílias"),
+            data.Difficulties.Select(d => Texts.DifficultyOption(Lang.Name(d), d.Families)),
             IndexOf(data.Difficulties.Select(d => d.Id), "medium"));
 
         Label error = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Danger);
@@ -238,8 +238,8 @@ public static class LoadGameScreen
             return Texts.DamagedSave(entry.Name, when);
         }
 
-        string climate = data.HasClimate(s.ClimateId) ? data.Climate(s.ClimateId).Name : s.ClimateId;
-        string difficulty = data.HasDifficulty(s.DifficultyId) ? data.Difficulty(s.DifficultyId).Name : s.DifficultyId;
+        string climate = data.HasClimate(s.ClimateId) ? Lang.Name(data.Climate(s.ClimateId)) : s.ClimateId;
+        string difficulty = data.HasDifficulty(s.DifficultyId) ? Lang.Name(data.Difficulty(s.DifficultyId)) : s.DifficultyId;
         string label = entry.Name == SaveStore.AutosaveName ? Texts.Autosave(s.VillageName) : s.VillageName;
         return Texts.SaveLine(label, s.Year, s.Month, climate, difficulty, when);
     }

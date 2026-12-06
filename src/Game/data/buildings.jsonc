@@ -11,13 +11,13 @@
       // Our own invention: the original keeps starting goods in prebuilt storage
       // (its wiki lists a 2500 "Storage Cart" that no menu builds). The capacity
       // here only needs to fit the largest starting stock.
-      "id": "settlers_cart", "name": "Carroça dos colonos", "category": "Storage",
+      "id": "settlers_cart", "name": "Carroça dos colonos", "nameEn": "Settlers' cart", "category": "Storage",
       "width": 3, "height": 2, "buildable": false, "receivesDeliveries": false,
       "storageCapacity": 100000,
       "accepts": ["Material", "Fuel", "Tool", "Food"]
     },
     {
-      "id": "wooden_house", "name": "Casa de madeira", "category": "Housing",
+      "id": "wooden_house", "name": "Casa de madeira", "nameEn": "Wooden house", "category": "Housing",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 16, "stone": 8 } },
       // One family; keeps its own food and firewood (our estimate: 300 weight).
@@ -25,27 +25,27 @@
     },
     {
       // Raw materials only, as in the original. Walkable and free; only needs clear ground.
-      "id": "stockpile", "name": "Pilha de armazenamento", "category": "Storage",
+      "id": "stockpile", "name": "Pilha de armazenamento", "nameEn": "Stockpile", "category": "Storage",
       "resizable": true, "minSize": 2, "maxSize": 10, "walkable": true,
       "storageCapacityPerCell": 250,
       "accepts": ["Material", "Fuel"]
     },
     {
-      "id": "storage_barn", "name": "Celeiro", "category": "Storage",
+      "id": "storage_barn", "name": "Celeiro", "nameEn": "Storage barn", "category": "Storage",
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
       "storageCapacity": 6000,
       "accepts": ["Food", "Tool", "Clothing", "Drink", "Medicine"] // clothing: Phase 9; ale and herbs: Phase 10
     },
     {
-      "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
+      "id": "gatherers_hut", "name": "Cabana de recolector", "nameEn": "Gatherer's hut", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
       // Original: about 750 food per gatherer a year in a good spot.
       "workers": 4, "profession": "Gatherer", "workDiameter": 60
     },
     {
-      "id": "hunting_cabin", "name": "Cabana de caçador", "category": "Food",
+      "id": "hunting_cabin", "name": "Cabana de caçador", "nameEn": "Hunting cabin", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
       "workers": 3, "profession": "Hunter", "workDiameter": 67.5,
@@ -55,14 +55,14 @@
       "workStorageCapacity": 400
     },
     {
-      "id": "crop_field", "name": "Campo agrícola", "category": "Food",
+      "id": "crop_field", "name": "Campo agrícola", "nameEn": "Crop field", "category": "Food",
       "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true,
       // Original: one farmer per about 56 cells, up to 4 on a 15x15 field.
       // The harvest waits on the field (15 per cell) until it is carried off.
       "isField": true, "workers": 4, "profession": "Farmer", "cellsPerWorker": 56, "workStoragePerCell": 15
     },
     {
-      "id": "wood_cutter", "name": "Cortador de lenha", "category": "Production",
+      "id": "wood_cutter", "name": "Cortador de lenha", "nameEn": "Wood cutter", "category": "Production",
       "width": 4, "height": 3, // estimate
       "cost": { "labor": 45, "items": { "log": 24, "stone": 8 } },
       "workers": 1, "profession": "WoodCutter",
@@ -72,7 +72,7 @@
       "workStorageCapacity": 250
     },
     {
-      "id": "forester_lodge", "name": "Cabana do florestador", "category": "Production",
+      "id": "forester_lodge", "name": "Cabana do florestador", "nameEn": "Forester's lodge", "category": "Production",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 32, "stone": 12 } },
       "workers": 4, "profession": "Forester", "workDiameter": 61,
@@ -80,7 +80,7 @@
       "forestry": { "plantTicks": 40, "targetTrees": 400 }
     },
     {
-      "id": "blacksmith", "name": "Ferreiro", "category": "Production",
+      "id": "blacksmith", "name": "Ferreiro", "nameEn": "Blacksmith", "category": "Production",
       "width": 5, "height": 4, // estimate
       "cost": { "labor": 90, "items": { "log": 55, "stone": 32, "iron": 32 } },
       "workers": 1, "profession": "Blacksmith",
@@ -95,14 +95,14 @@
     },
     {
       // Labour only, as in the original. Built in straight lines; becomes part of the map.
-      "id": "dirt_road", "name": "Estrada de terra", "category": "Infrastructure",
+      "id": "dirt_road", "name": "Estrada de terra", "nameEn": "Dirt road", "category": "Infrastructure",
       "resizable": true, "minSize": 1, "maxSize": 64, "walkable": true,
       "shape": "Line", "becomesRoad": "Dirt",
       "costPerCell": { "labor": 1 }
     },
     {
       // Original: 4 logs + 1 stone and 3 labour per unit of length. Crosses water only.
-      "id": "wooden_bridge", "name": "Ponte de madeira", "category": "Infrastructure",
+      "id": "wooden_bridge", "name": "Ponte de madeira", "nameEn": "Wooden bridge", "category": "Infrastructure",
       "resizable": true, "minSize": 3, "maxSize": 40,
       "shape": "Bridge", "becomesRoad": "WoodenBridge",
       "costPerCell": { "labor": 3, "items": { "log": 4, "stone": 1 } }
@@ -112,7 +112,7 @@
       // Original: 45 labour, 30 logs, 16 stone; up to 4 fishers (one is
       // enough); the catch grows with the water in the circle; fish run out
       // where docks overlap. Size, circle and catch are our estimates.
-      "id": "fishing_dock", "name": "Cais de pesca", "category": "Food",
+      "id": "fishing_dock", "name": "Cais de pesca", "nameEn": "Fishing dock", "category": "Food",
       "width": 4, "height": 3, "needsShore": true,
       "cost": { "labor": 45, "items": { "log": 30, "stone": 16 } },
       "workers": 4, "profession": "Fisher", "workDiameter": 40,
@@ -123,14 +123,14 @@
     {
       // Original: up to 15x15, workers by area (about 1 per 75 cells), free to
       // place (like fields); the farmers plant the trees.
-      "id": "orchard", "name": "Pomar", "category": "Food",
+      "id": "orchard", "name": "Pomar", "nameEn": "Orchard", "category": "Food",
       "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true,
       "isOrchard": true, "workers": 3, "profession": "Farmer", "cellsPerWorker": 75, "workStoragePerCell": 8
     },
     {
       // Original: up to 20x20, herders by area (1 for up to about 200 cells,
       // 2 above), one kind of animal per pasture. Cost is our estimate (fences).
-      "id": "pasture", "name": "Pasto", "category": "Food",
+      "id": "pasture", "name": "Pasto", "nameEn": "Pasture", "category": "Food",
       "resizable": true, "minSize": 7, "maxSize": 20, "walkable": true,
       "cost": { "labor": 20, "items": { "log": 20 } },
       "isPasture": true, "workers": 2, "profession": "Herder", "cellsPerWorker": 200, "workStoragePerCell": 4
@@ -139,7 +139,7 @@
       // Original: 100 labour, 80 logs, 40 stone; up to 30 stonecutters (15 by
       // default); the stone runs out; removing it leaves a pit. Size, staff,
       // deposit and pace are our estimates: 8000 stone, 2 per cycle.
-      "id": "quarry", "name": "Pedreira", "category": "Production",
+      "id": "quarry", "name": "Pedreira", "nameEn": "Quarry", "category": "Production",
       "width": 6, "height": 6, "leavesPit": true,
       "cost": { "labor": 100, "items": { "log": 80, "stone": 40 } },
       "workers": 6, "profession": "Stonecutter",
@@ -150,7 +150,7 @@
       // Original: 100 labour, 48 logs, 68 stone; by a mountain; iron (1 a
       // cycle) or coal (3 a cycle) until the deposit is spent (3500 iron or
       // 7000 coal); removing it leaves a pit. Staff and pace are our estimates.
-      "id": "mine", "name": "Mina", "category": "Production",
+      "id": "mine", "name": "Mina", "nameEn": "Mine", "category": "Production",
       "width": 5, "height": 4, "needsMountain": true, "leavesPit": true,
       "cost": { "labor": 100, "items": { "log": 48, "stone": 68 } },
       "workers": 6, "profession": "Miner",
@@ -166,7 +166,7 @@
     {
       // Original: 80 labour, 32 logs, 48 stone, 16 iron; 1 tailor; hide coat
       // (2 leather), wool coat (2 wool) or warm coat (2 leather + 2 wool).
-      "id": "tailor", "name": "Alfaiate", "category": "Production",
+      "id": "tailor", "name": "Alfaiate", "nameEn": "Tailor", "category": "Production",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 80, "items": { "log": 32, "stone": 48, "iron": 16 } },
       "workers": 1, "profession": "Tailor",
@@ -180,7 +180,7 @@
     {
       // Original: 10 labour, 24 logs, 40 stone, 10 iron; one family; stays warm
       // with about half the firewood (our figure: 55% of a wooden house's).
-      "id": "stone_house", "name": "Casa de pedra", "category": "Housing",
+      "id": "stone_house", "name": "Casa de pedra", "nameEn": "Stone house", "category": "Housing",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 24, "stone": 40, "iron": 10 } },
       "housingCapacity": 8, "homeStorageCapacity": 300, "fuelUsePercent": 55
@@ -189,7 +189,7 @@
       // Original: 150 labour, 100 logs, 45 stone; several families waiting for a
       // house of their own. No births there (our reading); families move out to
       // an empty house as soon as one exists. Size and room are our estimates.
-      "id": "boarding_house", "name": "Pensão", "category": "Housing",
+      "id": "boarding_house", "name": "Pensão", "nameEn": "Boarding house", "category": "Housing",
       "width": 6, "height": 5,
       "cost": { "labor": 150, "items": { "log": 100, "stone": 45 } },
       "housingCapacity": 25, "households": 5, "homeStorageCapacity": 900
@@ -197,14 +197,14 @@
     {
       // Original: 1 stone and a little labour per cell; faster than dirt. Can be
       // laid over a dirt road to upgrade it. Speed: our figure (+33%, dirt +17%).
-      "id": "stone_road", "name": "Estrada de pedra", "category": "Infrastructure",
+      "id": "stone_road", "name": "Estrada de pedra", "nameEn": "Stone road", "category": "Infrastructure",
       "resizable": true, "minSize": 1, "maxSize": 64, "walkable": true,
       "shape": "Line", "becomesRoad": "Stone",
       "costPerCell": { "labor": 2, "items": { "stone": 1 } }
     },
     {
       // Original: 4 stone and 5 labour per unit of length; crosses mountain only.
-      "id": "tunnel", "name": "Túnel", "category": "Infrastructure",
+      "id": "tunnel", "name": "Túnel", "nameEn": "Tunnel", "category": "Infrastructure",
       "resizable": true, "minSize": 3, "maxSize": 40,
       "shape": "Tunnel", "becomesRoad": "Tunnel",
       "costPerCell": { "labor": 5, "items": { "stone": 4 } }
@@ -212,7 +212,7 @@
     {
       // Phase 10. Original: 80 labour, 4 logs, 40 stone; no workers; people
       // stop by it, and it cheers the homes around. Size and reach: our estimates.
-      "id": "well", "name": "Poço", "category": "Services",
+      "id": "well", "name": "Poço", "nameEn": "Well", "category": "Services",
       "width": 2, "height": 2,
       "cost": { "labor": 80, "items": { "log": 4, "stone": 40 } },
       "happinessNearby": 5, "happinessRadius": 20
@@ -220,7 +220,7 @@
     {
       // Original: 150 labour, 50 logs, 130 stone, 30 iron; 1 cleric; happiness
       // for up to 200 villagers. Size: our estimate.
-      "id": "chapel", "name": "Capela", "category": "Services",
+      "id": "chapel", "name": "Capela", "nameEn": "Chapel", "category": "Services",
       "width": 5, "height": 7,
       "cost": { "labor": 150, "items": { "log": 50, "stone": 130, "iron": 30 } },
       "workers": 1, "profession": "Cleric", "seats": 200
@@ -229,7 +229,7 @@
       // Original: 90 labour, 52 logs, 12 stone, 20 iron; 1 brewer; 10 ale from
       // 100 wheat, 60 berries or 30 of an orchard fruit; cheers the homes around.
       // Brewing time (as long as a coat, so meals do not cut it short) and reach: our estimates.
-      "id": "tavern", "name": "Taberna", "category": "Services",
+      "id": "tavern", "name": "Taberna", "nameEn": "Tavern", "category": "Services",
       "width": 5, "height": 5,
       "cost": { "labor": 90, "items": { "log": 52, "stone": 12, "iron": 20 } },
       "workers": 1, "profession": "Brewer",
@@ -249,7 +249,7 @@
       // Original: 1 labour and 1 stone per cell, 7 to 20 a side, flat ground;
       // one grave a cell, gravestones crumble in 4 to 6 years; living near it
       // cheers, and burying the dead shortens the family's grief.
-      "id": "cemetery", "name": "Cemitério", "category": "Services",
+      "id": "cemetery", "name": "Cemitério", "nameEn": "Cemetery", "category": "Services",
       "resizable": true, "minSize": 7, "maxSize": 20, "walkable": true,
       "costPerCell": { "labor": 1, "items": { "stone": 1 } },
       "isCemetery": true, "happinessNearby": 5, "happinessRadius": 30
@@ -258,7 +258,7 @@
       // Original: 45 labour, 30 logs, 12 stone; 2 herbalists; circle of 62;
       // herbs only under grown trees, more where the forest is dense. A herb
       // gives back half a heart (uneducated). Trip size and pace: our estimates.
-      "id": "herbalist", "name": "Ervanário", "category": "Services",
+      "id": "herbalist", "name": "Ervanário", "nameEn": "Herbalist", "category": "Services",
       "width": 4, "height": 4,
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
       "workers": 2, "profession": "Herbalist", "workDiameter": 62,
@@ -268,7 +268,7 @@
     {
       // Original: 150 labour, 52 logs, 78 stone, 32 iron; 1 physician; 30
       // patients; cures better with herbs; the sick inside do not spread it.
-      "id": "hospital", "name": "Hospital", "category": "Services",
+      "id": "hospital", "name": "Hospital", "nameEn": "Hospital", "category": "Services",
       "width": 6, "height": 6,
       "cost": { "labor": 150, "items": { "log": 52, "stone": 78, "iron": 32 } },
       "workers": 1, "profession": "Physician", "beds": 30

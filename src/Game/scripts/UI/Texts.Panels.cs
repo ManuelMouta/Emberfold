@@ -1,226 +1,472 @@
+using Banished2.Sim.Buildings;
+using Banished2.Sim.Climate;
+using Banished2.Sim.World;
+
 namespace Banished2.Game.UI;
 
-/// <summary>Texts of the building panel and of the title, new game and load screens.</summary>
+/// <summary>Texts of the building panel, the villagers, the menus and the messages of the game.</summary>
 public static partial class Texts
 {
-    // --- Shared ------------------------------------------------------------------------
+    // --- Shared -------------------------------------------------------------------------------
 
-    public const string Back = "Voltar";
-    public const string Confirm = "Confirmar?";
+    public static string Back => Lang.T("common.back");
 
-    // --- Title, new game and load screens -------------------------------------------------
+    public static string Confirm => Lang.T("common.confirm");
 
-    public const string Tagline = "Uma aldeia, um inverno de cada vez";
-    public const string MenuContinue = "Continuar";
-    public const string MenuNewGame = "Novo jogo";
-    public const string MenuExit = "Sair";
-    public const string NewGameName = "Nome da aldeia";
-    public const string NewGameSeed = "Semente do mapa";
-    public const string NewGameRandomSeed = "Aleatória";
-    public const string NewGameTerrain = "Terreno";
-    public const string NewGameClimate = "Clima";
-    public const string NewGameDifficulty = "Dificuldade";
-    public const string NewGameStart = "Começar";
-    public const string NewGameBadSeed = "A semente tem de ser um número inteiro positivo.";
-    public const string LoadButton = "Carregar";
-    public const string DeleteButton = "Apagar";
-    public const string NoSaves = "Ainda não há jogos gravados.";
+    // --- Title, new game and load screens ------------------------------------------------------
 
-    public static string DamagedSave(string name, string when) => $"{name}  —  ficheiro danificado  ({when})";
+    public static string GameTitle => Lang.T("app.title");
 
-    public static string Autosave(string village) => $"{village} (automático)";
+    public static string Tagline => Lang.T("menu.tagline");
+
+    public static string MenuContinue => Lang.T("menu.continue");
+
+    public static string MenuNewGame => Lang.T("menu.newGame");
+
+    public static string MenuExit => Lang.T("menu.exit");
+
+    public static string NewGameName => Lang.T("newGame.name");
+
+    public static string NewGameSeed => Lang.T("newGame.seed");
+
+    public static string NewGameRandomSeed => Lang.T("newGame.randomSeed");
+
+    public static string NewGameTerrain => Lang.T("newGame.terrain");
+
+    public static string NewGameClimate => Lang.T("newGame.climate");
+
+    public static string NewGameDifficulty => Lang.T("newGame.difficulty");
+
+    public static string NewGameStart => Lang.T("newGame.start");
+
+    public static string NewGameBadSeed => Lang.T("newGame.badSeed");
+
+    public static string LoadButton => Lang.T("load.load");
+
+    public static string DeleteButton => Lang.T("load.delete");
+
+    public static string NoSaves => Lang.T("load.none");
+
+    public static string TestVillage => Lang.T("village.test");
+
+    public static string Generating => Lang.T("loading.generating");
+
+    public static string Loading => Lang.T("loading.loading");
+
+    public static string Moment => Lang.T("loading.moment");
+
+    public static string DataError => Lang.T("error.data");
+
+    public static string CreateError => Lang.T("error.create");
+
+    public static string LoadError => Lang.T("error.load");
+
+    public static string DifficultyOption(string name, int families) => Lang.F("newGame.difficultyOption", name, families);
+
+    public static string ContinueTooltip(string village, int year) => Lang.F("menu.continueTooltip", village, year);
+
+    public static string DamagedSave(string name, string when) => Lang.F("load.damaged", name, when);
+
+    public static string Autosave(string village) => Lang.F("load.autosave", village);
 
     public static string SaveLine(string label, int year, int month, string climate, string difficulty, string when) =>
-        $"{label}  —  Ano {year}, {Month(month).ToLowerInvariant()}  ·  {climate}  ·  {difficulty}  ·  {when}";
+        Lang.F("load.line", label, year, Month(month).ToLowerInvariant(), climate, difficulty, when);
 
-    // --- Diet (task 8.6) ------------------------------------------------------------------
+    // --- Diet (task 8.6) ----------------------------------------------------------------------
 
     public static string Happiness(int happiness, int target, bool content, bool grieving, bool joyful, bool eyesore)
     {
         string trend = target > happiness ? " ↑" : target < happiness ? " ↓" : string.Empty;
-        string mood = content ? "contente" : "infeliz: trabalha mais devagar e para mais vezes";
-        string why = (grieving ? " · de luto" : string.Empty) + (joyful ? " · feliz com a família" : string.Empty)
-            + (eyesore ? " · pedreira ou mina à porta" : string.Empty);
-        return $"Felicidade {happiness}{trend} ({mood}){why}";
+        string line = Lang.F("villager.happiness", happiness, trend, content ? Lang.T("mood.content") : Lang.T("mood.unhappy"));
+        if (grieving)
+        {
+            line += " · " + Lang.T("mood.grieving");
+        }
+
+        if (joyful)
+        {
+            line += " · " + Lang.T("mood.joyful");
+        }
+
+        if (eyesore)
+        {
+            line += " · " + Lang.T("mood.eyesore");
+        }
+
+        return line;
     }
 
-    public static string Diet(int groups, int capPercent) =>
-        $"Dieta: {groups} de 4 grupos (cereais, vegetais, fruta, proteína) · saúde máxima {capPercent}%";
+    public static string Diet(int groups, int capPercent) => Lang.F("villager.diet", groups, capPercent);
 
-    public static string FoodGroupsLine(int grain, int vegetable, int fruit, int protein) =>
-        $"Cereais {grain} · vegetais {vegetable} · fruta {fruit} · proteína {protein}";
+    public static string FoodGroupsLine(int grain, int vegetable, int fruit, int protein) => Lang.F("food.groups", grain, vegetable, fruit, protein);
 
-    // --- Building panel ------------------------------------------------------------------
+    // --- Building panel ------------------------------------------------------------------------
 
-    public const string PanelPause = "Pausar";
-    public const string PanelResume = "Retomar";
-    public const string PanelDemolish = "Demolir";
-    public const string PanelCancelSite = "Cancelar obra";
-    public const string PanelFallow = "Pousio";
-    public const string PanelSowAgain = "Voltar a semear";
-    public const string PanelFallowTip = "Deixar o campo descansar no próximo ano (recupera a fertilidade)";
-    public const string PanelFewerWorkers = "Menos trabalhadores";
-    public const string PanelMoreWorkers = "Mais trabalhadores";
-    public const string PanelInactive = " (função na próxima fase)";
-    public const string PanelClearing = "A limpar o terreno";
-    public const string PanelPaused = " · em pausa";
-    public const string PanelNoBuilders = " · não há construtores!";
-    public const string PanelEmptyStorage = "Vazio";
-    public const string PanelFinished = "Concluído";
-    public const string NoneInStorage = " (não há em armazém)";
+    public static string PanelPause => Lang.T("panel.pause");
 
-    public static string PanelBuilding(float progress) => $"Em construção · {progress * 100:F0}%";
+    public static string PanelResume => Lang.T("panel.resume");
 
-    public static string PanelLabor(int percent) => $"Trabalho: {percent}%";
+    public static string PanelDemolish => Lang.T("panel.demolish");
 
-    public static string PanelStorageUse(int stored, int capacity) => $"Ocupado: {stored} de {capacity} ({stored * 100 / Math.Max(1, capacity)}%)";
+    public static string PanelCancelSite => Lang.T("panel.cancelSite");
 
-    public static string PanelWorkers(int working, int wanted, int most) => $"Trabalhadores: {working} (quer {wanted} de {most})";
+    public static string PanelFallow => Lang.T("panel.fallow");
 
-    public static string Delivered(string resource, int delivered, int required) => $"{resource}: {delivered} de {required}";
+    public static string PanelSowAgain => Lang.T("panel.sowAgain");
+
+    public static string PanelFallowTip => Lang.T("panel.fallowTip");
+
+    public static string PanelFewerWorkers => Lang.T("panel.fewerWorkers");
+
+    public static string PanelMoreWorkers => Lang.T("panel.moreWorkers");
+
+    public static string PanelClearing => Lang.T("panel.clearing");
+
+    public static string PanelEmptyStorage => Lang.T("panel.emptyStorage");
+
+    public static string PanelFinished => Lang.T("panel.finished");
+
+    public static string PanelCropTip => Lang.T("panel.cropTip");
+
+    /// <summary>A building that works only in a later phase of the game, with its name.</summary>
+    public static string NameInactive(string name) => Lang.F("panel.inactive", name);
+
+    public static string PanelBuilding(float progress, bool paused) =>
+        Lang.F(paused ? "panel.buildingPaused" : "panel.building", progress * 100f);
+
+    public static string PanelLabor(int percent, bool noBuilders) => Lang.F(noBuilders ? "panel.laborNoBuilders" : "panel.labor", percent);
+
+    public static string PanelStorageUse(int stored, int capacity) =>
+        Lang.F("panel.storageUse", stored, capacity, stored * 100 / Math.Max(1, capacity));
+
+    public static string PanelWorkers(int working, int wanted, int most) => Lang.F("panel.workers", working, wanted, most);
+
+    public static string Delivered(string resource, int delivered, int required, bool noneInStorage) =>
+        Lang.F(noneInStorage ? "panel.deliveredNone" : "panel.delivered", resource, delivered, required);
 
     // Fields
-    public const string CropWaiting = "À espera da sementeira (primavera)";
-    public const string CropFallow = "Em pousio este ano";
-    public const string CropNothing = "Nada semeado este ano";
-    public const string CropLost = "Perdido com a geada";
-    public const string CropHarvested = "Colhido";
-    public const string FieldFallowNextYear = " · em pousio a partir do próximo ano";
+    public static string CropWaiting => Lang.T("crop.waiting");
 
-    public const string PanelCropTip = "Mudar a cultura (só as que a aldeia tem sementes; se o campo já foi semeado, muda no próximo ano)";
+    public static string CropFallow => Lang.T("crop.fallow");
+
+    public static string CropNothing => Lang.T("crop.nothing");
+
+    public static string CropLost => Lang.T("crop.lost");
+
+    public static string CropHarvested => Lang.T("crop.harvested");
+
+    public static string FieldFertility(int percent, bool fallowNextYear) =>
+        Lang.F(fallowNextYear ? "field.fertilityFallow" : "field.fertility", percent);
 
     public static string PanelCrop(string now, string next, int known, int all) =>
-        now == next ? $"Cultura: {now} ({known} de {all} conhecidas)" : $"Cultura: {now} · no próximo ano: {next}";
+        now == next ? Lang.F("panel.crop", now, known, all) : Lang.F("panel.cropNext", now, next);
 
     public static string PanelTree(string now, string next, int known, int all) =>
-        now == next ? $"Árvores: {now} ({known} de {all} conhecidas)" : $"Árvores: {now} · ao replantar: {next}";
+        now == next ? Lang.F("panel.tree", now, known, all) : Lang.F("panel.treeNext", now, next);
 
-    public static string SaplingsFound(string fruit) => $"Os recolectores trouxeram rebentos: já se pode plantar {fruit.ToLowerInvariant()} nos pomares.";
+    public static string SaplingsFound(string fruit) => Lang.F("event.saplings", fruit);
 
-    public static string OrchardTrees(int planted, int trees) => planted < trees ? $"Árvores plantadas: {planted} de {trees}" : $"{trees} árvores";
+    public static string OrchardTrees(int planted, int trees) =>
+        planted < trees ? Lang.F("orchard.planted", planted, trees) : Lang.F("orchard.trees", trees);
 
-    public static string OrchardYoung(int years, int left) => $"Árvores com {years} anos: dão fruto daqui a {left} {(left == 1 ? "ano" : "anos")}";
+    public static string OrchardYoung(int years, int left) => Lang.F("orchard.young", Years(years), Years(left));
 
-    public static string OrchardBearing(int years, int percent) => $"Árvores com {years} anos: {percent}% da colheita plena";
+    public static string OrchardBearing(int years, int percent) => Lang.F("orchard.bearing", Years(years), percent);
 
-    public static string FruitGrowing(int percent) => $"Fruta a amadurecer: {percent}%";
+    public static string FruitGrowing(int percent) => Lang.F("orchard.growing", percent);
 
-    public static string FruitRipe(int picked, int trees) => $"Fruta madura: {picked} de {trees} árvores colhidas";
+    public static string FruitRipe(int picked, int trees) => Lang.F("orchard.ripe", picked, trees);
 
     /// <summary>Plural name of a kind of livestock.</summary>
     public static string Animals(string id) => id switch
     {
-        "cow" => "Vacas",
-        "sheep" => "Ovelhas",
-        "chicken" => "Galinhas",
+        "cow" => Lang.T("animal.cow"),
+        "sheep" => Lang.T("animal.sheep"),
+        "chicken" => Lang.T("animal.chicken"),
         _ => id,
     };
 
-    public static string LivestockFound(string id) => $"Um caçador trouxe animais perdidos: já se podem criar {Animals(id).ToLowerInvariant()} nos pastos.";
+    public static string LivestockFound(string id) => Lang.F("event.livestock", Animals(id).ToLowerInvariant());
 
     public static string PanelAnimals(string now, string next, int known, int all) =>
-        now == next ? $"Animais: {now} ({known} de {all} conhecidos)" : $"Animais: {now} · a mudar para: {next} (o pastor abate os atuais)";
+        now == next ? Lang.F("panel.animals", now, known, all) : Lang.F("panel.animalsNext", now, next);
 
-    public static string Herd(int animals, int capacity) => $"Rebanho: {animals} de {capacity}";
+    public static string Herd(int animals, int capacity) => Lang.F("panel.herd", animals, capacity);
 
-    public static string HerdEmpty(string kind) => $"Sem animais: a aldeia não tem {kind.ToLowerInvariant()} (os caçadores podem encontrá-los)";
+    public static string HerdEmpty(string kind) => Lang.F("panel.herdEmpty", kind.ToLowerInvariant());
 
-    public static string ProductsWaiting(int units, string product) => $"Por recolher: {units} de {product.ToLowerInvariant()}";
+    public static string ProductsWaiting(int units, string product) => Lang.F("panel.products", units, product.ToLowerInvariant());
 
-    public static string Manure(int radius) => $"O estrume aduba os campos num raio de {radius} células";
+    public static string Manure(int radius) => Lang.F("panel.manure", radius);
 
-    public static string Outbreak(string disease) =>
-        $"Surto de {disease.ToLowerInvariant()}! Os doentes contagiam quem anda perto; um hospital com médico isola-os e salva vidas.";
+    public static string Outbreak(string disease) => Lang.F("event.outbreak", disease.ToLowerInvariant());
 
     public static string Illness(string disease, int daysLeft, bool inHospital) =>
-        $"Doente: {disease.ToLowerInvariant()} ({daysLeft} dias){(inHospital ? " · no hospital" : string.Empty)}";
+        Lang.F(inHospital ? "villager.illnessHospital" : "villager.illness", disease.ToLowerInvariant(), DayCount(daysLeft));
 
-    public static string HospitalBeds(int patients, int beds) =>
-        $"Doentes internados: {patients} de {beds}. Isolados, não contagiam e morrem menos; com ervas no armazém, menos ainda.";
+    public static string HospitalBeds(int patients, int beds) => Lang.F("hospital.beds", patients, beds);
 
-    public const string HospitalNeedsPhysician = "Sem médico: o hospital não recebe doentes.";
+    public static string HospitalNeedsPhysician => Lang.T("hospital.noPhysician");
 
-    public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
+    public static string SeedsFound(string crop) => Lang.F("event.seeds", crop.ToLowerInvariant());
 
-    public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";
+    public static string CropSowing(int planted, int area) => Lang.F("crop.sowing", planted, area);
 
-    public static string CropGrowing(int percent) => $"A crescer: {percent}%";
+    public static string CropGrowing(int percent) => Lang.F("crop.growing", percent);
 
-    public static string CropRipe(int harvested, int planted) => $"Pronto a colher: {harvested} de {planted} células";
+    public static string CropRipe(int harvested, int planted) => Lang.F("crop.ripe", harvested, planted);
 
-    public static string CropForecast(int health, int expected) => $"Saúde da cultura: {health}% · colheita prevista: {expected}";
-
-    public static string FieldFertility(int percent) => $"Fertilidade média: {percent}%";
+    public static string CropForecast(int health, int expected) => Lang.F("crop.forecast", health, expected);
 
     // Houses
-    public const string HouseEmpty = "Vazia";
-    public const string HouseFireLit = "Lareira acesa";
-    public const string HouseFireOut = "Lareira apagada!";
+    public static string HouseEmpty => Lang.T("house.empty");
 
-    public static string BoardingHouseNote(int households) =>
-        $"Até {households} famílias à espera de casa própria. Mudam-se quando houver uma casa vazia; aqui não nascem crianças.";
+    public static string HouseFireLit => Lang.T("house.fireLit");
+
+    public static string HouseFireOut => Lang.T("house.fireOut");
+
+    public static string BoardingHouseNote(int households) => Lang.F("house.boarding", households);
 
     public static string ChapelServes(int seats, int people, int happiness) =>
         people <= seats
-            ? $"O clérigo serve a aldeia toda ({people} de {seats} lugares): +{happiness} de felicidade para todos."
-            : $"O clérigo só chega a {seats} de {people} pessoas: a felicidade divide-se. Construa outra capela.";
+            ? Lang.F("chapel.all", people, seats, happiness)
+            : Lang.F("chapel.crowded", seats, people);
 
-    public static string HerbalistForest(int trees, int reference, int percent) =>
-        $"Árvores adultas no círculo: {trees} (cheio com {reference}): cada ida traz {percent}% das ervas.";
+    public static string HerbalistForest(int trees, int reference, int percent) => Lang.F("herbalist.forest", trees, reference, percent);
 
-    public const string ChapelNeedsCleric = "Sem clérigo: a capela não alegra ninguém.";
+    public static string ChapelNeedsCleric => Lang.T("chapel.noCleric");
 
-    public static string CheersNearby(int happiness, int radius) => $"+{happiness} de felicidade para as casas a até {radius} células.";
+    public static string CheersNearby(int happiness, int radius) => Lang.F("cheers.nearby", happiness, radius);
 
-    public const string CheersWhenStaffed = "Sem trabalhador: não alegra ninguém.";
+    public static string CheersWhenStaffed => Lang.T("cheers.noWorker");
 
     public static string CemeteryPlots(int used, int plots) =>
         used < plots
-            ? $"Campas: {used} de {plots}. Enterrar os mortos encurta o luto da família; as lápides desfazem-se em 4 a 6 anos."
-            : $"Cheio: {used} de {plots} campas. Sem lugar, o luto das famílias dura o dobro.";
+            ? Lang.F("cemetery.room", used, plots)
+            : Lang.F("cemetery.full", used, plots);
 
-    public static string HouseFuelUse(int percent) => $"Gasta {percent}% da lenha de uma casa de madeira.";
+    public static string HouseFuelUse(int percent) => Lang.F("house.fuel", percent);
 
-    public static string HouseResidents(int residents, int capacity) => $"Moradores ({residents} de {capacity}):";
+    public static string HouseResidents(int residents, int capacity) => Lang.F("house.residents", residents, capacity);
 
-    public static string HouseResident(string name, int age, string stage) => $"  {name}, {age} anos · {stage}";
+    public static string HouseResident(string name, int age, string stage) => Lang.F("house.resident", name, Years(age), stage);
 
-    public static string HouseSupplies(int food, int firewood) => $"Comida: {food} · lenha: {firewood}";
+    public static string HouseSupplies(int food, int firewood) => Lang.F("house.supplies", food, firewood);
 
     // Workplaces
-    public const string Produces = "Produz: ";
-    public const string ProducesFrom = " a partir de ";
-    public const string WhoWorksHere = "Quem trabalha aqui:";
-    public const string OnSite = "No local:";
+    /// <summary>What a workplace makes, from what it needs, and how long one cycle of work takes.</summary>
+    public static string Production(string outputs, string? inputs, string duration) =>
+        inputs is null
+            ? Lang.F("work.produces", outputs, duration)
+            : Lang.F("work.producesFrom", outputs, inputs, duration);
 
-    public static string OnSiteWithCapacity(int stored, int capacity) => $"No local ({stored} de {capacity}):";
+    public static string WhoWorksHere => Lang.T("work.whoWorksHere");
 
-    public static string WorkPerCycle(string duration) => $" · {duration} de trabalho por ciclo";
+    public static string OnSite => Lang.T("work.onSite");
 
-    public static string NextHunt(long days) => $"Próxima caça daqui a {days} dias";
+    public static string OnSiteWithCapacity(int stored, int capacity) => Lang.F("work.onSiteCapacity", stored, capacity);
 
-    public static string HuntsDeer(int amount, string resource, int days) => $"Caça veados: {amount} de {resource} por animal, no máximo um a cada {days} dias";
+    public static string NextHunt(long days) => Lang.F("hunt.next", DayCount(days));
 
-    public static string FishesIn(int water, int fishPercent, int waterPercent) =>
-        $"Pesca em {water} células de água ({waterPercent}% do ideal) · peixe: {fishPercent}% do máximo";
+    public static string HuntsDeer(int amount, string resource, int days) => Lang.F("hunt.deer", amount, resource, DayCount(days));
 
-    public static string Extracts(int amount, string resource, string duration) => $"Extrai {amount} de {resource.ToLowerInvariant()} a cada {duration} de trabalho";
+    public static string FishesIn(int water, int fishPercent, int waterPercent) => Lang.F("fish.in", water, waterPercent, fishPercent);
 
-    public static string Deposit(int percent, int left, string resource) => $"Jazigo: {percent}% (ainda cerca de {left} de {resource.ToLowerInvariant()})";
+    public static string Extracts(int amount, string resource, string duration) => Lang.F("work.extracts", amount, resource.ToLowerInvariant(), duration);
 
-    public const string DepositSpent = "Jazigo esgotado: os trabalhadores já não têm o que tirar";
+    public static string Deposit(int percent, int left, string resource) => Lang.F("work.deposit", percent, left, resource.ToLowerInvariant());
 
-    public const string NoCoat = "Sem casaco: sente o frio todo";
+    public static string DepositSpent => Lang.T("work.depositSpent");
 
-    public static string Coat(string coats, string left) => $"Veste {coats.ToLowerInvariant().Replace("casacos", "casaco")} ({left} de uso)";
+    public static string NoCoat => Lang.T("coat.none");
 
-    public static string Makes(string resource) => $"Faz: {resource.ToLowerInvariant()}";
+    /// <summary>The coat a villager wears (one coat: the singular name, by resource id) and how much of it is left.</summary>
+    public static string Coat(string coatId, string left) => Lang.F("coat.wears", Lang.T($"coat.one.{coatId}"), left);
 
-    public static string MineDigs(string resource) => $"A mina tira: {resource.ToLowerInvariant()}";
+    public static string Makes(string resource) => Lang.F("work.makes", resource.ToLowerInvariant());
 
-    public static string ForestsInRadius(int radius) => $"Planta e abate árvores num raio de {radius} células";
+    public static string MineDigs(string resource) => Lang.F("work.mine", resource.ToLowerInvariant());
 
-    public static string GathersInRadius(int radius) => $"Apanha bagas, cogumelos e raízes num raio de {radius} células";
+    public static string ForestsInRadius(int radius) => Lang.F("work.forests", radius);
 
-    public static string Worker(string name, int skill, string activity) => $"  {name} · competência {skill} · {activity.ToLowerInvariant()}";
+    public static string GathersInRadius(int radius) => Lang.F("work.gathers", radius);
+
+    public static string Worker(string name, int skill, string activity) => Lang.F("work.worker", name, skill, activity.ToLowerInvariant());
+
+    // --- Build menu ---------------------------------------------------------------------------
+
+    public static string Category(Sim.Data.BuildingCategory category) => category switch
+    {
+        Sim.Data.BuildingCategory.Housing => Lang.T("category.housing"),
+        Sim.Data.BuildingCategory.Storage => Lang.T("category.storage"),
+        Sim.Data.BuildingCategory.Food => Lang.T("category.food"),
+        Sim.Data.BuildingCategory.Production => Lang.T("category.production"),
+        Sim.Data.BuildingCategory.Infrastructure => Lang.T("category.infrastructure"),
+        _ => Lang.T("category.services"),
+    };
+
+    public static string GatherButton => Lang.T("build.gather");
+
+    public static string CancelGatherButton => Lang.T("build.cancelGather");
+
+    public static string LaterPhase => Lang.T("build.laterPhase");
+
+    public static string GatherHint => Lang.T("hint.gather");
+
+    public static string CancelGatherHint => Lang.T("hint.cancelGather");
+
+    /// <summary>The hint above the toolbar while a building is being placed.</summary>
+    public static string PlaceHint(string name, string cost, string status, bool laterPhase) =>
+        laterPhase ? Lang.F("hint.placeLater", name, cost, status) : Lang.F("hint.place", name, cost, status);
+
+    public static string PlaceStraight => Lang.T("place.line");
+
+    public static string PlaceArea => Lang.T("place.area");
+
+    public static string PlaceClick => Lang.T("place.click");
+
+    /// <summary>The cost of a building: its materials, and its labour (per cell, for the buildings that cost it by cell).</summary>
+    public static string Cost(string materials, int labor, bool perCell)
+    {
+        string work = labor > 0
+            ? Lang.F(perCell ? "cost.laborPerCell" : "cost.labor", labor)
+            : Lang.T(perCell ? "cost.noLaborPerCell" : "cost.noLabor");
+        return materials.Length == 0 ? work : materials + ", " + work;
+    }
+
+    // --- Placement messages (Interaction) -------------------------------------------------------
+
+    public static string Placement(Sim.Buildings.PlacementResult result) => result switch
+    {
+        PlacementResult.OutOfMap => Lang.T("placement.outOfMap"),
+        PlacementResult.BadSize => Lang.T("placement.badSize"),
+        PlacementResult.Water => Lang.T("placement.water"),
+        PlacementResult.Mountain => Lang.T("placement.mountain"),
+        PlacementResult.Occupied => Lang.T("placement.occupied"),
+        PlacementResult.FeatureInTheWay => Lang.T("placement.featureInTheWay"),
+        PlacementResult.NotBuildable => Lang.T("placement.notBuildable"),
+        PlacementResult.TooSteep => Lang.T("placement.tooSteep"),
+        PlacementResult.Road => Lang.T("placement.road"),
+        PlacementResult.NeedsWater => Lang.T("placement.needsWater"),
+        PlacementResult.NeedsLandAtEnds => Lang.T("placement.needsLandAtEnds"),
+        PlacementResult.NeedsRock => Lang.T("placement.needsRock"),
+        PlacementResult.NeedsShore => Lang.T("placement.needsShore"),
+        PlacementResult.NeedsMountain => Lang.T("placement.needsMountain"),
+        PlacementResult.Pit => Lang.T("placement.pit"),
+        _ => string.Empty,
+    };
+
+    // --- Game messages and the status bar -------------------------------------------------------
+
+    public static string SaveDone => Lang.T("save.done");
+
+    public static string NoQuickSave => Lang.T("save.noQuick");
+
+    public static string SaveFailed => Lang.T("save.failed");
+
+    public static string GatherNothing => Lang.T("gather.nothing");
+
+    public static string HudDate(int year, int month, int day) => Lang.F("hud.date", year, Month(month), day + 1);
+
+    public static string HudClimate(float temperature, WinterSeverity winter, SummerKind summer) =>
+        Lang.F("hud.climate", temperature, Winter(winter), Summer(summer));
+
+    public static string HudPaused => Lang.T("hud.paused");
+
+    public static string HudSlowed => Lang.T("hud.slowed");
+
+    public static string FoodCount(int food, int villagers) => Lang.F("hud.food", food, Villagers(villagers));
+
+    public static string Overlay(OverlayMode mode) => mode switch
+    {
+        OverlayMode.Fertility => Lang.T("overlay.fertility"),
+        OverlayMode.Walkability => Lang.T("overlay.walkability"),
+        OverlayMode.Happiness => Lang.T("overlay.happiness"),
+        _ => string.Empty,
+    };
+
+    public static string CellTitle(int x, int y) => Lang.F("cell.title", x, y);
+
+    public static string CellTerrain(TerrainType terrain, float elevation) => Lang.F("cell.terrain", Terrain(terrain), elevation);
+
+    public static string CellFertility(int percent) => Lang.F("cell.fertility", percent);
+
+    public static string CellTree(string feature, string stage, int lifePercent) => Lang.F("cell.tree", feature, stage, lifePercent);
+
+    public static string CellBerries(string feature, int berries) => Lang.F("cell.berries", feature, berries);
+
+    public static string CellUnits(string feature, int units) => Lang.F("cell.units", feature, units);
+
+    public static string CellBlocked => Lang.T("cell.blocked");
+
+    public static string CellPassage(int percent) => Lang.F("cell.passage", percent);
+
+    public static string CellMarked => Lang.T("cell.marked");
+
+    // --- Villagers ----------------------------------------------------------------------------
+
+    public static string VillagerHeader(string name, int age, string stage) => Lang.F("villager.header", name, Years(age), stage);
+
+    public static string Carrying(int amount, string resource) => Lang.F("villager.carrying", amount, resource.ToLowerInvariant());
+
+    public static string HomeState(bool hasHome) => Lang.T(hasHome ? "villager.hasHome" : "villager.noHome");
+
+    public static string ToolWear(string percent) => Lang.F("villager.tool", percent);
+
+    public static string NoTool => Lang.T("villager.noTool");
+
+    /// <summary>Married, in the grammar of the villager's sex: "Casado com", "Casada com".</summary>
+    public static string Married(bool female, string spouse) => Lang.F(female ? "villager.marriedFemale" : "villager.marriedMale", spouse);
+
+    public static string Single(bool female) => Lang.T(female ? "villager.singleFemale" : "villager.singleMale");
+
+    public static string Expecting => Lang.T("villager.expecting");
+
+    public static string VillagerSkill(string profession, int skill, int productivity) => Lang.F("villager.skill", profession, skill, productivity);
+
+    public static string NotWorkingYet => Lang.T("villager.notWorking");
+
+    public static string Retired(bool female) => Lang.T(female ? "villager.retiredFemale" : "villager.retiredMale");
+
+    public static string VillagerNeeds(string fullness, string warmth, string health) => Lang.F("villager.needs", fullness, warmth, health);
+
+    public static string FollowHint => Lang.T("villager.followHint");
+
+    public static string BestAt(string skills) => Lang.F("villager.bestAt", skills);
+
+    // --- Professions panel --------------------------------------------------------------------
+
+    public static string ProfessionCount(int current, int capacity, int wanted) => Lang.F("profession.count", current, capacity, wanted);
+
+    public static string BuilderCount(int current, int wanted) => Lang.F("profession.countBuilder", current, wanted);
+
+    public static string Average(int average) => Lang.F("profession.average", average);
+
+    public static string BestSkill(string average, string name, int skill) => Lang.F("profession.best", average, name, skill);
+
+    // --- Debug panel (developer view, reached with its key) ------------------------------------
+
+    public static string DebugChunks(double rebuildsPerSecond) => Lang.F("debug.chunks", rebuildsPerSecond);
+
+    public static string DebugAllocated(double kbPerSecond, int gen0) => Lang.F("debug.allocated", kbPerSecond, gen0);
+
+    public static string DebugFps(double fps, double processMs) => Lang.F("debug.fps", fps, processMs);
+
+    public static string DebugDraw(double calls, double millionTriangles) => Lang.F("debug.draw", calls, millionTriangles);
+
+    public static string DebugVideo(double megabytes) => Lang.F("debug.video", megabytes);
+
+    public static string DebugSimulation(double peakMs, long ticks) => Lang.F("debug.simulation", peakMs, ticks);
+
+    public static string DebugTick(double averageUs, double peakUs) => Lang.F("debug.tick", averageUs, peakUs);
+
+    public static string DebugSystems(double commands, double climate, double ecology, double villagers, double villagersPeak) =>
+        Lang.F("debug.systems", commands, climate, ecology, villagers, villagersPeak);
+
+    public static string DebugPaths(long nodes, long searches, long tasks) => Lang.F("debug.paths", nodes, searches, tasks);
+
+    public static string DebugObjects(long objects, long tick) => Lang.F("debug.objects", objects, tick);
+
+    public static string DebugSeason(float leaves, float autumn, float winter, float snow, float ice) =>
+        Lang.F("debug.season", leaves, autumn, winter, snow, ice);
 }

@@ -226,18 +226,18 @@
     // player's list): death odds, radius and weight as given; their "time
     // between transmissions" (0.5 to 0.9) read as tenths of 10 days.
     "diseases": [
-      { "id": "plague", "name": "Peste", "deathOneIn": 3, "spreadEveryDays": 9, "radius": 12, "weight": 1 },
-      { "id": "cholera", "name": "Cólera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5 },
-      { "id": "smallpox", "name": "Varíola", "deathOneIn": 5, "spreadEveryDays": 9, "radius": 8, "weight": 50 },
-      { "id": "tuberculosis", "name": "Tuberculose", "deathOneIn": 8, "spreadEveryDays": 8, "radius": 8, "weight": 20 },
-      { "id": "measles", "name": "Sarampo", "deathOneIn": 10, "spreadEveryDays": 8, "radius": 8, "weight": 30 },
-      { "id": "typhus", "name": "Tifo", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40 },
-      { "id": "scarlet_fever", "name": "Escarlatina", "deathOneIn": 15, "spreadEveryDays": 7, "radius": 8, "weight": 50 },
-      { "id": "yellow_fever", "name": "Febre-amarela", "deathOneIn": 20, "spreadEveryDays": 7, "radius": 8, "weight": 60 },
-      { "id": "dysentery", "name": "Disenteria", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80 },
-      { "id": "mumps", "name": "Papeira", "deathOneIn": 35, "spreadEveryDays": 5, "radius": 8, "weight": 90 },
-      { "id": "influenza", "name": "Gripe", "deathOneIn": 50, "spreadEveryDays": 6, "radius": 8, "weight": 100 },
-      { "id": "diphtheria", "name": "Difteria", "deathOneIn": 80, "spreadEveryDays": 6, "radius": 8, "weight": 80 }
+      { "id": "plague", "name": "Peste", "nameEn": "Plague", "deathOneIn": 3, "spreadEveryDays": 9, "radius": 12, "weight": 1 },
+      { "id": "cholera", "name": "Cólera", "nameEn": "Cholera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5 },
+      { "id": "smallpox", "name": "Varíola", "nameEn": "Smallpox", "deathOneIn": 5, "spreadEveryDays": 9, "radius": 8, "weight": 50 },
+      { "id": "tuberculosis", "name": "Tuberculose", "nameEn": "Tuberculosis", "deathOneIn": 8, "spreadEveryDays": 8, "radius": 8, "weight": 20 },
+      { "id": "measles", "name": "Sarampo", "nameEn": "Measles", "deathOneIn": 10, "spreadEveryDays": 8, "radius": 8, "weight": 30 },
+      { "id": "typhus", "name": "Tifo", "nameEn": "Typhus", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40 },
+      { "id": "scarlet_fever", "name": "Escarlatina", "nameEn": "Scarlet fever", "deathOneIn": 15, "spreadEveryDays": 7, "radius": 8, "weight": 50 },
+      { "id": "yellow_fever", "name": "Febre-amarela", "nameEn": "Yellow fever", "deathOneIn": 20, "spreadEveryDays": 7, "radius": 8, "weight": 60 },
+      { "id": "dysentery", "name": "Disenteria", "nameEn": "Dysentery", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80 },
+      { "id": "mumps", "name": "Papeira", "nameEn": "Mumps", "deathOneIn": 35, "spreadEveryDays": 5, "radius": 8, "weight": 90 },
+      { "id": "influenza", "name": "Gripe", "nameEn": "Influenza", "deathOneIn": 50, "spreadEveryDays": 6, "radius": 8, "weight": 100 },
+      { "id": "diphtheria", "name": "Difteria", "nameEn": "Diphtheria", "deathOneIn": 80, "spreadEveryDays": 6, "radius": 8, "weight": 80 }
     ],
     // Our estimates: an outbreak about once in three years in a healthy
     // village, more often when many are in poor health; 20 days ill, losing

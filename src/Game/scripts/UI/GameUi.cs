@@ -24,6 +24,9 @@ public enum OverlayMode
 /// </summary>
 public partial class GameUi : CanvasLayer
 {
+    /// <summary>Logs, stone, iron, firewood and tools are always in the resource bar; other goods once there are some.</summary>
+    private const int AlwaysShownResources = 5;
+
     private const double RefreshSeconds = 0.2;
     private const double ToastSeconds = 2.5;
 
@@ -227,19 +230,12 @@ public partial class GameUi : CanvasLayer
     {
         Simulation sim = _session.Simulation;
         SimRunner runner = _session.Runner;
-        string speed = runner.Paused ? "em pausa" : $"{runner.Speed}×";
-        string throttled = runner.Throttled ? " (limitado)" : string.Empty;
-        _status.Text = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{sim.Params.VillageName}\nAno {sim.Clock.Year} · {Texts.Month(sim.Clock.Month)} · dia {sim.Clock.DayOfMonth + 1}\n{sim.Climate.TemperatureC:F0} °C · inverno {Texts.Winter(sim.Climate.Winter)} · verão {Texts.Summer(sim.Climate.Summer)} · {speed}{throttled}");
+        string speed = runner.Paused ? Texts.HudPaused : $"{runner.Speed}×";
+        string throttled = runner.Throttled ? " " + Texts.HudSlowed : string.Empty;
+        _status.Text = sim.Params.VillageName + "\n" + Texts.HudDate(sim.Clock.Year, sim.Clock.Month, sim.Clock.DayOfMonth) + "\n"
+            + Texts.HudClimate(sim.Climate.TemperatureC, sim.Climate.Winter, sim.Climate.Summer) + " · " + speed + throttled;
 
-        _overlay.Text = _session.Overlay switch
-        {
-            OverlayMode.Fertility => "Sobreposição: fertilidade do solo (O para mudar)",
-            OverlayMode.Walkability => "Sobreposição: facilidade de passagem (O para mudar)",
-            OverlayMode.Happiness => "Sobreposição: felicidade de cada casa, de vermelho (infelizes) a verde; anel roxo: há doentes (O para mudar)",
-            _ => string.Empty,
-        };
+        _overlay.Text = Texts.Overlay(_session.Overlay);
         _overlayPanel.Visible = _overlay.Text.Length > 0;
 
         // Totals in the village (storage, houses and workplaces), food grouped
@@ -260,16 +256,17 @@ public partial class GameUi : CanvasLayer
                 storedFood += sim.Buildings.TotalStock(resource.Index);
                 if (amount > 0)
                 {
-                    foodDetail.Append(CultureInfo.InvariantCulture, $"  {resource.Name}: {amount}\n");
+                    foodDetail.Append(CultureInfo.InvariantCulture, $"  {Lang.Name(resource)}: {amount}\n");
                 }
             }
-            else
+            else if (amount > 0 || resource.Index < AlwaysShownResources)
             {
-                text.Append(CultureInfo.InvariantCulture, $"{resource.Name} {amount}   ");
+                // The basics always; the rest only once the village has some (the bar must not cover the date).
+                text.Append(CultureInfo.InvariantCulture, $"{Lang.Name(resource)} {amount}   ");
             }
         }
 
-        text.Append(CultureInfo.InvariantCulture, $"Comida {food}   ·   {sim.Villagers.Store.Slots.Count} aldeões");
+        text.Append(Texts.FoodCount(food, sim.Villagers.Store.Slots.Count));
         _resources.Text = text.ToString();
         _resources.TooltipText = Texts.FoodGroupsLine(byGroup[1], byGroup[2], byGroup[3], byGroup[4]) + "\n" + foodDetail.ToString().TrimEnd();
         _professions.Refresh();
@@ -367,43 +364,44 @@ public partial class GameUi : CanvasLayer
         byte data = grid.FeatureData[index];
         int cost = _session.Simulation.Navigation.CostAt(index);
 
-        CultureInfo culture = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
-        text.Append(culture, $"Célula {cell.X}, {cell.Y}\n");
-        text.Append(culture, $"Terreno: {Texts.Terrain(terrain)} · altitude {grid.Elevation[index]:F1} m\n");
+        text.Append(Texts.CellTitle(cell.X, cell.Y)).Append('\n');
+        text.Append(Texts.CellTerrain(terrain, grid.Elevation[index])).Append('\n');
         if (terrain == TerrainType.Grass)
         {
-            text.Append(culture, $"Fertilidade: {grid.Fertility[index]}%\n");
+            text.Append(Texts.CellFertility(grid.Fertility[index])).Append('\n');
         }
 
-        text.Append(Texts.Feature(kind));
+        string feature = Texts.Feature(kind);
         if (Features.IsTree(kind))
         {
-            text.Append(culture, $" · {Texts.TreeStage(Features.StageOf(data))} ({data * 100 / 255}% da vida)");
+            text.Append(Texts.CellTree(feature, Texts.TreeStage(Features.StageOf(data)), data * 100 / 255));
         }
         else if (kind == FeatureKind.BerryBush)
         {
-            text.Append(culture, $" · {data} bagas");
+            text.Append(Texts.CellBerries(feature, data));
         }
         else if (kind is FeatureKind.Stone or FeatureKind.IronOre)
         {
-            text.Append(culture, $" · {data} unidades");
+            text.Append(Texts.CellUnits(feature, data));
+        }
+        else
+        {
+            text.Append(feature);
         }
 
         text.Append('\n');
-        text.Append(cost == NavMap.Blocked
-            ? "Intransitável"
-            : string.Create(CultureInfo.InvariantCulture, $"Passagem: {NavMap.BaseCost * 100 / cost}% da velocidade normal"));
+        text.Append(cost == NavMap.Blocked ? Texts.CellBlocked : Texts.CellPassage(NavMap.BaseCost * 100 / cost));
 
         int building = _session.Simulation.Buildings.BuildingAt(index);
         if (building >= 0)
         {
-            text.Append(culture, $"\n{_session.Simulation.Buildings.DefOf(building).Name}");
+            text.Append('\n').Append(Lang.Name(_session.Simulation.Buildings.DefOf(building)));
         }
 
         if (_session.Simulation.Tasks.IsMarked(index))
         {
-            text.Append("\nMarcado para recolha");
+            text.Append('\n').Append(Texts.CellMarked);
         }
 
         _cellText.Text = text.ToString();
@@ -417,23 +415,30 @@ public partial class GameUi : CanvasLayer
         Sim.Villagers.VillagerStore store = sim.Villagers.Store;
         string activity = Texts.Activity(sim.Villagers.ActivityOf(slot));
         string carrying = store.CarryAmount[slot] > 0
-            ? $"\nLeva {store.CarryAmount[slot]} × {sim.Data.Resources[store.CarryResource[slot]].Name.ToLowerInvariant()}"
+            ? "\n" + Texts.Carrying(store.CarryAmount[slot], Lang.Name(sim.Data.Resources[store.CarryResource[slot]]))
             : string.Empty;
         NeedsConfig needs = sim.Data.Config.Needs;
-        string home = sim.Villagers.HomeOf(slot) >= 0 ? "tem casa" : "sem casa";
+        string home = Texts.HomeState(sim.Villagers.HomeOf(slot) >= 0);
         string tool = store.ToolWear[slot] > 0
-            ? $"ferramenta {Texts.Percent(store.ToolWear[slot], sim.Data.Config.Villagers.ToolDurabilityTicks)}"
-            : "sem ferramenta";
+            ? Texts.ToolWear(Texts.Percent(store.ToolWear[slot], sim.Data.Config.Villagers.ToolDurabilityTicks))
+            : Texts.NoTool;
         Sim.Villagers.VillagerSystem villagers = sim.Villagers;
+        bool female = store.Sex[slot] == Sim.Villagers.Sex.Female;
         int age = villagers.AgeOf(slot);
         int spouse = villagers.SpouseOf(slot);
-        string family = spouse >= 0 ? $"casado(a) com {villagers.NameOf(spouse)}" : "solteiro(a)";
-        string expecting = villagers.IsExpecting(slot) ? " · à espera de bebé" : string.Empty;
+        string family = spouse >= 0 ? Texts.Married(female, villagers.NameOf(spouse)) : Texts.Single(female);
+        string expecting = villagers.IsExpecting(slot) ? " · " + Texts.Expecting : string.Empty;
         string profession = villagers.IsWorkingAdult(slot)
-            ? $"{Texts.Profession(store.Profession[slot])} · competência {villagers.SkillOf(slot, store.Profession[slot])} ({villagers.ProductivityPercent(slot)}%)"
-            : age < sim.Data.Config.Population.AdultAge ? "Ainda não trabalha (ajuda a partir dos 6)" : "Reformado(a)";
-        _cellText.Text = $"{villagers.NameOf(slot)}, {age} anos ({Texts.Stage(villagers.StageOf(slot), store.Sex[slot])})\n{family}{expecting}\n{profession}\n{activity}{carrying}\n"
-            + $"Saciedade {Texts.Percent(store.Fullness[slot], needs.MaxFullness)} · calor {Texts.Percent(store.Warmth[slot], needs.MaxWarmth)} · saúde {Texts.Percent(store.Health[slot], needs.MaxHealth)}\n"
+            ? Texts.VillagerSkill(Texts.Profession(store.Profession[slot]), villagers.SkillOf(slot, store.Profession[slot]), villagers.ProductivityPercent(slot))
+            : age < sim.Data.Config.Population.AdultAge ? Texts.NotWorkingYet : Texts.Retired(female);
+        _cellText.Text = Texts.VillagerHeader(villagers.NameOf(slot), age, Texts.Stage(villagers.StageOf(slot), store.Sex[slot])) + "\n"
+            + family + expecting + "\n"
+            + profession + "\n"
+            + activity + carrying + "\n"
+            + Texts.VillagerNeeds(
+                Texts.Percent(store.Fullness[slot], needs.MaxFullness),
+                Texts.Percent(store.Warmth[slot], needs.MaxWarmth),
+                Texts.Percent(store.Health[slot], needs.MaxHealth)) + "\n"
             + Texts.Diet(villagers.DietGroupsOf(slot), villagers.HealthCapOf(slot) * 100 / needs.MaxHealth) + "\n"
             + Texts.Happiness(
                 store.Happiness[slot],
@@ -444,12 +449,12 @@ public partial class GameUi : CanvasLayer
                 villagers.EyesoreNearHome(slot)) + "\n"
             + (villagers.DiseaseOf(slot) is int illness && illness >= 0
                 ? Texts.Illness(
-                    sim.Data.Config.Disease.Diseases[illness].Name,
+                    Lang.Name(sim.Data.Config.Disease.Diseases[illness]),
                     (int)Math.Max(0, (store.SickUntil[slot] - sim.Clock.Tick) / sim.Data.Config.Time.TicksPerDay),
                     villagers.InHospital(slot)) + "\n"
                 : string.Empty)
-            + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Name, Texts.Percent(store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks))) + "\n"
-            + $"{home} · {tool}\n{BestSkills(villagers, slot)}\n(F para seguir com a câmara)";
+            + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Id, Texts.Percent(store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks))) + "\n"
+            + home + " · " + tool + "\n" + BestSkills(villagers, slot) + "\n" + Texts.FollowHint;
         _cellPanel.Visible = true;
     }
 
@@ -467,7 +472,7 @@ public partial class GameUi : CanvasLayer
         }
 
         skills.Sort((a, b) => b.Skill != a.Skill ? b.Skill.CompareTo(a.Skill) : a.Profession.CompareTo(b.Profession));
-        return "Melhor em: " + string.Join(" · ", skills.Take(3).Select(s => $"{Texts.Profession(s.Profession)} {s.Skill}"));
+        return Texts.BestAt(string.Join(" · ", skills.Take(3).Select(s => $"{Texts.Profession(s.Profession)} {s.Skill}")));
     }
 
     private void RefreshDebug()
@@ -477,9 +482,8 @@ public partial class GameUi : CanvasLayer
             long rebuilds = _session.Features.RebuildCount;
             long allocated = GC.GetTotalAllocatedBytes();
             int gen0 = GC.CollectionCount(0);
-            // The project uses invariant globalisation, so plain interpolation is culture-safe.
-            _debugRates = $"chunks reconstruídos/s: {(rebuilds - _lastRebuilds) / _sinceDebugSample:F0}\n"
-                + $"memória alocada: {(allocated - _lastAllocated) / 1024.0 / _sinceDebugSample:F0} KB/s · GC gen0: {gen0 - _lastGen0}";
+            _debugRates = Texts.DebugChunks((rebuilds - _lastRebuilds) / _sinceDebugSample) + "\n"
+                + Texts.DebugAllocated((allocated - _lastAllocated) / 1024.0 / _sinceDebugSample, gen0 - _lastGen0);
             _lastRebuilds = rebuilds;
             _lastAllocated = allocated;
             _lastGen0 = gen0;
@@ -490,17 +494,23 @@ public partial class GameUi : CanvasLayer
         SimTimings timings = sim.Timings;
         (float leaves, float autumn, float winter, float snow, float ice) = _session.Seasons.Current;
         _debugText.Text =
-            $"{Engine.GetFramesPerSecond():F0} FPS · {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:F2} ms process\n"
-            + $"desenho: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame):F0} chamadas · "
-            + $"{Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame) / 1e6:F2} M triângulos\n"
-            + $"memória vídeo: {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MB\n"
-            + $"simulação por fotograma: {_simMsPeak:F2} ms (pico) · {_session.Runner.LastFrameTicks} ticks\n"
-            + $"tick: {timings.TickAverageUs:F1} µs médio · {timings.TickPeakUs:F0} µs pico\n"
-            + $"  comandos {timings.AverageUs(SimSystem.Commands):F2} · clima {timings.AverageUs(SimSystem.Climate):F2} · ecologia {timings.AverageUs(SimSystem.Ecology):F2} · aldeões {timings.AverageUs(SimSystem.Villagers):F1} µs (pico {timings.PeakUs(SimSystem.Villagers):F0})\n"
-            + $"caminhos: {sim.Villagers.Paths.UsedThisTick:N0} nós no último tick · {sim.Villagers.Paths.SearchCount:N0} pesquisas · {sim.Tasks.Slots.Count:N0} tarefas\n"
-            + $"{_debugRates}\n"
-            + $"objetos: {_session.Features.InstanceTotal:N0} · tick {sim.Clock.Tick:N0}\n"
-            + $"estação: folhas {leaves:F2} · outono {autumn:F2} · inverno {winter:F2} · neve {snow:F2} · gelo {ice:F2}";
+            Texts.DebugFps(Engine.GetFramesPerSecond(), Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000) + "\n"
+            + Texts.DebugDraw(
+                Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame),
+                Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame) / 1e6) + "\n"
+            + Texts.DebugVideo(Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576.0) + "\n"
+            + Texts.DebugSimulation(_simMsPeak, _session.Runner.LastFrameTicks) + "\n"
+            + Texts.DebugTick(timings.TickAverageUs, timings.TickPeakUs) + "\n"
+            + Texts.DebugSystems(
+                timings.AverageUs(SimSystem.Commands),
+                timings.AverageUs(SimSystem.Climate),
+                timings.AverageUs(SimSystem.Ecology),
+                timings.AverageUs(SimSystem.Villagers),
+                timings.PeakUs(SimSystem.Villagers)) + "\n"
+            + Texts.DebugPaths(sim.Villagers.Paths.UsedThisTick, sim.Villagers.Paths.SearchCount, sim.Tasks.Slots.Count) + "\n"
+            + _debugRates + "\n"
+            + Texts.DebugObjects(_session.Features.InstanceTotal, sim.Clock.Tick) + "\n"
+            + Texts.DebugSeason(leaves, autumn, winter, snow, ice);
         timings.ResetPeaks();
     }
 }

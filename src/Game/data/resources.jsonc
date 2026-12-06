@@ -5,58 +5,58 @@
   // Weights are the original game's (docs/01-mecanicas-banished.md, section 3.2).
   // A villager carries 100 weight units; a stockpile holds 250 per cell.
   "resources": [
-    { "id": "log", "name": "Toros", "category": "Material", "weight": 11 },
-    { "id": "stone", "name": "Pedra", "category": "Material", "weight": 15 },
-    { "id": "iron", "name": "Ferro", "category": "Material", "weight": 25 },
-    { "id": "firewood", "name": "Lenha", "category": "Fuel", "weight": 4 },
-    { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 10 },
-    { "id": "berries", "name": "Bagas", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "wheat", "name": "Trigo", "category": "Food", "group": "Grain", "weight": 1 },
-    { "id": "venison", "name": "Carne de veado", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "log", "name": "Toros", "nameEn": "Logs", "category": "Material", "weight": 11 },
+    { "id": "stone", "name": "Pedra", "nameEn": "Stone", "category": "Material", "weight": 15 },
+    { "id": "iron", "name": "Ferro", "nameEn": "Iron", "category": "Material", "weight": 25 },
+    { "id": "firewood", "name": "Lenha", "nameEn": "Firewood", "category": "Fuel", "weight": 4 },
+    { "id": "tool", "name": "Ferramentas", "nameEn": "Tools", "category": "Tool", "weight": 10 },
+    { "id": "berries", "name": "Bagas", "nameEn": "Berries", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "wheat", "name": "Trigo", "nameEn": "Wheat", "category": "Food", "group": "Grain", "weight": 1 },
+    { "id": "venison", "name": "Carne de veado", "nameEn": "Venison", "category": "Food", "group": "Protein", "weight": 1 },
     // Phase 8. New resources go at the end: saves store resource indices.
-    { "id": "fish", "name": "Peixe", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "corn", "name": "Milho", "category": "Food", "group": "Grain", "weight": 1 },
-    { "id": "beans", "name": "Feijão", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "cabbage", "name": "Couve", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "potato", "name": "Batata", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "squash", "name": "Abóbora-menina", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "pumpkin", "name": "Abóbora", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "peppers", "name": "Pimento", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "fish", "name": "Peixe", "nameEn": "Fish", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "corn", "name": "Milho", "nameEn": "Corn", "category": "Food", "group": "Grain", "weight": 1 },
+    { "id": "beans", "name": "Feijão", "nameEn": "Beans", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "cabbage", "name": "Couve", "nameEn": "Cabbage", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "potato", "name": "Batata", "nameEn": "Potatoes", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "squash", "name": "Abóbora-menina", "nameEn": "Squash", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "pumpkin", "name": "Abóbora", "nameEn": "Pumpkins", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "peppers", "name": "Pimento", "nameEn": "Peppers", "category": "Food", "group": "Vegetable", "weight": 1 },
     // Gathered beside the berries (original: roots, onions, mushrooms).
-    { "id": "roots", "name": "Raízes", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "mushrooms", "name": "Cogumelos", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "roots", "name": "Raízes", "nameEn": "Roots", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "mushrooms", "name": "Cogumelos", "nameEn": "Mushrooms", "category": "Food", "group": "Vegetable", "weight": 1 },
     // Orchards (task 8.2): fruit, and nuts that count as protein (original).
-    { "id": "apple", "name": "Maçã", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "cherry", "name": "Cereja", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "pear", "name": "Pera", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "plum", "name": "Ameixa", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "peach", "name": "Pêssego", "category": "Food", "group": "Fruit", "weight": 1 },
-    { "id": "chestnut", "name": "Castanha", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "pecan", "name": "Noz-pecã", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "walnut", "name": "Noz", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "apple", "name": "Maçã", "nameEn": "Apples", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "cherry", "name": "Cereja", "nameEn": "Cherries", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "pear", "name": "Pera", "nameEn": "Pears", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "plum", "name": "Ameixa", "nameEn": "Plums", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "peach", "name": "Pêssego", "nameEn": "Peaches", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "chestnut", "name": "Castanha", "nameEn": "Chestnuts", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "pecan", "name": "Noz-pecã", "nameEn": "Pecans", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "walnut", "name": "Noz", "nameEn": "Walnuts", "category": "Food", "group": "Protein", "weight": 1 },
     // Livestock (task 8.4). Original: cows give beef and leather, sheep mutton
     // and wool, chickens eggs and meat; no milk. Wool and leather are for the
     // clothes of Phase 9.
-    { "id": "beef", "name": "Carne de vaca", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "mutton", "name": "Carneiro", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "chicken", "name": "Galinha", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "eggs", "name": "Ovos", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "wool", "name": "Lã", "category": "Material", "weight": 10 },
-    { "id": "leather", "name": "Couro", "category": "Material", "weight": 10 },
+    { "id": "beef", "name": "Carne de vaca", "nameEn": "Beef", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "mutton", "name": "Carneiro", "nameEn": "Mutton", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "chicken", "name": "Galinha", "nameEn": "Chicken", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "eggs", "name": "Ovos", "nameEn": "Eggs", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "wool", "name": "Lã", "nameEn": "Wool", "category": "Material", "weight": 10 },
+    { "id": "leather", "name": "Couro", "nameEn": "Leather", "category": "Material", "weight": 10 },
     // Phase 9. Coal is also a household fuel (original), burnt only without firewood.
-    { "id": "coal", "name": "Carvão", "category": "Fuel", "weight": 15, "burnOrder": 1 },
+    { "id": "coal", "name": "Carvão", "nameEn": "Coal", "category": "Fuel", "weight": 15, "burnOrder": 1 },
     // Original: steel tools last twice as long as iron ones and work no faster.
-    { "id": "steel_tool", "name": "Ferramentas de aço", "category": "Tool", "weight": 10, "toolDurabilityTicks": 50000 },
+    { "id": "steel_tool", "name": "Ferramentas de aço", "nameEn": "Steel tools", "category": "Tool", "weight": 10, "toolDurabilityTicks": 50000 },
     // Coats (task 9.1). Original: hide and wool coats are "fair", the warm coat
     // "excellent"; they wear out. Our estimates: a fair coat lets through 65%
     // of the cold and lasts about two winters out of doors, a warm coat 40%.
-    { "id": "hide_coat", "name": "Casacos de couro", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
-    { "id": "wool_coat", "name": "Casacos de lã", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
-    { "id": "warm_coat", "name": "Casacos quentes", "category": "Clothing", "weight": 10, "coatColdPercent": 40, "coatDurabilityTicks": 15000 },
+    { "id": "hide_coat", "name": "Casacos de couro", "nameEn": "Hide coats", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
+    { "id": "wool_coat", "name": "Casacos de lã", "nameEn": "Wool coats", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
+    { "id": "warm_coat", "name": "Casacos quentes", "nameEn": "Warm coats", "category": "Clothing", "weight": 10, "coatColdPercent": 40, "coatDurabilityTicks": 15000 },
     // Phase 10. Ale from the tavern (original: 10 a batch), drunk for happiness.
     // Weight 5 (our figure): a full load is two batches, so it leaves the tavern often.
-    { "id": "ale", "name": "Cerveja", "category": "Drink", "weight": 5 },
+    { "id": "ale", "name": "Cerveja", "nameEn": "Ale", "category": "Drink", "weight": 5 },
     // Herbs from the herbalist (task 10.2), taken when health is low.
-    { "id": "herbs", "name": "Ervas", "category": "Medicine", "weight": 1 }
+    { "id": "herbs", "name": "Ervas", "nameEn": "Herbs", "category": "Medicine", "weight": 1 }
   ]
 }

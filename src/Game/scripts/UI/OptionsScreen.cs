@@ -10,7 +10,8 @@ namespace Banished2.Game.UI;
 /// </summary>
 public static class OptionsScreen
 {
-    public static Control Create(Action back)
+    /// <param name="reopen">Shows this screen again (after the language changes, so it is redrawn in it).</param>
+    public static Control Create(Action back, Action reopen)
     {
         GameSettings settings = GameSettings.Current;
         Control root = Ui.ScreenRoot("Options");
@@ -20,7 +21,7 @@ public static class OptionsScreen
         root.AddChild(dim);
 
         var tabs = new TabContainer { CustomMinimumSize = new Vector2(640, 460) };
-        tabs.AddChild(Graphics(root, settings));
+        tabs.AddChild(Graphics(root, settings, reopen));
         tabs.AddChild(Sound(settings));
         tabs.AddChild(Keys(root, settings));
 
@@ -35,8 +36,21 @@ public static class OptionsScreen
         return root;
     }
 
-    private static Control Graphics(Control root, GameSettings settings)
+    private static Control Graphics(Control root, GameSettings settings, Action reopen)
     {
+        // Language (task 11.0): applied at once; the screen is drawn again in it.
+        Language[] languages = [Language.Portuguese, Language.English];
+        OptionButton language = Ui.Options([Texts.LanguageName(Language.Portuguese), Texts.LanguageName(Language.English)], (int)settings.Language);
+        language.ItemSelected += index =>
+        {
+            settings.Language = languages[index];
+            settings.Save();
+            Lang.Use(settings.Language);
+            reopen();
+        };
+        Label languageNote = Ui.Label(Texts.LanguageNote, GameTheme.SmallFontSize, GameTheme.TextDim);
+        languageNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+
         OptionButton quality = Ui.Options(Texts.QualityNames, (int)settings.Quality);
         quality.ItemSelected += index =>
         {
@@ -58,7 +72,7 @@ public static class OptionsScreen
 
         Label note = Ui.Label(Texts.QualityNote, GameTheme.SmallFontSize, GameTheme.TextDim);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        VBoxContainer page = Ui.VBox(14, Ui.Field(Texts.OptionsQuality, quality), note, fullscreen, vsync);
+        VBoxContainer page = Ui.VBox(14, Ui.Field(Texts.OptionsLanguage, language), languageNote, Ui.Field(Texts.OptionsQuality, quality), note, fullscreen, vsync);
         page.Name = Texts.OptionsGraphicsTab;
         return Padded(page);
     }

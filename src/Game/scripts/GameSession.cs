@@ -360,7 +360,7 @@ public partial class GameSession : Node3D
             }
             else
             {
-                _ui.ShowToast("Ainda não há uma gravação desta aldeia.");
+                _ui.ShowToast(UI.Texts.NoQuickSave);
             }
         }
     }
@@ -403,7 +403,7 @@ public partial class GameSession : Node3D
         }
 
         SaveGame.Snapshot snapshot = SaveGame.Capture(Simulation);
-        _saveMessage = quiet ? string.Empty : "Jogo gravado.";
+        _saveMessage = quiet ? string.Empty : UI.Texts.SaveDone;
         _saveTask = Task.Run(() => _store.Write(snapshot, name));
     }
 
@@ -443,10 +443,10 @@ public partial class GameSession : Node3D
                     Save(SaveStore.AutosaveName, quiet: true);
                     break;
                 case SimEventType.PlacementRejected:
-                    _ui.ShowToast(Interaction.PlacementText((Sim.Buildings.PlacementResult)simEvent.A));
+                    _ui.ShowToast(UI.Texts.Placement((Sim.Buildings.PlacementResult)simEvent.A));
                     break;
                 case SimEventType.GatherMarked when simEvent.A == 0:
-                    _ui.ShowToast("Não há árvores, pedras ou ferro nessa área.");
+                    _ui.ShowToast(UI.Texts.GatherNothing);
                     break;
                 case SimEventType.VillagerDied:
                 {
@@ -458,19 +458,19 @@ public partial class GameSession : Node3D
                 case SimEventType.SeedsFound:
                 {
                     int resource = Simulation.Data.Config.Farming.Crops[simEvent.A].ResourceIndex;
-                    _ui.Notify(UI.Texts.SeedsFound(Simulation.Data.Resources[resource].Name), toast: true);
+                    _ui.Notify(UI.Texts.SeedsFound(Lang.Name(Simulation.Data.Resources[resource])), toast: true);
                     break;
                 }
 
                 case SimEventType.SaplingsFound:
                 {
                     int resource = Simulation.Data.Config.Orchard.Trees[simEvent.A].ResourceIndex;
-                    _ui.Notify(UI.Texts.SaplingsFound(Simulation.Data.Resources[resource].Name), toast: true);
+                    _ui.Notify(UI.Texts.SaplingsFound(Lang.Name(Simulation.Data.Resources[resource])), toast: true);
                     break;
                 }
 
                 case SimEventType.Outbreak:
-                    _ui.Notify(UI.Texts.Outbreak(Simulation.Data.Config.Disease.Diseases[simEvent.A].Name), toast: true);
+                    _ui.Notify(UI.Texts.Outbreak(Lang.Name(Simulation.Data.Config.Disease.Diseases[simEvent.A])), toast: true);
                     break;
 
                 case SimEventType.LivestockFound:
@@ -487,7 +487,7 @@ public partial class GameSession : Node3D
                 }
 
                 case SimEventType.BuildingCompleted when simEvent.A >= 0:
-                    _ui.Notify(UI.Texts.Completed(Simulation.Data.Buildings[simEvent.B].Name), toast: false);
+                    _ui.Notify(UI.Texts.Completed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;
             }
         }
@@ -505,7 +505,7 @@ public partial class GameSession : Node3D
         if (task.IsFaulted)
         {
             GD.PushError($"Save failed: {task.Exception}");
-            _ui.ShowToast("Não foi possível gravar o jogo.");
+            _ui.ShowToast(UI.Texts.SaveFailed);
         }
         else if (_saveMessage.Length > 0)
         {

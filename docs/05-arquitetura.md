@@ -307,6 +307,15 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - cerveja de 90 em 90 dias e com peso 5;
   - o luto a metade com campa.
 
+### D25 — Línguas: pt-PT e EN (tarefa 11.0)
+
+- **Pedido do utilizador (dezembro de 2026):** o jogo existe em português de Portugal e em inglês. A documentação continua só em pt-PT.
+- **Textos da interface:** em `src/Game/locale/pt-PT.jsonc` e `en.jsonc`, um objeto plano de chave para texto, com marcadores `{0}`. `UI/Texts*.cs` mantém a mesma interface, mas cada texto vem de `Lang.T`/`Lang.F`. Frases inteiras, nunca bocados colados no código; o género e o plural do português têm chaves próprias.
+- **Nomes dos dados:** cada recurso, edifício, clima, dificuldade e doença tem `name` (pt) e `nameEn` nos ficheiros de dados, e o carregamento recusa os que não o tiverem. No jogo passam sempre por `Lang.Name(def)`. Os nomes de aldeias e de pessoas são nomes próprios e não se traduzem.
+- **Números:** cada língua escreve-os à sua maneira (pt "0,2" e "7,5 mil"; en "0.2" e "7.5k"). O projeto corre com globalização invariante, por isso o formato é construído à mão em `Lang`.
+- **Escolha da língua:** a língua do sistema na primeira vez; depois, a das Opções (o ecrã é redesenhado logo). A simulação e as gravações nunca guardam texto traduzido. Nos testes automáticos usa-se `--lang=pt|en`.
+- **Testes:** as duas línguas têm as mesmas chaves e os mesmos marcadores, sem textos vazios; todos os dados têm nome em inglês; uma varredura recusa texto escrito nos scripts fora dos ficheiros de língua (exceto mensagens para quem programa).
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

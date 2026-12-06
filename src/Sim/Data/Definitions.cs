@@ -53,6 +53,9 @@ public sealed record ResourceDef
 
     public required string Name { get; init; }
 
+    /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
+    public required string NameEn { get; init; }
+
     public required ResourceCategory Category { get; init; }
 
     /// <summary>Weight of one unit; limits how much a villager carries and a store holds.</summary>
@@ -232,6 +235,9 @@ public sealed record BuildingDef
     public required string Id { get; init; }
 
     public required string Name { get; init; }
+
+    /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
+    public required string NameEn { get; init; }
 
     public required BuildingCategory Category { get; init; }
 
@@ -451,6 +457,9 @@ public sealed record ClimateDef
 
     public required string Name { get; init; }
 
+    /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
+    public required string NameEn { get; init; }
+
     /// <summary>Mean temperature in Celsius for each of the 12 months; month 0 is early spring.</summary>
     public required float[] MonthlyMeanC { get; init; }
 
@@ -475,6 +484,9 @@ public sealed record DifficultyDef
     public required string Id { get; init; }
 
     public required string Name { get; init; }
+
+    /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
+    public required string NameEn { get; init; }
 
     public required int Families { get; init; }
 
@@ -1141,6 +1153,9 @@ public sealed record DiseaseDef
     public required string Id { get; init; }
 
     public required string Name { get; init; }
+
+    /// <summary>The name in English (the game is in pt-PT and EN, task 11.0).</summary>
+    public required string NameEn { get; init; }
 
     /// <summary>One patient in this many dies of it (without a hospital).</summary>
     public int DeathOneIn { get; set; } = 20;

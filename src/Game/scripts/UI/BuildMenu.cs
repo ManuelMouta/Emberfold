@@ -12,14 +12,14 @@ namespace Banished2.Game.UI;
 /// </summary>
 public sealed class BuildMenu
 {
-    private static readonly (BuildingCategory Category, string Name)[] Categories =
+    private static readonly BuildingCategory[] Categories =
     [
-        (BuildingCategory.Housing, "Habitação"),
-        (BuildingCategory.Storage, "Armazéns"),
-        (BuildingCategory.Food, "Comida"),
-        (BuildingCategory.Production, "Produção"),
-        (BuildingCategory.Infrastructure, "Estradas"),
-        (BuildingCategory.Services, "Serviços"),
+        BuildingCategory.Housing,
+        BuildingCategory.Storage,
+        BuildingCategory.Food,
+        BuildingCategory.Production,
+        BuildingCategory.Infrastructure,
+        BuildingCategory.Services,
     ];
 
     private readonly Simulation _simulation;
@@ -36,12 +36,12 @@ public sealed class BuildMenu
         _simulation = simulation;
         _interaction = interaction;
 
-        _gather = Toggle("Recolher (R)", () => _interaction.SetTool(Tool.Gather));
-        _cancel = Toggle("Cancelar recolha (X)", () => _interaction.SetTool(Tool.CancelGather));
+        _gather = Toggle(Texts.GatherButton, () => _interaction.SetTool(Tool.Gather));
+        _cancel = Toggle(Texts.CancelGatherButton, () => _interaction.SetTool(Tool.CancelGather));
         HBoxContainer main = Ui.HBox(8, _gather, _cancel, new VSeparator());
-        foreach ((BuildingCategory category, string name) in Categories)
+        foreach (BuildingCategory category in Categories)
         {
-            Button button = Toggle(name, () => OpenCategory(category));
+            Button button = Toggle(Texts.Category(category), () => OpenCategory(category));
             _categoryButtons[category] = button;
             main.AddChild(button);
         }
@@ -64,8 +64,8 @@ public sealed class BuildMenu
         {
             return _interaction.ActiveTool switch
             {
-                Tool.Gather => "Arraste para marcar árvores, pedra e ferro para recolha. Esc termina.",
-                Tool.CancelGather => "Arraste para desmarcar. Esc termina.",
+                Tool.Gather => Texts.GatherHint,
+                Tool.CancelGather => Texts.CancelGatherHint,
                 Tool.Place when _interaction.PlaceDef is { } def => PlaceHint(def),
                 _ => string.Empty,
             };
@@ -109,9 +109,9 @@ public sealed class BuildMenu
                 continue;
             }
 
-            string label = def.Inactive ? $"{def.Name} ·" : def.Name;
+            string label = def.Inactive ? $"{Lang.Name(def)} ·" : Lang.Name(def);
             Button button = Toggle(label, () => _interaction.SetPlacement(def.Id));
-            button.TooltipText = CostText(def) + (def.Inactive ? "\nFunção na próxima fase do desenvolvimento." : string.Empty);
+            button.TooltipText = def.Inactive ? CostText(def) + "\n" + Texts.LaterPhase : CostText(def);
             _buildingButtons[def.Id] = button;
             _buildingRow.AddChild(button);
         }
@@ -120,32 +120,30 @@ public sealed class BuildMenu
     private string PlaceHint(BuildingDef def)
     {
         string how = def.Shape != PlacementShape.Area
-            ? "Arraste em linha reta."
-            : def.Resizable ? "Clique (4×4) ou arraste para escolher o tamanho." : "Clique para colocar · T roda.";
+            ? Texts.PlaceStraight
+            : def.Resizable ? Texts.PlaceArea : Texts.PlaceClick;
         string status = _interaction.PlacementState == Sim.Buildings.PlacementResult.Ok
             ? how
-            : Interaction.PlacementText(_interaction.PlacementState);
-        string inactive = def.Inactive ? " · função na próxima fase" : string.Empty;
-        return $"{def.Name} — {CostText(def)}{inactive}\n{status} Esc termina.";
+            : Texts.Placement(_interaction.PlacementState);
+        return Texts.PlaceHint(Lang.Name(def), CostText(def), status, def.Inactive);
     }
 
     private string CostText(BuildingDef def)
     {
-        var text = new StringBuilder();
+        var materials = new StringBuilder();
         bool perCell = def.CostPerCell.Labor > 0 || def.CostPerCell.Items.Count > 0;
         foreach (ResourceAmount item in perCell ? def.ResolvedCostPerCell : def.ResolvedCost)
         {
-            text.Append($"{item.Amount} {_simulation.Data.Resources[item.ResourceIndex].Name.ToLowerInvariant()}, ");
+            if (materials.Length > 0)
+            {
+                materials.Append(", ");
+            }
+
+            materials.Append(item.Amount).Append(' ').Append(Lang.Name(_simulation.Data.Resources[item.ResourceIndex]).ToLowerInvariant());
         }
 
         int labor = perCell ? def.CostPerCell.Labor : def.Cost.Labor;
-        text.Append(labor > 0 ? $"trabalho {labor}" : "sem trabalho de construção");
-        if (perCell)
-        {
-            text.Append(" por célula");
-        }
-
-        return text.ToString();
+        return Texts.Cost(materials.ToString(), labor, perCell);
     }
 
     private static Button Toggle(string text, Action onPressed)

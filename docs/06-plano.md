@@ -24,7 +24,8 @@
 | 8 | Variedade alimentar | **Concluída** |
 | 9 | Roupa, pedra e minério | **Concluída** |
 | 10 | Saúde e felicidade | **Concluída** |
-| 11 a 14 | Versões seguintes | |
+| 11 | Línguas, comércio e mercados | **Em curso** |
+| 12 a 14 | Versões seguintes | |
 
 ---
 
@@ -322,13 +323,20 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média nunca desce abaixo de 55 (declarado no teste); num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** felicidade de 300 aldeões num dia e um surto entre 300 aldeões medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 11 — Comércio e mercados
-| # | Tarefa |
-|---|---|
-| 11.1 | **S** Mercado: vendedores levam bens para um ponto central; os aldeões no raio abastecem-se lá |
-| 11.2 | **S** Posto de comércio no rio; mercadores de barco, com tipos e preços |
-| 11.3 | **S** Comprar sementes e gado; encomendas |
-| 11.4 | **J** Interface de troca |
+### Fase 11 — Línguas, comércio e mercados (em curso)
+
+**Objetivo:** o jogo em português de Portugal e em inglês (pedido do utilizador, dezembro de 2026); depois o mercado e o comércio do original: mercadores de barco com tipos, preços e encomendas, e as sementes e o gado que só se compram.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 11.0 | **J** Línguas pt-PT e EN: textos da interface em ficheiros por língua (`src/Game/locale`), nomes dos dados nas duas línguas nos ficheiros de dados, números e datas à maneira de cada língua, língua nas Opções (por omissão a do sistema). A simulação e as gravações nunca guardam texto traduzido | Testes: as duas línguas têm as mesmas chaves e os mesmos marcadores, sem valores vazios; todos os recursos, edifícios, doenças, profissões, atividades, causas de morte e meses têm texto nas duas; nenhum texto escrito fora dos ficheiros de língua; percurso de UI nas duas línguas |
+| 11.1 | **S** Mercado (raio de 90 de diâmetro, 10 000 de capacidade, até 25 vendedores com carrinhos de 500): os vendedores trazem de tudo dos armazéns; as casas no raio abastecem-se lá primeiro. Do mercado só se tira para consumo (nunca volta para os armazéns) | Testes: o vendedor enche o mercado com vários grupos de comida; uma casa no raio abastece-se no mercado e come mais variado; os bens não andam para trás e para a frente |
+| 11.2 | **S** Posto de comércio na margem de um rio grande (água ligada à borda do mapa, com largura mínima); alvos de stock por bem (comando), trabalhadores levam bens até lá; mercadores de barco (cerca de uma visita por ano por posto, ficam uma estação), cinco tipos com o que vendem e compram; troca por valor (valores do original nos dados), comando de troca e de dispensar; os aldeões nunca se abastecem no posto; mercadores podem trazer doenças | Testes: colocação só junto a rio grande; o posto enche até ao alvo e não serve de armazém; um mercador chega, fica e parte; a troca só passa com valor equilibrado; comandos com teste de repetição |
+| 11.3 | **S** Comprar sementes (2500) e gado (400, 600 e 800; os animais vão para um pasto com espaço) e encomendas (+25%, trazidas na visita seguinte desse mercador) | Testes: comprar sementes ensina a cultura; o gado comprado aparece num pasto; uma encomenda chega na visita seguinte e custa mais 25% |
+| 11.4 | **J** Interface do posto (armazém, troca, encomendas), do mercado e avisos de chegada; modelos (mercado, posto, barco) entregues com cada tarefa | Capturas `--art` e percurso de UI nas duas línguas |
+
+**Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados), constrói um mercado e, onde há rio grande, um posto de comércio onde compra sementes ou gado; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** vendedores e mercadores medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 12 — Educação, nómadas e câmara
 | # | Tarefa |

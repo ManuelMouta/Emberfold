@@ -33,6 +33,9 @@ public sealed class GameSettings
 
     public bool VSync { get; set; } = true;
 
+    /// <summary>Language of the game (task 11.0); the computer's when there is no settings file.</summary>
+    public UI.Language Language { get; set; } = UI.Lang.FromSystem();
+
     /// <summary>Linear volume per <see cref="AudioBus"/>.</summary>
     public float[] Volumes { get; } = [0.8f, 0.7f, 0.8f, 0.6f];
 
@@ -49,6 +52,7 @@ public sealed class GameSettings
             settings.Quality = (GraphicsQuality)Math.Clamp((int)file.GetValue("graphics", "quality", (int)settings.Quality), 0, 2);
             settings.Fullscreen = (bool)file.GetValue("graphics", "fullscreen", settings.Fullscreen);
             settings.VSync = (bool)file.GetValue("graphics", "vsync", settings.VSync);
+            settings.Language = (UI.Language)Math.Clamp((int)file.GetValue("general", "language", (int)settings.Language), 0, 1);
             for (int bus = 0; bus < settings.Volumes.Length; bus++)
             {
                 settings.Volumes[bus] = Math.Clamp((float)file.GetValue("audio", ((AudioBus)bus).ToString(), settings.Volumes[bus]), 0f, 1f);
@@ -84,6 +88,7 @@ public sealed class GameSettings
         file.SetValue("graphics", "quality", (int)Quality);
         file.SetValue("graphics", "fullscreen", Fullscreen);
         file.SetValue("graphics", "vsync", VSync);
+        file.SetValue("general", "language", (int)Language);
         for (int bus = 0; bus < Volumes.Length; bus++)
         {
             file.SetValue("audio", ((AudioBus)bus).ToString(), Volumes[bus]);

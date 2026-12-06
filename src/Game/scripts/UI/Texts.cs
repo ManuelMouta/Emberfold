@@ -3,166 +3,224 @@ using Banished2.Sim.World;
 
 namespace Banished2.Game.UI;
 
-/// <summary>Display texts in Portuguese. One place, so a translation later is easy.</summary>
+/// <summary>
+/// Display texts. Every text is a key of the language files (<c>locale/*.jsonc</c>),
+/// read through <see cref="Lang"/>; numbers come in as placeholders, so each language
+/// writes them its own way.
+/// </summary>
 public static partial class Texts
 {
-    public const string ProfessionsTitle = "Profissões (J)";
-    public const string EventLogTitle = "Acontecimentos (L)";
-    public const string NoFirewood = "Há casas sem lenha e está frio!";
-    public const string NoFood = "Acabou a comida nos armazéns!";
-    public const string Homeless = "Há famílias sem casa.";
+    // --- Language and options (task 11.0) ---------------------------------------------------
 
-    // --- Help (task 7.5) -------------------------------------------------------------
+    /// <summary>A language's own name, the same whatever language is in use.</summary>
+    public static string LanguageName(Language language) => Lang.T(language == Language.English ? "language.english" : "language.portuguese");
 
-    public const string HelpTitle = "Ajuda";
-    public const string HelpControlsTitle = "Controlos";
-    public const string HelpStepsTitle = "Primeiros passos";
-    public const string HelpClose = "Fechar (F1)";
-    public const string HudHint = "F1 ajuda e primeiros passos · Esc menu";
+    public static string OptionsLanguage => Lang.T("options.language");
 
-    public const string StepStorage = "Fazer uma pilha de armazenamento (P) ou um celeiro, perto da carroça.";
-    public const string StepGather = "Marcar árvores e pedras para recolha (R, arrastar): os toros e a pedra pagam as obras.";
-    public const string StepHouses = "Construir casas (H) até não haver famílias sem casa antes do outono.";
-    public const string StepFood = "Ter uma fonte de comida: cabana de recolector, de caçador ou um campo.";
-    public const string StepFirewood = "Construir um cortador de lenha: sem lenha, as casas arrefecem e há mortes de frio.";
-    public const string StepForester = "Construir um silvicultor para a floresta não acabar.";
-    public const string StepTools = "Construir um ferreiro antes de as ferramentas se gastarem.";
+    public static string LanguageNote => Lang.T("options.languageNote");
 
-    public const string HelpTips =
-        "Dicas: o inverno é o teste. Guarda comida e lenha para vários meses e não deixes a pilha encher. "
-        + "Cada profissão tira gente aos trabalhadores livres, que são quem constrói e transporta. "
-        + "Clica num aldeão ou num edifício para ver o estado; J mostra as profissões e L os acontecimentos.";
+    // --- Top bar, alerts and event log ------------------------------------------------------
+
+    public static string ProfessionsTitle => Lang.T("hud.professions");
+
+    public static string EventLogTitle => Lang.T("hud.eventLog");
+
+    public static string HudHint => Lang.T("hud.hint");
+
+    public static string NoFirewood => Lang.T("alert.noFirewood");
+
+    public static string NoFood => Lang.T("alert.noFood");
+
+    public static string Homeless => Lang.T("alert.homeless");
+
+    // --- Help (task 7.5) ----------------------------------------------------------------------
+
+    public static string HelpTitle => Lang.T("help.title");
+
+    public static string HelpControlsTitle => Lang.T("help.controls");
+
+    public static string HelpStepsTitle => Lang.T("help.steps");
+
+    public static string HelpClose => Lang.T("help.close");
+
+    public static string StepStorage => Lang.T("help.step.storage");
+
+    public static string StepGather => Lang.T("help.step.gather");
+
+    public static string StepHouses => Lang.T("help.step.houses");
+
+    public static string StepFood => Lang.T("help.step.food");
+
+    public static string StepFirewood => Lang.T("help.step.firewood");
+
+    public static string StepForester => Lang.T("help.step.forester");
+
+    public static string StepTools => Lang.T("help.step.tools");
+
+    public static string HelpTips => Lang.T("help.tips");
 
     /// <summary>Every rebindable action with its name, in the order the help and the options list them.</summary>
-    public static readonly (string Action, string Label)[] ActionLabels =
+    public static (string Action, string Label)[] ActionLabels =>
     [
-        (InputActions.CameraForward, "Câmara para a frente"),
-        (InputActions.CameraBack, "Câmara para trás"),
-        (InputActions.CameraLeft, "Câmara para a esquerda"),
-        (InputActions.CameraRight, "Câmara para a direita"),
-        (InputActions.CameraRotateLeft, "Rodar para a esquerda"),
-        (InputActions.CameraRotateRight, "Rodar para a direita"),
-        (InputActions.CameraZoomIn, "Aproximar"),
-        (InputActions.CameraZoomOut, "Afastar"),
-        (InputActions.FollowSelected, "Seguir o aldeão selecionado"),
-        (InputActions.Pause, "Pausa"),
-        (InputActions.Speed1, "Velocidade 1×"),
-        (InputActions.Speed2, "Velocidade 2×"),
-        (InputActions.Speed3, "Velocidade 5×"),
-        (InputActions.Speed4, "Velocidade 10×"),
-        (InputActions.ToolGather, "Marcar para recolha"),
-        (InputActions.ToolCancelGather, "Cancelar recolha"),
-        (InputActions.ToolStockpile, "Pilha de armazenamento"),
-        (InputActions.ToolHouse, "Casa"),
-        (InputActions.ToolRoad, "Estrada"),
-        (InputActions.Rotate, "Rodar o edifício"),
-        (InputActions.CycleOverlay, "Sobreposições do terreno"),
-        (InputActions.ToggleGrid, "Grelha"),
-        (InputActions.ToggleProfessions, "Profissões"),
-        (InputActions.ToggleEventLog, "Acontecimentos"),
-        (InputActions.ToggleStatistics, "Estatísticas"),
-        (InputActions.ToggleHelp, "Ajuda"),
-        (InputActions.QuickSave, "Gravação rápida"),
-        (InputActions.QuickLoad, "Carregar a gravação rápida"),
-        (InputActions.ToggleDebug, "Painel de depuração"),
-        (InputActions.Menu, "Menu e cancelar"),
+        (InputActions.CameraForward, Lang.T("action.cameraForward")),
+        (InputActions.CameraBack, Lang.T("action.cameraBack")),
+        (InputActions.CameraLeft, Lang.T("action.cameraLeft")),
+        (InputActions.CameraRight, Lang.T("action.cameraRight")),
+        (InputActions.CameraRotateLeft, Lang.T("action.rotateLeft")),
+        (InputActions.CameraRotateRight, Lang.T("action.rotateRight")),
+        (InputActions.CameraZoomIn, Lang.T("action.zoomIn")),
+        (InputActions.CameraZoomOut, Lang.T("action.zoomOut")),
+        (InputActions.FollowSelected, Lang.T("action.followSelected")),
+        (InputActions.Pause, Lang.T("action.pause")),
+        (InputActions.Speed1, Lang.T("action.speed1")),
+        (InputActions.Speed2, Lang.T("action.speed2")),
+        (InputActions.Speed3, Lang.T("action.speed3")),
+        (InputActions.Speed4, Lang.T("action.speed4")),
+        (InputActions.ToolGather, Lang.T("action.gather")),
+        (InputActions.ToolCancelGather, Lang.T("action.cancelGather")),
+        (InputActions.ToolStockpile, Lang.T("action.stockpile")),
+        (InputActions.ToolHouse, Lang.T("action.house")),
+        (InputActions.ToolRoad, Lang.T("action.road")),
+        (InputActions.Rotate, Lang.T("action.rotateBuilding")),
+        (InputActions.CycleOverlay, Lang.T("action.overlay")),
+        (InputActions.ToggleGrid, Lang.T("action.grid")),
+        (InputActions.ToggleProfessions, Lang.T("action.professions")),
+        (InputActions.ToggleEventLog, Lang.T("action.events")),
+        (InputActions.ToggleStatistics, Lang.T("action.statistics")),
+        (InputActions.ToggleHelp, Lang.T("action.help")),
+        (InputActions.QuickSave, Lang.T("action.quickSave")),
+        (InputActions.QuickLoad, Lang.T("action.quickLoad")),
+        (InputActions.ToggleDebug, Lang.T("action.debugPanel")),
+        (InputActions.Menu, Lang.T("action.menu")),
     ];
 
-    public static readonly string[] MouseHelp =
+    public static string[] MouseHelp =>
     [
-        "Botão esquerdo: selecionar, colocar, arrastar áreas",
-        "Botão direito (arrastar): mover a câmara",
-        "Roda do rato: aproximar e afastar",
+        Lang.T("mouse.select"),
+        Lang.T("mouse.pan"),
+        Lang.T("mouse.zoom"),
     ];
 
-    /// <summary>Portuguese names of the keys that have English ones.</summary>
+    /// <summary>The name of a key in the current language; keys without a name keep their own.</summary>
     public static string KeyName(string key) => key switch
     {
-        "Up" => "Seta acima",
-        "Down" => "Seta abaixo",
-        "Left" => "Seta esquerda",
-        "Right" => "Seta direita",
-        "Space" => "Espaço",
-        "Escape" => "Esc",
+        "Up" => Lang.T("key.up"),
+        "Down" => Lang.T("key.down"),
+        "Left" => Lang.T("key.left"),
+        "Right" => Lang.T("key.right"),
+        "Space" => Lang.T("key.space"),
+        "Escape" => Lang.T("key.escape"),
         "Equal" => "=",
         "Minus" => "-",
-        "Kp Add" => "+ (numérico)",
-        "Kp Subtract" => "- (numérico)",
-        "Enter" => "Enter",
-        "Backspace" => "Retrocesso",
-        "Tab" => "Tab",
+        "Kp Add" => Lang.T("key.keypadAdd"),
+        "Kp Subtract" => Lang.T("key.keypadSubtract"),
+        "Enter" => Lang.T("key.enter"),
+        "Backspace" => Lang.T("key.backspace"),
+        "Tab" => Lang.T("key.tab"),
         _ => key,
     };
 
-    // --- Statistics (task 7.1) ----------------------------------------------------------
+    // --- Statistics (task 7.1) ----------------------------------------------------------------
 
-    public const string StatisticsTitle = "Estatísticas";
-    public const string StatisticsClose = "Fechar (K)";
-    public const string StatisticsNote = "Um ponto por mês: tudo o que há na aldeia (armazéns, casas e locais de trabalho).";
+    public static string StatisticsTitle => Lang.T("stats.title");
+
+    public static string StatisticsClose => Lang.T("stats.close");
+
+    public static string StatisticsNote => Lang.T("stats.note");
 
     public static string StatTitle(Sim.Statistics.StatSeries series) => series switch
     {
-        Sim.Statistics.StatSeries.Population => "População",
-        Sim.Statistics.StatSeries.Food => "Comida",
-        Sim.Statistics.StatSeries.Firewood => "Lenha",
-        Sim.Statistics.StatSeries.Happiness => "Felicidade média",
-        Sim.Statistics.StatSeries.Health => "Saúde média (%)",
-        _ => "Ferramentas",
+        Sim.Statistics.StatSeries.Population => Lang.T("stats.population"),
+        Sim.Statistics.StatSeries.Food => Lang.T("stats.food"),
+        Sim.Statistics.StatSeries.Firewood => Lang.T("stats.firewood"),
+        Sim.Statistics.StatSeries.Happiness => Lang.T("stats.happiness"),
+        Sim.Statistics.StatSeries.Health => Lang.T("stats.health"),
+        _ => Lang.T("stats.tools"),
     };
 
-    public static string StatValue(int now, int max) => $"agora {now} · máximo {max}";
+    public static string StatValue(int now, int max) => Lang.F("stats.value", now, max);
 
-    /// <summary>Axis labels: 950, 1,2 mil, 15 mil.</summary>
+    /// <summary>Axis labels: 950, 1,2 mil, 15 mil (or 1.2k, 15k).</summary>
     public static string Compact(int value) => value switch
     {
         < 1000 => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        < 10000 => $"{value / 1000f:0.#} mil".Replace('.', ','),
-        _ => $"{value / 1000} mil",
+        < 10000 => Lang.F("chart.thousands", value / 1000f),
+        _ => Lang.F("chart.thousandsWhole", value / 1000),
     };
 
-    public static string YearMark(int year) => $"ano {year}";
+    public static string YearMark(int year) => Lang.F("chart.year", year);
 
-    // --- Options (task 7.4) -------------------------------------------------------------
+    // --- Options (task 7.4) -------------------------------------------------------------------
 
-    public const string OptionsTitle = "Opções";
-    public const string OptionsDone = "Concluído";
-    public const string OptionsGraphicsTab = "Gráficos";
-    public const string OptionsSoundTab = "Som";
-    public const string OptionsKeysTab = "Teclas";
-    public const string OptionsQuality = "Qualidade gráfica";
-    public const string OptionsFullscreen = "Ecrã inteiro";
-    public const string OptionsVSync = "Sincronização vertical (evita cortes na imagem)";
-    public const string QualityNote = "Baixa: sem sombras de contacto, menos sombras e o 3D a 75% da resolução. Média: sem sombras de contacto. Alta: tudo.";
-    public const string PressAKey = "Prima uma tecla… (Esc cancela)";
-    public const string ResetKeys = "Repor as teclas originais";
-    public const string KeysNote = "Clica numa tecla para a mudar. Uma tecla já usada noutra ação passa para esta.";
+    public static string OptionsTitle => Lang.T("options.title");
 
-    public static readonly string[] QualityNames = ["Baixa", "Média", "Alta"];
+    public static string OptionsDone => Lang.T("options.done");
+
+    public static string OptionsGraphicsTab => Lang.T("options.tab.graphics");
+
+    public static string OptionsSoundTab => Lang.T("options.tab.sound");
+
+    public static string OptionsKeysTab => Lang.T("options.tab.keys");
+
+    public static string OptionsQuality => Lang.T("options.quality");
+
+    public static string OptionsFullscreen => Lang.T("options.fullscreen");
+
+    public static string OptionsVSync => Lang.T("options.vsync");
+
+    public static string QualityNote => Lang.T("options.qualityNote");
+
+    public static string PressAKey => Lang.T("options.pressAKey");
+
+    public static string ResetKeys => Lang.T("options.resetKeys");
+
+    public static string KeysNote => Lang.T("options.keysNote");
+
+    public static string[] QualityNames =>
+    [
+        Lang.T("quality.low"),
+        Lang.T("quality.medium"),
+        Lang.T("quality.high"),
+    ];
 
     public static string BusName(Audio.AudioBus bus) => bus switch
     {
-        Audio.AudioBus.Master => "Volume geral",
-        Audio.AudioBus.Ambience => "Ambiente (vento, aves)",
-        Audio.AudioBus.Effects => "Trabalho na aldeia",
-        _ => "Interface",
+        Audio.AudioBus.Master => Lang.T("bus.master"),
+        Audio.AudioBus.Ambience => Lang.T("bus.ambience"),
+        Audio.AudioBus.Effects => Lang.T("bus.effects"),
+        _ => Lang.T("bus.interface"),
     };
 
-    // --- Pause menu --------------------------------------------------------------------
+    // --- Pause menu ---------------------------------------------------------------------------
 
-    public const string MenuResume = "Continuar";
-    public const string MenuSave = "Gravar jogo";
-    public const string MenuLoad = "Carregar jogo";
-    public const string MenuOptions = "Opções";
-    public const string MenuMainMenu = "Menu principal";
-    public const string MenuQuit = "Sair do jogo";
+    public static string MenuResume => Lang.T("pause.resume");
 
-    private static readonly string[] MonthNames =
-    [
-        "Início da primavera", "Primavera", "Fim da primavera",
-        "Início do verão", "Verão", "Fim do verão",
-        "Início do outono", "Outono", "Fim do outono",
-        "Início do inverno", "Inverno", "Fim do inverno",
-    ];
+    public static string MenuSave => Lang.T("pause.save");
+
+    public static string MenuLoad => Lang.T("menu.load");
+
+    public static string MenuOptions => Lang.T("menu.options");
+
+    public static string MenuMainMenu => Lang.T("pause.mainMenu");
+
+    public static string MenuQuit => Lang.T("pause.quit");
+
+    /// <summary>The name of a month: the three months of each season, as the original's calendar.</summary>
+    public static string Month(int month) => Math.Clamp(month, 0, 11) switch
+    {
+        0 => Lang.T("month.0"),
+        1 => Lang.T("month.1"),
+        2 => Lang.T("month.2"),
+        3 => Lang.T("month.3"),
+        4 => Lang.T("month.4"),
+        5 => Lang.T("month.5"),
+        6 => Lang.T("month.6"),
+        7 => Lang.T("month.7"),
+        8 => Lang.T("month.8"),
+        9 => Lang.T("month.9"),
+        10 => Lang.T("month.10"),
+        _ => Lang.T("month.11"),
+    };
 
     private static readonly string[] VillageNames =
     [
@@ -170,142 +228,152 @@ public static partial class Texts
         "Monte Sereno", "Lameiras", "Vau do Rio", "Pinhal Novo", "Penedo", "Castanheira",
     ];
 
-    public static string Month(int month) => MonthNames[Math.Clamp(month, 0, 11)];
-
     /// <summary>Short date for the event log: "Ano 2, Inverno".</summary>
-    public static string Date(int year, int month) => $"Ano {year}, {Month(month).ToLowerInvariant()}";
+    public static string Date(int year, int month) => Lang.F("date.short", year, Month(month).ToLowerInvariant());
 
-    public static string MoreOf(Sim.Villagers.Profession profession) => $"Mais: {Profession(profession).ToLowerInvariant()}";
+    public static string MoreOf(Sim.Villagers.Profession profession) => Lang.F("action.more", Profession(profession).ToLowerInvariant());
 
-    public static string FewerOf(Sim.Villagers.Profession profession) => $"Menos: {Profession(profession).ToLowerInvariant()}";
+    public static string FewerOf(Sim.Villagers.Profession profession) => Lang.F("action.fewer", Profession(profession).ToLowerInvariant());
 
     public static string Death(string name, Sim.Villagers.DeathCause cause) => cause switch
     {
-        Sim.Villagers.DeathCause.Starvation => $"{name} morreu de fome.",
-        Sim.Villagers.DeathCause.Cold => $"{name} morreu de frio.",
-        Sim.Villagers.DeathCause.OldAge => $"{name} morreu de velhice.",
-        Sim.Villagers.DeathCause.Accident => $"{name} morreu num acidente de trabalho.",
-        Sim.Villagers.DeathCause.Disease => $"{name} morreu de doença.",
-        _ => $"{name} morreu.",
+        Sim.Villagers.DeathCause.Starvation => Lang.F("death.starvation", name),
+        Sim.Villagers.DeathCause.Cold => Lang.F("death.cold", name),
+        Sim.Villagers.DeathCause.OldAge => Lang.F("death.oldAge", name),
+        Sim.Villagers.DeathCause.Accident => Lang.F("death.accident", name),
+        Sim.Villagers.DeathCause.Disease => Lang.F("death.disease", name),
+        _ => Lang.F("death.other", name),
     };
 
-    public static string Completed(string building) => $"{building}: obra concluída.";
+    public static string Completed(string building) => Lang.F("event.completed", building);
 
-    public static string Born(string name, Sim.Villagers.Sex sex) => sex == Sim.Villagers.Sex.Female ? $"Nasceu uma menina: {name}." : $"Nasceu um menino: {name}.";
+    public static string Born(string name, Sim.Villagers.Sex sex) =>
+        Lang.F(sex == Sim.Villagers.Sex.Female ? "event.bornGirl" : "event.bornBoy", name);
 
+    /// <summary>A life stage, in the grammar of the sex: "menina", "idoso"...</summary>
     public static string Stage(Sim.Villagers.LifeStage stage, Sim.Villagers.Sex sex) => (stage, sex) switch
     {
-        (Sim.Villagers.LifeStage.Child, Sim.Villagers.Sex.Female) => "menina",
-        (Sim.Villagers.LifeStage.Child, _) => "menino",
-        (Sim.Villagers.LifeStage.Elder, Sim.Villagers.Sex.Female) => "idosa",
-        (Sim.Villagers.LifeStage.Elder, _) => "idoso",
-        (_, Sim.Villagers.Sex.Female) => "mulher",
-        _ => "homem",
+        (Sim.Villagers.LifeStage.Child, Sim.Villagers.Sex.Female) => Lang.T("stage.girl"),
+        (Sim.Villagers.LifeStage.Child, _) => Lang.T("stage.boy"),
+        (Sim.Villagers.LifeStage.Elder, Sim.Villagers.Sex.Female) => Lang.T("stage.elderWoman"),
+        (Sim.Villagers.LifeStage.Elder, _) => Lang.T("stage.elderMan"),
+        (_, Sim.Villagers.Sex.Female) => Lang.T("stage.woman"),
+        _ => Lang.T("stage.man"),
     };
 
-    /// <summary>A 0-to-max value as a rounded percentage.</summary>
+    /// <summary>"1 ano", "3 anos" (or "1 year", "3 years").</summary>
+    public static string Years(int years) => Lang.F(years == 1 ? "count.year" : "count.years", years);
+
+    /// <summary>"1 dia", "3 dias" (or "1 day", "3 days").</summary>
+    public static string DayCount(long days) => Lang.F(days == 1 ? "count.day" : "count.days", days);
+
+    /// <summary>"1 aldeão", "3 aldeões" (or "1 villager", "3 villagers").</summary>
+    public static string Villagers(int count) => Lang.F(count == 1 ? "count.villager" : "count.villagers", count);
+
     /// <summary>A duration in game days ("meio dia", "1 dia", "3 dias").</summary>
     public static string Days(int ticks, int ticksPerDay)
     {
         float days = (float)ticks / ticksPerDay;
-        return days < 0.75f ? "meio dia" : days < 1.5f ? "1 dia" : $"{MathF.Round(days):F0} dias";
+        return days < 0.75f ? Lang.T("duration.halfDay") : DayCount((long)MathF.Round(days));
     }
 
-    public static string Percent(int value, int max) => $"{(max <= 0 ? 0 : value * 100 / max)}%";
+    /// <summary>A 0-to-max value as a rounded percentage.</summary>
+    public static string Percent(int value, int max) => Lang.F("percent", max <= 0 ? 0 : value * 100 / max);
 
     public static string Winter(WinterSeverity winter) => winter switch
     {
-        WinterSeverity.Harsh => "rigoroso",
-        WinterSeverity.Mild => "suave",
-        _ => "normal",
+        WinterSeverity.Harsh => Lang.T("winter.harsh"),
+        WinterSeverity.Mild => Lang.T("winter.mild"),
+        _ => Lang.T("winter.normal"),
     };
 
     public static string Summer(SummerKind summer) => summer switch
     {
-        SummerKind.Dry => "seco",
-        SummerKind.Wet => "chuvoso",
-        _ => "normal",
+        SummerKind.Dry => Lang.T("summer.dry"),
+        SummerKind.Wet => Lang.T("summer.wet"),
+        _ => Lang.T("summer.normal"),
     };
 
     public static string Terrain(TerrainType terrain) => terrain switch
     {
-        TerrainType.Grass => "Relva",
-        TerrainType.Shore => "Margem",
-        TerrainType.Water => "Água",
-        TerrainType.Mountain => "Montanha",
-        TerrainType.Pit => "Buraco (antiga pedreira ou mina)",
+        TerrainType.Grass => Lang.T("terrain.grass"),
+        TerrainType.Shore => Lang.T("terrain.shore"),
+        TerrainType.Water => Lang.T("terrain.water"),
+        TerrainType.Mountain => Lang.T("terrain.mountain"),
+        TerrainType.Pit => Lang.T("terrain.pit"),
         _ => "?",
     };
 
     public static string Feature(FeatureKind kind) => kind switch
     {
-        FeatureKind.Conifer => "Pinheiro",
-        FeatureKind.Broadleaf => "Carvalho",
-        FeatureKind.BerryBush => "Arbusto de bagas",
-        FeatureKind.Stone => "Pedras",
-        FeatureKind.IronOre => "Minério de ferro",
-        _ => "Nada",
+        FeatureKind.Conifer => Lang.T("feature.conifer"),
+        FeatureKind.Broadleaf => Lang.T("feature.broadleaf"),
+        FeatureKind.BerryBush => Lang.T("feature.berryBush"),
+        FeatureKind.Stone => Lang.T("feature.stone"),
+        FeatureKind.IronOre => Lang.T("feature.ironOre"),
+        _ => Lang.T("feature.none"),
     };
 
     public static string TreeStage(TreeStage stage) => stage switch
     {
-        Sim.World.TreeStage.Sapling => "rebento",
-        Sim.World.TreeStage.Young => "jovem",
-        Sim.World.TreeStage.Mature => "adulta",
-        _ => "velha",
+        Sim.World.TreeStage.Sapling => Lang.T("tree.sapling"),
+        Sim.World.TreeStage.Young => Lang.T("tree.young"),
+        Sim.World.TreeStage.Mature => Lang.T("tree.mature"),
+        _ => Lang.T("tree.old"),
     };
 
     public static string Activity(Sim.Villagers.Activity activity) => activity switch
     {
-        Sim.Villagers.Activity.WalkingToWork => "A caminho do trabalho",
-        Sim.Villagers.Activity.Working => "A trabalhar",
-        Sim.Villagers.Activity.Carrying => "A levar para o armazém",
-        Sim.Villagers.Activity.WaitingForPath => "A decidir o caminho",
-        Sim.Villagers.Activity.FetchingMaterials => "A buscar materiais para uma obra",
-        Sim.Villagers.Activity.DeliveringMaterials => "A levar materiais para uma obra",
-        Sim.Villagers.Activity.Building => "A construir",
-        Sim.Villagers.Activity.GoingToEat => "A ir comer",
-        Sim.Villagers.Activity.Eating => "A comer",
-        Sim.Villagers.Activity.WarmingUp => "A aquecer-se em casa",
-        Sim.Villagers.Activity.StockingHome => "A abastecer a casa",
-        Sim.Villagers.Activity.FetchingTool => "A buscar uma ferramenta",
-        Sim.Villagers.Activity.Hunting => "A caçar",
-        Sim.Villagers.Activity.Sowing => "A semear",
-        Sim.Villagers.Activity.Reaping => "A colher",
-        Sim.Villagers.Activity.Fishing => "A pescar",
-        Sim.Villagers.Activity.Herding => "A tratar dos animais",
-        Sim.Villagers.Activity.Digging => "A escavar",
-        Sim.Villagers.Activity.Resting => "Parado, sem vontade",
-        Sim.Villagers.Activity.Drinking => "Vai beber uma cerveja",
-        Sim.Villagers.Activity.GatheringHerbs => "A apanhar ervas",
-        Sim.Villagers.Activity.TakingHerbs => "Vai buscar ervas para se tratar",
-        Sim.Villagers.Activity.Ill => "Doente: vai descansar para casa",
-        Sim.Villagers.Activity.InHospital => "Internado no hospital",
-        _ => "Sem trabalho",
+        Sim.Villagers.Activity.WalkingToWork => Lang.T("activity.walkingToWork"),
+        Sim.Villagers.Activity.Working => Lang.T("activity.working"),
+        Sim.Villagers.Activity.Carrying => Lang.T("activity.carrying"),
+        Sim.Villagers.Activity.WaitingForPath => Lang.T("activity.waitingForPath"),
+        Sim.Villagers.Activity.FetchingMaterials => Lang.T("activity.fetchingMaterials"),
+        Sim.Villagers.Activity.DeliveringMaterials => Lang.T("activity.deliveringMaterials"),
+        Sim.Villagers.Activity.Building => Lang.T("activity.building"),
+        Sim.Villagers.Activity.GoingToEat => Lang.T("activity.goingToEat"),
+        Sim.Villagers.Activity.Eating => Lang.T("activity.eating"),
+        Sim.Villagers.Activity.WarmingUp => Lang.T("activity.warmingUp"),
+        Sim.Villagers.Activity.StockingHome => Lang.T("activity.stockingHome"),
+        Sim.Villagers.Activity.FetchingTool => Lang.T("activity.fetchingTool"),
+        Sim.Villagers.Activity.Hunting => Lang.T("activity.hunting"),
+        Sim.Villagers.Activity.Sowing => Lang.T("activity.sowing"),
+        Sim.Villagers.Activity.Reaping => Lang.T("activity.reaping"),
+        Sim.Villagers.Activity.Fishing => Lang.T("activity.fishing"),
+        Sim.Villagers.Activity.Herding => Lang.T("activity.herding"),
+        Sim.Villagers.Activity.Digging => Lang.T("activity.digging"),
+        Sim.Villagers.Activity.Resting => Lang.T("activity.resting"),
+        Sim.Villagers.Activity.Drinking => Lang.T("activity.drinking"),
+        Sim.Villagers.Activity.GatheringHerbs => Lang.T("activity.gatheringHerbs"),
+        Sim.Villagers.Activity.TakingHerbs => Lang.T("activity.takingHerbs"),
+        Sim.Villagers.Activity.Ill => Lang.T("activity.ill"),
+        Sim.Villagers.Activity.InHospital => Lang.T("activity.inHospital"),
+        _ => Lang.T("activity.none"),
     };
 
     public static string Profession(Sim.Villagers.Profession profession) => profession switch
     {
-        Sim.Villagers.Profession.Builder => "Construtor",
-        Sim.Villagers.Profession.Gatherer => "Recolector",
-        Sim.Villagers.Profession.Hunter => "Caçador",
-        Sim.Villagers.Profession.WoodCutter => "Lenhador",
-        Sim.Villagers.Profession.Blacksmith => "Ferreiro",
-        Sim.Villagers.Profession.Forester => "Florestador",
-        Sim.Villagers.Profession.Farmer => "Agricultor",
-        Sim.Villagers.Profession.Fisher => "Pescador",
-        Sim.Villagers.Profession.Herder => "Pastor",
-        Sim.Villagers.Profession.Miner => "Mineiro",
-        Sim.Villagers.Profession.Stonecutter => "Canteiro",
-        Sim.Villagers.Profession.Tailor => "Alfaiate",
-        Sim.Villagers.Profession.Cleric => "Clérigo",
-        Sim.Villagers.Profession.Brewer => "Cervejeiro",
-        Sim.Villagers.Profession.Herbalist => "Ervanário",
-        Sim.Villagers.Profession.Physician => "Médico",
-        _ => "Trabalhador",
+        Sim.Villagers.Profession.Builder => Lang.T("profession.builder"),
+        Sim.Villagers.Profession.Gatherer => Lang.T("profession.gatherer"),
+        Sim.Villagers.Profession.Hunter => Lang.T("profession.hunter"),
+        Sim.Villagers.Profession.WoodCutter => Lang.T("profession.woodCutter"),
+        Sim.Villagers.Profession.Blacksmith => Lang.T("profession.blacksmith"),
+        Sim.Villagers.Profession.Forester => Lang.T("profession.forester"),
+        Sim.Villagers.Profession.Farmer => Lang.T("profession.farmer"),
+        Sim.Villagers.Profession.Fisher => Lang.T("profession.fisher"),
+        Sim.Villagers.Profession.Herder => Lang.T("profession.herder"),
+        Sim.Villagers.Profession.Miner => Lang.T("profession.miner"),
+        Sim.Villagers.Profession.Stonecutter => Lang.T("profession.stonecutter"),
+        Sim.Villagers.Profession.Tailor => Lang.T("profession.tailor"),
+        Sim.Villagers.Profession.Cleric => Lang.T("profession.cleric"),
+        Sim.Villagers.Profession.Brewer => Lang.T("profession.brewer"),
+        Sim.Villagers.Profession.Herbalist => Lang.T("profession.herbalist"),
+        Sim.Villagers.Profession.Physician => Lang.T("profession.physician"),
+        _ => Lang.T("profession.laborer"),
     };
 
-    public static string Style(TerrainStyle style) => style == TerrainStyle.Mountains ? "Montanhas" : "Vales";
+    public static string Style(TerrainStyle style) => style == TerrainStyle.Mountains ? Lang.T("style.mountains") : Lang.T("style.valleys");
 
+    /// <summary>A village name, drawn at random for a new game (proper names, the same in every language).</summary>
     public static string RandomVillageName(Random random) => VillageNames[random.Next(VillageNames.Length)];
 }

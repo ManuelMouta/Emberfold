@@ -1,6 +1,7 @@
 using Banished2.Sim;
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Data;
+using Banished2.Game.UI;
 using Banished2.Sim.Entities;
 using Godot;
 
@@ -291,7 +292,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
                 }
                 else
                 {
-                    Message?.Invoke(PlacementText(PlacementState));
+                    Message?.Invoke(Texts.Placement(PlacementState));
                     Audio.GameAudio.Play(Audio.Sound.Error);
                 }
 
@@ -379,24 +380,4 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         terrain.SetShaderParameter(ToolRectParam, new Vector4(x0, y0, x1 + 1, y1 + 1));
         terrain.SetShaderParameter(ToolColorParam, color);
     }
-
-    public static string PlacementText(PlacementResult result) => result switch
-    {
-        PlacementResult.OutOfMap => "Fora do mapa.",
-        PlacementResult.BadSize => "Tamanho não permitido.",
-        PlacementResult.Water => "Não se pode construir na água.",
-        PlacementResult.Mountain => "Não se pode construir na montanha.",
-        PlacementResult.Occupied => "Já há uma construção aqui.",
-        PlacementResult.FeatureInTheWay => "Há árvores ou pedras no caminho.",
-        PlacementResult.NotBuildable => "Isto não se pode construir.",
-        PlacementResult.TooSteep => "O terreno é demasiado inclinado.",
-        PlacementResult.Road => "Há uma estrada aqui.",
-        PlacementResult.NeedsWater => "A ponte tem de atravessar água.",
-        PlacementResult.NeedsLandAtEnds => "As duas pontas têm de ficar em terra firme.",
-        PlacementResult.NeedsRock => "O túnel tem de atravessar montanha.",
-        PlacementResult.NeedsShore => "O cais tem de ficar em terra, com um lado encostado à água.",
-        PlacementResult.NeedsMountain => "A mina tem de ficar encostada a uma montanha.",
-        PlacementResult.Pit => "Aqui ficou o buraco de uma pedreira ou mina: já não se pode construir.",
-        _ => string.Empty,
-    };
 }
