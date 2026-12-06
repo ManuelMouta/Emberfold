@@ -190,6 +190,7 @@ Medido no fim da Fase 1, com os shaders de estações, água animada e ramos nas
 - O zoom máximo desceu de 120 para cerca de 113 FPS na Fase 1 (mais triângulos dos ramos e shaders novos). Fica para a passagem de desempenho (7.11).
 - Tempo de CPU a preparar o desenho: 0,1 a 1,1 ms por fotograma.
 - Memória alocada em regime normal: 0 a 8 KB/s.
+- Custo de um tick dentro do jogo: 5 a 22 µs, contra 4,6 µs no `Sim.Bench`. A diferença vem de a cache do processador estar fria entre fotogramas e da medição em si, não de falta de otimização: desde a Fase 1, `Directory.Build.props` otimiza também a build Debug que o Godot usa.
 - Construir as vistas de um mapa novo: terreno 90 ms, árvores 30 a 40 ms, textura de dados 5 ms.
 
 ### Metas para o MVP completo
@@ -210,7 +211,9 @@ Medido no fim da Fase 1, com os shaders de estações, água animada e ramos nas
 | Verificar tudo (compilar, testes, orçamentos) | `tools/test.sh` |
 | Jogar | `tools/run.sh` (abre o menu; `--play` salta-o; opções: `--seed=42 --climate=harsh --style=mountains --difficulty=hard`) |
 | Medir a renderização e fotografar as estações | `tools/bench-render.sh` (opcional: `3024x1964`, `--render-scale=2`) |
-| Testar a interface (menus, gravar, carregar) | `tools/ui-tour.sh` (termina com `TOUR ok`; capturas em `out/`) |
+| Testar a interface (menus, câmara, gravar, carregar) | `tools/ui-tour.sh` (termina com `TOUR ok`; capturas em `out/`) |
+
+As ferramentas automáticas usam `--saves=out/saves` e nunca tocam nas gravações reais.
 | Abrir o editor do Godot | `tools/editor.sh` |
 | Só os testes | `dotnet test src/Sim.Tests -c Release` |
 | Só as medições | `dotnet run -c Release --project src/Sim.Bench` |

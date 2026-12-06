@@ -17,6 +17,12 @@ public partial class GameSession : Node3D
     /// <summary>Camera distance beyond which trees use their simplified models.</summary>
     private const float FarDetailDistance = 120f;
 
+    private static readonly StringName HoverCellParam = "hover_cell";
+    private static readonly StringName SelectedCellParam = "selected_cell";
+    private static readonly StringName OverlayModeParam = "overlay_mode";
+    private static readonly StringName ShowGridParam = "show_grid";
+    private static readonly Vector2 NoCell = new(-1, -1);
+
     private Main _app = null!;
     private SaveStore _store = null!;
     private TerrainView _terrain = null!;
@@ -134,7 +140,7 @@ public partial class GameSession : Node3D
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
         {
             SelectedCell = _picker.PickCell(_camera.Camera, click.Position);
-            _terrain.Material.SetShaderParameter("selected_cell", SelectedCell is { } c ? new Vector2(c.X, c.Y) : new Vector2(-1, -1));
+            _terrain.Material.SetShaderParameter(SelectedCellParam, SelectedCell is { } c ? new Vector2(c.X, c.Y) : NoCell);
             return;
         }
 
@@ -143,7 +149,7 @@ public partial class GameSession : Node3D
             if (SelectedCell is not null)
             {
                 SelectedCell = null;
-                _terrain.Material.SetShaderParameter("selected_cell", new Vector2(-1, -1));
+                _terrain.Material.SetShaderParameter(SelectedCellParam, NoCell);
             }
             else
             {
@@ -177,7 +183,7 @@ public partial class GameSession : Node3D
         else if (@event.IsActionPressed(InputActions.ToggleGrid))
         {
             _showGrid = !_showGrid;
-            _terrain.Material.SetShaderParameter("show_grid", _showGrid);
+            _terrain.Material.SetShaderParameter(ShowGridParam, _showGrid);
         }
         else if (@event.IsActionPressed(InputActions.ToggleDebug))
         {
@@ -203,7 +209,7 @@ public partial class GameSession : Node3D
     public void SetOverlay(OverlayMode mode)
     {
         Overlay = mode;
-        _terrain.Material.SetShaderParameter("overlay_mode", (int)mode);
+        _terrain.Material.SetShaderParameter(OverlayModeParam, (int)mode);
     }
 
     /// <summary>
@@ -222,8 +228,28 @@ public partial class GameSession : Node3D
         _saveTask = Task.Run(() => _store.Write(snapshot, name));
     }
 
-    /// <summary>Waits for a save in progress, so leaving the game never cuts one short.</summary>
-    public void FinishPendingSave() => _saveTask?.Wait();
+    /// <summary>
+    /// Waits for a save in progress, so leaving the game never cuts one short.
+    /// A failed save is reported, never rethrown: leaving the game must always work.
+    /// </summary>
+    public void FinishPendingSave()
+    {
+        if (_saveTask is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _saveTask.Wait();
+        }
+        catch (AggregateException e)
+        {
+            GD.PushError($"Save failed: {e.InnerException?.Message}");
+        }
+
+        _saveTask = null;
+    }
 
     private string QuickSaveName => SaveStore.Sanitize(Simulation.Params.VillageName);
 
@@ -267,7 +293,7 @@ public partial class GameSession : Node3D
         if (cell != _hoverCell)
         {
             _hoverCell = cell;
-            _terrain.Material.SetShaderParameter("hover_cell", cell is { } c ? new Vector2(c.X, c.Y) : new Vector2(-1, -1));
+            _terrain.Material.SetShaderParameter(HoverCellParam, cell is { } c ? new Vector2(c.X, c.Y) : NoCell);
         }
     }
 

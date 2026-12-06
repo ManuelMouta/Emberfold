@@ -49,6 +49,13 @@ public partial class CameraRig : Node3D
 
     public float Distance => _distance;
 
+    /// <summary>Where the camera is heading (after smoothing it will look at this point).</summary>
+    public Vector3 TargetFocus => _targetFocus;
+
+    public float TargetDistance => _targetDistance;
+
+    public float TargetYaw => _targetYaw;
+
     public Camera3D Camera => _camera;
 
     public void Setup(Vector2 mapSize, TerrainPicker picker)

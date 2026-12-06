@@ -32,7 +32,8 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 ## Notas práticas
 
-- O Godot corre sempre a build Debug do C#. O projeto do jogo ativa otimizações também em Debug.
+- O Godot corre sempre a build Debug do C#. `Directory.Build.props` ativa as otimizações em Debug para todos os projetos (incluindo a simulação que o jogo carrega).
+- `tools/bench-render.sh` e `tools/ui-tour.sh` usam `--saves=out/saves`: nunca tocam nas gravações reais do jogador.
 - Depois de mudar C# do jogo: `dotnet build src/Game/Banished2.csproj` (os scripts em `tools/` já o fazem).
 - Para ver o resultado sem interação: `tools/bench-render.sh` e `tools/ui-tour.sh`, e ler `out/*.png`.
 - Referência da API do Godot (sem internet): `/Applications/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.xml`.

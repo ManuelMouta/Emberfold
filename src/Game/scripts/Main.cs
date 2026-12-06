@@ -16,6 +16,8 @@ namespace Banished2.Game;
 /// Command line options (after <c>--</c>):
 /// <list type="bullet">
 /// <item><c>--play</c>: skip the menu and start a game at once.</item>
+/// <item><c>--saves=DIR</c>: use another save folder (automated runs use out/saves).</item>
+/// <item><c>--ui-tour</c>: walk through the interface automatically (see <see cref="UiTour"/>).</item>
 /// <item><c>--seed=N</c>, <c>--climate=mild|fair|harsh</c>, <c>--style=valleys|mountains</c>, <c>--difficulty=easy|medium|hard</c>.</item>
 /// <item><c>--bench</c>: run the rendering benchmark and quit. Also <c>--out=DIR</c>
 /// (screenshots), <c>--size=WIDTHxHEIGHT</c> and <c>--render-scale=X</c> (stress the GPU).</item>
@@ -36,7 +38,10 @@ public partial class Main : Node3D, IMenuHost
         _options = ParseOptions(OS.GetCmdlineUserArgs());
         _menuLayer = new CanvasLayer { Name = "Menus", Layer = 10 };
         AddChild(_menuLayer);
-        _store = new SaveStore(ProjectSettings.GlobalizePath("user://saves"));
+        // Automated runs pass --saves=DIR so they never touch the player's real saves.
+        _store = new SaveStore(_options.TryGetValue("saves", out string? savesDirectory) && savesDirectory.Length > 0
+            ? savesDirectory
+            : ProjectSettings.GlobalizePath("user://saves"));
 
         try
         {

@@ -9,4 +9,14 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+
+  <!--
+    The Godot editor always builds and runs the Debug configuration, and a
+    project reference builds the simulation library in that same
+    configuration. Optimise Debug everywhere so the game the player runs is
+    as fast as the Release numbers measured by the benchmarks.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <Optimize>true</Optimize>
+  </PropertyGroup>
 </Project>

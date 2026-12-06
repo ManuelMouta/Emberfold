@@ -74,7 +74,8 @@
 **Desempenho:** 120 FPS a 1440p em todas as vistas, com os shaders novos.
 
 **Resultado (6 de dezembro de 2026):**
-- Todas as tarefas feitas e verificadas por `tools/test.sh` (42 testes), `tools/bench-render.sh` (fotografias das quatro estações e das sobreposições) e `tools/ui-tour.sh` (menus, gravar, carregar).
+- Todas as tarefas feitas e verificadas por `tools/test.sh` (42 testes), `tools/bench-render.sh` (fotografias das quatro estações e das sobreposições) e `tools/ui-tour.sh` (menus, controlos da câmara, gravar, carregar).
+- **Por confirmar pelo utilizador:** os gestos reais do trackpad (dois dedos e pinça). Os testes enviam os eventos que o macOS deveria gerar, mas só o hardware confirma.
 - **Desvios:**
   - 1.10: os dados vão dentro do projeto e são lidos por `res://`. A exportação de uma `.app` real ficou para 7.12, porque exige os modelos de exportação do Godot.
   - Desempenho: 113 FPS no zoom máximo (meta 120). O GPU tem margem (ver doc 05); fica para 7.11.
@@ -97,7 +98,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 2.6 | **S** Grafo grosseiro por chunks para estimar distâncias a pé, atualizado localmente | Erro médio abaixo de 15% face ao A* |
 | 2.7 | **S** Quadro de tarefas: tarefas com local, tipo e idade; reserva por um aldeão; limite de distância que cresce com a idade da tarefa (lição do original) | Teste: a tarefa mais próxima é escolhida primeiro |
 | 2.8 | **S** Fila de ações por aldeão: ir para, trabalhar durante N ticks, apanhar, largar | Teste de sequência completa |
-| 2.9 | **S** Comando "marcar recolha" (árvores, pedra, ferro numa área) e comando "colocar pilha" | Teste de cenário |
+| 2.9 | **S** Comando "marcar recolha" (árvores, pedra, ferro numa área) e comando "colocar pilha". **Atenção:** hoje a gravação não inclui comandos ainda na fila; gravar logo a seguir a uma ordem perdê-la-ia. Gravar também a fila pendente (ou aplicá-la antes de gravar) | Teste de cenário, incluindo gravar com um comando pendente |
 | 2.10 | **S** Comportamento de trabalhador: escolher tarefa, ir, abater (2 toros por árvore adulta), levar à pilha mais próxima | **Cenário:** 1 aldeão, 10 árvores marcadas, a pilha fica com 20 toros |
 | 2.11 | **J** Desenhar aldeões com `MultiMesh`, interpolando entre ticks | Movimento suave a 120 FPS e a qualquer velocidade |
 | 2.12 | **J** Selecionar um aldeão, seguir com a câmara, painel com nome e "o que está a fazer" | Teste manual |
