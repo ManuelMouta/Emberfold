@@ -73,6 +73,7 @@ public sealed partial class VillagerSystem
         Store.Fullness[slot] = needs.MaxFullness - ((slot * 131) % Math.Max(1, (needs.MaxFullness - needs.HungryAt) / 2));
         Store.Warmth[slot] = needs.MaxWarmth;
         Store.Health[slot] = needs.MaxHealth;
+        Store.Happiness[slot] = Mood.Start;
         int today = Day(_now);
         for (int g = 0; g < VillagerStore.FoodGroups; g++)
         {
@@ -766,6 +767,7 @@ public sealed partial class VillagerSystem
         // The slot is reused, so the event carries the name, not the slot.
         int name = (store.FirstName[slot] << 16) | store.FamilyName[slot];
         Events.Add(new SimEvent(SimEventType.VillagerDied, tick, name, (int)cause));
+        Grieve(store.Family[slot], slot, tick);
         store.Remove(slot);
     }
 

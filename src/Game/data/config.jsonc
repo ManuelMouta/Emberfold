@@ -219,6 +219,23 @@
     "regrowPer10000PerDay": 28,
     "regrowFloorPercent": 5
   },
+  "happiness": {
+    // Phase 10 (our estimates; the original gives no numbers). Points out of
+    // 100: a target from the villager's life, approached 4 points a day.
+    // Small villages start content, as the original was rebalanced to do.
+    "start": 70, "base": 60,
+    "hungry": -15, "starving": -30, "cold": -15, "homeless": -15,
+    // Grief for a death in the family, joy for a wedding or a birth (days).
+    "grief": -25, "griefDays": 360, "joy": 15, "joyDays": 360,
+    "coat": 5, "perDietGroup": 3,
+    // A quarry or mine near home is an eyesore.
+    "eyesore": -10, "eyesoreRadius": 15,
+    "stepPerDay": 4,
+    // Original: half a star costs under 10% of work. Here villagers from 50
+    // up are content (full work); below, work slows to 80% at 0 and a
+    // decision to work becomes a pause up to 30% of the time.
+    "contentFrom": 50, "productivityAtZero": 80, "pauseChanceAtZero": 30, "pauseTicks": 120
+  },
   "needs": {
     // Original: about 100 food per person per year. 5 food per meal, one meal
     // lasting 1800 ticks: 20 meals = 100 food a year.

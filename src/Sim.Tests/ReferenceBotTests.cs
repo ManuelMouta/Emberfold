@@ -112,6 +112,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         var bot = new ReferenceBot();
         int deaths = 0;
         int accidents = 0;
+        int lowestMood = 100;
         int births = 0;
         int otherProtein = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
@@ -119,6 +120,19 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         {
             bot.Update(simulation);
             simulation.Tick();
+            if (i % 3000 == 0 && i > 0)
+            {
+                // Phase 10: the village's average happiness, at its lowest.
+                int sum = 0;
+                VillagerStore people = simulation.Villagers.Store;
+                for (int v = 0; v < people.Slots.HighWater; v++)
+                {
+                    sum += people.Slots.IsAlive(v) ? people.Happiness[v] : 0;
+                }
+
+                lowestMood = Math.Min(lowestMood, sum / Math.Max(1, people.Slots.Count));
+            }
+
             if (i % 3000 == 0)
             {
                 // Phase 8: protein besides venison, anywhere in the village at some point.
@@ -148,6 +162,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
         Assert.Equal(0, deaths);
         Assert.InRange(accidents, 0, 2); // quarry and mine (Phase 9): rare, not none
+        Assert.True(lowestMood >= 55, $"lowest average happiness {lowestMood}"); // Phase 10 floor
         Assert.True(births > 15, $"births: {births}");
         Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
 
@@ -180,7 +195,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             coats += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
         }
 
-        output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, births {births}, accidents {accidents}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
+        output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
 
         // Phase 9 ready criterion: a quarry or mine, stone houses, and a tailor
         // whose coats are worn wherever the village has leather or wool.

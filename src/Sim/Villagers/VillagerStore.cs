@@ -82,6 +82,9 @@ public enum ActionType : byte
 
     /// <summary>Take a coat from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
     TakeCoat = 24,
+
+    /// <summary>Stand about for <c>Data1</c> ticks (an unhappy villager's pause, Phase 10).</summary>
+    Rest = 25,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -138,6 +141,9 @@ public sealed class VillagerStore
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;
 
+    /// <summary>Happiness given to villagers from saves before version 17 (the config's start value).</summary>
+    public const int MigratedHappiness = 70;
+
     public VillagerStore()
     {
         Slots = new SlotAllocator(32);
@@ -182,6 +188,15 @@ public sealed class VillagerStore
 
     /// <summary>Ticks in the cold left before the coat is worn out.</summary>
     public int[] CoatWear { get; private set; } = [];
+
+    /// <summary>0 to 100 (Phase 10).</summary>
+    public int[] Happiness { get; private set; } = [];
+
+    /// <summary>Tick until which a death in the family weighs on the villager.</summary>
+    public long[] GriefUntil { get; private set; } = [];
+
+    /// <summary>Tick until which a wedding or birth in the family cheers the villager.</summary>
+    public long[] JoyUntil { get; private set; } = [];
 
     public Sex[] Sex { get; private set; } = [];
 
@@ -282,6 +297,9 @@ public sealed class VillagerStore
         ToolWear[slot] = 0;
         Coat[slot] = -1;
         CoatWear[slot] = 0;
+        Happiness[slot] = 0;
+        GriefUntil[slot] = 0;
+        JoyUntil[slot] = 0;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -407,6 +425,9 @@ public sealed class VillagerStore
             writer.Write(ToolWear[slot]);
             writer.Write(Coat[slot]);
             writer.Write(CoatWear[slot]);
+            writer.Write(Happiness[slot]);
+            writer.Write(GriefUntil[slot]);
+            writer.Write(JoyUntil[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -471,6 +492,9 @@ public sealed class VillagerStore
             WorkplaceGeneration[slot] = reader.ReadInt32();
             ToolWear[slot] = reader.ReadInt32();
             (Coat[slot], CoatWear[slot]) = SaveFormat.Version >= 16 ? (reader.ReadInt32(), reader.ReadInt32()) : (-1, 0);
+            (Happiness[slot], GriefUntil[slot], JoyUntil[slot]) = SaveFormat.Version >= 17
+                ? (reader.ReadInt32(), reader.ReadInt64(), reader.ReadInt64())
+                : (MigratedHappiness, 0L, 0L);
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
@@ -548,6 +572,9 @@ public sealed class VillagerStore
         hasher.Add<int>(ToolWear.AsSpan(0, count));
         hasher.Add<int>(Coat.AsSpan(0, count));
         hasher.Add<int>(CoatWear.AsSpan(0, count));
+        hasher.Add<int>(Happiness.AsSpan(0, count));
+        hasher.Add<long>(GriefUntil.AsSpan(0, count));
+        hasher.Add<long>(JoyUntil.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -601,6 +628,9 @@ public sealed class VillagerStore
         ToolWear = Grow(ToolWear, capacity);
         Coat = Grow(Coat, capacity);
         CoatWear = Grow(CoatWear, capacity);
+        Happiness = Grow(Happiness, capacity);
+        GriefUntil = Grow(GriefUntil, capacity);
+        JoyUntil = Grow(JoyUntil, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);

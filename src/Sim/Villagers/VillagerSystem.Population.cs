@@ -145,6 +145,7 @@ public sealed partial class VillagerSystem
             store.Home[baby] = store.Home[mother];
             store.HomeGeneration[baby] = store.HomeGeneration[mother];
             Inherit(baby, mother);
+            Rejoice(store.Family[mother], tick);
             Events.Add(new SimEvent(SimEventType.VillagerBorn, tick, (store.FirstName[baby] << 16) | store.FamilyName[baby], mother));
         }
     }
@@ -249,6 +250,10 @@ public sealed partial class VillagerSystem
             }
 
             Marry(woman, man);
+
+            // The wedding cheers both families, and the couple.
+            Rejoice(store.Family[woman], _now);
+            Rejoice(store.Family[man], _now);
             int family = NewFamily();
             int generation = _buildings.Slots.IdOf(house).Generation;
             foreach (int person in (ReadOnlySpan<int>)[woman, man])
@@ -259,6 +264,7 @@ public sealed partial class VillagerSystem
             }
 
             _residents[house] += 2;
+            Rejoice(family, _now);
         }
     }
 

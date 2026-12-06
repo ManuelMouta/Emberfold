@@ -433,6 +433,13 @@ public partial class GameUi : CanvasLayer
         _cellText.Text = $"{villagers.NameOf(slot)}, {age} anos ({Texts.Stage(villagers.StageOf(slot), store.Sex[slot])})\n{family}{expecting}\n{profession}\n{activity}{carrying}\n"
             + $"Saciedade {Texts.Percent(store.Fullness[slot], needs.MaxFullness)} · calor {Texts.Percent(store.Warmth[slot], needs.MaxWarmth)} · saúde {Texts.Percent(store.Health[slot], needs.MaxHealth)}\n"
             + Texts.Diet(villagers.DietGroupsOf(slot), villagers.HealthCapOf(slot) * 100 / needs.MaxHealth) + "\n"
+            + Texts.Happiness(
+                store.Happiness[slot],
+                villagers.TargetHappiness(slot, sim.Clock.Tick),
+                villagers.IsContent(slot),
+                store.GriefUntil[slot] > sim.Clock.Tick,
+                store.JoyUntil[slot] > sim.Clock.Tick,
+                villagers.EyesoreNearHome(slot)) + "\n"
             + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Name, Texts.Percent(store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks))) + "\n"
             + $"{home} · {tool}\n{BestSkills(villagers, slot)}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;

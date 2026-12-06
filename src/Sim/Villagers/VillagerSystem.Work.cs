@@ -197,7 +197,7 @@ public sealed partial class VillagerSystem
     private int WorkUnits(int slot)
     {
         VillagerStore store = Store;
-        int percent = ProductivityPercent(slot);
+        int percent = ProductivityPercent(slot) * MoodPercent(slot) / 100;
         if (store.ToolWear[slot] > 0)
         {
             store.ToolWear[slot]--;

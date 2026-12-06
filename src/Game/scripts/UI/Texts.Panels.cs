@@ -35,6 +35,15 @@ public static partial class Texts
 
     // --- Diet (task 8.6) ------------------------------------------------------------------
 
+    public static string Happiness(int happiness, int target, bool content, bool grieving, bool joyful, bool eyesore)
+    {
+        string trend = target > happiness ? " ↑" : target < happiness ? " ↓" : string.Empty;
+        string mood = content ? "contente" : "infeliz: trabalha mais devagar e para mais vezes";
+        string why = (grieving ? " · de luto" : string.Empty) + (joyful ? " · feliz com a família" : string.Empty)
+            + (eyesore ? " · pedreira ou mina à porta" : string.Empty);
+        return $"Felicidade {happiness}{trend} ({mood}){why}";
+    }
+
     public static string Diet(int groups, int capPercent) =>
         $"Dieta: {groups} de 4 grupos (cereais, vegetais, fruta, proteína) · saúde máxima {capPercent}%";
 

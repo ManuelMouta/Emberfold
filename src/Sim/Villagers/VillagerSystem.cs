@@ -30,6 +30,7 @@ public enum Activity
     Fishing,
     Herding,
     Digging,
+    Resting,
 }
 
 /// <summary>
@@ -94,6 +95,7 @@ public sealed partial class VillagerSystem
         _candidateDistance = new int[_config.CandidatesToRank];
         _rng = Rng.ForStream(worldSeed, RngStream.Agents);
         _populationRng = Rng.ForStream(worldSeed, RngStream.Population);
+        _moodRng = Rng.ForStream(worldSeed, RngStream.Mood);
         _professionTargets[(int)Profession.Builder] = data.Config.Construction.StartingBuilders;
     }
 
@@ -228,6 +230,7 @@ public sealed partial class VillagerSystem
             ActionType.Tend => Activity.Herding,
             ActionType.Slaughter => Activity.Herding,
             ActionType.Extract => Activity.Digging,
+            ActionType.Rest => Activity.Resting,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
@@ -300,6 +303,8 @@ public sealed partial class VillagerSystem
             {
                 continue; // died
             }
+
+            UpdateHappiness(slot, tick);
 
             EatFromHand(slot);
             if (store.ActionCount[slot] > 0 && MustDropPlanForNeeds(slot, tick))
@@ -410,6 +415,12 @@ public sealed partial class VillagerSystem
         }
 
         if (store.ToolWear[slot] == 0 && PlanTakeTool(slot, cell))
+        {
+            return;
+        }
+
+        // Unhappy villagers sometimes stand about before going back to work (task 10.1).
+        if (PlanPause(slot))
         {
             return;
         }
@@ -888,6 +899,10 @@ public sealed partial class VillagerSystem
                 Construct(slot, front, tick);
                 break;
 
+            case ActionType.Rest:
+                Rest(slot, front);
+                break;
+
             case ActionType.Eat:
                 Eat(slot, store.ActionTarget[front], store.ActionArg[front]);
                 store.PopFront(slot);
@@ -1258,6 +1273,7 @@ public sealed partial class VillagerSystem
 
         WriteNeeds(writer);
         WritePopulation(writer);
+        WriteMood(writer);
         Store.Write(writer);
     }
 
@@ -1271,6 +1287,7 @@ public sealed partial class VillagerSystem
 
         ReadNeeds(reader);
         ReadPopulation(reader);
+        ReadMood(reader);
         Store.Read(reader);
         SnapPreviousPositions();
         _dietPending = SaveFormat.Version < 11;
@@ -1282,6 +1299,7 @@ public sealed partial class VillagerSystem
         hasher.Add<int>(_professionTargets);
         AddNeedsTo(ref hasher);
         AddPopulationTo(ref hasher);
+        AddMoodTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }

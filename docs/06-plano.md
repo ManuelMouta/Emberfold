@@ -23,7 +23,8 @@
 | 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
 | 8 | Variedade alimentar | **Concluída** |
 | 9 | Roupa, pedra e minério | **Concluída** |
-| 10 a 14 | Versões seguintes | |
+| 10 | Saúde e felicidade | **Em curso** |
+| 11 a 14 | Versões seguintes | |
 
 ---
 
@@ -304,14 +305,22 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice e acidentes, estes limitados), construindo pedreira ou mina, alfaiate e casas de pedra; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** cada sistema novo com medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 10 — Saúde e felicidade
-| # | Tarefa |
-|---|---|
-| 10.1 | **S** Felicidade: afeta o tempo parado e a produtividade |
-| 10.2 | **S** Ervanário e ervas; hospital e médico |
-| 10.3 | **S** Doenças: contágio entre aldeões próximos, quarentena |
-| 10.4 | **S** Capela, taberna (cerveja), cemitério, poço |
-| 10.5 | **J** Indicadores de saúde e felicidade na interface |
+### Fase 10 — Saúde e felicidade (em curso)
+
+**Objetivo:** o bem-estar do original: felicidade que faz trabalhar mais ou menos, ervas e dieta para a saúde, doenças que se espalham por proximidade, hospital, e os edifícios que alegram a aldeia.
+
+Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade antes das doenças; o hospital vai com as doenças).
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 10.1 | **S** Felicidade (0 a 100) por aldeão, recalculada por casa ao longo do dia: fome, frio, luto (mais longo sem cemitério), casamento e nascimento, casaco, variedade de comida, pedreira ou mina perto de casa. Afeta o tempo parado e a produtividade (meia estrela custa menos de 10%). Aldeias pequenas começam contentes | Testes: cada fator sobe ou desce a felicidade; um aldeão infeliz produz menos e para mais; o frio e a fome continuam a passar à frente; o bot continua dentro dos intervalos de população |
+| 10.4 | **S** Poço (lugar de pausa e felicidade perto), capela (clérigo, até 200 pessoas), taberna (cervejeiro; 10 de cerveja de 100 trigo, 60 bagas ou 30 fruta; beber alegra), cemitério (1 trabalho e 1 pedra por célula, 7 a 20 de lado; campas decaem em 4 a 6 anos) | Testes: cada edifício alegra quem mora perto ou o usa; os mortos ocupam campas, que decaem; sem lugar no cemitério o luto dura mais; a cerveja é guardada e bebida |
+| 10.2 | **S** Ervanário (2 trabalhadores, diâmetro 62, ervas debaixo de árvores adultas); ervas contam como um grupo da dieta em falta e curam meio coração | Testes: a produção depende das árvores adultas; um aldeão com pouca saúde vai buscar ervas e melhora |
+| 10.3 | **S** Doenças (as 12 do original como dados): surtos espontâneos mais prováveis com pouca saúde, contágio por proximidade em intervalos, doente para de trabalhar e vai para casa ou para o hospital; hospital (médico, 30 doentes) põe de quarentena, cura mais e usa ervas | Testes: o contágio depende da distância e da saúde; o hospital reduz as mortes por doença; quarentena corta o contágio; morte por doença com causa própria |
+| 10.5 | **J** Indicadores: felicidade e saúde no painel do aldeão e nas estatísticas, sobreposição de felicidade, avisos de surto; modelos e painéis entregues com cada tarefa | Capturas `--art` e percurso de UI |
+
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média fica acima de um mínimo declarado; num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** felicidade de 300 aldeões num dia e um surto entre 300 aldeões medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 11 — Comércio e mercados
 | # | Tarefa |

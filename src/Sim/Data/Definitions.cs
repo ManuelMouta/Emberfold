@@ -1001,9 +1001,66 @@ public sealed record SkillConfig
     public int InheritedPercent { get; set; } = 20;
 }
 
+/// <summary>
+/// Happiness (Phase 10): a target from the villager's life, approached a
+/// little every day. Values are points out of 100; see config.jsonc.
+/// </summary>
+public sealed record HappinessConfig
+{
+    /// <summary>Happiness of a new villager.</summary>
+    public int Start { get; set; } = 70;
+
+    /// <summary>Target with nothing good or bad going on (small villages start content).</summary>
+    public int Base { get; set; } = 60;
+
+    public int Hungry { get; set; } = -15;
+
+    public int Starving { get; set; } = -30;
+
+    public int Cold { get; set; } = -15;
+
+    public int Homeless { get; set; } = -15;
+
+    /// <summary>After a death in the family, for <see cref="GriefDays"/>.</summary>
+    public int Grief { get; set; } = -25;
+
+    public int GriefDays { get; set; } = 360;
+
+    /// <summary>After a wedding or a birth in the family, for <see cref="JoyDays"/>.</summary>
+    public int Joy { get; set; } = 15;
+
+    public int JoyDays { get; set; } = 360;
+
+    public int Coat { get; set; } = 5;
+
+    /// <summary>Per food group eaten lately (see the diet window).</summary>
+    public int PerDietGroup { get; set; } = 3;
+
+    /// <summary>A quarry or mine within <see cref="EyesoreRadius"/> cells of home.</summary>
+    public int Eyesore { get; set; } = -10;
+
+    public int EyesoreRadius { get; set; } = 15;
+
+    /// <summary>Most points happiness moves towards its target in a day.</summary>
+    public int StepPerDay { get; set; } = 4;
+
+    /// <summary>From this happiness up a villager is content: full work and no pauses.</summary>
+    public int ContentFrom { get; set; } = 50;
+
+    /// <summary>Work done at happiness 0, in percent of a content villager's.</summary>
+    public int ProductivityAtZero { get; set; } = 80;
+
+    /// <summary>Chance, in percent, that a decision to work becomes a pause at happiness 0 (none when content).</summary>
+    public int PauseChanceAtZero { get; set; } = 30;
+
+    public int PauseTicks { get; set; } = 120;
+}
+
 public sealed record SimConfig
 {
     public NeedsConfig Needs { get; set; } = new();
+
+    public HappinessConfig Happiness { get; set; } = new();
 
     public SkillConfig Skills { get; set; } = new();
 

@@ -272,6 +272,7 @@ public static partial class Texts
         Sim.Villagers.Activity.Fishing => "A pescar",
         Sim.Villagers.Activity.Herding => "A tratar dos animais",
         Sim.Villagers.Activity.Digging => "A escavar",
+        Sim.Villagers.Activity.Resting => "Parado, sem vontade",
         _ => "Sem trabalho",
     };
 
