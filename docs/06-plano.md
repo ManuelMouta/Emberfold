@@ -25,7 +25,8 @@
 | 9 | Roupa, pedra e minério | **Concluída** |
 | 10 | Saúde e felicidade | **Concluída** |
 | 11 | Línguas, comércio e mercados | **Concluída** |
-| 12 a 14 | Versões seguintes | |
+| 12 | Educação, nómadas e câmara | **Em curso** |
+| 13 e 14 | Versões seguintes | |
 
 ---
 
@@ -338,13 +339,21 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 **Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói um mercado; onde há rio grande ao alcance, constrói um posto de comércio onde compra sementes ou gado (com os preços do original, em Difícil isso só acontece por volta do ano 7: teste próprio de 10 anos); os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** vendedores e mercadores medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 12 — Educação, nómadas e câmara
-| # | Tarefa |
-|---|---|
-| 12.1 | **S** Escola: acelera a aprendizagem das competências (não é um interruptor, como no original) |
-| 12.2 | **S** Câmara municipal: histórico completo e inventário da aldeia |
-| 12.3 | **S** Nómadas: pedem para entrar, trazem doenças e não têm competências |
-| 12.4 | **J** Gráficos e relatórios da câmara |
+### Fase 12 — Educação, nómadas e câmara (em curso)
+
+**Objetivo:** a escola, a câmara municipal e os nómadas do original, com a melhoria escolhida pelo utilizador: a educação acelera a aprendizagem pela prática, em vez de ser um interruptor.
+
+Ordem de trabalho: 12.1, 12.2, 12.3, 12.4.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 12.1 | **S** Escola (professor, 20 alunos): os jovens dos 10 aos 15 anos com lugar vão à escola em vez de trabalhar e juntam escolaridade dia a dia; a escolaridade aumenta para sempre o ritmo a que se aprende pela prática (até +50%) e dá um pouco de competência de partida. Sem professor, os alunos vão trabalhar e guardam o que aprenderam | Testes: um aluno passa o dia na escola e não trabalha; mais escolaridade, aprendizagem mais rápida, na proporção; sem professor não há aulas; os lugares chegam a 20 por escola |
+| 12.2 | **S** Câmara municipal (sem trabalhadores): o histórico mensal passa a guardar adultos, estudantes e crianças, e o stock de cada bem; a câmara desbloqueia os relatórios e os nómadas | Testes: as séries novas gravam-se e carregam-se; o inventário mensal bate com o que há na aldeia |
+| 12.3 | **S** Nómadas (só com câmara): de vez em quando chega um grupo de 10 a 30% da população e espera à porta da câmara; aceitar ou recusar por comando; chegam contentes, sem escolaridade, com poucas competências, sem ferramentas e muitas vezes doentes; depois de uma recusa o grupo seguinte é mais pequeno | Testes: sem câmara não há nómadas; um grupo chega, espera e vai-se embora se ninguém responder; aceitar junta-os à aldeia com o perfil certo; comandos com teste de repetição |
+| 12.4 | **J** Janela da câmara: gráficos por 1, 2, 5, 10, 25, 50 e 100 anos, inventário, famílias e casas, separador dos nómadas; painel da escola; modelos (escola, câmara, nómadas à espera) | Capturas `--art` e percurso de UI nas duas línguas |
+
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados), constrói escola e câmara e aceita pelo menos um grupo de nómadas; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** escola e nómadas medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 13 — Desastres
 | # | Tarefa |

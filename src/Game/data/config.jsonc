@@ -243,6 +243,15 @@
     "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
     "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
+  "education": {
+    // Task 12.1 (our improvement: schooling speeds up learning, it is not a
+    // switch). Pupils from 10 to 15; full schooling after 20 000 ticks of
+    // lessons (about two thirds of a year) gives half again as much learning
+    // by practice for life, and every 1500 ticks of lessons raise every skill a
+    // point (about 13 with full schooling).
+    "studyUntilAge": 16, "fullSchoolingTicks": 20000, "learnBonusPercent": 50,
+    "skillPointEveryTicks": 1500, "lessonTicks": 600
+  },
   "market": {
     // Task 11.1. Original: vendors' handcarts hold 500. Our estimate: a market
     // keeps about 250 (by weight) of each good it can get.

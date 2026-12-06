@@ -316,6 +316,7 @@
   "profession.physician": "Doctor",
   "profession.vendor": "Vendor",
   "profession.trader": "Trader",
+  "profession.teacher": "Teacher",
   "profession.laborer": "Labourer",
   "profession.count": "{0} of {1} (wants {2})",
   "profession.countBuilder": "{0} (wants {1})",
@@ -345,6 +346,7 @@
   "activity.takingHerbs": "Going to fetch herbs for a remedy",
   "activity.ill": "Ill: going home to rest",
   "activity.inHospital": "In hospital",
+  "activity.studying": "At school",
   "activity.none": "No work",
 
   // --- Building panel ---

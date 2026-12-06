@@ -328,6 +328,9 @@ public sealed record BuildingDef
     /// <summary>Villagers a staffed chapel serves (Phase 10).</summary>
     public int Seats { get; set; }
 
+    /// <summary>Pupils a staffed school takes (task 12.1).</summary>
+    public int Pupils { get; set; }
+
     /// <summary>Patients a staffed hospital takes (task 10.3).</summary>
     public int Beds { get; set; }
 
@@ -1293,6 +1296,25 @@ public sealed record TradeConfig
     public int IllnessPer10000 { get; set; } = 500;
 }
 
+/// <summary>Schooling (task 12.1). See config.jsonc.</summary>
+public sealed record EducationConfig
+{
+    /// <summary>Pupils are from the adult age (10) up to this age (exclusive).</summary>
+    public int StudyUntilAge { get; set; } = 16;
+
+    /// <summary>Ticks of lessons for full schooling (100%).</summary>
+    public int FullSchoolingTicks { get; set; } = 20000;
+
+    /// <summary>Extra learning by practice with full schooling, in percent (in proportion below).</summary>
+    public int LearnBonusPercent { get; set; } = 50;
+
+    /// <summary>Every this many ticks of lessons, every skill rises one point.</summary>
+    public int SkillPointEveryTicks { get; set; } = 1500;
+
+    /// <summary>Length of one lesson before the pupil decides again.</summary>
+    public int LessonTicks { get; set; } = 600;
+}
+
 /// <summary>Markets (task 11.1). See config.jsonc.</summary>
 public sealed record MarketConfig
 {
@@ -1306,6 +1328,8 @@ public sealed record MarketConfig
 public sealed record SimConfig
 {
     public MarketConfig Market { get; set; } = new();
+
+    public EducationConfig Education { get; set; } = new();
 
     public TradeConfig Trade { get; set; } = new();
 

@@ -39,8 +39,9 @@ public sealed partial class VillagerSystem
     private void Practise(int slot, int units)
     {
         VillagerStore store = Store;
-        store.Practice[slot] += units;
-        int perPoint = Skills.WorkUnitsPerPoint;
+        // In hundredths of a work unit: schooling makes each unit of work teach more (task 12.1).
+        store.Practice[slot] += units * LearnPercent(slot);
+        int perPoint = Skills.WorkUnitsPerPoint * 100;
         if (store.Practice[slot] < perPoint)
         {
             return;

@@ -316,6 +316,7 @@
   "profession.physician": "Médico",
   "profession.vendor": "Vendedor",
   "profession.trader": "Comerciante",
+  "profession.teacher": "Professor",
   "profession.laborer": "Trabalhador",
   "profession.count": "{0} de {1} (quer {2})",
   "profession.countBuilder": "{0} (quer {1})",
@@ -345,6 +346,7 @@
   "activity.takingHerbs": "Vai buscar ervas para se tratar",
   "activity.ill": "Doente: vai descansar para casa",
   "activity.inHospital": "Internado no hospital",
+  "activity.studying": "Na escola",
   "activity.none": "Sem trabalho",
 
   // --- Painel do edifício ---

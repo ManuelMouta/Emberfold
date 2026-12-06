@@ -348,6 +348,7 @@ public static partial class Texts
         Sim.Villagers.Activity.TakingHerbs => Lang.T("activity.takingHerbs"),
         Sim.Villagers.Activity.Ill => Lang.T("activity.ill"),
         Sim.Villagers.Activity.InHospital => Lang.T("activity.inHospital"),
+        Sim.Villagers.Activity.Studying => Lang.T("activity.studying"),
         _ => Lang.T("activity.none"),
     };
 
@@ -371,6 +372,7 @@ public static partial class Texts
         Sim.Villagers.Profession.Physician => Lang.T("profession.physician"),
         Sim.Villagers.Profession.Vendor => Lang.T("profession.vendor"),
         Sim.Villagers.Profession.Trader => Lang.T("profession.trader"),
+        Sim.Villagers.Profession.Teacher => Lang.T("profession.teacher"),
         _ => Lang.T("profession.laborer"),
     };
 

@@ -100,6 +100,9 @@ public enum ActionType : byte
 
     /// <summary>Lie in the hospital in slot <c>Target</c> (generation <c>Arg</c>) until cured (Phase 10).</summary>
     Treat = 30,
+
+    /// <summary>A lesson at the school in slot <c>Target</c> (generation <c>Arg</c>) for <c>Data1</c> ticks (task 12.1).</summary>
+    Study = 31,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -151,6 +154,9 @@ public enum Profession : byte
     // Phase 11.
     Vendor = 17,
     Trader = 18,
+
+    // Phase 12.
+    Teacher = 19,
 }
 
 /// <summary>
@@ -164,7 +170,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 19;
+    public const int ProfessionKinds = 20;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;
@@ -242,6 +248,9 @@ public sealed class VillagerStore
     public byte[] ImmuneTo { get; private set; } = [];
 
     public long[] ImmuneUntil { get; private set; } = [];
+
+    /// <summary>Ticks of lessons had at school (task 12.1).</summary>
+    public int[] SchoolTicks { get; private set; } = [];
 
     public Sex[] Sex { get; private set; } = [];
 
@@ -351,6 +360,7 @@ public sealed class VillagerStore
         SickUntil[slot] = 0;
         ImmuneTo[slot] = 0;
         ImmuneUntil[slot] = 0;
+        SchoolTicks[slot] = 0;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -485,6 +495,7 @@ public sealed class VillagerStore
             writer.Write(SickUntil[slot]);
             writer.Write(ImmuneTo[slot]);
             writer.Write(ImmuneUntil[slot]);
+            writer.Write(SchoolTicks[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -557,13 +568,15 @@ public sealed class VillagerStore
             (Disease[slot], SickUntil[slot], ImmuneTo[slot], ImmuneUntil[slot]) = SaveFormat.Version >= 20
                 ? (reader.ReadByte(), reader.ReadInt64(), reader.ReadByte(), reader.ReadInt64())
                 : ((byte)0, 0L, (byte)0, 0L);
+            SchoolTicks[slot] = SaveFormat.Version >= 24 ? reader.ReadInt32() : 0;
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
             SpouseGeneration[slot] = reader.ReadInt32();
             DueTick[slot] = reader.ReadInt64();
             WorkCredit[slot] = reader.ReadInt32();
-            Practice[slot] = reader.ReadInt32();
+            // From version 24 practice is kept in hundredths (learning goes faster with schooling).
+            Practice[slot] = SaveFormat.Version >= 24 ? reader.ReadInt32() : reader.ReadInt32() * 100;
             reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, SaveFormat.ProfessionKinds)); // newer professions start at 0
             for (int g = 0; g < FoodGroups; g++)
             {
@@ -643,6 +656,7 @@ public sealed class VillagerStore
         hasher.Add<long>(SickUntil.AsSpan(0, count));
         hasher.Add<byte>(ImmuneTo.AsSpan(0, count));
         hasher.Add<long>(ImmuneUntil.AsSpan(0, count));
+        hasher.Add<int>(SchoolTicks.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -705,6 +719,7 @@ public sealed class VillagerStore
         SickUntil = Grow(SickUntil, capacity);
         ImmuneTo = Grow(ImmuneTo, capacity);
         ImmuneUntil = Grow(ImmuneUntil, capacity);
+        SchoolTicks = Grow(SchoolTicks, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);

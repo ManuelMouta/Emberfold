@@ -36,6 +36,7 @@ public enum Activity
     TakingHerbs,
     Ill,
     InHospital,
+    Studying,
 }
 
 /// <summary>
@@ -237,6 +238,8 @@ public sealed partial class VillagerSystem
             ActionType.Slaughter => Activity.Herding,
             ActionType.Extract => Activity.Digging,
             ActionType.Treat => Activity.InHospital,
+            ActionType.Study => Activity.Studying,
+            ActionType.MoveTo when last == ActionType.Study => Activity.Studying,
             ActionType.Rest when Store.Disease[slot] != 0 => Activity.Ill,
             ActionType.MoveTo when last == ActionType.Treat || (last == ActionType.Rest && Store.Disease[slot] != 0) => Activity.Ill,
             ActionType.Rest => Activity.Resting,
@@ -449,6 +452,12 @@ public sealed partial class VillagerSystem
                 store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
             }
 
+            return;
+        }
+
+        // Pupils go to lessons instead of work (task 12.1).
+        if (IsPupil(slot) && PlanSchool(slot, cell))
+        {
             return;
         }
 
@@ -945,6 +954,10 @@ public sealed partial class VillagerSystem
 
             case ActionType.Serve:
                 Serve(slot, front);
+                break;
+
+            case ActionType.Study:
+                Study(slot, front);
                 break;
 
             case ActionType.Treat:

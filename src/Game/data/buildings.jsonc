@@ -296,6 +296,14 @@
       "workers": 3, "profession": "Trader", "isTradingPost": true,
       "workStorageCapacity": 20000,
       "happinessNearby": 5, "happinessRadius": 45
+    },
+    {
+      // Phase 12. Original: 80 labour, 50 logs, 16 stone, 16 iron; 1 teacher;
+      // 20 pupils. Size: our estimate.
+      "id": "school", "name": "Escola", "nameEn": "School", "category": "Services",
+      "width": 5, "height": 5,
+      "cost": { "labor": 80, "items": { "log": 50, "stone": 16, "iron": 16 } },
+      "workers": 1, "profession": "Teacher", "pupils": 20
     }
   ]
 }

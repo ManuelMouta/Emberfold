@@ -278,7 +278,7 @@ public sealed partial class VillagerSystem
             return PlanTrade(slot, cell, workplace);
         }
 
-        if (def.Seats > 0 || def.Beds > 0)
+        if (def.Seats > 0 || def.Beds > 0 || def.Pupils > 0)
         {
             return PlanServe(slot, cell, workplace);
         }

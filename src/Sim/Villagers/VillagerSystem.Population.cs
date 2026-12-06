@@ -58,7 +58,7 @@ public sealed partial class VillagerSystem
     public bool IsWorkingAdult(int slot)
     {
         int age = AgeOf(slot);
-        return age >= Population.AdultAge && age < Population.RetireAge;
+        return age >= Population.AdultAge && age < Population.RetireAge && !IsPupil(slot);
     }
 
     /// <summary>Children old enough to help with light work near home.</summary>
