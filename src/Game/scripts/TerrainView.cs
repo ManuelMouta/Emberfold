@@ -1,0 +1,229 @@
+using Banished2.Sim.Core;
+using Banished2.Sim.World;
+using Godot;
+
+namespace Banished2.Game;
+
+/// <summary>
+/// Draws the ground: one mesh per 32x32 chunk, so the engine can skip chunks
+/// outside the view and only changed chunks ever need rebuilding.
+/// </summary>
+public partial class TerrainView : Node3D
+{
+    private static readonly Color DryGrass = new(0.60f, 0.58f, 0.32f);
+    private static readonly Color LushGrass = new(0.25f, 0.47f, 0.19f);
+    private static readonly Color Sand = new(0.74f, 0.68f, 0.48f);
+    private static readonly Color RiverBed = new(0.33f, 0.36f, 0.30f);
+    private static readonly Color Snow = new(0.93f, 0.95f, 0.97f);
+
+    private WorldGrid _grid = null!;
+    private float[] _cornerHeight = [];
+    private Color[] _cornerColor = [];
+    private int _cornerStride;
+
+    public void Build(WorldGrid grid, uint visualSeed)
+    {
+        _grid = grid;
+        _cornerStride = grid.Width + 1;
+        ComputeCorners(visualSeed);
+
+        var material = new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true,
+            VertexColorIsSrgb = true,
+            Roughness = 1f,
+            MetallicSpecular = 0.1f,
+        };
+
+        for (int chunkY = 0; chunkY < grid.ChunksY; chunkY++)
+        {
+            for (int chunkX = 0; chunkX < grid.ChunksX; chunkX++)
+            {
+                AddChild(new MeshInstance3D
+                {
+                    Name = $"Terrain_{chunkX}_{chunkY}",
+                    Mesh = BuildChunkMesh(chunkX, chunkY),
+                    MaterialOverride = material,
+                    Position = new Vector3(chunkX * WorldGrid.ChunkSize, 0f, chunkY * WorldGrid.ChunkSize),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                });
+            }
+        }
+
+        AddChild(BuildWater());
+    }
+
+    /// <summary>Ground height at a world position, interpolated between cell corners.</summary>
+    public float HeightAt(float worldX, float worldZ)
+    {
+        float x = Math.Clamp(worldX, 0f, _grid.Width - 0.001f);
+        float z = Math.Clamp(worldZ, 0f, _grid.Height - 0.001f);
+        int x0 = (int)x;
+        int z0 = (int)z;
+        float fx = x - x0;
+        float fz = z - z0;
+        int i = (z0 * _cornerStride) + x0;
+        float top = Mathf.Lerp(_cornerHeight[i], _cornerHeight[i + 1], fx);
+        float bottom = Mathf.Lerp(_cornerHeight[i + _cornerStride], _cornerHeight[i + _cornerStride + 1], fx);
+        return Mathf.Lerp(top, bottom, fz);
+    }
+
+    /// <summary>
+    /// The simulation stores one value per cell; the mesh needs values at cell
+    /// corners. Each corner takes the average of the cells that touch it.
+    /// </summary>
+    private void ComputeCorners(uint visualSeed)
+    {
+        int width = _grid.Width;
+        int height = _grid.Height;
+        _cornerHeight = new float[_cornerStride * (height + 1)];
+        _cornerColor = new Color[_cornerStride * (height + 1)];
+
+        for (int cornerY = 0; cornerY <= height; cornerY++)
+        {
+            for (int cornerX = 0; cornerX <= width; cornerX++)
+            {
+                float heightSum = 0f;
+                float r = 0f;
+                float g = 0f;
+                float b = 0f;
+                int count = 0;
+                for (int dy = -1; dy <= 0; dy++)
+                {
+                    for (int dx = -1; dx <= 0; dx++)
+                    {
+                        int cellX = cornerX + dx;
+                        int cellY = cornerY + dy;
+                        if (!_grid.InBounds(cellX, cellY))
+                        {
+                            continue;
+                        }
+
+                        int index = _grid.Index(cellX, cellY);
+                        heightSum += _grid.Elevation[index];
+                        Color color = CellColor(index, cellX, cellY, visualSeed);
+                        r += color.R;
+                        g += color.G;
+                        b += color.B;
+                        count++;
+                    }
+                }
+
+                int corner = (cornerY * _cornerStride) + cornerX;
+                _cornerHeight[corner] = heightSum / count;
+                _cornerColor[corner] = new Color(r / count, g / count, b / count);
+            }
+        }
+    }
+
+    private Color CellColor(int index, int x, int y, uint visualSeed)
+    {
+        float elevation = _grid.Elevation[index];
+        float variation = (Hashing.Cell01(x, y, visualSeed) - 0.5f) * 0.05f;
+
+        switch ((TerrainType)_grid.Terrain[index])
+        {
+            case TerrainType.Water:
+                return RiverBed.Darkened(Math.Clamp(-elevation * 0.25f, 0f, 0.5f));
+            case TerrainType.Shore:
+                return Sand.Lightened(variation);
+            case TerrainType.Mountain:
+                float grey = Mathf.Lerp(0.40f, 0.60f, Math.Clamp((elevation - 5f) / 18f, 0f, 1f)) + variation;
+                var rock = new Color(grey, grey * 0.98f, grey * 0.95f);
+                return rock.Lerp(Snow, Mathf.SmoothStep(20f, 26f, elevation));
+            default:
+                Color grass = DryGrass.Lerp(LushGrass, _grid.Fertility[index] / 100f);
+                return new Color(grass.R + variation, grass.G + variation, grass.B + (variation * 0.5f));
+        }
+    }
+
+    private ArrayMesh BuildChunkMesh(int chunkX, int chunkY)
+    {
+        const int Size = WorldGrid.ChunkSize;
+        const int Side = Size + 1;
+
+        var vertices = new Vector3[Side * Side];
+        var normals = new Vector3[Side * Side];
+        var colors = new Color[Side * Side];
+        int originX = chunkX * Size;
+        int originY = chunkY * Size;
+
+        for (int localY = 0; localY < Side; localY++)
+        {
+            for (int localX = 0; localX < Side; localX++)
+            {
+                int cornerX = originX + localX;
+                int cornerY = originY + localY;
+                int i = (localY * Side) + localX;
+                vertices[i] = new Vector3(localX, CornerHeight(cornerX, cornerY), localY);
+                colors[i] = _cornerColor[(cornerY * _cornerStride) + cornerX];
+
+                // Central differences over the whole map, so chunk borders have no seams.
+                float left = CornerHeight(cornerX - 1, cornerY);
+                float right = CornerHeight(cornerX + 1, cornerY);
+                float up = CornerHeight(cornerX, cornerY - 1);
+                float down = CornerHeight(cornerX, cornerY + 1);
+                normals[i] = new Vector3(left - right, 2f, up - down).Normalized();
+            }
+        }
+
+        var indices = new int[Size * Size * 6];
+        int n = 0;
+        for (int localY = 0; localY < Size; localY++)
+        {
+            for (int localX = 0; localX < Size; localX++)
+            {
+                int topLeft = (localY * Side) + localX;
+                int topRight = topLeft + 1;
+                int bottomLeft = topLeft + Side;
+                int bottomRight = bottomLeft + 1;
+
+                // Clockwise seen from above, which is the front face in Godot.
+                indices[n++] = topLeft;
+                indices[n++] = topRight;
+                indices[n++] = bottomLeft;
+                indices[n++] = topRight;
+                indices[n++] = bottomRight;
+                indices[n++] = bottomLeft;
+            }
+        }
+
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.Normal] = normals;
+        arrays[(int)Mesh.ArrayType.Color] = colors;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    private float CornerHeight(int cornerX, int cornerY)
+    {
+        cornerX = Math.Clamp(cornerX, 0, _grid.Width);
+        cornerY = Math.Clamp(cornerY, 0, _grid.Height);
+        return _cornerHeight[(cornerY * _cornerStride) + cornerX];
+    }
+
+    private MeshInstance3D BuildWater()
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.13f, 0.33f, 0.47f, 0.80f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            Roughness = 0.12f,
+            Metallic = 0.25f,
+        };
+
+        return new MeshInstance3D
+        {
+            Name = "Water",
+            Mesh = new PlaneMesh { Size = new Vector2(_grid.Width, _grid.Height) },
+            MaterialOverride = material,
+            Position = new Vector3(_grid.Width * 0.5f, WorldGrid.WaterLevel - 0.12f, _grid.Height * 0.5f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+    }
+}

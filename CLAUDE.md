@@ -1,0 +1,36 @@
+# Banished 2
+
+City builder de sobrevivência inspirado no Banished, só para macOS (Apple Silicon), uso pessoal.
+Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
+
+## Ler primeiro
+
+- `docs/05-arquitetura.md`: decisões, regras e orçamentos de desempenho. **Obrigatório antes de mexer no código.**
+- `docs/06-plano.md`: plano por fases e tarefas. Trabalhar pela ordem do plano e citar o identificador da tarefa.
+- `docs/04-ambito-mvp.md`: o que entra e não entra no MVP.
+- `docs/01-mecanicas-banished.md`: referência do jogo original, com números.
+
+## Comandos
+
+- `tools/test.sh`: compila (avisos são erros), corre os testes e verifica os orçamentos. Correr antes de dar algo por feito.
+- `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
+- `tools/bench-render.sh [LARGURAxALTURA]`: mede a renderização e grava capturas em `out/`.
+- `tools/editor.sh`: abre o editor do Godot com o ambiente certo.
+
+## Regras que não se quebram
+
+1. `src/Sim` nunca referencia o Godot. Todas as regras do jogo vivem lá; `src/Game` só mostra e envia comandos.
+2. A simulação é determinística: sem `System.Random`, sem relógio real, sem iterar `Dictionary`/`HashSet` onde a ordem conte. Aleatoriedade só por `Rng.ForStream`.
+3. A interface altera o jogo apenas por `Simulation.Commands`.
+4. Estado novo entra em `ComputeStateHash` e em `SaveGame` (incrementar `SaveGame.Version`), com teste de determinismo.
+5. Valores de equilíbrio e conteúdo vão para `data/*.json`, não para o código.
+6. Caminhos críticos (por tick ou por fotograma): sem LINQ e sem alocações.
+7. Código e comentários em inglês; documentação e textos do jogo em português de Portugal.
+8. Nos registos de `Data/Definitions.cs`: campos `required` usam `init`, os opcionais usam `set` (o gerador de JSON perde os valores por omissão de campos `init`).
+
+## Notas práticas
+
+- O Godot corre sempre a build Debug do C#. O projeto do jogo ativa otimizações também em Debug.
+- Depois de mudar C# do jogo: `dotnet build src/Game/Banished2.csproj` (os scripts em `tools/` já o fazem).
+- Para ver o resultado sem interação: `tools/bench-render.sh` e ler `out/bench-*.png`.
+- Git: commits pequenos, um por tarefa do plano. Não fazer push sem pedido.

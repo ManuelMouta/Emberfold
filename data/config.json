@@ -1,0 +1,25 @@
+{
+  // Global simulation settings. Balance values live here, never in code.
+  "time": {
+    // Simulation steps per real second at 1x speed.
+    "ticksPerSecond": 10,
+    // 100 ticks = 10 real seconds per game day at 1x.
+    "ticksPerDay": 100,
+    // 12 months of 30 days: one game year = 60 real minutes at 1x, 6 minutes at 10x.
+    "daysPerMonth": 30
+  },
+  "ecology": {
+    // Every map chunk is visited once per this many ticks.
+    "cycleTicks": 256,
+    "growthMinTemperatureC": 5,
+    // Chance per visit that a young tree grows one step (255 steps in a lifetime).
+    "treeGrowthChance": 0.30,
+    "matureTreeGrowthChance": 0.06,
+    "treeSeedChance": 0.002,
+    "treeSeedRadius": 3,
+    "maxNeighbourTrees": 5,
+    "oldTreeDeathChance": 0.01,
+    "bushRegrowChance": 0.25,
+    "bushMaxBerries": 100
+  }
+}

@@ -1,0 +1,13 @@
+{
+  // MVP resource list (docs/04-ambito-mvp.md). Names are the Portuguese display names.
+  "resources": [
+    { "id": "log", "name": "Toros", "category": "Material", "weight": 4 },
+    { "id": "stone", "name": "Pedra", "category": "Material", "weight": 8 },
+    { "id": "iron", "name": "Ferro", "category": "Material", "weight": 8 },
+    { "id": "firewood", "name": "Lenha", "category": "Fuel", "weight": 2 },
+    { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 4 },
+    { "id": "berries", "name": "Bagas", "category": "Food", "weight": 1 },
+    { "id": "wheat", "name": "Trigo", "category": "Food", "weight": 1 },
+    { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 }
+  ]
+}

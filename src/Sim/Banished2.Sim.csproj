@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pure simulation library. It must never reference Godot: the whole game
+    has to be runnable and testable headless from the command line.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Banished2.Sim</RootNamespace>
+    <AssemblyName>Banished2.Sim</AssemblyName>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Banished2.Sim.Tests" />
+  </ItemGroup>
+
+</Project>

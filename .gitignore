@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+/build/
+
+# macOS
+.DS_Store
+
+# Editors
+.vs/
+.vscode/
+.idea/
+
+# Local output (screenshots, benchmark results, saves)
+/out/
+
+# Local archive of third-party research material (copyrighted, kept off git)
+/docs/fontes/

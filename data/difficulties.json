@@ -1,0 +1,25 @@
+{
+  // Starting conditions (docs/04-ambito-mvp.md, section 3.1).
+  // "hard" uses the original game's values. "easy" and "medium" quantities are
+  // placeholders to be tuned in balance tests: the originals are not documented.
+  "difficulties": [
+    {
+      "id": "easy", "name": "Fácil", "families": 6,
+      "resources": { "berries": 2400, "firewood": 300, "tool": 40, "log": 120, "stone": 60, "iron": 20 },
+      "buildings": ["wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "storage_barn", "stockpile"],
+      "seeds": ["wheat"]
+    },
+    {
+      "id": "medium", "name": "Médio", "families": 5,
+      "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20 },
+      "buildings": ["storage_barn"],
+      "seeds": ["wheat"]
+    },
+    {
+      "id": "hard", "name": "Difícil", "families": 4,
+      "resources": { "berries": 1200, "firewood": 100, "tool": 20 },
+      "buildings": [],
+      "seeds": ["wheat"]
+    }
+  ]
+}

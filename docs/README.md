@@ -1,0 +1,24 @@
+# Banished 2 — Documentação
+
+Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e para uso pessoal.
+
+| Documento | Conteúdo | Estado |
+|---|---|---|
+| [01 — Mecânicas do Banished](01-mecanicas-banished.md) | Referência completa dos sistemas do jogo original: cidadãos, recursos, edifícios, estações, saúde, comércio e desastres, com números e níveis de confiança | Pesquisa concluída |
+| [02 — Tecnologia original](02-tecnologia-original-banished.md) | Motor próprio em C++, DirectX 9/11, instancing, pathfinding, dados `.rsc`, mod kit, ports cancelados e lições do autor | Pesquisa concluída |
+| [03 — Avaliação de tecnologia para a v2](03-avaliacao-tecnologia-v2.md) | Comparação entre Godot, Unity, Swift/RealityKit, Bevy e C++ próprio. Recomendação: Godot 4.7 + C# | Proposta |
+| [04 — Âmbito do MVP](04-ambito-mvp.md) | O que entra e o que fica de fora na primeira versão jogável, etapas M1 a M7 e valores de partida | Rascunho para discussão |
+| [05 — Arquitetura e decisões técnicas](05-arquitetura.md) | Como o código está organizado, as 12 decisões de base, orçamentos de desempenho medidos e regras de trabalho | Em vigor |
+| [06 — Plano detalhado](06-plano.md) | Todas as fases, tarefa a tarefa, com verificação: MVP (fases 1 a 7) e versões seguintes (8 a 14) | Em vigor |
+| [fontes/shiningrock-blog](fontes/shiningrock-blog/) | Arquivo em texto dos 142 posts do devlog da Shining Rock (2011–2022) | Referência |
+
+## Decisões tomadas (Fase 0)
+
+- Versão melhorada do Banished. As melhorias ainda estão em discussão.
+- Mesmo estilo visual (3D, câmara fixa a olhar para baixo), melhorado onde possível.
+- Arte gerada com base no estilo do original.
+- Só macOS, uso pessoal.
+- MVP: uma aldeia que cresce sozinha ao longo de 5 anos.
+- Tecnologia: **Godot 4.7 + C#** (confirmada).
+- Mapa de 512×512; dificuldade Easy, Medium ou Hard escolhida no início.
+- Melhorias ao motor no MVP: competências pela prática, crianças e idosos úteis, clima variável, ecossistema vivo, solo e fertilidade (doc 04, secção 6).

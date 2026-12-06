@@ -1,0 +1,23 @@
+<Project Sdk="Godot.NET.Sdk/4.7.2">
+
+  <!--
+    Presentation layer: rendering, camera, input, interface, audio.
+    It reads the simulation state and sends commands; game rules never live here.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Banished2.Game</RootNamespace>
+    <AssemblyName>Banished2</AssemblyName>
+  </PropertyGroup>
+
+  <!-- The editor always runs the Debug build; keep the simulation fast there too. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Sim/Banished2.Sim.csproj" />
+  </ItemGroup>
+
+</Project>

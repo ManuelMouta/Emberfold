@@ -1,0 +1,340 @@
+# 06 — Plano detalhado de desenvolvimento
+
+> Estado: **em vigor**, 6 de dezembro de 2026.
+> Âmbito do MVP: [04-ambito-mvp.md](04-ambito-mvp.md). Arquitetura e regras: [05-arquitetura.md](05-arquitetura.md).
+
+## Como ler este plano
+
+- O trabalho divide-se em **fases**. Cada fase termina com algo que se pode ver e jogar.
+- Cada tarefa tem um identificador (por exemplo `2.4`), o que deve ser feito e como se verifica.
+- **S** indica trabalho na simulação, **J** no projeto Godot, **D** em dados ou documentação.
+- Toda a tarefa segue a "definição de feito" do doc 05 (testes, orçamentos, gravação, documentação).
+- As fases 1 a 7 são o MVP. As fases 8 em diante são as versões seguintes.
+
+| Fase | Resultado | Estado |
+|---|---|---|
+| 0 | Fundações | **Concluída** |
+| 1 | Mundo interativo | Seguinte |
+| 2 | Primeiro aldeão | |
+| 3 | Construção | |
+| 4 | Necessidades e sobrevivência | |
+| 5 | Estações, agricultura e solo | |
+| 6 | População e competências | |
+| 7 | MVP completo | |
+| 8 a 14 | Versões seguintes | |
+
+---
+
+## Fase 0 — Fundações (concluída)
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 0.1 | Instalar Godot 4.7.2 .NET; confirmar .NET 10 | `Godot --version` |
+| 0.2 | Repositório git, solução, regras de compilação, `.editorconfig` | `tools/test.sh` |
+| 0.3 | **S** Gerador aleatório determinístico por sistema, hashing, ruído | Testes `RngTests` |
+| 0.4 | **S** `WorldGrid` em camadas, com chunks e versões | Testes `MapGeneratorTests` |
+| 0.5 | **S** Gerador de mapa: relevo, rio, montanhas, fertilidade, floresta, pedra, ferro, bagas, local de início | 4 seeds validadas a 512×512 |
+| 0.6 | **S** Calendário (12 meses, 4 estações) | `SimClockTests` |
+| 0.7 | **S** Clima: personalidade do ano, temperatura diária, neve | `ClimateTests` |
+| 0.8 | **S** Ecossistema: crescimento, sementes e morte de árvores; arbustos | `EcologyTests` |
+| 0.9 | **S** Dados em JSON com validação (8 recursos, 10 edifícios, 3 climas, 3 dificuldades) | `GameDataTests` |
+| 0.10 | **S** Ciclo de simulação, comandos, eventos, hash do estado | `DeterminismTests` |
+| 0.11 | **S** Gravar e carregar com verificação | `SaveGameTests` |
+| 0.12 | **S** Conectividade e A* | `NavigationTests` |
+| 0.13 | **S** Medições com orçamentos | `Sim.Bench --check` |
+| 0.14 | **J** Terreno por chunks, água, luz e sombras | Captura de ecrã |
+| 0.15 | **J** Árvores e pedras por `MultiMesh`, com modelos simplificados à distância | 120 FPS a 2560×1440 |
+| 0.16 | **J** Câmara, HUD, controlo de velocidade | Jogar com `tools/run.sh` |
+| 0.17 | **J** Benchmark automático de renderização | `tools/bench-render.sh` |
+| 0.18 | **D** Documentos de arquitetura e plano | Este ficheiro |
+
+---
+
+## Fase 1 — Mundo interativo
+
+**Objetivo:** o jogador explora o mapa, vê as estações passar, percebe o terreno e começa, grava e carrega jogos.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 1.1 | **J** Converter a posição do rato em célula do mapa (raio contra o relevo) e mostrar um cursor de célula | O cursor segue o rato em qualquer zoom e rotação |
+| 1.2 | **J** Painel de informação da célula: terreno, fertilidade, elemento natural e respetivo estado | Clicar numa árvore mostra espécie e idade |
+| 1.3 | **J** Sistema de sobreposições: textura de dados 512×512 lida por um shader do terreno. Primeiras sobreposições: grelha, fertilidade, transitável | Tecla para alternar; custo abaixo de 0,2 ms |
+| 1.4 | **J** Shaders próprios para terreno e árvores, com parâmetros globais de estação e neve | Substituem os materiais padrão sem perder FPS |
+| 1.5 | **J** Estações visíveis: tons de outono, folhosas sem folhas no inverno, neve no chão e nas copas conforme `SnowDepth` | Correr um ano a 10× e ver as quatro estações |
+| 1.6 | **J** Água com ondulação animada e margem suavizada | Captura de ecrã |
+| 1.7 | **J** Câmara: zoom centrado no cursor, arrastar o mapa com o rato, limites nas margens | Teste manual |
+| 1.8 | **J** Base da interface: tema (tipo de letra, painéis, cores), escala automática por resolução | Legível a 1440p e num ecrã Retina |
+| 1.9 | **J** Menu principal e ecrã de novo jogo: nome, seed, terreno, clima, dificuldade | Criar jogos com opções diferentes |
+| 1.10 | **J** Empacotar `data/` no jogo e lê-los através do Godot quando exportado | Uma `.app` exportada arranca sem o repositório |
+| 1.11 | **J** Gravar, carregar e gravação automática, em `~/Library/Application Support/Banished2` | Gravar, sair, carregar e continuar |
+| 1.12 | **S** Registo de comandos na gravação, para repetir um jogo desde o início | Teste: repetir os comandos dá o mesmo hash |
+| 1.13 | **J** Painel de depuração (tecla F3): tempos por sistema, chunks reconstruídos, memória | Visível em jogo |
+
+**Pronto quando:** se começa um jogo pelo menu, se percorre o mapa durante um ano de jogo com as estações a mudar, e se grava e carrega sem diferenças.
+**Desempenho:** 120 FPS a 1440p em todas as vistas, com os shaders novos.
+
+---
+
+## Fase 2 — Primeiro aldeão
+
+**Objetivo:** um aldeão anda pelo mapa, abate as árvores marcadas pelo jogador e leva os toros para uma pilha.
+Esta fase define a arquitetura dos agentes. É a mais importante depois das fundações.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 2.1 | **S** Armazém de entidades para aldeões: arrays por campo, identificadores estáveis com geração, criação e remoção adiadas para o fim do tick | Testes de criação, remoção e reutilização de identificadores |
+| 2.2 | **S** Inventários: quantidades por recurso, com limite por peso | Testes de adicionar, retirar e exceder |
+| 2.3 | **S** Camada de ocupação no mapa (que edifício ocupa cada célula) e invalidação da conectividade | Colocar uma pilha bloqueia o caminho e atualiza as regiões |
+| 2.4 | **S** Movimento ao longo de um caminho: posição em célula mais progresso em inteiros; velocidade conforme o custo do terreno | Teste: percorre 100 células no número de ticks esperado |
+| 2.5 | **S** Serviço de caminhos: fila de pedidos com orçamento por tick; resposta sempre no mesmo tick relativo, para manter o determinismo | Teste com 300 pedidos simultâneos |
+| 2.6 | **S** Grafo grosseiro por chunks para estimar distâncias a pé, atualizado localmente | Erro médio abaixo de 15% face ao A* |
+| 2.7 | **S** Quadro de tarefas: tarefas com local, tipo e idade; reserva por um aldeão; limite de distância que cresce com a idade da tarefa (lição do original) | Teste: a tarefa mais próxima é escolhida primeiro |
+| 2.8 | **S** Fila de ações por aldeão: ir para, trabalhar durante N ticks, apanhar, largar | Teste de sequência completa |
+| 2.9 | **S** Comando "marcar recolha" (árvores, pedra, ferro numa área) e comando "colocar pilha" | Teste de cenário |
+| 2.10 | **S** Comportamento de trabalhador: escolher tarefa, ir, abater (2 toros por árvore adulta), levar à pilha mais próxima | **Cenário:** 1 aldeão, 10 árvores marcadas, a pilha fica com 20 toros |
+| 2.11 | **J** Desenhar aldeões com `MultiMesh`, interpolando entre ticks | Movimento suave a 120 FPS e a qualquer velocidade |
+| 2.12 | **J** Selecionar um aldeão, seguir com a câmara, painel com nome e "o que está a fazer" | Teste manual |
+| 2.13 | **J** Ferramenta de recolha: arrastar um retângulo; árvores marcadas ficam assinaladas | Teste manual |
+| 2.14 | **J** Sobreposições de depuração: caminho do aldeão selecionado, tarefas pendentes | Tecla de depuração |
+| 2.15 | **S** Medição com 300 aldeões a executar tarefas aleatórias | Tick médio abaixo de 0,3 ms; zero alocações |
+
+**Pronto quando:** o cenário 2.10 passa nos testes e se vê a acontecer no jogo.
+**Riscos:** o custo do A* com muitos pedidos (mitigado por 2.5 e 2.6); o determinismo se algum dia os caminhos forem calculados noutra thread (por isso 2.5 fixa o tick de resposta).
+
+---
+
+## Fase 3 — Construção
+
+**Objetivo:** o jogador coloca edifícios; os trabalhadores levam os materiais e os construtores erguem-nos.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 3.1 | **S** Armazém de entidades para edifícios: tipo, posição, rotação, estado (planeado, em obra, concluído) | Testes |
+| 3.2 | **S** Regras de colocação: terreno, declive, ocupação, distância às margens; edifícios redimensionáveis | Testes com casos válidos e inválidos |
+| 3.3 | **S** Obras: lista de materiais em falta, tarefas de entrega, trabalho de construção depois de tudo entregue | **Cenário:** casa de madeira construída com 16 toros e 8 pedras |
+| 3.4 | **S** Profissão de construtor (a primeira profissão além de trabalhador) | Só construtores fazem o trabalho de obra |
+| 3.5 | **S** Pausar e cancelar obras; demolir com devolução parcial de materiais | Testes |
+| 3.6 | **S** Armazenamento: pilha (materiais) e celeiro (comida e bens), com capacidade e tipos aceites | Testes de capacidade |
+| 3.7 | **S** Estrada de terra: camada própria no mapa, reduz o custo de movimento (+17% de velocidade) | O A* prefere a estrada |
+| 3.8 | **S** Limpeza automática do terreno da obra (árvores e pedras no local) | Cenário |
+| 3.9 | **J** Menu de construção por categorias, com atalhos de teclado | Teste manual |
+| 3.10 | **J** Pré-visualização de colocação: verde ou vermelho, custo, rotação com R | Teste manual |
+| 3.11 | **J** Modelos provisórios para os 10 edifícios do MVP, gerados em código, com estados de obra | Captura de ecrã |
+| 3.12 | **J** Painel do edifício: estado da obra, materiais entregues, botões de pausar e demolir | Teste manual |
+| 3.13 | **J** Desenhar estradas no terreno (pela textura de dados de 1.3) | Captura de ecrã |
+
+**Pronto quando:** se constrói uma casa, um celeiro e uma estrada a ligá-los, e a aldeia fica gravada e carregada corretamente.
+
+---
+
+## Fase 4 — Necessidades e sobrevivência
+
+**Objetivo:** os aldeões precisam de comer e de se aquecer, e morrem se a aldeia falhar. É aqui que nasce o jogo.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 4.1 | **S** Necessidades por aldeão: fome, calor, saúde; constantes em `config.json` | Testes |
+| 4.2 | **S** Casas: atribuição de moradores, inventário da casa (comida e lenha) | Testes |
+| 4.3 | **S** Decisão por pesos de utilidade: comer, aquecer-se, abastecer a casa, trabalhar, descansar | Teste: um aldeão com fome interrompe o trabalho |
+| 4.4 | **S** Comer: da casa; se vazia, do celeiro mais próximo; refeição de emergência em caminhadas longas | Cenário |
+| 4.5 | **S** Aquecimento: a casa consome lenha conforme a temperatura; hipotermia abaixo de 7 °C sem abrigo aquecido | **Cenário:** sem lenha no inverno, os aldeões morrem de frio |
+| 4.6 | **S** Morte por fome e por frio; remoção da entidade; evento | Cenário |
+| 4.7 | **S** Cortador de lenha: 1 toro dá 3 de lenha | Cenário |
+| 4.8 | **S** Recolector: bagas dos arbustos no raio de trabalho; os arbustos esgotam-se e regeneram | Cenário |
+| 4.9 | **S** Veados como entidades: manadas que se deslocam em floresta tranquila | Teste de população |
+| 4.10 | **S** Caçador: caça veados no raio de trabalho | Cenário |
+| 4.11 | **S** Ferramentas: desgaste com o uso; produtividade reduzida sem ferramenta | Teste |
+| 4.12 | **S** Ferreiro: 1 ferro mais 1 toro dão 1 ferramenta | Cenário |
+| 4.13 | **S** Profissões dos edifícios de produção e atribuição de trabalhadores a edifícios | Testes |
+| 4.14 | **J** Ícones sobre aldeões e casas (fome, frio), como no original | Teste manual |
+| 4.15 | **J** Registo de acontecimentos e notificações (falta lenha, morreu de fome…) | Teste manual |
+| 4.16 | **J** Painel de recursos com totais | Teste manual |
+| 4.17 | **J** Painel de profissões (mais e menos por profissão) | Teste manual |
+| 4.18 | **S** "Bot" de teste: uma ordem de construção fixa que joga sozinha | **Cenário:** 4 famílias sobrevivem ao primeiro inverno com o plano de referência |
+
+**Pronto quando:** o cenário 4.18 passa e, sem lenha ou comida, a aldeia morre.
+**Desempenho:** tick médio abaixo de 0,3 ms com 100 aldeões.
+
+---
+
+## Fase 5 — Estações, agricultura e solo
+
+**Objetivo:** o ciclo anual completo, com as melhorias de clima, solo e ecossistema.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 5.1 | **S** Campos agrícolas: semear na primavera, crescer, colher no outono; 1 agricultor por 56 células | **Cenário:** um campo dá cerca de 600 de comida por agricultor |
+| 5.2 | **S** Geada: mata culturas por colher; geada tardia mata sementeiras | Teste com clima rigoroso |
+| 5.3 | **S** Solo: cada colheita gasta fertilidade; o pousio recupera-a; rendimento proporcional à fertilidade | Teste ao longo de 5 anos |
+| 5.4 | **S** Comando para alternar um campo entre cultura e pousio | Teste |
+| 5.5 | **S** Efeitos do clima: verão seco e chuvoso alteram o rendimento | Teste |
+| 5.6 | **S** Neve no chão abranda o movimento e impede a recolha de bagas | Teste |
+| 5.7 | **S** Florestador: planta e abate árvores no raio de trabalho | Cenário de floresta sustentável |
+| 5.8 | **S** Veados: reprodução na primavera, mortes em invernos rigorosos, migração, esgotamento por caça | Teste de população a 10 anos |
+| 5.9 | **S** Afinar a ecologia das florestas com lenhadores ativos (equilíbrio a 20 anos) | Teste |
+| 5.10 | **J** Campos visíveis: fases de crescimento, cor da cultura, pousio | Captura de ecrã |
+| 5.11 | **J** Sobreposição de fertilidade ao colocar um campo; painel do campo | Teste manual |
+| 5.12 | **J** Indicador do carácter do ano (inverno e verão) no HUD | Teste manual |
+
+**Pronto quando:** uma aldeia com campos, recolectores e caçadores atravessa três anos, incluindo um inverno rigoroso.
+
+---
+
+## Fase 6 — População e competências
+
+**Objetivo:** a aldeia cresce sozinha, com famílias, gerações e as melhorias de competências e idades.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 6.1 | **S** Idades: 5 anos de idade por ano de jogo; criança, adulto, idoso; morte por velhice | Teste |
+| 6.2 | **S** Famílias: um casal só se forma havendo uma casa vazia | Teste: sem casas livres, a população estagna |
+| 6.3 | **S** Nascimentos: gravidez, espaço na casa, comida suficiente | Teste |
+| 6.4 | **S** Condições iniciais por dificuldade: famílias, recursos, edifícios já construídos | Três cenários de arranque |
+| 6.5 | **S** Competências: nível de 0 a 100 por profissão, sobe com a prática, desce sem ela; produtividade de 60% a 130% | Teste |
+| 6.6 | **S** Atribuição de profissões prefere quem tem mais competência; mudar de profissão perde experiência | Teste |
+| 6.7 | **S** Os filhos herdam um pequeno bónus na profissão dos pais | Teste |
+| 6.8 | **S** Crianças a partir dos 6 anos: tarefas leves perto de casa, carga reduzida | Teste |
+| 6.9 | **S** Idosos: mais lentos, menos carga, mantêm competência, podem reformar-se | Teste |
+| 6.10 | **S** Requisitos por tarefa (força, distância máxima a casa, idade mínima) | Teste |
+| 6.11 | **J** Painel do aldeão: idade, família, casa, competências | Teste manual |
+| 6.12 | **J** Painel de profissões mostra a competência média e quem é melhor em quê | Teste manual |
+| 6.13 | **J** Modelos provisórios distintos para crianças, adultos e idosos | Captura de ecrã |
+| 6.14 | **S** "Bot" de teste a 5 anos | **Cenário:** de 4 famílias a cerca de 40 habitantes no ano 5 |
+
+**Pronto quando:** o cenário 6.14 passa nas três dificuldades.
+**Desempenho:** tick médio abaixo de 0,5 ms com 300 aldeões.
+
+---
+
+## Fase 7 — MVP completo
+
+**Objetivo:** um jogo que se joga do início ao fim, equilibrado e apresentável.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 7.1 | **J** Painel de estatísticas com gráficos: população, comida, lenha | Teste manual |
+| 7.2 | **J** Painéis de todos os edifícios: trabalhadores, produção, inventário | Teste manual |
+| 7.3 | **J** Sobreposição dos raios de trabalho ao colocar e ao selecionar edifícios | Teste manual |
+| 7.4 | **J** Ecrã de opções: qualidade gráfica, volume, teclas | Teste manual |
+| 7.5 | **J** Ajuda no jogo: lista de controlos e dicas dos primeiros passos | Teste manual |
+| 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã |
+| 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual |
+| 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual |
+| 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades |
+| 7.10 | **S** Decidir a duração do ano (hoje 60 minutos a 1×) com base em jogo real | Decisão registada |
+| 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas |
+| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal | A app abre com duplo clique |
+| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste |
+| 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão |
+
+**Pronto quando:** se cumpre o critério do doc 04: começar com 4 famílias, chegar ao ano 5 com cerca de 40 habitantes, e ser possível perder.
+
+---
+
+## Versões seguintes
+
+Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode mudar.
+
+### Fase 8 — Variedade alimentar
+| # | Tarefa |
+|---|---|
+| 8.1 | **S** Mais culturas (feijão, couve, milho, batata…) com rendimentos e épocas diferentes |
+| 8.2 | **S** Pomares: árvores de fruto que demoram anos a produzir |
+| 8.3 | **S** Pesca: cais de pesca, rendimento conforme a área de água |
+| 8.4 | **S** Gado: pastos, vacas, ovelhas e galinhas; reprodução; carne, ovos, leite, lã, couro |
+| 8.5 | **S** O estrume do gado recupera a fertilidade do solo |
+| 8.6 | **S** A variedade da dieta afeta a saúde |
+| 8.7 | **J** Modelos, painéis e sobreposições correspondentes |
+
+### Fase 9 — Roupa, pedra e minério
+| # | Tarefa |
+|---|---|
+| 9.1 | **S** Roupa (couro, lã, quente): prolonga o tempo ao frio; desgaste; alfaiate |
+| 9.2 | **S** Casa de pedra (menos lenha) e pensão |
+| 9.3 | **S** Pedreira e mina: recursos finitos, acidentes de trabalho |
+| 9.4 | **S** Carvão e ferramentas de aço |
+| 9.5 | **S** Estrada de pedra, **ponte de madeira** e túnel |
+| 9.6 | **J** Modelos e painéis correspondentes |
+
+### Fase 10 — Saúde e felicidade
+| # | Tarefa |
+|---|---|
+| 10.1 | **S** Felicidade: afeta o tempo parado e a produtividade |
+| 10.2 | **S** Ervanário e ervas; hospital e médico |
+| 10.3 | **S** Doenças: contágio entre aldeões próximos, quarentena |
+| 10.4 | **S** Capela, taberna (cerveja), cemitério, poço |
+| 10.5 | **J** Indicadores de saúde e felicidade na interface |
+
+### Fase 11 — Comércio e mercados
+| # | Tarefa |
+|---|---|
+| 11.1 | **S** Mercado: vendedores levam bens para um ponto central; os aldeões no raio abastecem-se lá |
+| 11.2 | **S** Posto de comércio no rio; mercadores de barco, com tipos e preços |
+| 11.3 | **S** Comprar sementes e gado; encomendas |
+| 11.4 | **J** Interface de troca |
+
+### Fase 12 — Educação, nómadas e câmara
+| # | Tarefa |
+|---|---|
+| 12.1 | **S** Escola: acelera a aprendizagem das competências (não é um interruptor, como no original) |
+| 12.2 | **S** Câmara municipal: histórico completo e inventário da aldeia |
+| 12.3 | **S** Nómadas: pedem para entrar, trazem doenças e não têm competências |
+| 12.4 | **J** Gráficos e relatórios da câmara |
+
+### Fase 13 — Desastres
+| # | Tarefa |
+|---|---|
+| 13.1 | **S** Fogo: propagação entre edifícios e floresta; combate com água dos poços |
+| 13.2 | **S** Tornado |
+| 13.3 | **S** Pragas nas culturas e pomares; doenças do gado |
+| 13.4 | **J** Efeitos visuais e alertas; opção de desligar desastres |
+
+### Fase 14 — Mundo e polimento
+| # | Tarefa |
+|---|---|
+| 14.1 | **S** Tamanhos de mapa (pequeno, médio, grande); lagos e afluentes |
+| 14.2 | **J** Segunda passagem de arte e de som |
+| 14.3 | **J** Conquistas e objetivos opcionais |
+| 14.4 | **S+J** Ideias em reserva: ciclo de dia e noite com rotinas, laços familiares, comida perecível, prioridades de construção, alertas preditivos |
+
+---
+
+## Trabalho transversal (em todas as fases)
+
+### Desempenho
+- Correr `tools/test.sh` antes de cada commit. Os orçamentos são um contrato: só sobem de propósito e com registo no doc 05.
+- Cada sistema novo acrescenta a sua medição ao `Sim.Bench`, com orçamento.
+- A partir da Fase 2, o `Sim.Bench` passa a incluir um cenário padrão com 300 aldeões.
+- Pontos a vigiar e solução prevista:
+
+| Risco | Quando | Solução prevista |
+|---|---|---|
+| Muitos pedidos de caminho no mesmo tick | Fase 2 | Orçamento por tick, cache de caminhos, grafo grosseiro |
+| Procurar "o armazém mais próximo com X" | Fases 3 e 4 | Índices por tipo de edifício e por chunk; distâncias pelo grafo grosseiro |
+| Aldeões a decidir todos no mesmo tick | Fase 4 | Escalonar as decisões: cada aldeão reavalia a cada N ticks, desfasado |
+| Lixo de memória ao reconstruir chunks | Fase 1 | Reutilizar os buffers de instâncias por tamanho |
+| Neve e estações a obrigar a reconstruir tudo | Fase 1 | Parâmetros globais de shader; nada é reconstruído |
+| Centenas de aldeões animados | Fases 2 e 7 | `MultiMesh` com animação no shader de vértices |
+| Gravação a crescer | Fase 6 | Medir no `Sim.Bench`; comprimir por blocos se passar dos 100 ms |
+
+### Qualidade
+- Testes de cenário ("bots") para cada mecânica: são a rede de segurança do equilíbrio.
+- Um teste de determinismo por cada novo tipo de estado.
+- Incrementar `SaveGame.Version` sempre que o formato mudar, com teste de migração.
+- Commits pequenos, um por tarefa do plano, com o identificador da tarefa na mensagem.
+
+### Dados
+- Todo o valor de equilíbrio novo entra em `data/` e não no código.
+- Valores vindos do original citam a secção do doc 01. Valores nossos são marcados como estimativa.
+
+---
+
+## Questões em aberto
+
+| # | Questão | Para decidir até |
+|---|---|---|
+| Q1 | **O rio divide o mapa em dois e as pontes estão fora do MVP.** Opções: trazer a ponte de madeira para a Fase 3; garantir um vau (passagem a pé) no gerador; ou aceitar meio mapa no MVP | Fase 3 |
+| Q2 | Duração do ano: 60 minutos a 1× (6 minutos a 10×). No original, cerca de 10 minutos a 10× | Fase 7 (tarefa 7.10) |
+| Q3 | Valores de partida de Easy e Medium (hoje provisórios) | Fase 7 (tarefa 7.9) |
+| Q4 | Como gerar a arte: modelos em código, ferramenta de geração 3D ou Blender | Fase 7 (tarefa 7.6) |
+| Q5 | A lista de edifícios do MVP está fechada? | Fase 3 |
