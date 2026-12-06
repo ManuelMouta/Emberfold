@@ -279,8 +279,10 @@ public sealed class FireSystem
                 continue;
             }
 
-            // Odds in hundredths of a percent: closer and drier means likelier.
-            int odds = config.SpreadPercent * flammability * dry / 100;
+            // Odds in hundredths of a percent: next door and dry, the full chance;
+            // less with each cell of gap (the original: spacing lowers the risk) and with water.
+            int gap = Math.Max(gapX, gapY);
+            int odds = config.SpreadPercent * flammability * dry * (config.SpreadRadius + 1 - gap) / (100 * (config.SpreadRadius + 1));
             if (_rng.NextInt(10_000) < odds && !IsBurning(b))
             {
                 Ignite(b, tick, events);

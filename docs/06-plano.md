@@ -368,7 +368,7 @@ Ordem de trabalho: 13.1, 13.2, 13.3, 13.4.
 | 13.3 | **S** Pragas: um campo ou pomar infestado perde a colheita desse ano; passa para campos vizinhos com a mesma cultura; repetir a cultura no mesmo campo aumenta o risco. Doença do gado: um pasto doente perde animais durante uns dias e passa a pastos vizinhos com o mesmo animal | Testes: a praga destrói a colheita e passa ao vizinho igual, não ao diferente; repetir a cultura aumenta o risco; o pasto doente perde animais e a doença acaba |
 | 13.4 | **J** Fogo, fumo, ruínas e combate no ecrã; tornado; campos e pastos doentes; avisos; opção no jogo novo | Capturas `--art`, `tools/bench-render.sh` com fogo e tornado, percurso de UI nas duas línguas |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas; com os desastres desligados tudo fica como antes; as gravações das versões anteriores abrem.
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome, dentro da faixa de população; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas depois do primeiro fogo; o que a aldeia constrói até ao ano 5 verifica-se com os desastres desligados, e aí tudo fica como antes; as gravações das versões anteriores abrem.
 **Desempenho:** no `Sim.Bench`, um fogo num edifício com 50 a combatê-lo, o pior tick de um fogo na floresta e um tornado; tick médio com 300 aldeões abaixo de 0,3 ms e nenhum custo sem desastres ativos.
 
 ### Fase 14 — Mundo e polimento

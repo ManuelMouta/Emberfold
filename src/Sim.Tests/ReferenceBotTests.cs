@@ -99,16 +99,23 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// starting family), with nobody starving or freezing.
     /// </summary>
     [Theory]
-    [InlineData("hard", 2UL, 32, 48)]
-    [InlineData("hard", 4UL, 32, 48)]
-    [InlineData("hard", 10UL, 32, 48)]
-    [InlineData("medium", 2UL, 40, 60)]
-    [InlineData("medium", 4UL, 40, 60)]
-    [InlineData("easy", 2UL, 48, 72)]
-    [InlineData("easy", 5UL, 48, 72)]
-    public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most)
+    [InlineData("hard", 2UL, 32, 48, false)]
+    [InlineData("hard", 4UL, 32, 48, false)]
+    [InlineData("hard", 10UL, 32, 48, false)]
+    [InlineData("medium", 2UL, 40, 60, false)]
+    [InlineData("medium", 4UL, 40, 60, false)]
+    [InlineData("easy", 2UL, 48, 72, false)]
+    [InlineData("easy", 5UL, 48, 72, false)]
+    [InlineData("hard", 2UL, 32, 48, true)]
+    [InlineData("hard", 4UL, 32, 48, true)]
+    [InlineData("hard", 10UL, 32, 48, true)]
+    [InlineData("medium", 2UL, 40, 60, true)]
+    [InlineData("medium", 4UL, 40, 60, true)]
+    [InlineData("easy", 2UL, 48, 72, true)]
+    [InlineData("easy", 5UL, 48, 72, true)]
+    public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most, bool disasters)
     {
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty, "Teste", disasters));
         var bot = new ReferenceBot();
         int deaths = 0;
         int accidents = 0;
@@ -116,6 +123,11 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         int lowestMood = 100;
         int births = 0;
         int joined = 0;
+        int tornadoDeaths = 0;
+        int fires = 0;
+        int burnt = 0;
+        int tornadoes = 0;
+        int blights = 0;
         int otherProtein = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
         for (int i = 0; i <= 5 * TicksPerYear; i++)
@@ -150,7 +162,17 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
             foreach (SimEvent e in simulation.Events.Pending)
             {
-                deaths += e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge and not (int)DeathCause.Accident and not (int)DeathCause.Disease ? 1 : 0;
+                deaths += e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge and not (int)DeathCause.Accident and not (int)DeathCause.Disease and not (int)DeathCause.Tornado ? 1 : 0;
+                tornadoDeaths += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Tornado ? 1 : 0;
+                fires += e.Type == SimEventType.FireStarted ? 1 : 0;
+                burnt += e.Type == SimEventType.BuildingBurnt ? 1 : 0;
+                tornadoes += e.Type == SimEventType.TornadoStarted ? 1 : 0;
+                if (e.Type == SimEventType.TornadoEnded)
+                {
+                    output.WriteLine($"  tornado at year {i / (double)TicksPerYear:0.00}: {e.A} buildings destroyed, {e.B} killed");
+                }
+
+                blights += e.Type is SimEventType.Blight or SimEventType.LivestockSick ? 1 : 0;
                 illness += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Disease ? 1 : 0;
                 accidents += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Accident ? 1 : 0;
                 if (e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge)
@@ -164,7 +186,10 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             simulation.Events.Clear();
         }
 
+        output.WriteLine($"  disasters {(disasters ? "on" : "off")}: fires {fires} (burnt down {burnt}), tornadoes {tornadoes} ({tornadoDeaths} killed), blights and sick pastures {blights}");
         Assert.Equal(0, deaths);
+        Assert.InRange(tornadoDeaths, 0, 6); // Phase 13: disasters kill, within limits
+        Assert.True(disasters || fires + tornadoes + blights == 0, "no disasters when they are off");
         Assert.InRange(accidents, 0, 2); // quarry and mine (Phase 9): rare, not none
         Assert.InRange(illness, 0, 4); // outbreaks (Phase 10): some deaths, not an epidemic
         Assert.True(lowestMood >= 55, $"lowest average happiness {lowestMood}"); // Phase 10 floor
@@ -205,6 +230,15 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         int trades = simulation.Commands.Log.Count(logged => logged.Command is TradeCommand);
         output.WriteLine($"  trade: post {built.GetValueOrDefault("trading_post")}, market {built.GetValueOrDefault("market")}, trades {trades}, seeds known {simulation.Seeds.Count}, animals known {simulation.Seeds.AnimalCount}");
         output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, illness {illness}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
+
+        // Phase 13: with disasters on the village must get through (no cold or
+        // hunger, the population band, happiness above); what it has built by
+        // year 5 is checked without disasters, since a fire, a tornado or a blight
+        // sets the plan back (even the trees and deer a tornado takes change the course).
+        if (disasters)
+        {
+            return;
+        }
 
         // Phase 9 ready criterion: a quarry or mine, stone houses, and a tailor
         // whose coats are worn wherever the village has leather or wool.

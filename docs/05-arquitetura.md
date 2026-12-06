@@ -383,6 +383,40 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Modelos**: escola e câmara são feitas em código (`Art/BuildingModels`); os nómadas à espera são figuras à porta da câmara (`NomadsView`, até 12).
 - **Percurso de UI**: `CheckTownHall` fotografa a escola, um aluno, a câmara e os seus quatro separadores, e aceita o grupo. Usa `DevScenarios.AddSchoolAndTownHall`, que põe um edifício de cada e um professor já no lugar (sem isto, um aldeão novo ia primeiro para outros postos).
 
+### D29 — Desastres (Fase 13)
+
+- **Opção no jogo novo** (`NewGameParams.Disasters`): fica gravada no jogo e não se muda a meio. As gravações antigas abrem sem desastres. No código vale desligado por omissão, para os testes antigos não mudarem; o ecrã de jogo novo traz-a ligada, como o original.
+- **Três fluxos aleatórios próprios** (Disasters, Tornado, Blight): os desastres nunca mudam os números das outras partes do jogo.
+- **Fogo** (`Disasters/FireSystem`):
+  - começa ao acaso, por dia, nas casas, armazéns, mercado, alfaiate e ferreiro (`fireChance` nos dados);
+  - arde até destruir o edifício e tudo o que tem lá dentro; a madeira arde em 1500 ticks e a pedra mais devagar (`flammability`);
+  - salta para edifícios até 5 células, com a chance toda ao lado e menos a cada célula de distância e com a água que já levou; salta também para as árvores, que ardem de árvore em árvore até um limite de 300 por fogo;
+  - nada custa enquanto nada arde: as listas de edifícios e árvores a arder estão pela ordem em que pegaram fogo.
+- **Combate**: de 25 em 25 ticks, os adultos saudáveis (sem doença, frio ou fome) a até 50 células de um fogo com água perto vão combatê-lo, até 50 por fogo. Correm ao dobro da velocidade. A água vem de um poço a até 20 células do fogo ou da margem mais próxima. Cada balde atrasa o fogo 40 ticks e 20 baldes apagam-no. A doença, o frio e a fome tiram-nos do combate.
+- **Destruição**: um edifício que arde ou que o tornado leva sai pelo mesmo caminho da demolição, mas sem devolver nada. Quem lá morava fica sem casa e as ações que apontavam para ele caem quando correm (regra 10).
+- **Tornado** (`Disasters/TornadoSystem`):
+  - cerca de um em cada nove anos;
+  - entra por um ponto da borda em direção ao meio do mapa, em linha reta, com a posição em milésimos de célula;
+  - destrói árvores, edifícios, aldeões (causa de morte nova) e veados num raio de 3;
+  - campos, pomares, pastos e o cemitério ficam (escolha nossa: o original só fala de vegetação, edifícios e pessoas).
+- **Pragas e doença do gado** (`Disasters/BlightSystem`, uma vez por dia):
+  - um campo ou pomar infestado perde 20 de saúde por dia até a colheita do ano morrer;
+  - a praga passa a campos e pomares com a mesma cultura a até 12 células (15% por dia);
+  - cada ano seguido com a mesma cultura acrescenta 100% ao risco;
+  - um pasto doente perde 6% dos animais por dia durante 15 dias e passa a doença a pastos com o mesmo animal.
+- **Gravações v27 a v29**: opção e fogo (incluindo o fogo que cada aldeão combate); tornado; pragas, doença e anos da mesma cultura.
+- **Bot**:
+  - depois do primeiro fogo, faz um poço a até 16 células de tudo o que pode pegar fogo, um de cada vez, guardando 60 de pedra para as casas;
+  - volta a fazer o que ardeu pelas regras de sempre;
+  - confirma que o casebre do recolector ainda é o mesmo edifício.
+- **Critério**: com os desastres ligados, a aldeia tem de chegar ao ano 5 sem mortes de frio nem de fome, dentro da faixa de população e com a felicidade acima do limite; as mortes por tornado contam à parte, até 6. O que a aldeia construiu até ao ano 5 só se verifica sem desastres: um fogo, um tornado ou uma praga atrasam o plano, e até as árvores e os veados que um tornado leva mudam o rumo da aldeia.
+- **Decisões nossas, para o utilizador confirmar** (estão em `config.jsonc` e `buildings.jsonc`):
+  - frequência dos fogos por edifício (casas 6 em 100 000 por dia, ferreiro 12) e inflamabilidade;
+  - tempos de fogo, propagação, baldes e raios de combate e de água;
+  - tornado: frequência, velocidade, raio, e o que deixa de pé;
+  - pragas: frequência, dano por dia, propagação e o peso de repetir a cultura;
+  - doença do gado: duração e perdas.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -423,6 +457,9 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Nómadas: um dia | < 0,1 µs | 50 µs |
 | Nómadas: memória por dia | 0 B | 0,5 B |
 | Nómadas: aceitar um grupo (14 pessoas) | 0,3 ms | 2 ms |
+| Fogo numa casa com 60 aldeões perto (até 50 a combatê-lo): tick médio | 13 µs | 300 µs |
+| Fogo na floresta (90×90 árvores): pior tick | 0,1 ms | 2 ms |
+| Tornado na aldeia: tick médio | 13 µs | 300 µs |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -524,5 +561,6 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
 | 2026-12-06 | Fase 11: o jogo em pt-PT e EN (D25), mercado, posto de comércio, mercadores, sementes, gado e encomendas (D26), gravações v22 e v23. |
 | 2026-12-06 | Fase 12: escola e escolaridade, câmara, histórico por idade e stock, nómadas (D27), gravações v24 a v26. |
+| 2026-12-06 | Fase 13: opção de desastres, fogo e combate, tornado, pragas e doença do gado (D29), gravações v27 a v29. |
 | 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |

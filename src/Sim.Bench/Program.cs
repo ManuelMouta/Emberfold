@@ -408,6 +408,90 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement($"Nómadas: aceitar um grupo ({group} pessoas)", ElapsedMs(startTicks) * 1000, "us", 2000));
 }
 
+// --- Disasters (Phase 13) -------------------------------------------------
+{
+    // A house on fire with a well beside it and 60 villagers around: the average tick while it burns.
+    var fireGrid = new WorldGrid(128, 128);
+    Array.Fill(fireGrid.Fertility, (byte)50);
+    Simulation burning = Simulation.CreateEmpty(data, fireGrid, "mild", disasters: true);
+    BuildingDef cartDef = data.Building(GameData.SettlersCartId);
+    int cart = burning.Buildings.Add(cartDef, 2, 2, cartDef.Width, cartDef.Height).Slot;
+    burning.Buildings.Deposit(cart, data.Resource("berries").Index, 50_000);
+    BuildingDef houseDef = data.Building("wooden_house");
+    BuildingDef wellDef = data.Building("well");
+    var houses = new List<int>();
+    for (int i = 0; i < 8; i++)
+    {
+        houses.Add(burning.Buildings.Add(houseDef, 40 + ((i % 4) * 6), 40 + ((i / 4) * 6), houseDef.Width, houseDef.Height).Slot);
+    }
+
+    burning.Buildings.Add(wellDef, 50, 54, wellDef.Width, wellDef.Height);
+    for (int i = 0; i < 60; i++)
+    {
+        burning.Villagers.SpawnPerson(0, fireGrid.Index(30 + (i % 30), 30 + (i / 30)), 0, -1, i % 2 == 0 ? Sex.Male : Sex.Female, 25);
+    }
+
+    burning.Run(50);
+    const int FireTicks = 1000;
+    int lit = 0;
+    double fireMs = 0;
+    for (int t = 0; t < FireTicks; t++)
+    {
+        if (burning.Fire.Count == 0)
+        {
+            burning.Fire.Ignite(houses[lit++ % houses.Count], burning.Clock.Tick, burning.Events); // keep a fire going
+        }
+
+        startTicks = Stopwatch.GetTimestamp();
+        burning.Tick();
+        fireMs += ElapsedMs(startTicks);
+        burning.Events.Clear();
+    }
+
+    int fighters = 0;
+    for (int v = 0; v < burning.Villagers.Store.Slots.HighWater; v++)
+    {
+        fighters += burning.Villagers.Store.Slots.IsAlive(v) && burning.Villagers.Store.FireTarget[v] >= 0 ? 1 : 0;
+    }
+
+    Console.WriteLine($"Fogo: {lit} fogos acesos, {fighters} a combater no fim");
+    results.Add(new Measurement("Fogo numa casa com 60 aldeões perto: tick médio", fireMs * 1000 / FireTicks, "us", 300));
+
+    // A forest fire in a 90x90 wood: the worst tick until it burns out.
+    var woodGrid = new WorldGrid(128, 128);
+    Simulation forest = Simulation.CreateEmpty(data, woodGrid, "mild", disasters: true);
+    for (int y = 19; y < 109; y++)
+    {
+        for (int x = 19; x < 109; x++)
+        {
+            woodGrid.SetFeature(x, y, FeatureKind.Conifer, 200);
+        }
+    }
+
+    forest.Fire.IgniteTree(woodGrid.Index(64, 64));
+    double worstForest = 0;
+    for (int t = 0; t < 20_000 && forest.Fire.BurningTrees > 0; t++)
+    {
+        startTicks = Stopwatch.GetTimestamp();
+        forest.Tick();
+        worstForest = Math.Max(worstForest, ElapsedMs(startTicks));
+    }
+
+    results.Add(new Measurement("Fogo na floresta: pior tick", worstForest, "ms", 2));
+
+    // A tornado across the village with the fire's 60 villagers: its average tick.
+    burning.Tornado.Start(0, 45, 1, 0, burning.Clock.Tick, burning.Events);
+    const int TornadoTicks = 600;
+    startTicks = Stopwatch.GetTimestamp();
+    for (int t = 0; t < TornadoTicks; t++)
+    {
+        burning.Tick();
+        burning.Events.Clear();
+    }
+
+    results.Add(new Measurement("Tornado na aldeia: tick médio", ElapsedMs(startTicks) * 1000 / TornadoTicks, "us", 300));
+}
+
 // --- Hash, save, load ---------------------------------------------------
 startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();

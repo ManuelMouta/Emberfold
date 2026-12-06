@@ -36,6 +36,8 @@ public sealed class ReferenceBot
     private const int SecondWoodCutterFromPeople = 45;
     private const int PeoplePerExtraWoodCutter = 35;
     private const int LogsKeptHome = 150;
+    private const int WellCover = 16;
+    private const int StoneKeptForHouses = 60;
     private const int FirewoodPerPersonForNomads = 4;
     private const int SpareHousesForNomads = 3;
     private const int ForestPatch = 5;
@@ -79,6 +81,7 @@ public sealed class ReferenceBot
     private long _ironClaimed = -1;
     private long _ironMarkedAt;
     private long _housesForNomads = -1;
+    private bool _sawFire;
     private bool _postSearched;
     private int _hut = -1;
 
@@ -115,7 +118,7 @@ public sealed class ReferenceBot
 
             case 2:
                 FindHut(simulation);
-                if (_hut >= 0 && simulation.Buildings.Slots.IsAlive(_hut) && simulation.Buildings.IsComplete(_hut))
+                if (_hut >= 0 && simulation.Buildings.Slots.IsAlive(_hut) && simulation.Buildings.IsComplete(_hut) && simulation.Buildings.DefOf(_hut).Id == "gatherers_hut")
                 {
                     simulation.Commands.Enqueue(new SetWorkersCommand(_hut, simulation.Buildings.Slots.IdOf(_hut).Generation, Gatherers));
                     Place(simulation, "storage_barn", 0, 0, 4, 20, []);
@@ -179,6 +182,13 @@ public sealed class ReferenceBot
             }
         }
 
+        // After the first fire, like a player: wells near everything that can catch fire.
+        _sawFire |= simulation.Fire.Count > 0;
+        if (_sawFire && _stage >= 2)
+        {
+            PlaceWells(simulation);
+        }
+
         if (_stage >= 4
             && Count(simulation, b => b.IsField, finishedOnly: false) < 1 + (people / PeoplePerField)
             && Count(simulation, b => b.IsField, finishedOnly: false) == Count(simulation, b => b.IsField, finishedOnly: true))
@@ -186,7 +196,7 @@ public sealed class ReferenceBot
             PlaceField(simulation, []);
         }
 
-        if (_hut >= 0 && buildings.Slots.IsAlive(_hut) && buildings.IsComplete(_hut))
+        if (_hut >= 0 && buildings.Slots.IsAlive(_hut) && buildings.IsComplete(_hut) && buildings.DefOf(_hut).Id == "gatherers_hut")
         {
             int gatherers = Math.Min(buildings.MaxWorkers(_hut), Gatherers + (people / PeoplePerExtraGatherer));
             if (buildings.WorkerLimit(_hut) != gatherers)
@@ -528,6 +538,57 @@ public sealed class ReferenceBot
         if (Place(simulation, id, width, height, minRadius, maxRadius, []) && iron)
         {
             _ironClaimed = simulation.Clock.Tick;
+        }
+    }
+
+    /// <summary>
+    /// After a fire (Phase 13): a well within reach of every building
+    /// that can catch fire, so there is water to fight it. One site at a time.
+    /// </summary>
+    private static void PlaceWells(Simulation simulation)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        if (buildings.TotalStock(simulation.Data.Resource("stone").Index) < simulation.Data.Building("well").Cost.Items.GetValueOrDefault("stone") + StoneKeptForHouses)
+        {
+            return;
+        }
+
+        int wellSites = 0;
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
+        {
+            wellSites += buildings.Slots.IsAlive(b) && buildings.DefOf(b).WaterSource && !buildings.IsComplete(b) ? 1 : 0;
+        }
+
+        if (wellSites > 0)
+        {
+            return;
+        }
+
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
+        {
+            if (!buildings.Slots.IsAlive(b) || buildings.DefOf(b).FireChance == 0)
+            {
+                continue;
+            }
+
+            (int x, int y, int width, int height) = buildings.RectOf(b);
+            int cx = x + (width / 2);
+            int cy = y + (height / 2);
+            bool covered = false;
+            for (int w = 0; w < buildings.Slots.HighWater && !covered; w++)
+            {
+                if (buildings.Slots.IsAlive(w) && buildings.DefOf(w).WaterSource)
+                {
+                    (int wx, int wy, _, _) = buildings.RectOf(w);
+                    covered = Math.Max(Math.Abs(wx - cx), Math.Abs(wy - cy)) <= WellCover;
+                }
+            }
+
+            if (!covered)
+            {
+                PlaceAround(simulation, "well", cx, cy, 0, 0, 3, 8, []);
+                return;
+            }
         }
     }
 
@@ -901,12 +962,15 @@ public sealed class ReferenceBot
     /// </summary>
     private static bool Place(Simulation simulation, string id, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
     {
+        int center = simulation.SettlementCell;
+        return PlaceAround(simulation, id, center % simulation.Grid.Width, center / simulation.Grid.Width, width, height, minRadius, maxRadius, reserved);
+    }
+
+    private static bool PlaceAround(Simulation simulation, string id, int cx, int cy, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
+    {
         BuildingDef def = simulation.Data.Building(id);
         width = width > 0 ? width : def.Width;
         height = height > 0 ? height : def.Height;
-        int center = simulation.SettlementCell;
-        int cx = center % simulation.Grid.Width;
-        int cy = center / simulation.Grid.Width;
         for (int r = minRadius; r <= maxRadius + 20; r++)
         {
             for (int dy = -r; dy <= r; dy++)

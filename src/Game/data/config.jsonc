@@ -259,8 +259,9 @@
     // Times, chances and amounts of water: our estimates.
     // A fully flammable building burns down in burnTicks (75 s at 1x); others
     // take burnTicks x 100 / flammability. Every spreadEveryTicks a fire may jump
-    // to each building within spreadRadius (spreadPercent x its flammability,
-    // less for the water it has had), and to trees next to it. Each bucket of
+    // to each building within spreadRadius (spreadPercent x its flammability
+    // next door, less with each cell of gap and with the water it has had),
+    // and to trees next to it. Each bucket of
     // water sets the fire back waterSlowsTicks; waterToPutOut buckets put it out.
     "burnTicks": 1500,
     "spreadRadius": 5, "spreadEveryTicks": 50, "spreadPercent": 4,
