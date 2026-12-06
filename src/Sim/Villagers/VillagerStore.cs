@@ -1,0 +1,309 @@
+using Banished2.Sim.Core;
+using Banished2.Sim.Entities;
+
+namespace Banished2.Sim.Villagers;
+
+/// <summary>Atomic steps of a villager's plan. Values are part of the save format.</summary>
+public enum ActionType : byte
+{
+    None = 0,
+
+    /// <summary>Walk to cell <c>Target</c>.</summary>
+    MoveTo = 1,
+
+    /// <summary>Work on the spot for <c>Arg</c> ticks.</summary>
+    Work = 2,
+
+    /// <summary>Take the yield of the gather task in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    Harvest = 3,
+
+    /// <summary>Put what is carried into the building in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    Deposit = 4,
+}
+
+/// <summary>
+/// Every villager's state, as arrays indexed by slot (structure of arrays).
+/// Behaviour lives in <see cref="VillagerSystem"/>; this class only holds,
+/// saves and hashes the data.
+/// </summary>
+public sealed class VillagerStore
+{
+    /// <summary>Longest plan a villager can hold (walk, work, harvest...).</summary>
+    public const int MaxActions = 4;
+
+    public VillagerStore()
+    {
+        Slots = new SlotAllocator(32);
+        Slots.Grown += Resize;
+        Resize(Slots.Capacity);
+    }
+
+    public SlotAllocator Slots { get; }
+
+    // Identity
+    public int[] FirstName { get; private set; } = [];
+
+    public int[] FamilyName { get; private set; } = [];
+
+    // Position and movement. A villager at rest has FromCell == ToCell.
+    public int[] FromCell { get; private set; } = [];
+
+    public int[] ToCell { get; private set; } = [];
+
+    /// <summary>Progress into the current step, in the same units as <see cref="StepCost"/>.</summary>
+    public int[] Progress { get; private set; } = [];
+
+    public int[] StepCost { get; private set; } = [];
+
+    // Current path (cell indices) and how far along it the villager is.
+    public int[][] Path { get; private set; } = [];
+
+    public int[] PathLength { get; private set; } = [];
+
+    public int[] PathIndex { get; private set; } = [];
+
+    // Plan: a small ring of actions per villager.
+    public ActionType[] ActionKind { get; private set; } = [];
+
+    public int[] ActionTarget { get; private set; } = [];
+
+    public int[] ActionArg { get; private set; } = [];
+
+    public int[] ActionHead { get; private set; } = [];
+
+    public int[] ActionCount { get; private set; } = [];
+
+    // What the villager carries (one resource type at a time).
+    public int[] CarryResource { get; private set; } = [];
+
+    public int[] CarryAmount { get; private set; } = [];
+
+    /// <summary>Reserved task slot, or -1.</summary>
+    public int[] TaskSlot { get; private set; } = [];
+
+    public long[] NextDecisionTick { get; private set; } = [];
+
+    // Render only: position at the end of the previous tick. Not game state.
+    public float[] PreviousX { get; private set; } = [];
+
+    public float[] PreviousY { get; private set; } = [];
+
+    public EntityId Add(int firstName, int familyName, int cell, long nextDecision)
+    {
+        EntityId id = Slots.Allocate();
+        int slot = id.Slot;
+        FirstName[slot] = firstName;
+        FamilyName[slot] = familyName;
+        FromCell[slot] = cell;
+        ToCell[slot] = cell;
+        Progress[slot] = 0;
+        StepCost[slot] = 1;
+        PathLength[slot] = 0;
+        PathIndex[slot] = 0;
+        ActionHead[slot] = 0;
+        ActionCount[slot] = 0;
+        CarryResource[slot] = -1;
+        CarryAmount[slot] = 0;
+        TaskSlot[slot] = -1;
+        NextDecisionTick[slot] = nextDecision;
+        Path[slot] ??= new int[64];
+        return id;
+    }
+
+    public void Remove(int slot)
+    {
+        ActionCount[slot] = 0;
+        PathLength[slot] = 0;
+        Slots.Free(slot);
+    }
+
+    // --- Plan (ring buffer) --------------------------------------------------
+
+    public void Enqueue(int slot, ActionType kind, int target, int arg)
+    {
+        if (ActionCount[slot] == MaxActions)
+        {
+            throw new InvalidOperationException("Villager plan is full.");
+        }
+
+        int index = (slot * MaxActions) + ((ActionHead[slot] + ActionCount[slot]) % MaxActions);
+        ActionKind[index] = kind;
+        ActionTarget[index] = target;
+        ActionArg[index] = arg;
+        ActionCount[slot]++;
+    }
+
+    public int FrontIndex(int slot) => (slot * MaxActions) + ActionHead[slot];
+
+    public ActionType FrontKind(int slot) => ActionCount[slot] == 0 ? ActionType.None : ActionKind[FrontIndex(slot)];
+
+    /// <summary>Kind of the action after the front one, or None.</summary>
+    public ActionType NextKind(int slot) =>
+        ActionCount[slot] < 2 ? ActionType.None : ActionKind[(slot * MaxActions) + ((ActionHead[slot] + 1) % MaxActions)];
+
+    public void PopFront(int slot)
+    {
+        ActionHead[slot] = (ActionHead[slot] + 1) % MaxActions;
+        ActionCount[slot]--;
+    }
+
+    public void ClearPlan(int slot)
+    {
+        ActionHead[slot] = 0;
+        ActionCount[slot] = 0;
+        PathLength[slot] = 0;
+        PathIndex[slot] = 0;
+    }
+
+    public void SetPath(int slot, List<int> cells)
+    {
+        if (Path[slot].Length < cells.Count)
+        {
+            Path[slot] = new int[Math.Max(cells.Count, Path[slot].Length * 2)];
+        }
+
+        cells.CopyTo(Path[slot]);
+        PathLength[slot] = cells.Count;
+        PathIndex[slot] = 0;
+    }
+
+    internal void Write(BinaryWriter writer)
+    {
+        Slots.Write(writer);
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            writer.Write(FirstName[slot]);
+            writer.Write(FamilyName[slot]);
+            writer.Write(FromCell[slot]);
+            writer.Write(ToCell[slot]);
+            writer.Write(Progress[slot]);
+            writer.Write(StepCost[slot]);
+            writer.Write(PathIndex[slot]);
+            writer.Write(ActionHead[slot]);
+            writer.Write(ActionCount[slot]);
+            writer.Write(CarryResource[slot]);
+            writer.Write(CarryAmount[slot]);
+            writer.Write(TaskSlot[slot]);
+            writer.Write(NextDecisionTick[slot]);
+            for (int a = 0; a < MaxActions; a++)
+            {
+                int index = (slot * MaxActions) + a;
+                writer.Write((byte)ActionKind[index]);
+                writer.Write(ActionTarget[index]);
+                writer.Write(ActionArg[index]);
+            }
+
+            int length = Slots.IsAlive(slot) ? PathLength[slot] : 0;
+            writer.Write(length);
+            for (int i = 0; i < length; i++)
+            {
+                writer.Write(Path[slot][i]);
+            }
+        }
+    }
+
+    internal void Read(BinaryReader reader)
+    {
+        Slots.Read(reader);
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            FirstName[slot] = reader.ReadInt32();
+            FamilyName[slot] = reader.ReadInt32();
+            FromCell[slot] = reader.ReadInt32();
+            ToCell[slot] = reader.ReadInt32();
+            Progress[slot] = reader.ReadInt32();
+            StepCost[slot] = reader.ReadInt32();
+            PathIndex[slot] = reader.ReadInt32();
+            ActionHead[slot] = reader.ReadInt32();
+            ActionCount[slot] = reader.ReadInt32();
+            CarryResource[slot] = reader.ReadInt32();
+            CarryAmount[slot] = reader.ReadInt32();
+            TaskSlot[slot] = reader.ReadInt32();
+            NextDecisionTick[slot] = reader.ReadInt64();
+            for (int a = 0; a < MaxActions; a++)
+            {
+                int index = (slot * MaxActions) + a;
+                ActionKind[index] = (ActionType)reader.ReadByte();
+                ActionTarget[index] = reader.ReadInt32();
+                ActionArg[index] = reader.ReadInt32();
+            }
+
+            int length = reader.ReadInt32();
+            if (length < 0 || length > 1 << 20 || (uint)ActionHead[slot] >= MaxActions || (uint)ActionCount[slot] > MaxActions)
+            {
+                throw new InvalidDataException("Corrupted villager table.");
+            }
+
+            Path[slot] ??= new int[Math.Max(64, length)];
+            if (Path[slot].Length < length)
+            {
+                Path[slot] = new int[length];
+            }
+
+            for (int i = 0; i < length; i++)
+            {
+                Path[slot][i] = reader.ReadInt32();
+            }
+
+            PathLength[slot] = length;
+        }
+    }
+
+    internal void AddTo(ref StateHasher hasher)
+    {
+        Slots.AddTo(ref hasher);
+        int count = Slots.HighWater;
+        hasher.Add<int>(FirstName.AsSpan(0, count));
+        hasher.Add<int>(FamilyName.AsSpan(0, count));
+        hasher.Add<int>(FromCell.AsSpan(0, count));
+        hasher.Add<int>(ToCell.AsSpan(0, count));
+        hasher.Add<int>(Progress.AsSpan(0, count));
+        hasher.Add<int>(StepCost.AsSpan(0, count));
+        hasher.Add<int>(PathIndex.AsSpan(0, count));
+        hasher.Add<int>(ActionHead.AsSpan(0, count));
+        hasher.Add<int>(ActionCount.AsSpan(0, count));
+        hasher.Add<int>(CarryResource.AsSpan(0, count));
+        hasher.Add<int>(CarryAmount.AsSpan(0, count));
+        hasher.Add<int>(TaskSlot.AsSpan(0, count));
+        hasher.Add<long>(NextDecisionTick.AsSpan(0, count));
+        hasher.Add<ActionType>(ActionKind.AsSpan(0, count * MaxActions));
+        hasher.Add<int>(ActionTarget.AsSpan(0, count * MaxActions));
+        hasher.Add<int>(ActionArg.AsSpan(0, count * MaxActions));
+        for (int slot = 0; slot < count; slot++)
+        {
+            int length = Slots.IsAlive(slot) ? PathLength[slot] : 0;
+            hasher.Add(length);
+            hasher.Add<int>(Path[slot].AsSpan(0, length));
+        }
+    }
+
+    private void Resize(int capacity)
+    {
+        FirstName = Grow(FirstName, capacity);
+        FamilyName = Grow(FamilyName, capacity);
+        FromCell = Grow(FromCell, capacity);
+        ToCell = Grow(ToCell, capacity);
+        Progress = Grow(Progress, capacity);
+        StepCost = Grow(StepCost, capacity);
+        Path = Grow(Path, capacity);
+        PathLength = Grow(PathLength, capacity);
+        PathIndex = Grow(PathIndex, capacity);
+        ActionKind = Grow(ActionKind, capacity * MaxActions);
+        ActionTarget = Grow(ActionTarget, capacity * MaxActions);
+        ActionArg = Grow(ActionArg, capacity * MaxActions);
+        ActionHead = Grow(ActionHead, capacity);
+        ActionCount = Grow(ActionCount, capacity);
+        CarryResource = Grow(CarryResource, capacity);
+        CarryAmount = Grow(CarryAmount, capacity);
+        TaskSlot = Grow(TaskSlot, capacity);
+        NextDecisionTick = Grow(NextDecisionTick, capacity);
+        PreviousX = Grow(PreviousX, capacity);
+        PreviousY = Grow(PreviousY, capacity);
+    }
+
+    private static T[] Grow<T>(T[] array, int capacity)
+    {
+        Array.Resize(ref array, capacity);
+        return array;
+    }
+}

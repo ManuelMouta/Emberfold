@@ -21,5 +21,20 @@
     "oldTreeDeathChance": 0.01,
     "bushRegrowChance": 0.25,
     "bushMaxBerries": 100
+  },
+  "villagers": {
+    // Weight carried per trip (original game: 100).
+    "carryCapacity": 100,
+    // Ticks to cross one cell of open ground: 10 = 1 cell per second at 1x (original game).
+    "ticksPerCell": 10,
+    "idleRecheckTicks": 30,
+    // A* work allowed per tick for everyone together (node expansions, never time).
+    "pathExpansionBudgetPerTick": 60000,
+    // General tasks are only taken within this radius, which grows while a task
+    // waits, so nobody crosses the map for a fresh task ("march of death" fix
+    // of the original's patch 1.0.2).
+    "taskSearchRadius": 40,
+    "taskRadiusGrowthPerDay": 6,
+    "candidatesToRank": 4
   }
 }

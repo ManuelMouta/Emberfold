@@ -19,6 +19,13 @@ public class GameDataTests
         Assert.Contains(new ResourceAmount(data.Resource("log").Index, 16), house.ResolvedCost);
         Assert.Contains(new ResourceAmount(data.Resource("stone").Index, 8), house.ResolvedCost);
         Assert.Equal(4, data.Difficulty("hard").Families);
+
+        Assert.Equal(11, data.Resource("log").Weight);
+        Assert.Equal(2, data.Feature(Banished2.Sim.World.FeatureKind.Conifer)!.YieldByStage[2]);
+        Assert.Null(data.Feature(Banished2.Sim.World.FeatureKind.BerryBush));
+        Assert.False(data.Building(GameData.SettlersCartId).Buildable);
+        Assert.True(data.Building(GameData.StockpileId).Walkable);
+        Assert.True(data.Names.FirstNames.Length > 10);
     }
 
     [Fact]
@@ -59,10 +66,16 @@ public class GameDataTests
                 """,
             [GameData.ClimatesFileName] = """{ "climates": [ { "id": "c", "name": "C", "monthlyMeanC": [1, 2, 3] } ] }""",
             [GameData.DifficultiesFileName] = """{ "difficulties": [ { "id": "d", "name": "D", "families": 2, "buildings": ["castle"] } ] }""",
+            [GameData.FeaturesFileName] = """{ "features": [ { "kind": "Conifer", "resource": "plank", "yieldByStage": [1] } ] }""",
+            [GameData.NamesFileName] = """{ "firstNames": [], "familyNames": ["Silva"] }""",
         };
 
         var exception = Assert.Throws<GameDataException>(() => GameData.Load(new InMemoryDataSource(files)));
 
+        Assert.Contains(exception.Errors, e => e.Contains("unknown resource 'plank'"));
+        Assert.Contains(exception.Errors, e => e.Contains("yieldByStage for the 4 stages"));
+        Assert.Contains(exception.Errors, e => e.Contains("settlers' cart"));
+        Assert.Contains(exception.Errors, e => e.Contains("at least one first name"));
         Assert.Contains(exception.Errors, e => e.Contains("unknown resource 'gold'"));
         Assert.Contains(exception.Errors, e => e.Contains("duplicate id 'hut'"));
         Assert.Contains(exception.Errors, e => e.Contains("12 monthly temperatures"));
@@ -79,6 +92,8 @@ public class GameDataTests
             [GameData.BuildingsFileName] = """{ "buildings": [] }""",
             [GameData.ClimatesFileName] = """{ "climates": [] }""",
             [GameData.DifficultiesFileName] = """{ "difficulties": [] }""",
+            [GameData.FeaturesFileName] = """{ "features": [] }""",
+            [GameData.NamesFileName] = """{ "firstNames": ["Ana"], "familyNames": ["Silva"] }""",
         };
 
         var exception = Assert.Throws<GameDataException>(() => GameData.Load(new InMemoryDataSource(files)));

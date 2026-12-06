@@ -24,6 +24,9 @@ public sealed class EcologySystem
         _rng = Rng.ForStream(worldSeed, RngStream.Ecology);
     }
 
+    /// <summary>Building occupancy per cell (non-zero = covered); nothing takes root there.</summary>
+    public int[]? Occupancy { get; set; }
+
     public void Tick(WorldGrid grid, Season season, float temperatureC)
     {
         _accumulator += grid.ChunkCount;
@@ -134,7 +137,9 @@ public sealed class EcologySystem
         }
 
         int index = grid.Index(x, y);
-        if (grid.Terrain[index] != (byte)TerrainType.Grass || grid.Feature[index] != (byte)FeatureKind.None)
+        if (grid.Terrain[index] != (byte)TerrainType.Grass
+            || grid.Feature[index] != (byte)FeatureKind.None
+            || (Occupancy is { } occupancy && occupancy[index] != 0))
         {
             return false;
         }

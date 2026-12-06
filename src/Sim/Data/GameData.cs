@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Banished2.Sim.World;
 
 namespace Banished2.Sim.Data;
 
@@ -72,33 +73,51 @@ public sealed class GameData
     public const string ConfigFile = "config.jsonc";
     public const string ResourcesFileName = "resources.jsonc";
     public const string BuildingsFileName = "buildings.jsonc";
+    public const string FeaturesFileName = "features.jsonc";
     public const string ClimatesFileName = "climates.jsonc";
     public const string DifficultiesFileName = "difficulties.jsonc";
+    public const string NamesFileName = "names.jsonc";
+
+    /// <summary>Id of the storage the settlers arrive with. It must exist and must not be buildable.</summary>
+    public const string SettlersCartId = "settlers_cart";
+
+    /// <summary>Id of the player-built storage for raw materials.</summary>
+    public const string StockpileId = "stockpile";
 
     /// <summary>Every file that makes up the game data, for packaging checks.</summary>
-    public static readonly string[] AllFiles = [ConfigFile, ResourcesFileName, BuildingsFileName, ClimatesFileName, DifficultiesFileName];
+    public static readonly string[] AllFiles =
+        [ConfigFile, ResourcesFileName, BuildingsFileName, FeaturesFileName, ClimatesFileName, DifficultiesFileName, NamesFileName];
 
     private readonly Dictionary<string, ResourceDef> _resourcesById;
     private readonly Dictionary<string, BuildingDef> _buildingsById;
     private readonly Dictionary<string, ClimateDef> _climatesById;
     private readonly Dictionary<string, DifficultyDef> _difficultiesById;
+    private readonly FeatureDef?[] _featuresByKind;
 
     private GameData(
         SimConfig config,
         ResourceDef[] resources,
         BuildingDef[] buildings,
+        FeatureDef[] features,
         ClimateDef[] climates,
-        DifficultyDef[] difficulties)
+        DifficultyDef[] difficulties,
+        NamesFile names)
     {
         Config = config;
         Resources = resources;
         Buildings = buildings;
         Climates = climates;
         Difficulties = difficulties;
+        Names = names;
         _resourcesById = resources.ToDictionary(r => r.Id);
         _buildingsById = buildings.ToDictionary(b => b.Id);
         _climatesById = climates.ToDictionary(c => c.Id);
         _difficultiesById = difficulties.ToDictionary(d => d.Id);
+        _featuresByKind = new FeatureDef?[Enum.GetValues<FeatureKind>().Length];
+        foreach (FeatureDef feature in features)
+        {
+            _featuresByKind[(int)feature.Kind] = feature;
+        }
     }
 
     public SimConfig Config { get; }
@@ -110,6 +129,8 @@ public sealed class GameData
     public IReadOnlyList<ClimateDef> Climates { get; }
 
     public IReadOnlyList<DifficultyDef> Difficulties { get; }
+
+    public NamesFile Names { get; }
 
     public ResourceDef Resource(string id) => _resourcesById[id];
 
@@ -123,6 +144,9 @@ public sealed class GameData
 
     public bool HasDifficulty(string id) => _difficultiesById.ContainsKey(id);
 
+    /// <summary>What harvesting a feature gives, or null when it cannot be harvested by labourers.</summary>
+    public FeatureDef? Feature(FeatureKind kind) => _featuresByKind[(int)kind];
+
     public static GameData Load(IDataSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -131,24 +155,27 @@ public sealed class GameData
         SimConfig? config = Read(source, ConfigFile, DataJsonContext.Default.SimConfig, errors);
         ResourceDef[]? resources = Read(source, ResourcesFileName, DataJsonContext.Default.ResourcesFile, errors)?.Resources;
         BuildingDef[]? buildings = Read(source, BuildingsFileName, DataJsonContext.Default.BuildingsFile, errors)?.Buildings;
+        FeatureDef[]? features = Read(source, FeaturesFileName, DataJsonContext.Default.FeaturesFile, errors)?.Features;
         ClimateDef[]? climates = Read(source, ClimatesFileName, DataJsonContext.Default.ClimatesFile, errors)?.Climates;
         DifficultyDef[]? difficulties = Read(source, DifficultiesFileName, DataJsonContext.Default.DifficultiesFile, errors)?.Difficulties;
+        NamesFile? names = Read(source, NamesFileName, DataJsonContext.Default.NamesFile, errors);
 
-        if (config is null || resources is null || buildings is null || climates is null || difficulties is null)
+        if (config is null || resources is null || buildings is null || features is null
+            || climates is null || difficulties is null || names is null)
         {
             throw new GameDataException(errors);
         }
 
-        Validate(config, resources, buildings, climates, difficulties, errors);
+        Validate(config, resources, buildings, features, climates, difficulties, names, errors);
         if (errors.Count > 0)
         {
             throw new GameDataException(errors);
         }
 
-        return new GameData(config, resources, buildings, climates, difficulties);
+        return new GameData(config, resources, buildings, features, climates, difficulties, names);
     }
 
-    /// <summary>Loads the definitions from the repository's /data folder (development and tests).</summary>
+    /// <summary>Loads the definitions from a folder on disk (tests and benchmarks).</summary>
     public static GameData LoadFromDirectory(string directory) => Load(new DirectoryDataSource(directory));
 
     private static T? Read<T>(IDataSource source, string fileName, JsonTypeInfo<T> typeInfo, List<string> errors)
@@ -175,8 +202,10 @@ public sealed class GameData
         SimConfig config,
         ResourceDef[] resources,
         BuildingDef[] buildings,
+        FeatureDef[] features,
         ClimateDef[] climates,
         DifficultyDef[] difficulties,
+        NamesFile names,
         List<string> errors)
     {
         if (config.Time.TicksPerSecond <= 0 || config.Time.TicksPerDay <= 0 || config.Time.DaysPerMonth <= 0)
@@ -187,6 +216,13 @@ public sealed class GameData
         if (config.Ecology.CycleTicks <= 0)
         {
             errors.Add($"{ConfigFile}: ecology.cycleTicks must be positive.");
+        }
+
+        VillagerConfig villagers = config.Villagers;
+        if (villagers.CarryCapacity <= 0 || villagers.TicksPerCell <= 0 || villagers.IdleRecheckTicks <= 0
+            || villagers.PathExpansionBudgetPerTick <= 0 || villagers.CandidatesToRank <= 0 || villagers.TaskSearchRadius <= 0)
+        {
+            errors.Add($"{ConfigFile}: villager values must be positive.");
         }
 
         CheckUniqueIds(resources.Select(r => r.Id), ResourcesFileName, errors);
@@ -203,11 +239,18 @@ public sealed class GameData
             {
                 errors.Add($"{ResourcesFileName}: '{resources[i].Id}' must have a positive weight.");
             }
+            else if (resources[i].Weight > villagers.CarryCapacity)
+            {
+                errors.Add($"{ResourcesFileName}: '{resources[i].Id}' is heavier than a villager can carry.");
+            }
         }
 
-        var buildingIds = buildings.Select(b => b.Id).ToHashSet();
-        foreach (BuildingDef building in buildings)
+        var buildingIds = new HashSet<string>();
+        for (int i = 0; i < buildings.Length; i++)
         {
+            BuildingDef building = buildings[i];
+            building.Index = i;
+            buildingIds.Add(building.Id);
             var cost = new List<ResourceAmount>();
             foreach ((string resourceId, int amount) in building.Cost.Items)
             {
@@ -240,6 +283,63 @@ public sealed class GameData
             {
                 errors.Add($"{BuildingsFileName}: '{building.Id}' must have a positive footprint.");
             }
+
+            if (building.IsStorage && building.Accepts.Length == 0)
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' stores goods but accepts no category.");
+            }
+        }
+
+        if (!buildingIds.Contains(SettlersCartId))
+        {
+            errors.Add($"{BuildingsFileName}: the settlers' cart '{SettlersCartId}' is missing.");
+        }
+        else if (buildings.First(b => b.Id == SettlersCartId) is { } cart && (cart.Buildable || !cart.IsStorage))
+        {
+            errors.Add($"{BuildingsFileName}: '{SettlersCartId}' must be storage and not buildable.");
+        }
+
+        if (!buildingIds.Contains(StockpileId))
+        {
+            errors.Add($"{BuildingsFileName}: the stockpile '{StockpileId}' is missing.");
+        }
+
+        var featureKinds = new HashSet<FeatureKind>();
+        foreach (FeatureDef feature in features)
+        {
+            if (!featureKinds.Add(feature.Kind))
+            {
+                errors.Add($"{FeaturesFileName}: duplicate entry for '{feature.Kind}'.");
+            }
+
+            if (!resourceIndex.TryGetValue(feature.Resource, out int index))
+            {
+                errors.Add($"{FeaturesFileName}: '{feature.Kind}' yields unknown resource '{feature.Resource}'.");
+            }
+            else
+            {
+                feature.ResourceIndex = index;
+            }
+
+            if (Features.IsTree(feature.Kind) && feature.YieldByStage.Length != 4)
+            {
+                errors.Add($"{FeaturesFileName}: tree '{feature.Kind}' needs yieldByStage for the 4 stages.");
+            }
+
+            if (!Features.IsTree(feature.Kind) && !feature.YieldFromData)
+            {
+                errors.Add($"{FeaturesFileName}: '{feature.Kind}' must set yieldFromData.");
+            }
+
+            if (feature.WorkTicks <= 0)
+            {
+                errors.Add($"{FeaturesFileName}: '{feature.Kind}' needs positive workTicks.");
+            }
+        }
+
+        if (names.FirstNames.Length == 0 || names.FamilyNames.Length == 0)
+        {
+            errors.Add($"{NamesFileName}: needs at least one first name and one family name.");
         }
 
         foreach (ClimateDef climate in climates)

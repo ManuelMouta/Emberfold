@@ -2,7 +2,16 @@
   // MVP buildings. Costs, workers and work areas come from the original game
   // (docs/01-mecanicas-banished.md, section 4). Footprints marked "estimate"
   // were not found in the sources and are our own choice.
+  // Storage capacities are in weight units (a log weighs 11, a stone 15).
   "buildings": [
+    {
+      // What the settlers arrive with: holds the starting goods. Not buildable.
+      // Our own invention: the original keeps starting goods in prebuilt storage.
+      "id": "settlers_cart", "name": "Carroça dos colonos", "category": "Storage",
+      "width": 3, "height": 2, "buildable": false,
+      "storageCapacity": 100000,
+      "accepts": ["Material", "Fuel", "Tool", "Food"]
+    },
     {
       "id": "wooden_house", "name": "Casa de madeira", "category": "Housing",
       "width": 4, "height": 4, // estimate
@@ -10,15 +19,18 @@
       "housingCapacity": 8
     },
     {
+      // Raw materials only, as in the original. Walkable, free and instant.
       "id": "stockpile", "name": "Pilha de armazenamento", "category": "Storage",
-      "resizable": true, "minSize": 2, "maxSize": 10,
-      "storageCapacity": 250 // per cell
+      "resizable": true, "minSize": 2, "maxSize": 10, "walkable": true,
+      "storageCapacityPerCell": 250,
+      "accepts": ["Material", "Fuel"]
     },
     {
       "id": "storage_barn", "name": "Celeiro", "category": "Storage",
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
-      "storageCapacity": 6000
+      "storageCapacity": 6000,
+      "accepts": ["Food", "Tool"]
     },
     {
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
@@ -34,7 +46,7 @@
     },
     {
       "id": "crop_field", "name": "Campo agrícola", "category": "Food",
-      "resizable": true, "minSize": 4, "maxSize": 15
+      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true
     },
     {
       "id": "wood_cutter", "name": "Cortador de lenha", "category": "Production",
@@ -56,7 +68,7 @@
     },
     {
       "id": "dirt_road", "name": "Estrada de terra", "category": "Infrastructure",
-      "resizable": true, "minSize": 1, "maxSize": 512
+      "resizable": true, "minSize": 1, "maxSize": 512, "walkable": true
     }
   ]
 }

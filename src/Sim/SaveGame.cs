@@ -21,7 +21,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// <para>
 /// The full map is stored (not just the seed) so that saves keep working when
 /// the map generator changes. Bump <see cref="Version"/> on any format change.
-/// Version 1 (Phase 0) is not supported: no save of it was ever kept.
+/// Versions 1 and 2 (Phases 0 and 1, before villagers) are not supported.
 /// </para>
 /// <para>
 /// Saving is split in two so the game never stutters: <see cref="Capture"/>
@@ -31,7 +31,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
     private const uint Magic = 0x56533242; // "B2SV"
 
@@ -95,7 +95,11 @@ public static class SaveGame
             writer.Write(simulation.Clock.Tick);
             simulation.Climate.Write(writer);
             simulation.Ecology.Write(writer);
+            simulation.Buildings.Write(writer);
+            simulation.Tasks.Write(writer);
+            simulation.Villagers.Write(writer);
             simulation.Commands.WriteLog(writer);
+            simulation.Commands.WritePending(writer);
         }
 
         var summary = new SaveSummary(
@@ -158,7 +162,11 @@ public static class SaveGame
             simulation.Clock.Tick = tick;
             simulation.Climate.Read(reader);
             simulation.Ecology.Read(reader);
+            simulation.Buildings.Read(reader);
+            simulation.Tasks.Read(reader);
+            simulation.Villagers.Read(reader);
             simulation.Commands.ReadLog(reader);
+            simulation.Commands.ReadPending(reader);
 
             grid.GetLayers().ReadFrom(zlib);
             grid.MarkAllChanged();

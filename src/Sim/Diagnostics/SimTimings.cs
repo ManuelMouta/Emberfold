@@ -9,6 +9,7 @@ public enum SimSystem
     Commands = 0,
     Climate = 1,
     Ecology = 2,
+    Villagers = 3,
 }
 
 /// <summary>
@@ -21,7 +22,7 @@ public enum SimSystem
 /// </remarks>
 public sealed class SimTimings
 {
-    public const int SystemCount = 3;
+    public const int SystemCount = 4;
 
     private const double SmoothingFactor = 0.02;
 

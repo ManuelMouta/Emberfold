@@ -1,11 +1,13 @@
 {
   // MVP resource list (docs/04-ambito-mvp.md). Names are the Portuguese display names.
+  // Weights are the original game's (docs/01-mecanicas-banished.md, section 3.2).
+  // A villager carries 100 weight units; a stockpile holds 250 per cell.
   "resources": [
-    { "id": "log", "name": "Toros", "category": "Material", "weight": 4 },
-    { "id": "stone", "name": "Pedra", "category": "Material", "weight": 8 },
-    { "id": "iron", "name": "Ferro", "category": "Material", "weight": 8 },
-    { "id": "firewood", "name": "Lenha", "category": "Fuel", "weight": 2 },
-    { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 4 },
+    { "id": "log", "name": "Toros", "category": "Material", "weight": 11 },
+    { "id": "stone", "name": "Pedra", "category": "Material", "weight": 15 },
+    { "id": "iron", "name": "Ferro", "category": "Material", "weight": 25 },
+    { "id": "firewood", "name": "Lenha", "category": "Fuel", "weight": 4 },
+    { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 10 },
     { "id": "berries", "name": "Bagas", "category": "Food", "weight": 1 },
     { "id": "wheat", "name": "Trigo", "category": "Food", "weight": 1 },
     { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 }

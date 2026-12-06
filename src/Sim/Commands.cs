@@ -10,6 +10,9 @@ namespace Banished2.Sim;
 public enum CommandType : ushort
 {
     ClearFeatures = 1,
+    MarkGather = 2,
+    CancelGather = 3,
+    PlaceBuilding = 4,
 }
 
 /// <summary>
@@ -42,12 +45,15 @@ public abstract record SimCommand
         return type switch
         {
             CommandType.ClearFeatures => ClearFeaturesCommand.ReadBody(reader),
+            CommandType.MarkGather => MarkGatherCommand.ReadBody(reader),
+            CommandType.CancelGather => CancelGatherCommand.ReadBody(reader),
+            CommandType.PlaceBuilding => PlaceBuildingCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
 }
 
-/// <summary>Removes every natural feature inside a rectangle of cells (inclusive bounds).</summary>
+/// <summary>Removes every natural feature inside a rectangle of cells (inclusive bounds). Development tool.</summary>
 public sealed record ClearFeaturesCommand(int MinX, int MinY, int MaxX, int MaxY) : SimCommand
 {
     public override CommandType Type => CommandType.ClearFeatures;
@@ -63,9 +69,11 @@ public sealed record ClearFeaturesCommand(int MinX, int MinY, int MaxX, int MaxY
         {
             for (int x = minX; x <= maxX; x++)
             {
-                if (grid.Feature[grid.Index(x, y)] != (byte)FeatureKind.None)
+                int index = grid.Index(x, y);
+                if (grid.Feature[index] != (byte)FeatureKind.None)
                 {
                     grid.ClearFeature(x, y);
+                    simulation.Tasks.RemoveAt(index);
                 }
             }
         }
@@ -146,12 +154,54 @@ public sealed class CommandQueue
             _log.Add(new LoggedCommand(tick, SimCommand.Read(reader)));
         }
     }
+
+    /// <summary>
+    /// Commands issued but not applied yet are saved too: an order given just
+    /// before saving must not be lost.
+    /// </summary>
+    internal void WritePending(BinaryWriter writer)
+    {
+        writer.Write(_pending.Count);
+        foreach (SimCommand command in _pending)
+        {
+            command.Write(writer);
+        }
+    }
+
+    internal void ReadPending(BinaryReader reader)
+    {
+        _pending.Clear();
+        int count = reader.ReadInt32();
+        if (count < 0)
+        {
+            throw new InvalidDataException("Negative command count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            _pending.Add(SimCommand.Read(reader));
+        }
+    }
+
+    internal void AddPendingTo(ref Core.StateHasher hasher)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new BinaryWriter(buffer, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            WritePending(writer);
+        }
+
+        hasher.Add<byte>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
+    }
 }
 
 public enum SimEventType : ushort
 {
     YearStarted = 1,
     MonthStarted = 2,
+    GatherMarked = 3,
+    BuildingPlaced = 4,
+    PlacementRejected = 5,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

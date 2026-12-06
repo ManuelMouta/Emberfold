@@ -26,6 +26,7 @@ public sealed class NavMap
     private readonly WorldGrid _grid;
     private readonly int[] _region;
     private readonly int[] _queue;
+    private readonly byte[] _blocked;
     private bool _regionsDirty = true;
 
     public NavMap(WorldGrid grid)
@@ -33,6 +34,7 @@ public sealed class NavMap
         _grid = grid;
         _region = new int[grid.CellCount];
         _queue = new int[grid.CellCount];
+        _blocked = new byte[grid.CellCount];
     }
 
     public WorldGrid Grid => _grid;
@@ -42,12 +44,39 @@ public sealed class NavMap
 
     public int RegionCount { get; private set; }
 
+    /// <summary>
+    /// Incremented whenever a cell changes between passable and impassable.
+    /// Derived structures (regions, the coarse graph) rebuild when it changes.
+    /// </summary>
+    public int TopologyVersion { get; private set; }
+
     /// <summary>Cost of stepping onto a cell; <see cref="Blocked"/> when impassable.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public byte CostAt(int index) => CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
+    public byte CostAt(int index) =>
+        _blocked[index] != 0 ? Blocked : CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
+
+    /// <summary>Cost from the ground alone, ignoring trees and rocks (used by the coarse graph).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public byte GroundCostAt(int index) =>
+        _blocked[index] != 0 ? Blocked : CostTable[_grid.Terrain[index] * FeatureKinds];
+
+    /// <summary>Marks a cell as blocked or free because of a building (not walkable).</summary>
+    public void SetBlockedByBuilding(int index, bool blocked)
+    {
+        byte value = blocked ? (byte)1 : (byte)0;
+        if (_blocked[index] != value)
+        {
+            _blocked[index] = value;
+            InvalidateRegions();
+        }
+    }
 
     /// <summary>Call when a cell changes between passable and impassable.</summary>
-    public void InvalidateRegions() => _regionsDirty = true;
+    public void InvalidateRegions()
+    {
+        _regionsDirty = true;
+        TopologyVersion++;
+    }
 
     /// <summary>Region id of a cell, or 0 when the cell is impassable.</summary>
     public int RegionOf(int index)

@@ -1,10 +1,13 @@
+using Banished2.Sim.Buildings;
 using Banished2.Sim.Climate;
 using Banished2.Sim.Core;
 using Banished2.Sim.Data;
 using Banished2.Sim.Diagnostics;
 using Banished2.Sim.Ecology;
 using Banished2.Sim.Navigation;
+using Banished2.Sim.Tasks;
 using Banished2.Sim.Time;
+using Banished2.Sim.Villagers;
 using Banished2.Sim.World;
 
 namespace Banished2.Sim;
@@ -42,6 +45,11 @@ public sealed class Simulation
         Climate = new ClimateSystem(data.Climate(parameters.ClimateId), parameters.Map.Seed);
         Ecology = new EcologySystem(data.Config.Ecology, parameters.Map.Seed);
         Navigation = new NavMap(grid);
+        Coarse = new CoarseGraph(Navigation);
+        Buildings = new BuildingStore(data, grid, Navigation);
+        Tasks = new TaskBoard(grid);
+        Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
+        Ecology.Occupancy = Buildings.Occupancy;
     }
 
     public GameData Data { get; }
@@ -57,6 +65,15 @@ public sealed class Simulation
     public EcologySystem Ecology { get; }
 
     public NavMap Navigation { get; }
+
+    /// <summary>Walking-distance estimates. Derived from the map; not saved.</summary>
+    public CoarseGraph Coarse { get; }
+
+    public BuildingStore Buildings { get; }
+
+    public TaskBoard Tasks { get; }
+
+    public VillagerSystem Villagers { get; }
 
     public CommandQueue Commands { get; } = new();
 
@@ -86,6 +103,19 @@ public sealed class Simulation
 
         GeneratedMap map = MapGenerator.Generate(parameters.Map);
         var simulation = new Simulation(data, parameters, map.Grid, map.StartX, map.StartY);
+        simulation.Climate.StartYear();
+        simulation.Climate.UpdateDay(simulation.Clock);
+        Settlement.Arrive(simulation);
+        return simulation;
+    }
+
+    /// <summary>
+    /// A simulation on a hand-made map with nobody on it, for exact scenario tests.
+    /// </summary>
+    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild")
+    {
+        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste");
+        var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
         return simulation;
@@ -159,6 +189,10 @@ public sealed class Simulation
         Ecology.Tick(Grid, Clock.Season, Climate.TemperatureC);
         Timings.Record(SimSystem.Ecology, start);
 
+        start = SimTimings.Now();
+        Villagers.Tick(Clock.Tick);
+        Timings.Record(SimSystem.Villagers, start);
+
         Timings.RecordTick(tickStart);
     }
 
@@ -193,6 +227,10 @@ public sealed class Simulation
         hasher.Add(StartY);
         Climate.AddTo(ref hasher);
         Ecology.AddTo(ref hasher);
+        Buildings.AddTo(ref hasher);
+        Tasks.AddTo(ref hasher);
+        Villagers.AddTo(ref hasher);
+        Commands.AddPendingTo(ref hasher);
         return hasher;
     }
 }

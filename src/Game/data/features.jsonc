@@ -1,0 +1,13 @@
+{
+  // What labourers get from natural features marked for gathering.
+  // Trees: 2 logs from an adult tree (original game, docs/01 section 2.5).
+  // Saplings give nothing, young trees 1 (our estimate).
+  // Stone and ore: the units left are stored in the feature (2-6 stones, 2-5 iron).
+  // Work times are our estimates: the original's are not documented.
+  "features": [
+    { "kind": "Conifer", "resource": "log", "yieldByStage": [0, 1, 2, 2], "workTicks": 60 },
+    { "kind": "Broadleaf", "resource": "log", "yieldByStage": [0, 1, 2, 2], "workTicks": 60 },
+    { "kind": "Stone", "resource": "stone", "yieldFromData": true, "workTicks": 50 },
+    { "kind": "IronOre", "resource": "iron", "yieldFromData": true, "workTicks": 70 }
+  ]
+}

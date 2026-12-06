@@ -1,9 +1,14 @@
 using System.Text.Json.Serialization;
+using Banished2.Sim.World;
 
 namespace Banished2.Sim.Data;
 
 // Game content is data, never code: adding a resource or a building must not
-// require touching C#. These records mirror the JSON files in /data.
+// require touching C#. These records mirror the .jsonc files in src/Game/data.
+//
+// Only "required" properties use init. Optional ones use set, because the
+// System.Text.Json source generator drops the default values of init-only
+// properties that are missing from the file.
 
 public enum ResourceCategory
 {
@@ -68,6 +73,12 @@ public sealed record BuildingDef
 
     public int MaxSize { get; set; }
 
+    /// <summary>False for buildings the player cannot place (the settlers' cart).</summary>
+    public bool Buildable { get; set; } = true;
+
+    /// <summary>True when villagers can walk over it (stockpiles, fields, roads).</summary>
+    public bool Walkable { get; set; }
+
     public BuildingCostDef Cost { get; set; } = new();
 
     public int Workers { get; set; }
@@ -77,11 +88,47 @@ public sealed record BuildingDef
 
     public int HousingCapacity { get; set; }
 
+    /// <summary>Total storage, in weight units.</summary>
     public int StorageCapacity { get; set; }
+
+    /// <summary>Storage per covered cell, in weight units (resizable storage such as stockpiles).</summary>
+    public int StorageCapacityPerCell { get; set; }
+
+    /// <summary>Resource categories this building stores.</summary>
+    public ResourceCategory[] Accepts { get; set; } = [];
 
     /// <summary>Material costs resolved to resource indices at load time.</summary>
     [JsonIgnore]
     public ResourceAmount[] ResolvedCost { get; internal set; } = [];
+
+    /// <summary>Dense index assigned at load time.</summary>
+    [JsonIgnore]
+    public int Index { get; internal set; }
+
+    [JsonIgnore]
+    public bool IsStorage => StorageCapacity > 0 || StorageCapacityPerCell > 0;
+
+    public bool AcceptsCategory(ResourceCategory category) => Array.IndexOf(Accepts, category) >= 0;
+}
+
+/// <summary>What harvesting a natural feature gives and how long it takes.</summary>
+public sealed record FeatureDef
+{
+    public required FeatureKind Kind { get; init; }
+
+    public required string Resource { get; init; }
+
+    /// <summary>Units per harvest by tree stage (sapling, young, mature, old). Trees only.</summary>
+    public int[] YieldByStage { get; set; } = [];
+
+    /// <summary>True when the units left are stored in the feature itself (stone, ore).</summary>
+    public bool YieldFromData { get; set; }
+
+    /// <summary>Work needed for one harvest, in ticks.</summary>
+    public int WorkTicks { get; set; } = 60;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
 }
 
 public sealed record ClimateDef
@@ -120,7 +167,7 @@ public sealed record DifficultyDef
     /// <summary>Starting stock: resource id to quantity.</summary>
     public Dictionary<string, int> Resources { get; set; } = [];
 
-    /// <summary>Ids of buildings that already exist at the start.</summary>
+    /// <summary>Ids of buildings that already exist at the start (placed from Phase 3 on).</summary>
     public string[] Buildings { get; set; } = [];
 
     /// <summary>Ids of the crops the settlers can plant from day one.</summary>
@@ -169,11 +216,37 @@ public sealed record EcologyConfig
     public int BushMaxBerries { get; set; } = 100;
 }
 
+public sealed record VillagerConfig
+{
+    /// <summary>Weight a villager carries in one trip.</summary>
+    public int CarryCapacity { get; set; } = 100;
+
+    /// <summary>Ticks to walk one cell of open ground (10 ticks = 1 s at 1x).</summary>
+    public int TicksPerCell { get; set; } = 10;
+
+    /// <summary>How long an idle villager waits before looking for work again.</summary>
+    public int IdleRecheckTicks { get; set; } = 30;
+
+    /// <summary>Maximum A* node expansions per tick for all villagers together.</summary>
+    public int PathExpansionBudgetPerTick { get; set; } = 60000;
+
+    /// <summary>Villagers only take general tasks within this many cells...</summary>
+    public int TaskSearchRadius { get; set; } = 40;
+
+    /// <summary>...plus this many cells for every day the task has been waiting.</summary>
+    public int TaskRadiusGrowthPerDay { get; set; } = 6;
+
+    /// <summary>Closest candidates (straight line) re-ranked by estimated walking distance.</summary>
+    public int CandidatesToRank { get; set; } = 4;
+}
+
 public sealed record SimConfig
 {
     public TimeConfig Time { get; set; } = new();
 
     public EcologyConfig Ecology { get; set; } = new();
+
+    public VillagerConfig Villagers { get; set; } = new();
 }
 
 // File wrappers ---------------------------------------------------------
@@ -188,6 +261,11 @@ public sealed record BuildingsFile
     public required BuildingDef[] Buildings { get; init; }
 }
 
+public sealed record FeaturesFile
+{
+    public required FeatureDef[] Features { get; init; }
+}
+
 public sealed record ClimatesFile
 {
     public required ClimateDef[] Climates { get; init; }
@@ -198,6 +276,13 @@ public sealed record DifficultiesFile
     public required DifficultyDef[] Difficulties { get; init; }
 }
 
+public sealed record NamesFile
+{
+    public required string[] FirstNames { get; init; }
+
+    public required string[] FamilyNames { get; init; }
+}
+
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip,
@@ -206,7 +291,9 @@ public sealed record DifficultiesFile
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(ResourcesFile))]
 [JsonSerializable(typeof(BuildingsFile))]
+[JsonSerializable(typeof(FeaturesFile))]
 [JsonSerializable(typeof(ClimatesFile))]
 [JsonSerializable(typeof(DifficultiesFile))]
+[JsonSerializable(typeof(NamesFile))]
 [JsonSerializable(typeof(SimConfig))]
 internal sealed partial class DataJsonContext : JsonSerializerContext;

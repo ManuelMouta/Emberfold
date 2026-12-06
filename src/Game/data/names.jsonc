@@ -1,0 +1,14 @@
+{
+  // Names given to settlers. Each family shares a family name.
+  "firstNames": [
+    "Ana", "Beatriz", "Carolina", "Clara", "Diana", "Inês", "Joana", "Leonor", "Luísa", "Madalena",
+    "Margarida", "Maria", "Marta", "Matilde", "Rita", "Rosa", "Sofia", "Teresa", "Benedita", "Constança",
+    "Afonso", "António", "Bernardo", "Diogo", "Duarte", "Francisco", "Gaspar", "Gonçalo", "João", "José",
+    "Lourenço", "Manuel", "Martim", "Miguel", "Nuno", "Pedro", "Rodrigo", "Salvador", "Tomás", "Vasco"
+  ],
+  "familyNames": [
+    "Almeida", "Antunes", "Barros", "Carvalho", "Correia", "Costa", "Cunha", "Faria", "Ferreira", "Fonseca",
+    "Gomes", "Lopes", "Machado", "Matos", "Mendes", "Moura", "Nogueira", "Pereira", "Pinto", "Ramos",
+    "Rocha", "Santos", "Silva", "Sousa", "Tavares", "Teixeira", "Vale", "Vieira"
+  ]
+}
