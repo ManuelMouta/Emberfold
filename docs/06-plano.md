@@ -21,7 +21,8 @@
 | 5 | Estações, agricultura e solo | **Concluída** |
 | 6 | População e competências | **Concluída** |
 | 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
-| 8 a 14 | Versões seguintes | |
+| 8 | Variedade alimentar | **Em curso** |
+| 9 a 14 | Versões seguintes | |
 
 ---
 
@@ -267,16 +268,24 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 
 Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode mudar.
 
-### Fase 8 — Variedade alimentar
-| # | Tarefa |
-|---|---|
-| 8.1 | **S** Mais culturas (feijão, couve, milho, batata…) com rendimentos e épocas diferentes |
-| 8.2 | **S** Pomares: árvores de fruto que demoram anos a produzir |
-| 8.3 | **S** Pesca: cais de pesca, rendimento conforme a área de água |
-| 8.4 | **S** Gado: pastos, vacas, ovelhas e galinhas; reprodução; carne, ovos, leite, lã, couro |
-| 8.5 | **S** O estrume do gado recupera a fertilidade do solo |
-| 8.6 | **S** A variedade da dieta afeta a saúde |
-| 8.7 | **J** Modelos, painéis e sobreposições correspondentes |
+### Fase 8 — Variedade alimentar (em curso)
+
+**Objetivo:** comer de vários grupos de alimentos (cereais, vegetais, fruta, proteína) com culturas, pomares, pesca e gado, e uma dieta variada a contar para a saúde.
+
+**Decisão (utilizador, dezembro de 2026):** além do que cada dificuldade traz (Fácil: tudo; Médio: parte; Difícil: só trigo), os recolectores encontram de vez em quando sementes selvagens e rebentos de fruteira, e os caçadores podem trazer um animal perdido. Na Fase 11 o comércio passa a ser outra fonte.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 8.3 | **S** Pesca: cais de pesca na margem, rendimento pela água no círculo, peixe que se esgota e recupera | Teste: mais água dá mais peixe; dois cais sobrepostos esgotam o peixe; o peixe recupera |
+| 8.1 | **S** Mais culturas (feijão, couve, milho, batata, abóbora…) com graus-dia, resistência à geada e rendimento próprios; cultura escolhida por campo (comando novo); sementes por dificuldade e encontradas pelos recolectores | Testes: cada cultura amadurece no seu tempo; a abóbora aguenta a geada que mata o trigo; comando com teste de repetição |
+| 8.6 | **S** Grupos de alimentos e dieta: cada aldeão come o grupo que comeu há mais tempo; a falta de grupos baixa a saúde máxima | Teste: com quatro grupos a saúde chega ao máximo, com um só fica abaixo; bots sem mortes |
+| 8.2 | **S** Pomares: árvores de fruto que levam anos a dar fruta, envelhecem e são replantadas; lenhadores e silvicultores nunca as cortam | Testes: sem fruta nos primeiros anos, fruta depois; o silvicultor não toca no pomar |
+| 8.4 | **S** Gado: pastos com vacas, ovelhas ou galinhas (contagem por pasto), reprodução até à capacidade, abate do excedente; carne, ovos, lã e couro | Testes: o rebanho cresce até ao limite do pasto; o pastor abate e recolhe os produtos |
+| 8.5 | **S** Estrume: os campos perto de um pasto recuperam fertilidade todos os anos | Teste: campo junto a um pasto mantém a fertilidade; longe, perde-a |
+| 8.7 | **J** Modelos (culturas, fruteiras, cais, animais no Blender), painéis e sobreposições correspondentes, entregues com cada tarefa | Capturas `--art` e percurso de UI |
+
+**Pronto quando:** o bot de referência chega ao ano 5 sem mortes nas três dificuldades usando pelo menos duas culturas e uma segunda fonte de proteína; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** cada sistema novo tem medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 9 — Roupa, pedra e minério
 | # | Tarefa |
