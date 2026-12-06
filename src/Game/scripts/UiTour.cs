@@ -327,6 +327,27 @@ public partial class UiTour : Node
         await Shot("construcao");
         session.Interaction.ClearSelection();
 
+        // Need icons: an empty house and a hungry villager (forced here, to look at them).
+        foreach (Sim.Data.ResourceDef resource in sim.Data.Resources)
+        {
+            sim.Buildings.Withdraw(site, resource.Index, sim.Buildings.AmountOf(site, resource.Index));
+        }
+
+        sim.Villagers.Store.Fullness[0] = sim.Data.Config.Needs.HungryAt / 4;
+        Vector3 hungry = session.VillagerView.PositionOf(0);
+        camera.JumpTo((hungry.X + hx) / 2f, (hungry.Z + hy) / 2f, 45f, 20f);
+        await Frames(40);
+        await Shot("necessidades");
+
+        // Deer: look at the first herd for a moment.
+        if (sim.Deer.HerdCount > 0)
+        {
+            int herd = sim.Deer.HerdCenter(0);
+            camera.JumpTo(herd % sim.Grid.Width, herd / sim.Grid.Width, 22f, 20f);
+            await Frames(90);
+            await Shot("veados");
+        }
+
         // Saved and loaded, the finished village is still there.
         using var stream = new MemoryStream();
         Sim.SaveGame.Save(sim, stream);

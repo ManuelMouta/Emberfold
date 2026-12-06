@@ -299,8 +299,8 @@ public partial class GameUi : CanvasLayer
             Notify(Texts.NoFirewood, toast: true);
         }
 
-        // Homelessness only matters once it gets cold (in spring settlers have no houses yet).
-        if (homeless > 0 && sim.Villagers.ColdDegrees > 0 && _warnedHomeless != month)
+        // Homelessness matters from autumn on (in spring the settlers have no houses yet).
+        if (homeless > 0 && sim.Clock.Month >= 6 && _warnedHomeless != month)
         {
             _warnedHomeless = month;
             Notify(Texts.Homeless, toast: false);
