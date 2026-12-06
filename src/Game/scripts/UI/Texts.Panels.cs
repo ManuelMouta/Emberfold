@@ -166,6 +166,10 @@ public static partial class Texts
 
     public const string DepositSpent = "Jazigo esgotado: os trabalhadores já não têm o que tirar";
 
+    public const string NoCoat = "Sem casaco: sente o frio todo";
+
+    public static string Coat(string coats, string left) => $"Veste {coats.ToLowerInvariant().Replace("casacos", "casaco")} ({left} de uso)";
+
     public static string Makes(string resource) => $"Faz: {resource.ToLowerInvariant()}";
 
     public static string MineDigs(string resource) => $"A mina tira: {resource.ToLowerInvariant()}";

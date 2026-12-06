@@ -236,6 +236,9 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "tailor":
+                Tailor(b, w, h, smoke);
+                return true;
             case "mine":
                 Mine(b, w, h);
                 return true;
@@ -439,6 +442,36 @@ public static class BuildingModels
         Run(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1));
         Run(new Vector3(x0, 0f, z1), new Vector3(gate0, 0f, z1));
         Run(new Vector3(gate1, 0f, z1), new Vector3(x1, 0f, z1));
+    }
+
+    /// <summary>A tailor's: a half-timbered workshop, cloth and hides hung to air, a cutting table under an awning.</summary>
+    private static void Tailor(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.45f, x1 = w - 1.2f, z0 = 0.55f, z1 = h - 1.05f;
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        Hall(b, x0, z0, x1, z1, 0.18f, 1.55f, 1.2f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: true, braces: true);
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid - 0.35f, 0.18f, z1), () => Door(b, 0.58f, 1.15f));
+        b.At(new Vector3(mid + 0.55f, 0.95f, z1), () => Window(b, 0.44f, 0.44f, shutters: true));
+        smoke.Add(Chimney(b, x1 - 0.35f, z0 + 0.3f, 0.34f, 0.34f, 3.2f));
+
+        // Lengths of cloth and two hides on a line, in different colours.
+        float lx = w - 0.6f;
+        Post(b, lx, 0.5f, 0f, 1.35f, 0.06f);
+        Post(b, lx, h - 0.4f, 0f, 1.35f, 0.06f);
+        b.Beam(new Vector3(lx, 1.32f, 0.5f), new Vector3(lx, 1.32f, h - 0.4f), 0.03f, 0.03f, Surface.Timber);
+        Color[] cloths = [new(0.62f, 0.22f, 0.18f), new(0.25f, 0.35f, 0.55f), new(0.85f, 0.8f, 0.68f), new(0.55f, 0.38f, 0.24f)];
+        for (int i = 0; i < cloths.Length; i++)
+        {
+            float z = 0.8f + (i * ((h - 1.6f) / cloths.Length));
+            b.Quad(new Vector3(lx, 1.3f, z), new Vector3(lx, 1.3f, z + 0.45f), new Vector3(lx, 0.55f, z + 0.45f), new Vector3(lx, 0.55f, z), Vector3.Right, Surface.Canvas, cloths[i]);
+            b.Quad(new Vector3(lx, 1.3f, z), new Vector3(lx, 1.3f, z + 0.45f), new Vector3(lx, 0.55f, z + 0.45f), new Vector3(lx, 0.55f, z), Vector3.Left, Surface.Canvas, cloths[i] * 0.8f);
+        }
+
+        // A cutting table with a bolt of cloth, and a basket of wool.
+        b.At(new Vector3(mid, 0f, h - 0.45f), () => Table(b, 1.2f, 0.55f, 0.5f));
+        b.Cylinder(new Vector3(mid - 0.4f, 0.62f, h - 0.45f), new Vector3(mid + 0.2f, 0.62f, h - 0.45f), 0.1f, 0.1f, 8, Surface.Canvas, cloths[1], caps: Surface.Canvas, capTint: cloths[1] * 0.8f);
+        b.At(new Vector3(x0 + 0.3f, 0f, h - 0.4f), () => Basket(b, new Color(0.9f, 0.88f, 0.82f)));
     }
 
     /// <summary>

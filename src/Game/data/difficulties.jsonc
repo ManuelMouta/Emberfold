@@ -7,7 +7,7 @@
   "difficulties": [
     {
       "id": "easy", "name": "Fácil", "families": 6, "children": 6,
-      "resources": { "berries": 2400, "firewood": 300, "tool": 40, "log": 120, "stone": 60, "iron": 20 },
+      "resources": { "berries": 2400, "firewood": 300, "tool": 40, "log": 120, "stone": 60, "iron": 20, "hide_coat": 60 },
       "buildings": ["wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "wooden_house", "storage_barn", "stockpile"],
       "seeds": ["wheat", "corn", "beans", "cabbage", "potato", "squash", "pumpkin", "peppers"],
       "saplings": ["apple", "cherry", "pear", "plum", "peach", "chestnut", "pecan", "walnut"],
@@ -15,16 +15,16 @@
     },
     {
       "id": "medium", "name": "Médio", "families": 5, "children": 5,
-      "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20 },
+      "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20, "hide_coat": 30 },
       "buildings": ["storage_barn"],
       "seeds": ["wheat", "beans", "cabbage"],
       "saplings": ["apple", "chestnut"],
       "livestock": ["chicken"]
     },
     {
-      // Original: 8 adults and 5 children.
+      // Original: 8 adults and 5 children; 100 firewood, 1200 food, 20 tools, 20 coats.
       "id": "hard", "name": "Difícil", "families": 4, "children": 5,
-      "resources": { "berries": 1200, "firewood": 100, "tool": 20 },
+      "resources": { "berries": 1200, "firewood": 100, "tool": 20, "hide_coat": 20 },
       "buildings": [],
       "seeds": ["wheat"]
     }

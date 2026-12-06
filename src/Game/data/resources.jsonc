@@ -46,6 +46,12 @@
     // Phase 9. Coal is also a household fuel (original), burnt only without firewood.
     { "id": "coal", "name": "Carvão", "category": "Fuel", "weight": 15, "burnOrder": 1 },
     // Original: steel tools last twice as long as iron ones and work no faster.
-    { "id": "steel_tool", "name": "Ferramentas de aço", "category": "Tool", "weight": 10, "toolDurabilityTicks": 50000 }
+    { "id": "steel_tool", "name": "Ferramentas de aço", "category": "Tool", "weight": 10, "toolDurabilityTicks": 50000 },
+    // Coats (task 9.1). Original: hide and wool coats are "fair", the warm coat
+    // "excellent"; they wear out. Our estimates: a fair coat lets through 65%
+    // of the cold and lasts about two winters out of doors, a warm coat 40%.
+    { "id": "hide_coat", "name": "Casacos de couro", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
+    { "id": "wool_coat", "name": "Casacos de lã", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
+    { "id": "warm_coat", "name": "Casacos quentes", "category": "Clothing", "weight": 10, "coatColdPercent": 40, "coatDurabilityTicks": 15000 }
   ]
 }

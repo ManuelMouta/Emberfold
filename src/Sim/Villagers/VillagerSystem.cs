@@ -218,6 +218,7 @@ public sealed partial class VillagerSystem
             ActionType.Eat => Activity.Eating,
             ActionType.WarmUp => Activity.WarmingUp,
             ActionType.TakeTool => Activity.FetchingTool,
+            ActionType.TakeCoat => Activity.FetchingTool,
             ActionType.Hunt => Activity.Hunting,
             ActionType.Sow => Activity.Sowing,
             ActionType.Reap => Activity.Reaping,
@@ -379,6 +380,11 @@ public sealed partial class VillagerSystem
                 store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
             }
 
+            return;
+        }
+
+        if (store.Coat[slot] < 0 && PlanTakeCoat(slot, cell))
+        {
             return;
         }
 
@@ -888,6 +894,11 @@ public sealed partial class VillagerSystem
 
             case ActionType.TakeTool:
                 TakeTool(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
+                break;
+
+            case ActionType.TakeCoat:
+                TakeCoat(slot, store.ActionTarget[front], store.ActionArg[front]);
                 store.PopFront(slot);
                 break;
 

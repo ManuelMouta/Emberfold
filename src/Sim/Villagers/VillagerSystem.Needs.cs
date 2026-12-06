@@ -111,6 +111,71 @@ public sealed partial class VillagerSystem
         return true;
     }
 
+    // --- Coats (task 9.1) ---------------------------------------------------------
+
+    /// <summary>
+    /// Warmth lost this tick outdoors in the cold: less in a coat, which wears
+    /// out as it is used; a worn-out coat is thrown away.
+    /// </summary>
+    private int ColdFelt(int slot)
+    {
+        VillagerStore store = Store;
+        int coat = store.Coat[slot];
+        if (coat < 0)
+        {
+            return _coldDegrees;
+        }
+
+        if (--store.CoatWear[slot] <= 0)
+        {
+            store.Coat[slot] = -1;
+            store.CoatWear[slot] = 0;
+        }
+
+        return Math.Max(1, _coldDegrees * _data.Resources[coat].CoatColdPercent / 100);
+    }
+
+    /// <summary>No coat and there are coats in a storage: go and put one on (like a tool, but everyone needs one).</summary>
+    private bool PlanTakeCoat(int slot, int cell)
+    {
+        int storage = FindStockOfCategory(cell, ResourceCategory.Clothing);
+        int access = storage < 0 ? -1 : _buildings.AccessCell(storage, cell);
+        if (access < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.TakeCoat, storage, _buildings.Slots.IdOf(storage).Generation);
+        return true;
+    }
+
+    /// <summary>Puts on the warmest coat in the storage.</summary>
+    private void TakeCoat(int slot, int storage, int generation)
+    {
+        if (!_buildings.Slots.IsAlive(new EntityId(storage, generation)))
+        {
+            return;
+        }
+
+        int best = -1;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            ResourceDef resource = _data.Resources[r];
+            if (resource.Category == ResourceCategory.Clothing && _buildings.AmountOf(storage, r) > 0
+                && (best < 0 || resource.CoatColdPercent < _data.Resources[best].CoatColdPercent))
+            {
+                best = r;
+            }
+        }
+
+        if (best >= 0 && _buildings.Withdraw(storage, best, 1) == 1)
+        {
+            Store.Coat[slot] = best;
+            Store.CoatWear[slot] = _data.Resources[best].CoatDurabilityTicks;
+        }
+    }
+
     // --- Diet (task 8.6) ---------------------------------------------------------
 
     /// <summary>Set when loading a save from before the diet: everyone counts as having eaten everything today.</summary>
@@ -256,7 +321,7 @@ public sealed partial class VillagerSystem
             {
                 if (store.Warmth[slot] > 0)
                 {
-                    store.Warmth[slot] = Math.Max(0, store.Warmth[slot] - _coldDegrees);
+                    store.Warmth[slot] = Math.Max(0, store.Warmth[slot] - ColdFelt(slot));
                 }
                 else
                 {

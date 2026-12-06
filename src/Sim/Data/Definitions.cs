@@ -16,6 +16,7 @@ public enum ResourceCategory
     Fuel,
     Tool,
     Food,
+    Clothing,
 }
 
 public enum BuildingCategory
@@ -56,6 +57,12 @@ public sealed record ResourceDef
 
     /// <summary>For tools: how long one lasts, in ticks of work (0: the villagers' default).</summary>
     public int ToolDurabilityTicks { get; set; }
+
+    /// <summary>For coats: the share of the cold a wearer still feels outdoors, in percent.</summary>
+    public int CoatColdPercent { get; set; } = 100;
+
+    /// <summary>For coats: ticks out in the cold before the coat is worn out.</summary>
+    public int CoatDurabilityTicks { get; set; }
 
     /// <summary>Dense index assigned at load time, for array lookups in hot code.</summary>
     [JsonIgnore]

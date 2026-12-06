@@ -288,6 +288,7 @@ public static partial class Texts
         Sim.Villagers.Profession.Herder => "Pastor",
         Sim.Villagers.Profession.Miner => "Mineiro",
         Sim.Villagers.Profession.Stonecutter => "Canteiro",
+        Sim.Villagers.Profession.Tailor => "Alfaiate",
         _ => "Trabalhador",
     };
 

@@ -79,6 +79,9 @@ public enum ActionType : byte
 
     /// <summary>One cycle of digging at the quarry or mine in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
     Extract = 23,
+
+    /// <summary>Take a coat from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    TakeCoat = 24,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -116,6 +119,7 @@ public enum Profession : byte
     Herder = 9,
     Miner = 10,
     Stonecutter = 11,
+    Tailor = 12,
 }
 
 /// <summary>
@@ -129,7 +133,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 12;
+    public const int ProfessionKinds = 13;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;
@@ -172,6 +176,12 @@ public sealed class VillagerStore
 
     /// <summary>Ticks of work left in the villager's tool; 0 when it has none.</summary>
     public int[] ToolWear { get; private set; } = [];
+
+    /// <summary>Resource index of the coat the villager wears, or -1 (task 9.1).</summary>
+    public int[] Coat { get; private set; } = [];
+
+    /// <summary>Ticks in the cold left before the coat is worn out.</summary>
+    public int[] CoatWear { get; private set; } = [];
 
     public Sex[] Sex { get; private set; } = [];
 
@@ -270,6 +280,8 @@ public sealed class VillagerStore
         Workplace[slot] = -1;
         WorkplaceGeneration[slot] = 0;
         ToolWear[slot] = 0;
+        Coat[slot] = -1;
+        CoatWear[slot] = 0;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -393,6 +405,8 @@ public sealed class VillagerStore
             writer.Write(Workplace[slot]);
             writer.Write(WorkplaceGeneration[slot]);
             writer.Write(ToolWear[slot]);
+            writer.Write(Coat[slot]);
+            writer.Write(CoatWear[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -456,6 +470,7 @@ public sealed class VillagerStore
             Workplace[slot] = reader.ReadInt32();
             WorkplaceGeneration[slot] = reader.ReadInt32();
             ToolWear[slot] = reader.ReadInt32();
+            (Coat[slot], CoatWear[slot]) = SaveFormat.Version >= 16 ? (reader.ReadInt32(), reader.ReadInt32()) : (-1, 0);
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
@@ -531,6 +546,8 @@ public sealed class VillagerStore
         hasher.Add<int>(Workplace.AsSpan(0, count));
         hasher.Add<int>(WorkplaceGeneration.AsSpan(0, count));
         hasher.Add<int>(ToolWear.AsSpan(0, count));
+        hasher.Add<int>(Coat.AsSpan(0, count));
+        hasher.Add<int>(CoatWear.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -582,6 +599,8 @@ public sealed class VillagerStore
         Workplace = Grow(Workplace, capacity);
         WorkplaceGeneration = Grow(WorkplaceGeneration, capacity);
         ToolWear = Grow(ToolWear, capacity);
+        Coat = Grow(Coat, capacity);
+        CoatWear = Grow(CoatWear, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);

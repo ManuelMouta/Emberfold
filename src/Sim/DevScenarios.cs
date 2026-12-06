@@ -289,6 +289,19 @@ public static class DevScenarios
 
         // A quarry at the east end of the square.
         Put("quarry", cx + 18, cy - 15);
+        BuildingDef tailorDef = simulation.Data.Building("tailor");
+        bool tailorPlaced = false;
+        for (int dy = 0; dy < 14 && !tailorPlaced; dy += 2)
+        {
+            for (int dx = 0; dx < 8 && !tailorPlaced; dx += 2)
+            {
+                if (simulation.Buildings.CheckPlacement(tailorDef, cx + 16 + dx, cy - 8 + dy, tailorDef.Width, tailorDef.Height) == PlacementResult.Ok)
+                {
+                    simulation.Buildings.Add(tailorDef, cx + 16 + dx, cy - 8 + dy, tailorDef.Width, tailorDef.Height);
+                    tailorPlaced = true;
+                }
+            }
+        }
 
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));

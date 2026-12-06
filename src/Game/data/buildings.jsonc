@@ -162,6 +162,20 @@
         "reserve": 7000, "workTicks": 300, "accidentPer10000": 8
       },
       "workStorageCapacity": 600
+    },
+    {
+      // Original: 80 labour, 32 logs, 48 stone, 16 iron; 1 tailor; hide coat
+      // (2 leather), wool coat (2 wool) or warm coat (2 leather + 2 wool).
+      "id": "tailor", "name": "Alfaiate", "category": "Production",
+      "width": 4, "height": 4, // estimate
+      "cost": { "labor": 80, "items": { "log": 32, "stone": 48, "iron": 16 } },
+      "workers": 1, "profession": "Tailor",
+      "recipes": [
+        { "inputs": { "leather": 2 }, "outputs": { "hide_coat": 1 }, "workTicks": 600 },
+        { "inputs": { "wool": 2 }, "outputs": { "wool_coat": 1 }, "workTicks": 600 },
+        { "inputs": { "leather": 2, "wool": 2 }, "outputs": { "warm_coat": 1 }, "workTicks": 900 }
+      ],
+      "workStorageCapacity": 300
     }
   ]
 }
