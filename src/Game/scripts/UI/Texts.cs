@@ -63,6 +63,15 @@ public static class Texts
         _ => "velha",
     };
 
+    public static string Activity(Sim.Villagers.Activity activity) => activity switch
+    {
+        Sim.Villagers.Activity.WalkingToWork => "A caminho do trabalho",
+        Sim.Villagers.Activity.Working => "A trabalhar",
+        Sim.Villagers.Activity.Carrying => "A levar para o armazém",
+        Sim.Villagers.Activity.WaitingForPath => "A decidir o caminho",
+        _ => "Sem trabalho",
+    };
+
     public static string Style(TerrainStyle style) => style == TerrainStyle.Mountains ? "Montanhas" : "Vales";
 
     public static string RandomVillageName(Random random) => VillageNames[random.Next(VillageNames.Length)];

@@ -1,0 +1,228 @@
+using Banished2.Sim;
+using Banished2.Sim.Data;
+using Banished2.Sim.Villagers;
+using Godot;
+
+namespace Banished2.Game;
+
+/// <summary>
+/// Draws every villager with one MultiMesh (and what they carry with three
+/// more), updated each frame from the simulation. Positions are interpolated
+/// between the last two ticks with <see cref="SimRunner.Alpha"/>, so motion is
+/// smooth at any frame rate and game speed. No allocation per frame.
+/// </summary>
+public partial class VillagerView : Node3D
+{
+    private const int VillagerFloats = 16; // 3x4 transform + custom data
+    private const int CarryFloats = 12;    // 3x4 transform
+    private const float SelectRadiusPixels = 28f;
+
+    private static readonly Color[] Clothing =
+    [
+        new(0.55f, 0.27f, 0.20f), new(0.30f, 0.40f, 0.55f), new(0.45f, 0.50f, 0.30f), new(0.62f, 0.52f, 0.33f),
+        new(0.40f, 0.30f, 0.45f), new(0.25f, 0.45f, 0.42f), new(0.65f, 0.40f, 0.22f), new(0.50f, 0.48f, 0.45f),
+    ];
+
+    private Simulation _simulation = null!;
+    private SimRunner _runner = null!;
+    private TerrainPicker _picker = null!;
+    private MultiMeshInstance3D _bodies = null!;
+    private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[3];
+    private readonly float[][] _carryBuffers = new float[3][];
+    private readonly int[] _carryCounts = new int[3];
+    private float[] _bodyBuffer = [];
+    private float[] _yaw = [];
+    private Vector3[] _positions = [];
+    private int _logIndex;
+    private int _stoneIndex;
+    private int _ironIndex;
+
+    /// <summary>Material of the villagers; SeasonController may drive it later.</summary>
+    public ShaderMaterial Material { get; private set; } = null!;
+
+    public void Setup(Simulation simulation, SimRunner runner, TerrainPicker picker)
+    {
+        _simulation = simulation;
+        _runner = runner;
+        _picker = picker;
+        GameData data = simulation.Data;
+        _logIndex = data.Resource("log").Index;
+        _stoneIndex = data.Resource("stone").Index;
+        _ironIndex = data.Resource("iron").Index;
+
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+        var bounds = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height));
+
+        _bodies = CreateMultiMesh("Villagers", MeshLibrary.Villager(), useCustomData: true, bounds);
+        _bodies.MaterialOverride = Material;
+
+        var plain = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
+        _carried[0] = CreateMultiMesh("CarriedLogs", MeshLibrary.CarriedLogs(), useCustomData: false, bounds);
+        _carried[1] = CreateMultiMesh("CarriedStone", MeshLibrary.CarriedRock(new Color(0.6f, 0.6f, 0.58f)), useCustomData: false, bounds);
+        _carried[2] = CreateMultiMesh("CarriedIron", MeshLibrary.CarriedRock(new Color(0.45f, 0.28f, 0.2f)), useCustomData: false, bounds);
+        foreach (MultiMeshInstance3D node in _carried)
+        {
+            node.MaterialOverride = plain;
+        }
+
+        EnsureCapacity(simulation.Villagers.Store.Slots.Capacity);
+    }
+
+    /// <summary>Drawn position of a villager (feet), as of the last frame.</summary>
+    public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
+
+    /// <summary>The villager drawn closest to a screen point, within a few pixels, or -1.</summary>
+    public int PickVillager(Camera3D camera, Vector2 screenPosition)
+    {
+        VillagerStore store = _simulation.Villagers.Store;
+        int best = -1;
+        float bestDistance = SelectRadiusPixels;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (!store.Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            Vector3 chest = _positions[slot] + new Vector3(0f, 0.6f, 0f);
+            if (camera.IsPositionBehind(chest))
+            {
+                continue;
+            }
+
+            float distance = camera.UnprojectPosition(chest).DistanceTo(screenPosition);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = slot;
+            }
+        }
+
+        return best;
+    }
+
+    public override void _Process(double delta)
+    {
+        VillagerStore store = _simulation.Villagers.Store;
+        EnsureCapacity(store.Slots.Capacity);
+        float alpha = _runner.Alpha;
+        Array.Clear(_carryCounts);
+        int count = 0;
+
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (!store.Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            (float x, float z) = _simulation.Villagers.Position(slot);
+            float px = store.PreviousX[slot];
+            float pz = store.PreviousY[slot];
+            float dx = x - px;
+            float dz = z - pz;
+            bool moving = (dx * dx) + (dz * dz) > 1e-6f;
+            if (moving)
+            {
+                _yaw[slot] = Mathf.Atan2(dx, dz);
+            }
+
+            float wx = px + (dx * alpha);
+            float wz = pz + (dz * alpha);
+            var position = new Vector3(wx, _picker.HeightAt(wx, wz), wz);
+            _positions[slot] = position;
+
+            float cos = Mathf.Cos(_yaw[slot]);
+            float sin = Mathf.Sin(_yaw[slot]);
+            int o = count * VillagerFloats;
+            WriteTransform(_bodyBuffer, o, cos, sin, position);
+            Color clothes = Clothing[store.FamilyName[slot] % Clothing.Length];
+            _bodyBuffer[o + 12] = clothes.R;
+            _bodyBuffer[o + 13] = clothes.G;
+            _bodyBuffer[o + 14] = clothes.B;
+            _bodyBuffer[o + 15] = moving && !_runner.Paused ? (slot % 7) / 7f : -1f;
+            count++;
+
+            if (store.CarryAmount[slot] > 0)
+            {
+                int resource = store.CarryResource[slot];
+                int kind = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : -1;
+                if (kind >= 0)
+                {
+                    WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position);
+                    _carryCounts[kind]++;
+                }
+            }
+        }
+
+        Upload(_bodies, _bodyBuffer, count, VillagerFloats);
+        for (int kind = 0; kind < _carried.Length; kind++)
+        {
+            Upload(_carried[kind], _carryBuffers[kind], _carryCounts[kind], CarryFloats);
+        }
+    }
+
+    private static void WriteTransform(float[] buffer, int o, float cos, float sin, Vector3 position)
+    {
+        buffer[o + 0] = cos;
+        buffer[o + 1] = 0f;
+        buffer[o + 2] = sin;
+        buffer[o + 3] = position.X;
+        buffer[o + 4] = 0f;
+        buffer[o + 5] = 1f;
+        buffer[o + 6] = 0f;
+        buffer[o + 7] = position.Y;
+        buffer[o + 8] = -sin;
+        buffer[o + 9] = 0f;
+        buffer[o + 10] = cos;
+        buffer[o + 11] = position.Z;
+    }
+
+    private static void Upload(MultiMeshInstance3D node, float[] buffer, int count, int floatsPerInstance)
+    {
+        MultiMesh multimesh = node.Multimesh;
+        multimesh.VisibleInstanceCount = count;
+        if (count > 0)
+        {
+            // The whole buffer must be sent (its size matches InstanceCount); unused
+            // instances are hidden by VisibleInstanceCount.
+            RenderingServer.MultimeshSetBuffer(multimesh.GetRid(), new ReadOnlySpan<float>(buffer, 0, multimesh.InstanceCount * floatsPerInstance));
+        }
+    }
+
+    private void EnsureCapacity(int capacity)
+    {
+        if (_yaw.Length >= capacity)
+        {
+            return;
+        }
+
+        Array.Resize(ref _yaw, capacity);
+        Array.Resize(ref _positions, capacity);
+        _bodyBuffer = new float[capacity * VillagerFloats];
+        _bodies.Multimesh.InstanceCount = capacity;
+        for (int kind = 0; kind < _carried.Length; kind++)
+        {
+            _carryBuffers[kind] = new float[capacity * CarryFloats];
+            _carried[kind].Multimesh.InstanceCount = capacity;
+        }
+    }
+
+    private MultiMeshInstance3D CreateMultiMesh(string name, Mesh mesh, bool useCustomData, Aabb bounds)
+    {
+        var node = new MultiMeshInstance3D
+        {
+            Name = name,
+            Multimesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseCustomData = useCustomData,
+                Mesh = mesh,
+                CustomAabb = bounds,
+            },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.On,
+        };
+        AddChild(node);
+        return node;
+    }
+}

@@ -47,6 +47,9 @@ public partial class CameraRig : Node3D
     /// <summary>When false the player cannot move the camera (used by the benchmark).</summary>
     public bool InputEnabled { get; set; } = true;
 
+    /// <summary>When set, the camera keeps this point in view. Moving the camera by hand stops it.</summary>
+    public Func<Vector3>? Follow { get; set; }
+
     public float Distance => _distance;
 
     /// <summary>Where the camera is heading (after smoothing it will look at this point).</summary>
@@ -84,6 +87,13 @@ public partial class CameraRig : Node3D
         if (InputEnabled)
         {
             ReadKeyboard(dt);
+        }
+
+        if (Follow is { } follow)
+        {
+            Vector3 target = follow();
+            _targetFocus.X = target.X;
+            _targetFocus.Z = target.Z;
         }
 
         _targetFocus.X = Math.Clamp(_targetFocus.X, 0f, _mapSize.X);
@@ -150,6 +160,7 @@ public partial class CameraRig : Node3D
     /// <summary>Moves the camera so that <paramref name="anchor"/> stays under the cursor.</summary>
     private void DragTo(Vector3 anchor, Vector2 screenPosition)
     {
+        Follow = null;
         if (_picker.PickPoint(_camera, screenPosition) is { } point)
         {
             _targetFocus.X += anchor.X - point.X;
@@ -162,6 +173,7 @@ public partial class CameraRig : Node3D
     /// <summary>Moves the focus by a screen-space offset (right/down positive).</summary>
     private void Pan(Vector2 screenOffset)
     {
+        Follow = null;
         Vector2 step = screenOffset.Rotated(-_targetYaw);
         _targetFocus.X += step.X;
         _targetFocus.Z += step.Y;

@@ -98,10 +98,21 @@ Banished 2/
 - **Porquê:** o autor do Banished arrependeu-se de ter tipos de recurso e profissões no código (ver doc 02, secção 7). Aqui, acrescentar um recurso ou edifício não deve exigir C#.
 - **Nota técnica:** nos registos de dados, só os campos `required` usam `init`. Os opcionais usam `set`, porque o gerador de código do `System.Text.Json` perde os valores por omissão dos campos `init`. Há um teste que protege isto.
 
-### D7 — Navegação em duas camadas
-- `NavMap` calcula o custo de cada célula a partir do terreno e do elemento natural, sem cópia do mapa. Mantém também um mapa de conectividade (regiões ligadas), que responde a "existe caminho?" em tempo constante.
+### D7 — Navegação em três camadas
+- `NavMap` calcula o custo de cada célula a partir do terreno, do elemento natural e dos edifícios que bloqueiam, sem cópia do mapa. Mantém também um mapa de conectividade (regiões ligadas), que responde a "existe caminho?" em tempo constante.
 - `PathFinder` é um A* de 8 direções, sem cortar esquinas, com custos inteiros e memória reutilizada (zero lixo por pesquisa).
-- **Por fazer (Fase 2):** grafo grosseiro por chunks para estimar distâncias a pé nas decisões dos aldeões, e orçamento de pesquisas por tick.
+- `PathService` partilha o A* com um **orçamento por tick contado em nós expandidos, nunca em tempo** (um orçamento em tempo dependeria da velocidade do computador e quebraria o determinismo). Quem fica sem orçamento tenta no tick seguinte.
+- `CoarseGraph` estima distâncias a pé para as decisões: cada chunk divide-se nas suas zonas ligadas (nós), ligadas às zonas vizinhas que se tocam. Se há linha de vista, usa a distância em linha reta; senão, A* sobre os nós e "esticar a corda" com linha de vista. Erro médio medido abaixo de 15% em mapas reais e com desvios.
+- O grafo depende só do terreno e dos edifícios (nunca de árvores), por isso é função pura da topologia: não se grava e reconstrói-se ao carregar, sempre igual.
+
+### D15 — Aldeões, tarefas e edifícios
+- **Entidades em arrays por campo** (`VillagerStore`, `BuildingStore`, `TaskBoard`), com posições reutilizadas e identificadores com geração (`EntityId`), para que uma referência antiga nunca aponte para outra entidade. A lista de posições livres e as gerações fazem parte do estado (gravadas e no hash). Percorre-se sempre por ordem de posição, nunca por ordem de um dicionário.
+- **Planos de ações:** cada aldeão tem uma pequena fila (andar, trabalhar, recolher, depositar). Com a fila vazia, decide um plano novo. Tudo o que pode mudar entretanto (a árvore morreu, o armazém encheu, o caminho ficou bloqueado) é verificado outra vez quando a ação corre.
+- **Movimento inteiro:** cada passo custa o custo da célula × `ticksPerCell`; o aldeão avança 10 por tick. Terreno aberto = 1 célula por segundo a 1×, como no original. Sem colisões entre aldeões (o original também não as tem).
+- **Escolha de tarefas:** só aceita tarefas dentro de um raio que cresce com a idade da tarefa (solução do original para a "marcha da morte"); entre as mais próximas em linha reta, escolhe pela distância a pé estimada. Tarefas inalcançáveis (outro lado do rio) ficam por fazer e aparecem a cinzento.
+- **Armazéns por peso e categoria:** pilhas para matérias-primas (250 por célula), celeiro para comida e ferramentas; os colonos chegam com uma carroça que guarda os bens iniciais. Pesos e carga de 100 vêm do original.
+- **Posição desenhada:** a simulação guarda a posição no fim do tick anterior; o desenho interpola com `SimRunner.Alpha`, para movimento suave a qualquer velocidade.
+- **Gravação v3:** inclui aldeões (com caminhos e planos), edifícios e inventários, tarefas e reservas, ocupação e a fila de comandos ainda por aplicar.
 
 ### D8 — Gravação binária versionada com verificação
 - Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
@@ -173,6 +184,10 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
+| **300 aldeões a trabalhar: tick médio** | 77 µs | 300 µs |
+| 300 aldeões: pior tick | 1,1 ms | 8 ms |
+| 300 aldeões: memória alocada por ano de jogo | 187 KB | 512 KB |
+| 300 aldeões: cópia para gravar | 1,2 ms | 4 ms |
 
 ### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
 
@@ -247,3 +262,4 @@ Uma tarefa só está concluída quando:
 |---|---|
 | 2026-12-06 | Versão inicial: fundações implementadas. |
 | 2026-12-06 | Fase 1: dados em `src/Game/data`, gravação v2 com registo de comandos e escrita em segundo plano, decisões D13 (shaders) e D14 (aplicação e interface), novos números de desempenho. |
+| 2026-12-06 | Fase 2: aldeões, edifícios, tarefas, `PathService` e `CoarseGraph` (D7, D15), gravação v3, medição com 300 aldeões. |

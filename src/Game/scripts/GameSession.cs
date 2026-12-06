@@ -18,7 +18,6 @@ public partial class GameSession : Node3D
     private const float FarDetailDistance = 120f;
 
     private static readonly StringName HoverCellParam = "hover_cell";
-    private static readonly StringName SelectedCellParam = "selected_cell";
     private static readonly StringName OverlayModeParam = "overlay_mode";
     private static readonly StringName ShowGridParam = "show_grid";
     private static readonly Vector2 NoCell = new(-1, -1);
@@ -36,6 +35,8 @@ public partial class GameSession : Node3D
     private bool _wasPausedBeforeMenu;
     private bool _showGrid;
     private Vector2I? _hoverCell;
+    private MeshInstance3D _pathLine = null!;
+    private ImmediateMesh _pathMesh = null!;
 
     public Simulation Simulation { get; private set; } = null!;
 
@@ -49,7 +50,14 @@ public partial class GameSession : Node3D
 
     public OverlayMode Overlay { get; private set; }
 
-    public Vector2I? SelectedCell { get; private set; }
+    public VillagerView VillagerView { get; private set; } = null!;
+
+    public Interaction Interaction { get; private set; } = null!;
+
+    /// <summary>Region of the settlement, to show which marked features nobody can reach.</summary>
+    public int SettlementCell { get; private set; }
+
+    public bool DebugVisible => _ui.DebugVisible;
 
     /// <summary>Time taken to build the views, for profiling.</summary>
     public (double TerrainMs, double FeaturesMs, double DataMs) BuildTimes { get; private set; }
@@ -77,9 +85,16 @@ public partial class GameSession : Node3D
         _terrain.Build(grid, visualSeed, _mapData.Texture);
         double terrainMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
 
+        SettlementCell = simulation.Buildings.Slots.Count > 0
+            ? simulation.Buildings.AccessCell(0, grid.Index(simulation.StartX, simulation.StartY))
+            : grid.Index(simulation.StartX, simulation.StartY);
+
         start = Stopwatch.GetTimestamp();
         Features = new FeatureView { Name = "Features" };
         AddChild(Features);
+        Features.MarkState = cell => !simulation.Tasks.IsMarked(cell)
+            ? 0
+            : simulation.Navigation.Reachable(SettlementCell, cell) ? 1 : 2;
         Features.Build(grid, visualSeed);
         double featuresMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         BuildTimes = (terrainMs, featuresMs, dataMs);
@@ -94,9 +109,35 @@ public partial class GameSession : Node3D
         _camera.Setup(new Vector2(grid.Width, grid.Height), _picker);
         _camera.JumpTo(simulation.StartX, simulation.StartY, 60f, 20f);
 
+        var buildings = new BuildingView { Name = "Buildings" };
+        AddChild(buildings);
+        buildings.Setup(simulation, _picker);
+
+        VillagerView = new VillagerView { Name = "Villagers" };
+        AddChild(VillagerView);
+        VillagerView.Setup(simulation, Runner, _picker);
+
+        Interaction = new Interaction(simulation, _picker, _camera, VillagerView, _terrain.Material);
+
+        _pathMesh = new ImmediateMesh();
+        _pathLine = new MeshInstance3D
+        {
+            Name = "DebugPath",
+            Mesh = _pathMesh,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(1f, 0.9f, 0.2f),
+                NoDepthTest = true,
+            },
+        };
+        AddChild(_pathLine);
+
         _ui = new GameUi { Name = "GameUi" };
         AddChild(_ui);
         _ui.Setup(this);
+        Interaction.Message += _ui.ShowToast;
     }
 
     public override void _Process(double delta)
@@ -108,6 +149,7 @@ public partial class GameSession : Node3D
         Seasons.Update(delta);
         _mapData.Update(delta);
         UpdateHover();
+        DrawDebugPath();
 
         // Shadows only need to reach as far as the camera can see. A short
         // range close up means sharper shadows and far fewer trees to draw.
@@ -137,21 +179,14 @@ public partial class GameSession : Node3D
             return;
         }
 
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
+        if (Interaction.HandleInput(@event))
         {
-            SelectedCell = _picker.PickCell(_camera.Camera, click.Position);
-            _terrain.Material.SetShaderParameter(SelectedCellParam, SelectedCell is { } c ? new Vector2(c.X, c.Y) : NoCell);
             return;
         }
 
         if (@event.IsActionPressed(InputActions.Menu))
         {
-            if (SelectedCell is not null)
-            {
-                SelectedCell = null;
-                _terrain.Material.SetShaderParameter(SelectedCellParam, NoCell);
-            }
-            else
+            if (!Interaction.Cancel())
             {
                 OpenPauseMenu();
             }
@@ -257,10 +292,18 @@ public partial class GameSession : Node3D
     {
         foreach (SimEvent simEvent in Simulation.Events.Pending)
         {
-            // Autosave at the start of every season.
-            if (simEvent.Type == SimEventType.MonthStarted && simEvent.A % 3 == 0)
+            switch (simEvent.Type)
             {
-                Save(SaveStore.AutosaveName, quiet: true);
+                // Autosave at the start of every season.
+                case SimEventType.MonthStarted when simEvent.A % 3 == 0:
+                    Save(SaveStore.AutosaveName, quiet: true);
+                    break;
+                case SimEventType.PlacementRejected:
+                    _ui.ShowToast(Interaction.PlacementText((Sim.Buildings.PlacementResult)simEvent.A));
+                    break;
+                case SimEventType.GatherMarked when simEvent.A == 0:
+                    _ui.ShowToast("Não há árvores, pedras ou ferro nessa área.");
+                    break;
             }
         }
 
@@ -285,6 +328,37 @@ public partial class GameSession : Node3D
         }
 
         _saveTask = null;
+    }
+
+    /// <summary>Debug panel open and a villager selected: draw the rest of its path.</summary>
+    private void DrawDebugPath()
+    {
+        _pathMesh.ClearSurfaces();
+        if (!_ui.DebugVisible || !Interaction.HasVillagerSelected)
+        {
+            return;
+        }
+
+        int slot = Interaction.SelectedVillager.Slot;
+        Sim.Villagers.VillagerStore store = Simulation.Villagers.Store;
+        int length = store.PathLength[slot];
+        if (length == 0)
+        {
+            return;
+        }
+
+        int width = Simulation.Grid.Width;
+        _pathMesh.SurfaceBegin(Mesh.PrimitiveType.LineStrip);
+        _pathMesh.SurfaceAddVertex(VillagerView.PositionOf(slot) + new Vector3(0f, 0.15f, 0f));
+        for (int i = store.PathIndex[slot]; i < length; i++)
+        {
+            int cell = store.Path[slot][i];
+            float x = (cell % width) + 0.5f;
+            float z = (cell / width) + 0.5f;
+            _pathMesh.SurfaceAddVertex(new Vector3(x, _picker.HeightAt(x, z) + 0.15f, z));
+        }
+
+        _pathMesh.SurfaceEnd();
     }
 
     private void UpdateHover()

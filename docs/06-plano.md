@@ -15,8 +15,8 @@
 |---|---|---|
 | 0 | Fundações | **Concluída** |
 | 1 | Mundo interativo | **Concluída** (exportação real adiada para 7.12) |
-| 2 | Primeiro aldeão | Seguinte |
-| 3 | Construção | |
+| 2 | Primeiro aldeão | **Concluída** |
+| 3 | Construção | Seguinte |
 | 4 | Necessidades e sobrevivência | |
 | 5 | Estações, agricultura e solo | |
 | 6 | População e competências | |
@@ -107,6 +107,16 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 2.15 | **S** Medição com 300 aldeões a executar tarefas aleatórias | Tick médio abaixo de 0,3 ms; zero alocações |
 
 **Pronto quando:** o cenário 2.10 passa nos testes e se vê a acontecer no jogo.
+
+**Resultado (6 de dezembro de 2026):**
+- Todas as tarefas feitas. 65 testes, incluindo 1 aldeão + 10 árvores = 20 toros, gravar a meio do trabalho com um comando pendente e continuar igual, e repetição com aldeões.
+- `tools/ui-tour.sh` faz o circuito completo pela interface: coloca uma pilha e marca árvores com o rato, deixa os aldeões trabalhar e confirma que os toros chegam ao armazém; seleciona um aldeão clicando nele.
+- 300 aldeões a trabalhar: 77 µs por tick em média (meta 300 µs).
+- **Diferenças face ao plano:**
+  - todos os colonos são trabalhadores adultos; crianças e famílias completas vêm na Fase 6;
+  - os bens iniciais ficam numa carroça dos colonos (não construível), em vez de edifícios iniciais;
+  - a falha de 2.9 (comandos pendentes não gravados) ficou resolvida.
+- **Para a Fase 3:** os edifícios das dificuldades Fácil e Médio (casas, celeiro) ainda não são colocados no início (tarefa 6.4).
 **Riscos:** o custo do A* com muitos pedidos (mitigado por 2.5 e 2.6); o determinismo se algum dia os caminhos forem calculados noutra thread (por isso 2.5 fixa o tick de resposta).
 
 ---

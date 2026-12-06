@@ -84,6 +84,74 @@ public static class MeshLibrary
         return builder.ToMesh();
     }
 
+    /// <summary>
+    /// A settler, about 1 m tall. Vertex alpha 1 marks clothing, which the
+    /// villager shader colours per person; alpha 0 parts keep their colour.
+    /// </summary>
+    public static ArrayMesh Villager()
+    {
+        var builder = new Builder();
+        var clothes = new Color(1f, 1f, 1f, 1f);
+        var skin = new Color(0.86f, 0.66f, 0.52f, 0f);
+        var dark = new Color(0.22f, 0.17f, 0.13f, 0f);
+        builder.Cylinder(0f, 0.42f, 0.11f, 6, dark);          // legs
+        builder.Cylinder(0.38f, 0.78f, 0.17f, 7, clothes);    // body
+        builder.Ellipsoid(new Vector3(0f, 0.9f, 0f), new Vector3(0.12f, 0.13f, 0.12f), 3, 6, skin, 41, 0.02f);
+        builder.Cone(0.97f, 1.08f, 0.12f, 6, dark);           // hair or cap
+        return builder.ToMesh();
+    }
+
+    /// <summary>Goods carried on the shoulder, by resource category look.</summary>
+    public static ArrayMesh CarriedLogs()
+    {
+        var builder = new Builder();
+        builder.Tube(new Vector3(-0.35f, 0.82f, 0.12f), new Vector3(0.35f, 0.82f, 0.12f), 0.07f, 5, Bark);
+        builder.Tube(new Vector3(-0.3f, 0.92f, 0.08f), new Vector3(0.3f, 0.92f, 0.08f), 0.06f, 5, Bark);
+        return builder.ToMesh();
+    }
+
+    public static ArrayMesh CarriedRock(Color color)
+    {
+        color.A = Solid;
+        var builder = new Builder();
+        builder.Ellipsoid(new Vector3(0f, 0.86f, 0.18f), new Vector3(0.14f, 0.11f, 0.12f), 2, 5, color, 77, 0.2f);
+        return builder.ToMesh();
+    }
+
+    /// <summary>The settlers' cart, 3 x 2 cells.</summary>
+    public static ArrayMesh Cart()
+    {
+        var builder = new Builder();
+        var wood = new Color(0.48f, 0.34f, 0.2f, Solid);
+        var canvas = new Color(0.82f, 0.77f, 0.64f, Solid);
+        builder.Box(new Vector3(0.3f, 0.45f, 0.35f), new Vector3(2.7f, 0.75f, 1.65f), wood);
+        builder.Box(new Vector3(0.4f, 0.75f, 0.45f), new Vector3(2.6f, 1.45f, 1.55f), canvas);
+        builder.Tube(new Vector3(0.8f, 0.3f, 0.25f), new Vector3(0.8f, 0.3f, 0.3f), 0.3f, 8, wood);
+        builder.Tube(new Vector3(0.8f, 0.3f, 1.7f), new Vector3(0.8f, 0.3f, 1.75f), 0.3f, 8, wood);
+        builder.Tube(new Vector3(2.2f, 0.3f, 0.25f), new Vector3(2.2f, 0.3f, 0.3f), 0.3f, 8, wood);
+        builder.Tube(new Vector3(2.2f, 0.3f, 1.7f), new Vector3(2.2f, 0.3f, 1.75f), 0.3f, 8, wood);
+        builder.Box(new Vector3(-0.6f, 0.5f, 0.9f), new Vector3(0.3f, 0.56f, 1.1f), wood);
+        return builder.ToMesh();
+    }
+
+    /// <summary>One cell of stockpile ground: a frame of planks (1 x 1 cell).</summary>
+    public static ArrayMesh StockpileCell()
+    {
+        var builder = new Builder();
+        var plank = new Color(0.55f, 0.43f, 0.28f, Solid);
+        builder.Box(new Vector3(0.05f, 0f, 0.05f), new Vector3(0.95f, 0.06f, 0.95f), plank);
+        return builder.ToMesh();
+    }
+
+    /// <summary>A unit stack of goods (scaled per cell by how full the stockpile is).</summary>
+    public static ArrayMesh GoodsStack()
+    {
+        var builder = new Builder();
+        var goods = new Color(1f, 1f, 1f, Solid);
+        builder.Box(new Vector3(0.15f, 0.06f, 0.15f), new Vector3(0.85f, 1f, 0.85f), goods);
+        return builder.ToMesh();
+    }
+
     /// <summary>Collects flat-shaded triangles and turns them into a mesh.</summary>
     private sealed class Builder
     {
@@ -103,6 +171,24 @@ public static class MeshLibrary
                 Vector3 outward = new((a.X + b.X) * 0.5f, 0f, (a.Z + b.Z) * 0.5f);
                 Triangle(bottomA, topA, topB, color, outward);
                 Triangle(bottomA, topB, bottomB, color, outward);
+            }
+        }
+
+        /// <summary>An axis-aligned box between two corners.</summary>
+        public void Box(Vector3 min, Vector3 max, Color color)
+        {
+            Vector3 centre = (min + max) * 0.5f;
+            Vector3[] c =
+            [
+                new(min.X, min.Y, min.Z), new(max.X, min.Y, min.Z), new(max.X, min.Y, max.Z), new(min.X, min.Y, max.Z),
+                new(min.X, max.Y, min.Z), new(max.X, max.Y, min.Z), new(max.X, max.Y, max.Z), new(min.X, max.Y, max.Z),
+            ];
+            int[][] faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 3, 7, 4]];
+            foreach (int[] f in faces)
+            {
+                Vector3 outward = ((c[f[0]] + c[f[1]] + c[f[2]] + c[f[3]]) * 0.25f) - centre;
+                Triangle(c[f[0]], c[f[1]], c[f[2]], color, outward);
+                Triangle(c[f[0]], c[f[2]], c[f[3]], color, outward);
             }
         }
 

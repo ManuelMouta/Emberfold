@@ -24,6 +24,13 @@ public sealed class SimRunner(Simulation simulation)
 
     public bool Paused => _speedIndex == 0;
 
+    /// <summary>
+    /// How far the display is between the last tick and the next one (0..1).
+    /// Moving things are drawn at previous + (current - previous) * Alpha,
+    /// so motion is smooth at any frame rate and any game speed.
+    /// </summary>
+    public float Alpha => (float)Math.Clamp(_accumulator, 0.0, 1.0);
+
     /// <summary>Time spent simulating during the last frame, in milliseconds.</summary>
     public double LastFrameSimMs { get; private set; }
 
@@ -50,7 +57,7 @@ public sealed class SimRunner(Simulation simulation)
         Throttled = false;
         if (Paused)
         {
-            _accumulator = 0;
+            // Keep the fraction: villagers stay exactly where they were drawn.
             return;
         }
 

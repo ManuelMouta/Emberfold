@@ -13,7 +13,7 @@ namespace Banished2.Game;
 public partial class FeatureView : Node3D
 {
     private const int KindCount = 6;
-    private const int FloatsPerInstance = 16; // 3x4 transform + colour
+    private const int FloatsPerInstance = 20; // 3x4 transform + colour + custom data
     private const int MaxRebuildsPerFrame = 24;
     private const float MaxModelHeight = 6f;
 
@@ -40,6 +40,12 @@ public partial class FeatureView : Node3D
     public long RebuildCount { get; private set; }
 
     public int InstanceTotal { get; private set; }
+
+    /// <summary>
+    /// Tells the view whether a cell is marked for gathering: 0 no, 1 yes,
+    /// 2 yes but nobody can reach it. Marked features are tinted.
+    /// </summary>
+    public Func<int, int>? MarkState { get; set; }
 
     public void Build(WorldGrid grid, uint visualSeed)
     {
@@ -207,6 +213,12 @@ public partial class FeatureView : Node3D
         buffer[o + 13] = brightness;
         buffer[o + 14] = brightness * (0.92f + (0.16f * randomB));
         buffer[o + 15] = 1f; // multiplied with the vertex alpha, which marks the model part
+
+        // Custom data: x = gather mark (0 none, 1 marked, 2 marked but unreachable).
+        buffer[o + 16] = MarkState?.Invoke(index) ?? 0;
+        buffer[o + 17] = 0f;
+        buffer[o + 18] = 0f;
+        buffer[o + 19] = 0f;
     }
 
     private void ApplyBuffer(int chunk, int kind, int originX, int originY, Aabb bounds)
@@ -237,6 +249,7 @@ public partial class FeatureView : Node3D
                 {
                     TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                     UseColors = true,
+                    UseCustomData = true,
                     Mesh = _meshes[kind],
                 },
                 MaterialOverride = Material,

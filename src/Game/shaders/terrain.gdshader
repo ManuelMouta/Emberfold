@@ -21,6 +21,11 @@ uniform bool show_grid = false;
 uniform vec2 hover_cell = vec2(-1.0);
 uniform vec2 selected_cell = vec2(-1.0);
 
+// Rectangle being dragged by a tool, in cells (min x, min y, max x + 1, max y + 1);
+// tool_color.a = 0 hides it.
+uniform vec4 tool_rect = vec4(0.0);
+uniform vec4 tool_color = vec4(0.0);
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -77,6 +82,15 @@ void fragment() {
 		vec2 f = fract(world_pos.xz);
 		float line = 1.0 - smoothstep(0.0, 0.04, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
 		color = mix(color, vec3(0.0), line * 0.25);
+	}
+
+	if (tool_color.a > 0.0) {
+		vec2 p = world_pos.xz;
+		if (p.x >= tool_rect.x && p.y >= tool_rect.y && p.x < tool_rect.z && p.y < tool_rect.w) {
+			vec2 edge = min(p - tool_rect.xy, tool_rect.zw - p);
+			float border = 1.0 - smoothstep(0.05, 0.15, min(edge.x, edge.y));
+			color = mix(color, tool_color.rgb, tool_color.a * (0.45 + 0.55 * border));
+		}
 	}
 
 	color = mix(color, vec3(1.0, 1.0, 0.85), cell_outline(hover_cell, 0.08) * 0.8);

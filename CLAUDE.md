@@ -27,6 +27,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 5. Valores de equilíbrio e conteúdo vão para `src/Game/data/*.jsonc`, não para o código.
 6. Caminhos críticos (por tick ou por fotograma): sem LINQ e sem alocações. No Godot, usar `StringName` em cache (nunca `string`) para parâmetros de shader e ações.
 7. Comandos novos: número fixo em `CommandType`, com `WriteBody`/`ReadBody` e teste de repetição.
+10. Entidades: arrays por campo com `SlotAllocator`; percorrer por ordem de posição; validar sempre o estado quando uma ação corre (o mundo muda entre a decisão e a execução). Orçamentos de trabalho por tick contam operações, nunca tempo.
 8. Código e comentários em inglês; documentação e textos do jogo em português de Portugal (textos em `UI/Texts.cs`).
 9. Nos registos de `Data/Definitions.cs`: campos `required` usam `init`, os opcionais usam `set` (o gerador de JSON perde os valores por omissão de campos `init`).
 

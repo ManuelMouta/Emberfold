@@ -18,9 +18,11 @@ uniform float snow_amount = 0.0;
 varying vec3 world_normal;
 varying float part;
 varying float variation;
+varying float mark;
 
 void vertex() {
 	part = COLOR.a;
+	mark = INSTANCE_CUSTOM.x;
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	variation = hash12(origin.xz * 1.37);
 
@@ -53,6 +55,15 @@ void fragment() {
 	float up = smoothstep(0.35, 0.8, world_normal.y);
 	float cover = up * smoothstep(0.1, 0.6, snow_amount);
 	color = mix(color, vec3(0.60, 0.63, 0.68), cover);
+
+	// Marked for gathering: a warm highlight that pulses gently; grey when out of reach.
+	if (mark > 1.5) {
+		color = mix(color, vec3(0.25), 0.6);
+	} else if (mark > 0.5) {
+		float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
+		color = mix(color, vec3(0.95, 0.55, 0.12), 0.55);
+		EMISSION = vec3(0.35, 0.16, 0.02) * (0.6 + 0.4 * pulse);
+	}
 
 	ALBEDO = color;
 	ROUGHNESS = 0.95;

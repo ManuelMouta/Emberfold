@@ -38,6 +38,7 @@ public partial class UiTour : Node
             await Frames(30);
             GameSession session = _app.Session ?? throw new InvalidOperationException("The game did not start.");
             await CheckCamera(session);
+            await CheckVillagerWork(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -134,6 +135,98 @@ public partial class UiTour : Node
         await Frames(30);
         GD.Print("TOUR|camera|ok");
     }
+
+    /// <summary>
+    /// End to end through the interface: place a stockpile and mark trees with
+    /// the real tools and mouse events, let the villagers work, and check that
+    /// logs reach storage. Then select a villager by clicking on it.
+    /// </summary>
+    private async Task CheckVillagerWork(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        CameraRig camera = session.Camera;
+        int startX = sim.StartX;
+        int startY = sim.StartY;
+        int log = sim.Data.Resource("log").Index;
+        int logsBefore = sim.Buildings.TotalStock(log);
+
+        // A clear 4x4 spot near the settlers for the stockpile.
+        Sim.Data.BuildingDef pile = sim.Data.Building(Sim.Data.GameData.StockpileId);
+        (int px, int py) = (-1, -1);
+        for (int r = 3; r < 30 && px < 0; r++)
+        {
+            for (int dy = -r; dy <= r && px < 0; dy++)
+            {
+                for (int dx = -r; dx <= r && px < 0; dx++)
+                {
+                    if (sim.Buildings.CheckPlacement(pile, startX + dx, startY + dy, 4, 4) == Sim.Buildings.PlacementResult.Ok)
+                    {
+                        (px, py) = (startX + dx, startY + dy);
+                    }
+                }
+            }
+        }
+
+        Expect(px >= 0, "a clear spot for a stockpile exists");
+        camera.JumpTo(px + 2, py + 2, 45f, 20f);
+        await Frames(5);
+        int buildingsBefore = sim.Buildings.Slots.Count;
+        Press(InputActions.ToolStockpile);
+        await Frames(2);
+        Vector2 spot = Screen(session, px + 0.5f, py + 0.5f);
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = spot });
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = spot });
+        await Frames(10);
+        Expect(sim.Buildings.Slots.Count == buildingsBefore + 1, "the stockpile tool placed a stockpile");
+
+        // Drag a gather rectangle over the forest around the settlers.
+        Press(InputActions.ToolGather);
+        await Frames(2);
+        camera.JumpTo(startX, startY, 80f, 20f);
+        await Frames(5);
+        Vector2 from = Screen(session, startX - 14, startY - 14);
+        Vector2 to = Screen(session, startX + 14, startY + 14);
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = from });
+        session._UnhandledInput(new InputEventMouseMotion { Position = to, Relative = to - from, ButtonMask = MouseButtonMask.Left });
+        await Frames(3);
+        await Shot("ferramenta-recolha");
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = to });
+        Press(InputActions.Menu); // leave the tool
+        await Frames(10);
+        int marked = sim.Tasks.Slots.Count;
+        Expect(marked > 0, "the gather tool marked features");
+        await Shot("marcado");
+
+        // Let them work for a few game days, then look.
+        sim.Run(sim.Data.Config.Time.TicksPerDay * 8);
+        await Frames(20);
+        int gathered = sim.Buildings.TotalStock(log) - logsBefore;
+        GD.Print($"TOUR|work|marked={marked}|left={sim.Tasks.Slots.Count}|logs={gathered}");
+        Expect(gathered > 0, "logs reached storage");
+
+        // Click on a villager to select it.
+        int villager = 0;
+        Vector3 body = session.VillagerView.PositionOf(villager) + new Vector3(0f, 0.6f, 0f);
+        camera.JumpTo(body.X, body.Z, 25f, 20f);
+        await Frames(3);
+        body = session.VillagerView.PositionOf(villager) + new Vector3(0f, 0.6f, 0f);
+        session.Runner.SetSpeedIndex(0);
+        await Frames(2);
+        Vector2 onScreen = camera.Camera.UnprojectPosition(session.VillagerView.PositionOf(villager) + new Vector3(0f, 0.6f, 0f));
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = onScreen });
+        Expect(session.Interaction.HasVillagerSelected, "clicking a villager selects it");
+        Press(InputActions.FollowSelected);
+        Press(InputActions.ToggleDebug);
+        session.Runner.SetSpeedIndex(1);
+        await Frames(30);
+        await Shot("aldeao-selecionado");
+        Press(InputActions.ToggleDebug);
+        session.Interaction.ClearSelection();
+        GD.Print("TOUR|villagers|ok");
+    }
+
+    private static Vector2 Screen(GameSession session, float x, float z) =>
+        session.Camera.Camera.UnprojectPosition(new Vector3(x, session.Simulation.Grid.Elevation[session.Simulation.Grid.Index((int)x, (int)z)], z));
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
 

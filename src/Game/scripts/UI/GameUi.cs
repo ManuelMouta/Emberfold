@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Banished2.Sim;
+using Banished2.Sim.Data;
 using Banished2.Sim.Diagnostics;
 using Banished2.Sim.Navigation;
 using Banished2.Sim.World;
@@ -45,7 +46,23 @@ public partial class GameUi : CanvasLayer
     private double _sinceDebugSample;
     private string _debugRates = string.Empty;
 
+    private Label _resources = null!;
+    private Label _toolHint = null!;
+    private Button _gatherButton = null!;
+    private Button _cancelButton = null!;
+    private Button _stockpileButton = null!;
+
     public bool PauseMenuOpen => _pauseMenu is not null;
+
+    public bool DebugVisible => _debugPanel.Visible;
+
+    private Button ToolButton(string text, Tool tool)
+    {
+        Button button = Ui.Button(text, () => _session.Interaction.SetTool(tool));
+        button.ToggleMode = true;
+        button.FocusMode = Control.FocusModeEnum.None;
+        return button;
+    }
 
     public void Setup(GameSession session)
     {
@@ -56,18 +73,32 @@ public partial class GameUi : CanvasLayer
         _status = Ui.Label(string.Empty, 17);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(_status), Control.LayoutPreset.TopLeft));
 
+        _resources = Ui.Label(string.Empty, 15);
         _overlay = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent);
         _overlayPanel = Ui.PassivePanel(_overlay);
         _overlayPanel.Visible = false;
-        root.AddChild(Ui.Anchored(_overlayPanel, Control.LayoutPreset.CenterTop, 16));
+        VBoxContainer top = Ui.VBox(6, Ui.PassivePanel(_resources), _overlayPanel);
+        top.MouseFilter = Control.MouseFilterEnum.Ignore;
+        root.AddChild(Ui.Anchored(top, Control.LayoutPreset.CenterTop, 12));
 
         _toast = Ui.Label(string.Empty, GameTheme.FontSize, GameTheme.Text, HorizontalAlignment.Center);
         _toastPanel = Ui.PassivePanel(_toast);
         _toastPanel.Visible = false;
-        root.AddChild(Ui.Anchored(_toastPanel, Control.LayoutPreset.CenterBottom, 60));
+        root.AddChild(Ui.Anchored(_toastPanel, Control.LayoutPreset.CenterBottom, 120));
+
+        _toolHint = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent, HorizontalAlignment.Center);
+        _gatherButton = ToolButton("Recolher (R)", Tool.Gather);
+        _cancelButton = ToolButton("Cancelar recolha (X)", Tool.CancelGather);
+        _stockpileButton = ToolButton("Pilha (P)", Tool.Stockpile);
+        VBoxContainer toolbar = Ui.VBox(
+            6,
+            _toolHint,
+            Ui.Panel(Ui.HBox(8, _gatherButton, _cancelButton, _stockpileButton)));
+        toolbar.MouseFilter = Control.MouseFilterEnum.Ignore;
+        root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
         Label help = Ui.Label(
-            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom · Espaço pausa · 1-4 velocidade · O sobreposição · G grelha · F5/F9 gravar/carregar · Esc menu",
+            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha · F seguir\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
             12,
             GameTheme.TextDim);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(help), Control.LayoutPreset.BottomLeft));
@@ -168,11 +199,51 @@ public partial class GameUi : CanvasLayer
             _ => string.Empty,
         };
         _overlayPanel.Visible = _overlay.Text.Length > 0;
+
+        // Totals in all storage, food grouped as in the original's resource bar.
+        GameData data = sim.Data;
+        var text = new StringBuilder();
+        int food = 0;
+        foreach (ResourceDef resource in data.Resources)
+        {
+            int amount = sim.Buildings.TotalStock(resource.Index);
+            if (resource.Category == ResourceCategory.Food)
+            {
+                food += amount;
+            }
+            else
+            {
+                text.Append(CultureInfo.InvariantCulture, $"{resource.Name} {amount}   ");
+            }
+        }
+
+        text.Append(CultureInfo.InvariantCulture, $"Comida {food}   ·   {sim.Villagers.Store.Slots.Count} aldeões");
+        _resources.Text = text.ToString();
+
+        Interaction interaction = _session.Interaction;
+        _gatherButton.SetPressedNoSignal(interaction.ActiveTool == Tool.Gather);
+        _cancelButton.SetPressedNoSignal(interaction.ActiveTool == Tool.CancelGather);
+        _stockpileButton.SetPressedNoSignal(interaction.ActiveTool == Tool.Stockpile);
+        _toolHint.Text = interaction.ActiveTool switch
+        {
+            Tool.Gather => "Arraste para marcar árvores, pedra e ferro para recolha. Esc termina.",
+            Tool.CancelGather => "Arraste para desmarcar. Esc termina.",
+            Tool.Stockpile => interaction.PlacementState == Sim.Buildings.PlacementResult.Ok
+                ? "Clique para uma pilha 4×4 ou arraste para escolher o tamanho (2 a 10). Esc termina."
+                : Interaction.PlacementText(interaction.PlacementState),
+            _ => string.Empty,
+        };
     }
 
     private void RefreshCell()
     {
-        if (_session.SelectedCell is not { } cell)
+        if (_session.Interaction.HasVillagerSelected)
+        {
+            RefreshVillager();
+            return;
+        }
+
+        if (_session.Interaction.SelectedCell is not { } cell)
         {
             _cellPanel.Visible = false;
             return;
@@ -213,7 +284,31 @@ public partial class GameUi : CanvasLayer
             ? "Intransitável"
             : string.Create(CultureInfo.InvariantCulture, $"Passagem: {NavMap.BaseCost * 100 / cost}% da velocidade normal"));
 
+        int building = _session.Simulation.Buildings.BuildingAt(index);
+        if (building >= 0)
+        {
+            text.Append(culture, $"\n{_session.Simulation.Buildings.DefOf(building).Name}");
+        }
+
+        if (_session.Simulation.Tasks.IsMarked(index))
+        {
+            text.Append("\nMarcado para recolha");
+        }
+
         _cellText.Text = text.ToString();
+        _cellPanel.Visible = true;
+    }
+
+    private void RefreshVillager()
+    {
+        Simulation sim = _session.Simulation;
+        int slot = _session.Interaction.SelectedVillager.Slot;
+        Sim.Villagers.VillagerStore store = sim.Villagers.Store;
+        string activity = Texts.Activity(sim.Villagers.ActivityOf(slot));
+        string carrying = store.CarryAmount[slot] > 0
+            ? $"\nLeva {store.CarryAmount[slot]} × {sim.Data.Resources[store.CarryResource[slot]].Name.ToLowerInvariant()}"
+            : string.Empty;
+        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\nTrabalhador\n{activity}{carrying}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;
     }
 

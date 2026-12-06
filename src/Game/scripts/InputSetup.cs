@@ -28,6 +28,10 @@ public static class InputActions
     public const string QuickSave = "game_quick_save";
     public const string QuickLoad = "game_quick_load";
     public const string Menu = "game_menu";
+    public const string ToolGather = "tool_gather";
+    public const string ToolCancelGather = "tool_cancel_gather";
+    public const string ToolStockpile = "tool_stockpile";
+    public const string FollowSelected = "camera_follow_selected";
 
     /// <summary>Registers the default bindings. Safe to call more than once.</summary>
     public static void RegisterDefaults()
@@ -51,6 +55,10 @@ public static class InputActions
         Add(QuickSave, Key.F5);
         Add(QuickLoad, Key.F9);
         Add(Menu, Key.Escape);
+        Add(ToolGather, Key.R);
+        Add(ToolCancelGather, Key.X);
+        Add(ToolStockpile, Key.P);
+        Add(FollowSelected, Key.F);
     }
 
     private static void Add(string action, params Key[] keys)
