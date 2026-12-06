@@ -50,6 +50,8 @@ public partial class GameSession : Node3D
 
     public OverlayMode Overlay { get; private set; }
 
+    private OverlayMode? _overlayBeforeField;
+
     public VillagerView VillagerView { get; private set; } = null!;
 
     public Interaction Interaction { get; private set; } = null!;
@@ -121,6 +123,10 @@ public partial class GameSession : Node3D
         AddChild(VillagerView);
         VillagerView.Setup(simulation, Runner, _picker);
 
+        var crops = new FieldView { Name = "Crops" };
+        AddChild(crops);
+        crops.Setup(simulation, _picker);
+
         var deer = new DeerView { Name = "Deer" };
         AddChild(deer);
         deer.Setup(simulation, Runner, _picker);
@@ -160,6 +166,7 @@ public partial class GameSession : Node3D
 
         Seasons.Update(delta);
         _mapData.Update(delta);
+        UpdateFieldOverlay();
         UpdateHover();
         DrawDebugPath();
 
@@ -265,6 +272,22 @@ public partial class GameSession : Node3D
     {
         Overlay = mode;
         _terrain.Material.SetShaderParameter(OverlayModeParam, (int)mode);
+    }
+
+    /// <summary>While a field is being placed the soil's fertility shows; the player's own choice comes back after.</summary>
+    private void UpdateFieldOverlay()
+    {
+        bool placingField = Interaction.PlaceDef is { IsField: true };
+        if (placingField && _overlayBeforeField is null)
+        {
+            _overlayBeforeField = Overlay;
+            SetOverlay(OverlayMode.Fertility);
+        }
+        else if (!placingField && _overlayBeforeField is { } previous)
+        {
+            _overlayBeforeField = null;
+            SetOverlay(previous);
+        }
     }
 
     /// <summary>

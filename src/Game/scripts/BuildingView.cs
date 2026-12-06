@@ -23,7 +23,6 @@ public partial class BuildingView : Node3D
     private Mesh _stackMesh = null!;
     private StandardMaterial3D _material = null!;
     private StandardMaterial3D _platformMaterial = null!;
-    private StandardMaterial3D _fieldMaterial = null!;
     private StandardMaterial3D _ghostMaterial = null!;
     private StandardMaterial3D _roadSiteMaterial = null!;
     private Color[] _resourceColors = [];
@@ -38,7 +37,6 @@ public partial class BuildingView : Node3D
         _stackMesh = MeshLibrary.GoodsStack();
         _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
         _platformMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.43f, 0.28f), Roughness = 1f };
-        _fieldMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.32f, 0.2f), Roughness = 1f };
         _ghostMaterial = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.55f, 0.75f, 0.95f, 0.35f),
@@ -157,14 +155,13 @@ public partial class BuildingView : Node3D
                 instance.Scale = new Vector3(1f, Math.Max(0.04f, buildings.Progress(slot)), 1f);
             }
         }
-        else
+        else if (!def.IsField)
         {
-            // Flat buildings: stockpile planks, ploughed field.
-            bool field = def.Id == "crop_field";
+            // Flat buildings: stockpile planks. (Fields draw their ploughed soil cell by cell in FieldView.)
             root.AddChild(new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(width - 0.1f, 0.06f, height - 0.1f) },
-                MaterialOverride = field ? _fieldMaterial : _platformMaterial,
+                MaterialOverride = _platformMaterial,
                 Position = new Vector3(width * 0.5f, 0.03f, height * 0.5f),
             });
         }

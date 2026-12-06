@@ -348,6 +348,32 @@ public partial class UiTour : Node
             await Shot("veados");
         }
 
+        // A field: placed with the tool's command, its crop shown half grown and then ripe.
+        Sim.Data.BuildingDef fieldDef = sim.Data.Building("crop_field");
+        int field = -1;
+        for (int r = 6; r < 40 && field < 0; r++)
+        {
+            int fx = hx + r;
+            int fy = hy;
+            if (sim.Buildings.CheckPlacement(fieldDef, fx, fy, 8, 7) == Sim.Buildings.PlacementResult.Ok)
+            {
+                field = sim.Buildings.Add(fieldDef, fx, fy, 8, 7).Slot;
+                Sim.DevScenarios.ShowCrop(sim, field, Sim.Buildings.CropStage.Growing, 50, 0);
+                camera.JumpTo(fx + 4, fy + 3, 28f, 20f);
+            }
+        }
+
+        Expect(field >= 0, "a field could be placed");
+        await Frames(30);
+        Vector2 onField = camera.Camera.UnprojectPosition(new Vector3(sim.Buildings.FieldCell(field, 20) % sim.Grid.Width + 0.5f, 0.2f, sim.Buildings.FieldCell(field, 20) / sim.Grid.Width + 0.5f));
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = onField });
+        await Frames(20);
+        await Shot("campo-a-crescer");
+        Sim.DevScenarios.ShowCrop(sim, field, Sim.Buildings.CropStage.Ripe, 100, 20);
+        await Frames(30);
+        await Shot("campo-maduro");
+        session.Interaction.ClearSelection();
+
         // Saved and loaded, the finished village is still there.
         using var stream = new MemoryStream();
         Sim.SaveGame.Save(sim, stream);

@@ -144,6 +144,14 @@ public static class DevScenarios
         return placed;
     }
 
+    /// <summary>Puts a finished field's whole crop at a stage, to look at it (benchmarks and the interface tour).</summary>
+    public static void ShowCrop(Simulation simulation, int field, Buildings.CropStage stage, int growthPercent, int harvested)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        int area = simulation.Buildings.Area(field);
+        simulation.Buildings.SetCrop(field, stage, simulation.Data.Config.Farming.DegreeDaysToRipe * growthPercent / 100, area, Math.Min(harvested, area), 100);
+    }
+
     /// <summary>
     /// Places one finished copy of every buildable building in a row on clear
     /// ground near the start, to look at the models. Returns the centre of the row.

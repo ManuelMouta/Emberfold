@@ -264,6 +264,25 @@ public static class MeshLibrary
         return b.ToMesh();
     }
 
+    /// <summary>
+    /// One cell of crop: a few blades, white so the instance colour tints them,
+    /// 1 unit tall (scaled per cell by growth).
+    /// </summary>
+    public static ArrayMesh CropTuft()
+    {
+        var builder = new Builder();
+        var white = new Color(1f, 1f, 1f, Solid);
+        for (int i = 0; i < 9; i++)
+        {
+            float x = ((i % 3) - 1) * 0.28f;
+            float z = ((i / 3) - 1) * 0.28f;
+            float lean = ((i * 37) % 7 - 3) * 0.02f;
+            builder.Tube(new Vector3(x, 0f, z), new Vector3(x + lean, 1f, z - lean), 0.035f, 3, white);
+        }
+
+        return builder.ToMesh();
+    }
+
     /// <summary>One cell of stockpile ground: a frame of planks (1 x 1 cell).</summary>
     public static ArrayMesh StockpileCell()
     {

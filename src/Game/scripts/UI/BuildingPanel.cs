@@ -20,6 +20,7 @@ public sealed class BuildingPanel
     private readonly Button _demolish;
     private readonly HBoxContainer _workersRow;
     private readonly Label _workers;
+    private readonly Button _fallow;
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
@@ -39,7 +40,10 @@ public sealed class BuildingPanel
         fewer.TooltipText = "Menos trabalhadores";
         more.TooltipText = "Mais trabalhadores";
         _workersRow = Ui.HBox(8, _workers, fewer, more);
-        Root = Ui.Panel(Ui.VBox(8, _text, _workersRow, Ui.HBox(8, _pause, _demolish)));
+        _fallow = Ui.Button("Pousio", ToggleFallow, 120);
+        _fallow.FocusMode = Control.FocusModeEnum.None;
+        _fallow.TooltipText = "Deixar o campo descansar no próximo ano (recupera a fertilidade)";
+        Root = Ui.Panel(Ui.VBox(8, _text, _workersRow, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -92,7 +96,11 @@ public sealed class BuildingPanel
 
                 break;
             default:
-                if (def.IsHouse)
+                if (def.IsField)
+                {
+                    AppendField(text, slot);
+                }
+                else if (def.IsHouse)
                 {
                     AppendHouse(text, slot);
                 }
@@ -122,6 +130,8 @@ public sealed class BuildingPanel
 
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
+        _fallow.Visible = def.IsField && buildings.IsComplete(slot);
+        _fallow.Text = buildings.IsFallow(slot) ? "Voltar a semear" : "Pousio";
         if (_workersRow.Visible)
         {
             _workers.Text = $"Trabalhadores: {_simulation.Villagers.WorkersAt(slot)} (quer {buildings.WorkerLimit(slot)} de {buildings.MaxWorkers(slot)})";
@@ -141,6 +151,57 @@ public sealed class BuildingPanel
         Root.Visible = false;
         _shown = EntityId.None;
         _confirming = false;
+    }
+
+    private void AppendField(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        FarmingConfig farming = _simulation.Data.Config.Farming;
+        int area = buildings.Area(slot);
+        int fertility = 0;
+        for (int number = 0; number < area; number++)
+        {
+            fertility += _simulation.Grid.Fertility[buildings.FieldCell(slot, number)];
+        }
+
+        fertility /= Math.Max(1, area);
+        int planted = buildings.CropPlanted(slot);
+        int harvested = buildings.CropHarvested(slot);
+        CropStage stage = buildings.CropStageOf(slot);
+        string state = stage switch
+        {
+            CropStage.Waiting => "À espera da sementeira (primavera)",
+            CropStage.Sowing => $"Sementeira: {planted} de {area} células",
+            CropStage.Growing => $"A crescer: {Math.Min(100, buildings.CropGrowth(slot) * 100 / farming.DegreeDaysToRipe)}%",
+            CropStage.Ripe => $"Pronto a colher: {harvested} de {planted} células",
+            _ when planted == 0 && buildings.IsFallow(slot) => "Em pousio este ano",
+            _ when planted == 0 => "Nada semeado este ano",
+            _ when harvested < planted => "Perdido com a geada",
+            _ => "Colhido",
+        };
+        text.Append(state).Append('\n');
+        if (planted > harvested && stage != CropStage.Done)
+        {
+            int expected = Sim.Farming.FarmingSystem.CellYield(farming, fertility, buildings.CropHealth(slot), _simulation.Climate.Summer) * (planted - harvested);
+            text.Append($"Saúde da cultura: {buildings.CropHealth(slot)}% · colheita prevista: {expected}\n");
+        }
+
+        text.Append($"Fertilidade média: {fertility}%");
+        if (buildings.IsFallow(slot))
+        {
+            text.Append(" · em pousio a partir do próximo ano");
+        }
+
+        text.Append('\n');
+        AppendWorkplace(text, slot, buildings.DefOf(slot));
+    }
+
+    private void ToggleFallow()
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _simulation.Commands.Enqueue(new SetFallowCommand(_shown.Slot, _shown.Generation, !_simulation.Buildings.IsFallow(_shown.Slot)));
+        }
     }
 
     private void AppendHouse(StringBuilder text, int slot)
