@@ -380,6 +380,25 @@ public sealed class GameData
                 feature.ResourceIndex = index;
             }
 
+            var also = new List<int>();
+            foreach (string extra in feature.AlsoYields)
+            {
+                if (resourceIndex.TryGetValue(extra, out int extraIndex))
+                {
+                    also.Add(extraIndex);
+                }
+                else
+                {
+                    errors.Add($"{FeaturesFileName}: '{feature.Kind}' also yields unknown resource '{extra}'.");
+                }
+            }
+
+            feature.AlsoYieldIndices = [.. also];
+            if (feature.AlsoYieldPercent is < 0 or > 100)
+            {
+                errors.Add($"{FeaturesFileName}: '{feature.Kind}' alsoYieldPercent must be 0-100.");
+            }
+
             if (Features.IsTree(feature.Kind) && feature.YieldByStage.Length != 4)
             {
                 errors.Add($"{FeaturesFileName}: tree '{feature.Kind}' needs yieldByStage for the 4 stages.");

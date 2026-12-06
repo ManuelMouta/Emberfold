@@ -1227,6 +1227,7 @@ public sealed partial class VillagerSystem
         ReadPopulation(reader);
         Store.Read(reader);
         SnapPreviousPositions();
+        _dietPending = SaveFormat.Version < 11;
     }
 
     internal void AddTo(ref StateHasher hasher)

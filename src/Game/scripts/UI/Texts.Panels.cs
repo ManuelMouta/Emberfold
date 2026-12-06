@@ -33,6 +33,14 @@ public static partial class Texts
     public static string SaveLine(string label, int year, int month, string climate, string difficulty, string when) =>
         $"{label}  —  Ano {year}, {Month(month).ToLowerInvariant()}  ·  {climate}  ·  {difficulty}  ·  {when}";
 
+    // --- Diet (task 8.6) ------------------------------------------------------------------
+
+    public static string Diet(int groups, int capPercent) =>
+        $"Dieta: {groups} de 4 grupos (cereais, vegetais, fruta, proteína) · saúde máxima {capPercent}%";
+
+    public static string FoodGroupsLine(int grain, int vegetable, int fruit, int protein) =>
+        $"Cereais {grain} · vegetais {vegetable} · fruta {fruit} · proteína {protein}";
+
     // --- Building panel ------------------------------------------------------------------
 
     public const string PanelPause = "Pausar";

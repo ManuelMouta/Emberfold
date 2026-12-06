@@ -35,9 +35,12 @@ public class GathererTests
 
         simulation.Run(3000);
 
-        int berries = simulation.Data.Resource("berries").Index;
-        int stored = simulation.Buildings.AmountOf(barn, berries);
-        Assert.True(stored >= 300, $"berries in the barn: {stored}");
+        // Berries, and (task 8.6) some roots and mushrooms gathered around the bushes.
+        int berries = simulation.Buildings.AmountOf(barn, simulation.Data.Resource("berries").Index);
+        int vegetables = simulation.Buildings.AmountOf(barn, simulation.Data.Resource("roots").Index)
+            + simulation.Buildings.AmountOf(barn, simulation.Data.Resource("mushrooms").Index);
+        Assert.True(berries + vegetables >= 300, $"gathered food in the barn: {berries} berries, {vegetables} roots and mushrooms");
+        Assert.True(vegetables > 0 && berries > 0, $"{berries} berries, {vegetables} roots and mushrooms");
         Assert.Equal(100, simulation.Grid.FeatureData[simulation.Grid.Index(62, 2)]);
         for (int i = 0; i < 6; i++)
         {

@@ -27,6 +27,16 @@ public enum BuildingCategory
     Infrastructure,
 }
 
+/// <summary>The four food groups of the original (doc 01, section 8.1); a varied diet keeps people healthier.</summary>
+public enum FoodGroup
+{
+    None = 0,
+    Grain = 1,
+    Vegetable = 2,
+    Fruit = 3,
+    Protein = 4,
+}
+
 public sealed record ResourceDef
 {
     public required string Id { get; init; }
@@ -37,6 +47,9 @@ public sealed record ResourceDef
 
     /// <summary>Weight of one unit; limits how much a villager carries and a store holds.</summary>
     public int Weight { get; set; } = 1;
+
+    /// <summary>For food: which of the four groups it belongs to.</summary>
+    public FoodGroup Group { get; set; }
 
     /// <summary>Dense index assigned at load time, for array lookups in hot code.</summary>
     [JsonIgnore]
@@ -284,6 +297,15 @@ public sealed record FeatureDef
     /// <summary>For features gatherers pick from without removing them: ticks per unit picked (0 = not gatherable).</summary>
     public int GatherTicksPerUnit { get; set; }
 
+    /// <summary>Gatherers sometimes bring these instead (roots, mushrooms beside the berries).</summary>
+    public string[] AlsoYields { get; set; } = [];
+
+    /// <summary>Chance in a hundred that a gatherer's trip brings one of <see cref="AlsoYields"/>.</summary>
+    public int AlsoYieldPercent { get; set; }
+
+    [JsonIgnore]
+    public int[] AlsoYieldIndices { get; internal set; } = [];
+
     [JsonIgnore]
     public int ResourceIndex { get; internal set; }
 }
@@ -483,6 +505,14 @@ public sealed record NeedsConfig
 
     /// <summary>Health regained every <see cref="RecoveryEveryTicks"/> ticks when fed and warm.</summary>
     public int RecoveryEveryTicks { get; set; } = 5;
+
+    /// <summary>A food group counts as part of the diet if eaten within this many days.</summary>
+    public int DietWindowDays { get; set; } = 90;
+
+    /// <summary>Highest health (percent) with none of the groups; each group eaten adds <see cref="DietPercentPerGroup"/>.</summary>
+    public int DietBasePercent { get; set; } = 60;
+
+    public int DietPercentPerGroup { get; set; } = 10;
 
     /// <summary>Heat of one firewood, in degree-ticks below <see cref="ColdBelowC"/>.</summary>
     public int FirewoodEnergy { get; set; } = 4800;

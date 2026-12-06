@@ -34,7 +34,14 @@ public sealed partial class VillagerSystem
     private long TicksPerMonth => (long)_data.Config.Time.TicksPerDay * _data.Config.Time.DaysPerMonth;
 
     /// <summary>The present moment for ages, before the first tick runs (new or loaded games).</summary>
-    internal void SetNow(long tick) => _now = tick;
+    internal void SetNow(long tick)
+    {
+        _now = tick;
+        if (_dietPending)
+        {
+            FillDiet();
+        }
+    }
 
     // --- What a villager can do ----------------------------------------------------
 

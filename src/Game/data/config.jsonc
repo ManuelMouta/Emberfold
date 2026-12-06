@@ -196,6 +196,14 @@
     "freezingDamage": 2,
     // Fed and warm: +1 health every this many ticks (empty to full in 50 days).
     "recoveryEveryTicks": 5,
+    // Diet (task 8.6). Original: five hearts need all four food groups (grain,
+    // vegetable, fruit, protein) eaten regularly. Here a group counts if eaten
+    // in the last season (90 days: a meal lasts 18 days, so rotating four
+    // groups takes 72); health tops out at 60% plus 10% per group (our
+    // estimate: mild, so a poor diet costs reserves against hunger and cold).
+    "dietWindowDays": 90,
+    "dietBasePercent": 60,
+    "dietPercentPerGroup": 10,
     // Original: a wooden house burns 25-30 firewood per winter. One firewood
     // = 4800 degree-ticks below 7 C: 31 over a "fair" autumn and winter (measured in a test).
     "firewoodEnergy": 4800,

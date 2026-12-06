@@ -245,6 +245,7 @@ public partial class GameUi : CanvasLayer
         GameData data = sim.Data;
         var text = new StringBuilder();
         var foodDetail = new StringBuilder();
+        Span<int> byGroup = stackalloc int[5];
         int food = 0;
         int storedFood = 0;
         foreach (ResourceDef resource in data.Resources)
@@ -253,8 +254,12 @@ public partial class GameUi : CanvasLayer
             if (resource.Category == ResourceCategory.Food)
             {
                 food += amount;
+                byGroup[(int)resource.Group] += amount;
                 storedFood += sim.Buildings.TotalStock(resource.Index);
-                foodDetail.Append(CultureInfo.InvariantCulture, $"{resource.Name}: {amount}\n");
+                if (amount > 0)
+                {
+                    foodDetail.Append(CultureInfo.InvariantCulture, $"  {resource.Name}: {amount}\n");
+                }
             }
             else
             {
@@ -264,7 +269,7 @@ public partial class GameUi : CanvasLayer
 
         text.Append(CultureInfo.InvariantCulture, $"Comida {food}   ·   {sim.Villagers.Store.Slots.Count} aldeões");
         _resources.Text = text.ToString();
-        _resources.TooltipText = foodDetail.ToString().TrimEnd();
+        _resources.TooltipText = Texts.FoodGroupsLine(byGroup[1], byGroup[2], byGroup[3], byGroup[4]) + "\n" + foodDetail.ToString().TrimEnd();
         _professions.Refresh();
         Warn(sim, storedFood);
 
@@ -427,6 +432,7 @@ public partial class GameUi : CanvasLayer
             : age < sim.Data.Config.Population.AdultAge ? "Ainda não trabalha (ajuda a partir dos 6)" : "Reformado(a)";
         _cellText.Text = $"{villagers.NameOf(slot)}, {age} anos ({Texts.Stage(villagers.StageOf(slot), store.Sex[slot])})\n{family}{expecting}\n{profession}\n{activity}{carrying}\n"
             + $"Saciedade {Texts.Percent(store.Fullness[slot], needs.MaxFullness)} · calor {Texts.Percent(store.Warmth[slot], needs.MaxWarmth)} · saúde {Texts.Percent(store.Health[slot], needs.MaxHealth)}\n"
+            + Texts.Diet(villagers.DietGroupsOf(slot), villagers.HealthCapOf(slot) * 100 / needs.MaxHealth) + "\n"
             + $"{home} · {tool}\n{BestSkills(villagers, slot)}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;
     }

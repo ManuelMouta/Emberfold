@@ -11,6 +11,9 @@
     { "kind": "IronOre", "resource": "iron", "yieldFromData": true, "workTicks": 70 },
     // Berry bushes: labourers clearing one take what is left; gatherers pick
     // berries and leave the bush to regrow (3 ticks per berry, our estimate).
-    { "kind": "BerryBush", "resource": "berries", "yieldFromData": true, "workTicks": 40, "gatherTicksPerUnit": 3 }
+    // Original: gatherers bring berries, mushrooms, roots and onions. Here two
+    // trips in five bring roots or mushrooms (our estimate) instead of berries.
+    { "kind": "BerryBush", "resource": "berries", "yieldFromData": true, "workTicks": 40, "gatherTicksPerUnit": 3,
+      "alsoYields": ["roots", "mushrooms"], "alsoYieldPercent": 40 }
   ]
 }

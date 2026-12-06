@@ -73,6 +73,125 @@ public sealed partial class VillagerSystem
         Store.Fullness[slot] = needs.MaxFullness - ((slot * 131) % Math.Max(1, (needs.MaxFullness - needs.HungryAt) / 2));
         Store.Warmth[slot] = needs.MaxWarmth;
         Store.Health[slot] = needs.MaxHealth;
+        int today = Day(_now);
+        for (int g = 0; g < VillagerStore.FoodGroups; g++)
+        {
+            Store.LastAte[(slot * VillagerStore.FoodGroups) + g] = today; // newcomers start well fed
+        }
+    }
+
+    // --- Diet (task 8.6) ---------------------------------------------------------
+
+    /// <summary>Set when loading a save from before the diet: everyone counts as having eaten everything today.</summary>
+    private bool _dietPending;
+
+    private int Day(long tick) => (int)(tick / _data.Config.Time.TicksPerDay);
+
+    private void FillDiet()
+    {
+        _dietPending = false;
+        int today = Day(_now);
+        int[] lastAte = Store.LastAte;
+        for (int i = 0; i < lastAte.Length; i++)
+        {
+            lastAte[i] = lastAte[i] == int.MinValue ? today : lastAte[i];
+        }
+    }
+
+    /// <summary>Food groups eaten within the diet window (0-4).</summary>
+    public int DietGroupsOf(int slot)
+    {
+        int since = Day(_now) - Needs.DietWindowDays;
+        int groups = 0;
+        int first = slot * VillagerStore.FoodGroups;
+        for (int g = 0; g < VillagerStore.FoodGroups; g++)
+        {
+            groups += Store.LastAte[first + g] >= since ? 1 : 0;
+        }
+
+        return groups;
+    }
+
+    /// <summary>Highest health a villager can reach on their current diet.</summary>
+    public int HealthCapOf(int slot)
+    {
+        NeedsConfig needs = Needs;
+        return needs.MaxHealth * Math.Min(100, needs.DietBasePercent + (DietGroupsOf(slot) * needs.DietPercentPerGroup)) / 100;
+    }
+
+    /// <summary>When a food group was last eaten (day), or int.MaxValue for food without a group.</summary>
+    private int LastAteGroup(int slot, int resource)
+    {
+        FoodGroup group = _data.Resources[resource].Group;
+        return group == FoodGroup.None ? int.MaxValue : Store.LastAte[(slot * VillagerStore.FoodGroups) + (int)group - 1];
+    }
+
+    /// <summary>
+    /// The food to eat from a building: the one whose group was eaten longest
+    /// ago, then the most plentiful (as in the original, people seek variety).
+    /// </summary>
+    private int ChooseFood(int slot, int building)
+    {
+        int best = -1;
+        int bestDay = int.MaxValue;
+        int bestAmount = 0;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            int amount = _buildings.AmountOf(building, r);
+            if (amount <= 0 || _data.Resources[r].Category != ResourceCategory.Food)
+            {
+                continue;
+            }
+
+            int day = LastAteGroup(slot, r);
+            if (day < bestDay || (day == bestDay && amount > bestAmount))
+            {
+                best = r;
+                bestDay = day;
+                bestAmount = amount;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// The food to bring home from a storage: the group the house has least
+    /// of (counting what is on its way), then the most plentiful in storage.
+    /// </summary>
+    private int ChooseFoodToFetch(int storage, int home)
+    {
+        Span<int> atHome = stackalloc int[VillagerStore.FoodGroups + 1];
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            ResourceDef resource = _data.Resources[r];
+            if (resource.Category == ResourceCategory.Food)
+            {
+                atHome[(int)resource.Group] += _buildings.AmountOf(home, r) + _buildings.ReservedAmount(home, r);
+            }
+        }
+
+        int best = -1;
+        int bestHome = int.MaxValue;
+        int bestAmount = 0;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            int amount = _buildings.AmountOf(storage, r);
+            if (amount <= 0 || _data.Resources[r].Category != ResourceCategory.Food)
+            {
+                continue;
+            }
+
+            int home_ = atHome[(int)_data.Resources[r].Group];
+            if (home_ < bestHome || (home_ == bestHome && amount > bestAmount))
+            {
+                best = r;
+                bestHome = home_;
+                bestAmount = amount;
+            }
+        }
+
+        return best;
     }
 
     private void SetWeather(float temperatureC)
@@ -125,12 +244,13 @@ public sealed partial class VillagerSystem
             return false;
         }
 
+        // Fed and warm, health drifts towards what the diet allows (up or down).
         if (store.Fullness[slot] > 0
             && store.Warmth[slot] > 0
-            && store.Health[slot] < needs.MaxHealth
             && (tick + slot) % needs.RecoveryEveryTicks == 0)
         {
-            store.Health[slot]++;
+            int cap = HealthCapOf(slot);
+            store.Health[slot] += store.Health[slot] < cap ? 1 : store.Health[slot] > cap ? -1 : 0;
         }
 
         return true;
@@ -413,7 +533,7 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        int resource = _buildings.MostPlentiful(storage, category);
+        int resource = category == ResourceCategory.Food ? ChooseFoodToFetch(storage, home) : _buildings.MostPlentiful(storage, category);
         int weight = _data.Resources[resource].Weight;
         int amount = Math.Min(
             Math.Min(fetch - have, CarryOf(slot) / weight),
@@ -473,19 +593,25 @@ public sealed partial class VillagerSystem
         }
 
         NeedsConfig needs = Needs;
+        VillagerStore store = Store;
+        int today = Day(_now);
         int eaten = 0;
         while (eaten < needs.MealSize)
         {
-            int resource = _buildings.MostPlentiful(building, ResourceCategory.Food);
+            int resource = ChooseFood(slot, building);
             if (resource < 0)
             {
                 break;
             }
 
             eaten += _buildings.Withdraw(building, resource, needs.MealSize - eaten);
+            FoodGroup group = _data.Resources[resource].Group;
+            if (group != FoodGroup.None)
+            {
+                store.LastAte[(slot * VillagerStore.FoodGroups) + (int)group - 1] = today;
+            }
         }
 
-        VillagerStore store = Store;
         store.Fullness[slot] = Math.Min(needs.MaxFullness, store.Fullness[slot] + (eaten * needs.MealTicks / needs.MealSize));
     }
 

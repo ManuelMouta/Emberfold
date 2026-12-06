@@ -380,6 +380,14 @@ public sealed partial class VillagerSystem
         store.CarryResource[slot] = feature.ResourceIndex;
         store.CarryAmount[slot] = taken;
 
+        // Gatherers also bring roots and mushrooms from around the bushes (task 8.6).
+        if (store.Profession[slot] == Profession.Gatherer && feature.AlsoYieldIndices.Length > 0 && _rng.NextInt(100) < feature.AlsoYieldPercent)
+        {
+            int extra = feature.AlsoYieldIndices[_rng.NextInt(feature.AlsoYieldIndices.Length)];
+            store.CarryResource[slot] = extra;
+            store.CarryAmount[slot] = Math.Min(taken, CarryOf(slot) / _data.Resources[extra].Weight);
+        }
+
         // Now and then a gatherer turns up seeds of a crop the village does not know (task 8.1).
         if (store.Profession[slot] == Profession.Gatherer && Seeds is not null && _rng.NextInt(10000) < Farming.SeedFindPer10000)
         {

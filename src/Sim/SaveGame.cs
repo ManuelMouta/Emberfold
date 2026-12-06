@@ -25,6 +25,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// Older versions are migrated on load: version 7 gets an empty statistics
 /// history (added in 8), versions 7 and 8 get full fish stocks (added in 9),
 /// versions before 10 grow wheat everywhere and know their difficulty's seeds,
+/// before 11 everyone counts as having eaten every food group on the day of loading,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); zlib still catches damage.
@@ -38,7 +39,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 10;
+    public const int Version = 11;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;

@@ -1,5 +1,7 @@
 {
   // MVP resource list (docs/04-ambito-mvp.md). Names are the Portuguese display names.
+  // Food belongs to one of the original's four groups (grain, vegetable, fruit,
+  // protein): eating from all of them keeps people at full health (task 8.6).
   // Weights are the original game's (docs/01-mecanicas-banished.md, section 3.2).
   // A villager carries 100 weight units; a stockpile holds 250 per cell.
   "resources": [
@@ -8,17 +10,20 @@
     { "id": "iron", "name": "Ferro", "category": "Material", "weight": 25 },
     { "id": "firewood", "name": "Lenha", "category": "Fuel", "weight": 4 },
     { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 10 },
-    { "id": "berries", "name": "Bagas", "category": "Food", "weight": 1 },
-    { "id": "wheat", "name": "Trigo", "category": "Food", "weight": 1 },
-    { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 },
+    { "id": "berries", "name": "Bagas", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "wheat", "name": "Trigo", "category": "Food", "group": "Grain", "weight": 1 },
+    { "id": "venison", "name": "Carne de veado", "category": "Food", "group": "Protein", "weight": 1 },
     // Phase 8. New resources go at the end: saves store resource indices.
-    { "id": "fish", "name": "Peixe", "category": "Food", "weight": 1 },
-    { "id": "corn", "name": "Milho", "category": "Food", "weight": 1 },
-    { "id": "beans", "name": "Feijão", "category": "Food", "weight": 1 },
-    { "id": "cabbage", "name": "Couve", "category": "Food", "weight": 1 },
-    { "id": "potato", "name": "Batata", "category": "Food", "weight": 1 },
-    { "id": "squash", "name": "Abóbora-menina", "category": "Food", "weight": 1 },
-    { "id": "pumpkin", "name": "Abóbora", "category": "Food", "weight": 1 },
-    { "id": "peppers", "name": "Pimento", "category": "Food", "weight": 1 }
+    { "id": "fish", "name": "Peixe", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "corn", "name": "Milho", "category": "Food", "group": "Grain", "weight": 1 },
+    { "id": "beans", "name": "Feijão", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "cabbage", "name": "Couve", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "potato", "name": "Batata", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "squash", "name": "Abóbora-menina", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "pumpkin", "name": "Abóbora", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "peppers", "name": "Pimento", "category": "Food", "group": "Vegetable", "weight": 1 },
+    // Gathered beside the berries (original: roots, onions, mushrooms).
+    { "id": "roots", "name": "Raízes", "category": "Food", "group": "Vegetable", "weight": 1 },
+    { "id": "mushrooms", "name": "Cogumelos", "category": "Food", "group": "Vegetable", "weight": 1 }
   ]
 }

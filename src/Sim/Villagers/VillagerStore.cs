@@ -110,6 +110,9 @@ public sealed class VillagerStore
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
     public const int ProfessionKinds = 9;
 
+    /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
+    public const int FoodGroups = 4;
+
     public VillagerStore()
     {
         Slots = new SlotAllocator(32);
@@ -164,6 +167,9 @@ public sealed class VillagerStore
 
     /// <summary>Work done but not yet a whole unit, in hundredths (productivity accumulator).</summary>
     public int[] WorkCredit { get; private set; } = [];
+
+    /// <summary>Game day each food group was last eaten, <see cref="FoodGroups"/> per villager (group − 1).</summary>
+    public int[] LastAte { get; private set; } = [];
 
     /// <summary>Skill 0-100 per profession, <see cref="ProfessionKinds"/> per villager.</summary>
     public byte[] Skills { get; private set; } = [];
@@ -251,6 +257,7 @@ public sealed class VillagerStore
         WorkCredit[slot] = 0;
         Practice[slot] = 0;
         Array.Clear(Skills, slot * ProfessionKinds, ProfessionKinds);
+        Array.Clear(LastAte, slot * FoodGroups, FoodGroups);
         FromCell[slot] = cell;
         ToCell[slot] = cell;
         Progress[slot] = 0;
@@ -373,6 +380,10 @@ public sealed class VillagerStore
             writer.Write(WorkCredit[slot]);
             writer.Write(Practice[slot]);
             writer.Write(Skills, slot * ProfessionKinds, ProfessionKinds);
+            for (int g = 0; g < FoodGroups; g++)
+            {
+                writer.Write(LastAte[(slot * FoodGroups) + g]);
+            }
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
             writer.Write(Progress[slot]);
@@ -432,6 +443,11 @@ public sealed class VillagerStore
             WorkCredit[slot] = reader.ReadInt32();
             Practice[slot] = reader.ReadInt32();
             reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, SaveFormat.ProfessionKinds)); // newer professions start at 0
+            for (int g = 0; g < FoodGroups; g++)
+            {
+                // Before v11 there was no diet: count every group as eaten today (see VillagerSystem.Read).
+                LastAte[(slot * FoodGroups) + g] = SaveFormat.Version >= 11 ? reader.ReadInt32() : int.MinValue;
+            }
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();
@@ -502,6 +518,7 @@ public sealed class VillagerStore
         hasher.Add<int>(WorkCredit.AsSpan(0, count));
         hasher.Add<int>(Practice.AsSpan(0, count));
         hasher.Add<byte>(Skills.AsSpan(0, count * ProfessionKinds));
+        hasher.Add<int>(LastAte.AsSpan(0, count * FoodGroups));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
         hasher.Add<int>(Progress.AsSpan(0, count));
@@ -552,6 +569,7 @@ public sealed class VillagerStore
         WorkCredit = Grow(WorkCredit, capacity);
         Practice = Grow(Practice, capacity);
         Skills = Grow(Skills, capacity * ProfessionKinds);
+        LastAte = Grow(LastAte, capacity * FoodGroups);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);
         Progress = Grow(Progress, capacity);
