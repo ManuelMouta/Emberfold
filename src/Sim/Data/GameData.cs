@@ -372,7 +372,8 @@ public sealed class GameData
             }
         }
 
-        if (names.FirstNames.Length == 0 || names.FamilyNames.Length == 0)
+        names.FirstNames = [.. names.FemaleNames, .. names.MaleNames];
+        if (names.FemaleNames.Length == 0 || names.MaleNames.Length == 0 || names.FamilyNames.Length == 0)
         {
             errors.Add($"{NamesFileName}: needs at least one first name and one family name.");
         }

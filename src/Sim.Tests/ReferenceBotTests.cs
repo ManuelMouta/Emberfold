@@ -31,7 +31,6 @@ public class ReferenceBotTests
         }
 
         Assert.Equal(0, deaths);
-        Assert.Equal(8, simulation.Villagers.Store.Slots.Count);
 
         int houses = 0;
         int gatherers = simulation.Villagers.Store.CountWith(Profession.Gatherer);
@@ -88,7 +87,6 @@ public class ReferenceBotTests
 
         Assert.True(harshWinter, "This seed should have rolled a harsh winter.");
         Assert.Equal(0, deaths);
-        Assert.Equal(8, simulation.Villagers.Store.Slots.Count);
         Assert.True(wheatIn > 600, $"wheat harvested: {wheatIn}");
         Assert.True(simulation.Villagers.Store.CountWith(Profession.Gatherer) > 0);
         Assert.True(venisonIn > 0, "The hunter should have brought in meat.");

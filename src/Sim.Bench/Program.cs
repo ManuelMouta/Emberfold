@@ -168,6 +168,7 @@ double crowdMs = ElapsedMs(startTicks);
 long crowdAllocated = GC.GetAllocatedBytesForCurrentThread() - crowdAllocBefore;
 int starved = 0;
 int frozen = 0;
+int oldAge = 0;
 long firstDeath = -1;
 foreach (SimEvent e in crowd.Events.Pending)
 {
@@ -175,6 +176,7 @@ foreach (SimEvent e in crowd.Events.Pending)
     {
         starved += e.B == (int)DeathCause.Starvation ? 1 : 0;
         frozen += e.B == (int)DeathCause.Cold ? 1 : 0;
+        oldAge += e.B == (int)DeathCause.OldAge ? 1 : 0;
         firstDeath = firstDeath < 0 ? e.Tick : firstDeath;
     }
 }
@@ -193,12 +195,18 @@ results.Add(new Measurement("300 aldeões: memória alocada, 1.º ano", crowdAll
 // play should allocate (almost) nothing.
 crowdAllocBefore = GC.GetAllocatedBytesForCurrentThread();
 crowd.Run(ticksPerYear);
+int deathsSecondYear = 0;
+foreach (SimEvent e in crowd.Events.Pending)
+{
+    deathsSecondYear += e.Type == SimEventType.VillagerDied ? 1 : 0;
+}
+
 crowd.Events.Clear();
 results.Add(new Measurement("300 aldeões: memória alocada, 2.º ano", (GC.GetAllocatedBytesForCurrentThread() - crowdAllocBefore) / 1024.0, "KB", 64));
 
 // With houses, food and firewood the crowd must live: otherwise the numbers
 // above would measure an empty village.
-results.Add(new Measurement("300 aldeões: mortos em 2 anos", 300 - crowd.Villagers.Store.Slots.Count, "", 6));
+results.Add(new Measurement("300 aldeões: mortos em 2 anos", starved + frozen + oldAge + deathsSecondYear, "", 6));
 
 startTicks = Stopwatch.GetTimestamp();
 SaveGame.Capture(crowd);

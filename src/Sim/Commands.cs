@@ -219,6 +219,9 @@ public enum SimEventType : ushort
 
     /// <summary>A: first name index &lt;&lt; 16 | family name index, B: <see cref="Villagers.DeathCause"/>.</summary>
     VillagerDied = 8,
+
+    /// <summary>A: first name index &lt;&lt; 16 | family name index, B: mother's slot.</summary>
+    VillagerBorn = 9,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

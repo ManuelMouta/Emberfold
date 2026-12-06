@@ -67,7 +67,7 @@ public class GameDataTests
             [GameData.ClimatesFileName] = """{ "climates": [ { "id": "c", "name": "C", "monthlyMeanC": [1, 2, 3] } ] }""",
             [GameData.DifficultiesFileName] = """{ "difficulties": [ { "id": "d", "name": "D", "families": 2, "buildings": ["castle"] } ] }""",
             [GameData.FeaturesFileName] = """{ "features": [ { "kind": "Conifer", "resource": "plank", "yieldByStage": [1] } ] }""",
-            [GameData.NamesFileName] = """{ "firstNames": [], "familyNames": ["Silva"] }""",
+            [GameData.NamesFileName] = """{ "femaleNames": [], "maleNames": ["Rui"], "familyNames": ["Silva"] }""",
         };
 
         var exception = Assert.Throws<GameDataException>(() => GameData.Load(new InMemoryDataSource(files)));
@@ -93,7 +93,7 @@ public class GameDataTests
             [GameData.ClimatesFileName] = """{ "climates": [] }""",
             [GameData.DifficultiesFileName] = """{ "difficulties": [] }""",
             [GameData.FeaturesFileName] = """{ "features": [] }""",
-            [GameData.NamesFileName] = """{ "firstNames": ["Ana"], "familyNames": ["Silva"] }""",
+            [GameData.NamesFileName] = """{ "femaleNames": ["Ana"], "maleNames": ["Rui"], "familyNames": ["Silva"] }""",
         };
 
         var exception = Assert.Throws<GameDataException>(() => GameData.Load(new InMemoryDataSource(files)));

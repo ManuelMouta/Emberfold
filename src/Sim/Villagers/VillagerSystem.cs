@@ -90,6 +90,7 @@ public sealed partial class VillagerSystem
         _candidateTask = new int[_config.CandidatesToRank];
         _candidateDistance = new int[_config.CandidatesToRank];
         _rng = Rng.ForStream(worldSeed, RngStream.Agents);
+        _populationRng = Rng.ForStream(worldSeed, RngStream.Population);
         _professionTargets[(int)Profession.Builder] = data.Config.Construction.StartingBuilders;
     }
 
@@ -108,14 +109,13 @@ public sealed partial class VillagerSystem
     /// </summary>
     public EntityId Spawn(int familyName, int cell, long tick, int family = -1)
     {
-        int firstName = _rng.NextInt(_data.Names.FirstNames.Length);
-        EntityId id = Store.Add(firstName, familyName, cell, tick);
-        Store.Family[id.Slot] = family >= 0 ? family : NewFamily();
-        InitNeeds(id.Slot);
-        Store.NextDecisionTick[id.Slot] = tick + (id.Slot % _config.IdleRecheckTicks);
-        (Store.PreviousX[id.Slot], Store.PreviousY[id.Slot]) = Position(id.Slot);
-        return id;
+        // A grown-up of either sex, alternating, aged 20.
+        _now = Math.Max(_now, tick);
+        Sex sex = Store.Slots.Count % 2 == 0 ? Villagers.Sex.Female : Villagers.Sex.Male;
+        return SpawnPerson(familyName, cell, tick, family, sex, DefaultAge);
     }
+
+    private const int DefaultAge = 20;
 
     public int PickFamilyName() => _rng.NextInt(_data.Names.FamilyNames.Length);
 
@@ -172,9 +172,10 @@ public sealed partial class VillagerSystem
             int current = Store.CountWith(profession);
             int target = _professionTargets[p];
 
-            for (int slot = Store.Slots.HighWater - 1; slot >= 0 && current > target; slot--)
+            // The retired give up their profession; then the latest leave while there are too many.
+            for (int slot = Store.Slots.HighWater - 1; slot >= 0; slot--)
             {
-                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == profession)
+                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == profession && (current > target || !IsWorkingAdult(slot)))
                 {
                     Store.Profession[slot] = Profession.Laborer;
                     current--;
@@ -183,7 +184,7 @@ public sealed partial class VillagerSystem
 
             for (int slot = 0; slot < Store.Slots.HighWater && current < target; slot++)
             {
-                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == Profession.Laborer)
+                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == Profession.Laborer && IsWorkingAdult(slot))
                 {
                     Store.Profession[slot] = profession;
                     current++;
@@ -249,10 +250,12 @@ public sealed partial class VillagerSystem
 
     public void Tick(long tick, bool startOfDay, float temperatureC)
     {
+        _now = tick;
         _paths.BeginTick();
         SetWeather(temperatureC);
         if (startOfDay)
         {
+            Births(tick);
             Rebalance();
             AssignWorkers();
         }
@@ -260,7 +263,15 @@ public sealed partial class VillagerSystem
         CountResidents();
         if (startOfDay)
         {
-            AssignHomes();
+            // Homeless families first, then new couples, then single people.
+            AssignHomes(singles: false);
+            FormCouples();
+            AssignHomes(singles: true);
+            if (tick % TicksPerMonth == 0)
+            {
+                MonthOfLife(tick);
+                CountResidents();
+            }
         }
 
         HeatHouses();
@@ -336,8 +347,29 @@ public sealed partial class VillagerSystem
             return;
         }
 
+        // Babies only eat and keep warm; the retired only look after the house;
+        // children help with light gathering near home.
+        int age = AgeOf(slot);
+        PopulationConfig population = Population;
+        if (age < population.ChildWorkAge)
+        {
+            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            return;
+        }
+
         if (PlanRestock(slot, cell))
         {
+            return;
+        }
+
+        if (age >= population.RetireAge || age < population.AdultAge)
+        {
+            if (age < population.AdultAge && PlanGather(slot, cell, tick, NearHome(slot), population.ChildRange))
+            {
+                return;
+            }
+
+            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
             return;
         }
 
@@ -515,7 +547,7 @@ public sealed partial class VillagerSystem
 
         int weight = _data.Resources[bestResource].Weight;
         int amount = Math.Min(
-            Math.Min(_buildings.MissingAmount(bestSite, bestResource), _config.CarryCapacity / weight),
+            Math.Min(_buildings.MissingAmount(bestSite, bestResource), CarryOf(slot) / weight),
             _buildings.AmountOf(storage, bestResource));
 
         VillagerStore store = Store;
@@ -548,12 +580,19 @@ public sealed partial class VillagerSystem
         return -1;
     }
 
-    private bool PlanGather(int slot, int cell, long tick)
+    /// <summary>The cell a child's work is measured from: its home, or where it stands when homeless.</summary>
+    private int NearHome(int slot)
     {
-        int task = _tasks.UrgentCount > 0 ? FindTask(cell, tick, ConstructionSystem.ClearingPriority) : -1;
+        int home = HomeOf(slot);
+        return home >= 0 ? _buildings.AccessCell(home, Store.FromCell[slot]) : Store.FromCell[slot];
+    }
+
+    private bool PlanGather(int slot, int cell, long tick, int anchor = -1, int range = 0)
+    {
+        int task = _tasks.UrgentCount > 0 ? FindTask(cell, tick, ConstructionSystem.ClearingPriority, anchor, range) : -1;
         if (task < 0)
         {
-            task = FindTask(cell, tick, 0);
+            task = FindTask(cell, tick, 0, anchor, range);
         }
 
         if (task < 0)
@@ -578,7 +617,7 @@ public sealed partial class VillagerSystem
     /// (within each task's search radius, which grows while the task waits)
     /// are re-ranked by estimated walking distance. Ties go to the lower slot.
     /// </summary>
-    private int FindTask(int cell, long tick, int minPriority)
+    private int FindTask(int cell, long tick, int minPriority, int anchor = -1, int range = 0)
     {
         int x = cell % _grid.Width;
         int y = cell / _grid.Width;
@@ -606,6 +645,12 @@ public sealed partial class VillagerSystem
             if (distance > radius || !_nav.Reachable(cell, taskCell))
             {
                 continue;
+            }
+
+            if (range > 0 && anchor >= 0
+                && CoarseGraph.Octile(anchor % _grid.Width, anchor / _grid.Width, taskCell % _grid.Width, taskCell / _grid.Width) > range)
+            {
+                continue; // too far from home for a child
             }
 
             InsertCandidate(ref candidates, task, distance);
@@ -884,7 +929,7 @@ public sealed partial class VillagerSystem
             }
         }
 
-        store.Progress[slot] += Speed;
+        store.Progress[slot] += SpeedOf(slot);
         while (store.Progress[slot] >= store.StepCost[slot])
         {
             store.Progress[slot] -= store.StepCost[slot];
@@ -961,7 +1006,7 @@ public sealed partial class VillagerSystem
         int x = cell % _grid.Width;
         int y = cell / _grid.Width;
         int weight = _data.Resources[feature.ResourceIndex].Weight;
-        int canCarry = _config.CarryCapacity / weight;
+        int canCarry = CarryOf(slot) / weight;
 
         int units;
         bool exhausted;
@@ -1136,6 +1181,7 @@ public sealed partial class VillagerSystem
         }
 
         WriteNeeds(writer);
+        WritePopulation(writer);
         Store.Write(writer);
     }
 
@@ -1148,6 +1194,7 @@ public sealed partial class VillagerSystem
         }
 
         ReadNeeds(reader);
+        ReadPopulation(reader);
         Store.Read(reader);
         SnapPreviousPositions();
     }
@@ -1157,6 +1204,7 @@ public sealed partial class VillagerSystem
         _rng.AddTo(ref hasher);
         hasher.Add<int>(_professionTargets);
         AddNeedsTo(ref hasher);
+        AddPopulationTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }

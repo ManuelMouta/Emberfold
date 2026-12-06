@@ -129,7 +129,7 @@ public sealed partial class VillagerSystem
             }
 
             int workplace = WorkplaceOf(slot);
-            if (workplace < 0)
+            if (workplace < 0 || !IsWorkingAdult(slot))
             {
                 LeaveWorkplace(slot);
             }
@@ -165,7 +165,7 @@ public sealed partial class VillagerSystem
             while (_assigned[building] < _buildings.WorkerLimit(building))
             {
                 while (nextLaborer < store.Slots.HighWater
-                    && !(store.Slots.IsAlive(nextLaborer) && store.Profession[nextLaborer] == Profession.Laborer))
+                    && !(store.Slots.IsAlive(nextLaborer) && store.Profession[nextLaborer] == Profession.Laborer && IsWorkingAdult(nextLaborer)))
                 {
                     nextLaborer++;
                 }
@@ -273,7 +273,7 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        int load = _config.CarryCapacity / _data.Resources[bush.ResourceIndex].Weight;
+        int load = CarryOf(slot) / _data.Resources[bush.ResourceIndex].Weight;
         int enough = Math.Max(1, load / 5);
         (int bx, int by, int width, int height) = _buildings.RectOf(workplace);
         int centerX = bx + (width / 2);
@@ -409,7 +409,7 @@ public sealed partial class VillagerSystem
 
             int weight = _data.Resources[input.ResourceIndex].Weight;
             int amount = Math.Min(
-                Math.Min(_config.CarryCapacity / weight, _buildings.AmountOf(storage, input.ResourceIndex)),
+                Math.Min(CarryOf(slot) / weight, _buildings.AmountOf(storage, input.ResourceIndex)),
                 share / weight);
             if (amount < input.Amount)
             {
@@ -434,7 +434,7 @@ public sealed partial class VillagerSystem
     private bool PlanHaulOut(int slot, int cell, int workplace, int resource, bool evenPartLoad)
     {
         int amount = _buildings.AmountOf(workplace, resource);
-        int load = _config.CarryCapacity / _data.Resources[resource].Weight;
+        int load = CarryOf(slot) / _data.Resources[resource].Weight;
         int access = _buildings.AccessCell(workplace, cell);
         if (access < 0 || amount == 0 || (amount < load && !evenPartLoad) || FindStorage(cell, resource) < 0)
         {

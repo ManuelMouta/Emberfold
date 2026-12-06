@@ -122,8 +122,10 @@ public class NeedsTests
     {
         Simulation simulation = Scenario.Flat();
         int first = House(simulation, 20, 20);
-        Scenario.Villager(simulation, 10, 40);
-        Scenario.Villager(simulation, 11, 40);
+
+        // Two single men (a man and a woman would marry and share it).
+        simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(10, 40), 0, -1, Sex.Male, 20);
+        simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(11, 40), 0, -1, Sex.Male, 20);
         simulation.Run(100);
 
         Assert.Equal(1, simulation.Villagers.ResidentsOf(first));

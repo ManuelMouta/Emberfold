@@ -74,6 +74,7 @@ public static class DevScenarios
         // A house for every household, packed around the start (the ground is cleared for them).
         BuildingDef house = simulation.Data.Building("wooden_house");
         int houses = 0;
+        var newHouses = new List<int>();
         // One house per household: the settlers' families, then newcomers in groups of HousingCapacity.
         int housesWanted = simulation.Villagers.FamilyCount;
         for (int k = simulation.Villagers.Store.Slots.Count; k < villagers; k++)
@@ -92,6 +93,7 @@ public static class DevScenarios
                         // Two meals per resident and some firewood, so the first day is not a stampede.
                         simulation.Buildings.Deposit(slot, berries, house.HousingCapacity * 10);
                         simulation.Buildings.Deposit(slot, firewood, 10);
+                        newHouses.Add(slot);
                         houses++;
                     }
                 }
@@ -112,6 +114,7 @@ public static class DevScenarios
         int spawned = simulation.Villagers.Store.Slots.Count;
         int firstNewcomer = spawned;
         int family = -1;
+        int households = 0;
         for (int r = 1; spawned < villagers && r < 80; r++)
         {
             for (int dy = -r; dy <= r && spawned < villagers; dy++)
@@ -131,9 +134,20 @@ public static class DevScenarios
                         if (spawned % house.HousingCapacity == 0 || spawned == firstNewcomer)
                         {
                             family = simulation.Villagers.NewFamily();
+                            households++;
                         }
 
-                        simulation.Villagers.Spawn(spawned % simulation.Data.Names.FamilyNames.Length, cell, simulation.Clock.Tick, family);
+                        int person = simulation.Villagers.Spawn(spawned % simulation.Data.Names.FamilyNames.Length, cell, simulation.Clock.Tick, family).Slot;
+
+                        // Each household moves straight into its own house (from the last ones
+                        // placed, so the settlers' own households keep theirs).
+                        int home = newHouses.Count - households;
+                        if (home >= 0)
+                        {
+                            simulation.Villagers.Store.Home[person] = newHouses[home];
+                            simulation.Villagers.Store.HomeGeneration[person] = simulation.Buildings.Slots.IdOf(newHouses[home]).Generation;
+                        }
+
                         spawned++;
                     }
                 }
@@ -197,9 +211,9 @@ public static class DevScenarios
     }
 
     /// <summary>The first spot on rings around (x, y) where <see cref="TryPlaceCleared"/> works, or -1.</summary>
-    private static int PlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
+    internal static int PlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
     {
-        for (int r = 0; r < 20; r++)
+        for (int r = 0; r < 40; r++)
         {
             for (int dy = -r; dy <= r; dy++)
             {
@@ -224,18 +238,21 @@ public static class DevScenarios
     /// </summary>
     private static int TryPlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
     {
+        // Resizable buildings (stockpiles) get a middling size.
+        int width = def.Resizable ? Math.Clamp(6, def.MinSize, def.MaxSize) : def.Width;
+        int height = def.Resizable ? Math.Clamp(6, def.MinSize, def.MaxSize) : def.Height;
         WorldGrid grid = simulation.Grid;
-        if (simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height) != PlacementResult.Ok
+        if (simulation.Buildings.CheckPlacement(def, x, y, width, height) != PlacementResult.Ok
             || !grid.InBounds(x - 1, y - 1)
-            || !grid.InBounds(x + def.Width, y + def.Height)
+            || !grid.InBounds(x + width, y + height)
             || !simulation.Navigation.Reachable(reachableFrom, grid.Index(x - 1, y - 1)))
         {
             return -1;
         }
 
-        for (int cy = y - 1; cy <= y + def.Height; cy++)
+        for (int cy = y - 1; cy <= y + height; cy++)
         {
-            for (int cx = x - 1; cx <= x + def.Width; cx++)
+            for (int cx = x - 1; cx <= x + width; cx++)
             {
                 int cell = grid.Index(cx, cy);
                 if (simulation.Buildings.BuildingAt(cell) >= 0
@@ -246,15 +263,15 @@ public static class DevScenarios
             }
         }
 
-        for (int cy = y - 1; cy <= y + def.Height; cy++)
+        for (int cy = y - 1; cy <= y + height; cy++)
         {
-            for (int cx = x - 1; cx <= x + def.Width; cx++)
+            for (int cx = x - 1; cx <= x + width; cx++)
             {
                 grid.ClearFeature(cx, cy);
             }
         }
 
-        return simulation.Buildings.Add(def, x, y, def.Width, def.Height).Slot;
+        return simulation.Buildings.Add(def, x, y, width, height).Slot;
     }
 
     private static bool IsClear(Simulation simulation, int x, int y, int width, int height)

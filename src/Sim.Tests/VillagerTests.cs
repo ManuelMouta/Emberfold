@@ -392,9 +392,9 @@ public class BuildingTests
 public class SettlementTests
 {
     [Theory]
-    [InlineData("hard", 8)]
-    [InlineData("medium", 10)]
-    [InlineData("easy", 12)]
+    [InlineData("hard", 8 + 5)] // adults + children
+    [InlineData("medium", 10 + 5)]
+    [InlineData("easy", 12 + 6)]
     public void SettlersArriveWithTheirCart(string difficulty, int adults)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, TestWorld.Params(seed: 71, size: 128) with { DifficultyId = difficulty });

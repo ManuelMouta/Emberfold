@@ -301,8 +301,11 @@ public sealed record DifficultyDef
     /// <summary>Starting stock: resource id to quantity.</summary>
     public Dictionary<string, int> Resources { get; set; } = [];
 
-    /// <summary>Ids of buildings that already exist at the start (placed from Phase 3 on).</summary>
+    /// <summary>Ids of buildings that already exist at the start.</summary>
     public string[] Buildings { get; set; } = [];
+
+    /// <summary>Children who arrive with the families (spread over them).</summary>
+    public int Children { get; set; }
 
     /// <summary>Ids of the crops the settlers can plant from day one.</summary>
     public string[] Seeds { get; set; } = [];
@@ -582,9 +585,67 @@ public sealed record FarmingConfig
     public int CropIndex { get; internal set; }
 }
 
+/// <summary>
+/// Ages, families and births. The original documents 5 years of age per game
+/// year, adulthood at 10, couples forming only when a house is empty, and
+/// 8 people per house; the rest are our estimates.
+/// </summary>
+public sealed record PopulationConfig
+{
+    public int AgesPerYear { get; set; } = 5;
+
+    public int AdultAge { get; set; } = 10;
+
+    /// <summary>Children help with light work from this age.</summary>
+    public int ChildWorkAge { get; set; } = 6;
+
+    public int ElderAge { get; set; } = 60;
+
+    /// <summary>Elders stop working at this age.</summary>
+    public int RetireAge { get; set; } = 70;
+
+    /// <summary>From this age each year of age carries a chance of dying of old age...</summary>
+    public int OldAgeFrom { get; set; } = 60;
+
+    /// <summary>...which grows by this much per year above it.</summary>
+    public float OldAgeDeathChancePerYear { get; set; } = 0.03f;
+
+    /// <summary>Adults marry from this age.</summary>
+    public int MarriageAge { get; set; } = 14;
+
+    /// <summary>Women have children up to this age.</summary>
+    public int FertileUntilAge { get; set; } = 40;
+
+    /// <summary>Chance each month that a couple with room, food and no baby on the way conceives.</summary>
+    public float ConceptionChancePerMonth { get; set; } = 0.22f;
+
+    public int PregnancyMonths { get; set; } = 6;
+
+    /// <summary>No conception while stored food is below this much per villager.</summary>
+    public int FoodPerVillagerForBirths { get; set; } = 20;
+
+    /// <summary>Settlers' ages (adults): women and men are drawn between these.</summary>
+    public int SettlerMinAge { get; set; } = 18;
+
+    public int SettlerMaxAge { get; set; } = 26;
+
+    public int SettlerChildMaxAge { get; set; } = 8;
+
+    public int ChildCarryPercent { get; set; } = 33;
+
+    /// <summary>Children only take work this close to home (cells).</summary>
+    public int ChildRange { get; set; } = 20;
+
+    public int ElderCarryPercent { get; set; } = 60;
+
+    public int ElderSpeedPercent { get; set; } = 80;
+}
+
 public sealed record SimConfig
 {
     public NeedsConfig Needs { get; set; } = new();
+
+    public PopulationConfig Population { get; set; } = new();
 
     public FarmingConfig Farming { get; set; } = new();
 
@@ -628,9 +689,15 @@ public sealed record DifficultiesFile
 
 public sealed record NamesFile
 {
-    public required string[] FirstNames { get; init; }
+    public required string[] FemaleNames { get; init; }
+
+    public required string[] MaleNames { get; init; }
 
     public required string[] FamilyNames { get; init; }
+
+    /// <summary>Female then male names: a villager's first name is an index into this.</summary>
+    [JsonIgnore]
+    public string[] FirstNames { get; internal set; } = [];
 }
 
 [JsonSourceGenerationOptions(

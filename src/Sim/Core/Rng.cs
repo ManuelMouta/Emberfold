@@ -13,6 +13,7 @@ public enum RngStream : ulong
     Agents = 4,
     Jobs = 5,
     Animals = 6,
+    Population = 7,
 }
 
 /// <summary>

@@ -21,6 +21,7 @@ public sealed partial class VillagerSystem
 {
     private int[] _residents = [];
     private int[] _familyHome = [];
+    private int[] _familySize = [];
     private int _nextFamily;
     private int _coldDegrees;
     private int _temperatureC;
@@ -157,7 +158,7 @@ public sealed partial class VillagerSystem
         // Only far villagers go early: the walk plus half the usual margin must still fit.
         int source = FoodSource(slot, cell);
         int access = source < 0 ? -1 : _buildings.AccessCell(source, cell);
-        return access >= 0 && fullness < WalkTicks(cell, access) + (needs.HungryAt / 2);
+        return access >= 0 && fullness < WalkTicks(slot, cell, access) + (needs.HungryAt / 2);
     }
 
     /// <summary>
@@ -209,14 +210,14 @@ public sealed partial class VillagerSystem
 
         int home = HomeOf(slot);
         int access = home < 0 ? -1 : _buildings.AccessCell(home, cell);
-        return access >= 0 && warmth < needs.FreezingAt + ((long)WalkTicks(cell, access) * _coldDegrees);
+        return access >= 0 && warmth < needs.FreezingAt + ((long)WalkTicks(slot, cell, access) * _coldDegrees);
     }
 
     /// <summary>Estimated ticks to walk between two cells.</summary>
-    private int WalkTicks(int from, int to)
+    private int WalkTicks(int slot, int from, int to)
     {
         int cost = _coarse.Estimate(from, to);
-        return cost == int.MaxValue ? 0 : (int)Math.Min(int.MaxValue / 4, (long)cost * _config.TicksPerCell * (100 + _snowSlowdown) / 100 / Speed);
+        return cost == int.MaxValue ? 0 : (int)Math.Min(int.MaxValue / 4, (long)cost * _config.TicksPerCell * (100 + _snowSlowdown) / 100 / SpeedOf(slot));
     }
 
     /// <summary>A hungry villager carrying food (taking it home, say) eats some of it on the spot.</summary>
@@ -398,7 +399,7 @@ public sealed partial class VillagerSystem
         int resource = _buildings.MostPlentiful(storage, category);
         int weight = _data.Resources[resource].Weight;
         int amount = Math.Min(
-            Math.Min(fetch - have, _config.CarryCapacity / weight),
+            Math.Min(fetch - have, CarryOf(slot) / weight),
             Math.Min(_buildings.AmountOf(storage, resource), _buildings.FreeWeight(home) / weight));
         if (amount <= 0)
         {
@@ -521,19 +522,26 @@ public sealed partial class VillagerSystem
     /// already lives (if there is room), otherwise the first empty house in
     /// slot order. Run once a day.
     /// </summary>
-    private void AssignHomes()
+    /// <param name="singles">
+    /// False on the first pass: a lone unmarried adult waits, so that families
+    /// and then new couples (see FormCouples) get the empty houses first.
+    /// </param>
+    private void AssignHomes(bool singles)
     {
         VillagerStore store = Store;
         if (_familyHome.Length < _nextFamily)
         {
             _familyHome = new int[Math.Max(_nextFamily, _familyHome.Length * 2)];
+            _familySize = new int[_familyHome.Length];
         }
 
         Array.Fill(_familyHome, -1, 0, _nextFamily);
+        Array.Clear(_familySize, 0, _nextFamily);
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
             if (store.Slots.IsAlive(slot))
             {
+                _familySize[store.Family[slot]]++;
                 int home = HomeOf(slot);
                 if (home >= 0)
                 {
@@ -555,6 +563,11 @@ public sealed partial class VillagerSystem
             }
 
             int family = store.Family[slot];
+            if (!singles && _familySize[family] == 1 && SpouseOf(slot) < 0)
+            {
+                continue;
+            }
+
             int house = _familyHome[family];
             if (house < 0 || _residents[house] >= _buildings.DefOf(house).HousingCapacity)
             {

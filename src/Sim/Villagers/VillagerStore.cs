@@ -68,6 +68,14 @@ public enum DeathCause : byte
 {
     Starvation = 1,
     Cold = 2,
+    OldAge = 3,
+}
+
+/// <summary>Values are part of the save format.</summary>
+public enum Sex : byte
+{
+    Female = 0,
+    Male = 1,
 }
 
 /// <summary>What a villager does for a living. Values are part of the save format.</summary>
@@ -94,6 +102,9 @@ public sealed class VillagerStore
 {
     /// <summary>Longest plan a villager can hold (walk, take, walk, deliver).</summary>
     public const int MaxActions = 4;
+
+    /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
+    public const int ProfessionKinds = 8;
 
     public VillagerStore()
     {
@@ -133,6 +144,25 @@ public sealed class VillagerStore
 
     /// <summary>Ticks of work left in the villager's tool; 0 when it has none.</summary>
     public int[] ToolWear { get; private set; } = [];
+
+    public Sex[] Sex { get; private set; } = [];
+
+    /// <summary>Tick of birth (negative for settlers born before the game began).</summary>
+    public long[] BirthTick { get; private set; } = [];
+
+    /// <summary>Husband or wife (slot, checked against <see cref="SpouseGeneration"/>), or -1.</summary>
+    public int[] Spouse { get; private set; } = [];
+
+    public int[] SpouseGeneration { get; private set; } = [];
+
+    /// <summary>Tick a baby is due, or 0 when not expecting.</summary>
+    public long[] DueTick { get; private set; } = [];
+
+    /// <summary>Work done but not yet a whole unit, in hundredths (productivity accumulator).</summary>
+    public int[] WorkCredit { get; private set; } = [];
+
+    /// <summary>Skill 0-100 per profession, <see cref="ProfessionKinds"/> per villager.</summary>
+    public byte[] Skills { get; private set; } = [];
 
     // Position and movement. A villager at rest has FromCell == ToCell.
     public int[] FromCell { get; private set; } = [];
@@ -206,6 +236,13 @@ public sealed class VillagerStore
         Workplace[slot] = -1;
         WorkplaceGeneration[slot] = 0;
         ToolWear[slot] = 0;
+        Sex[slot] = Villagers.Sex.Female;
+        BirthTick[slot] = 0;
+        Spouse[slot] = -1;
+        SpouseGeneration[slot] = 0;
+        DueTick[slot] = 0;
+        WorkCredit[slot] = 0;
+        Array.Clear(Skills, slot * ProfessionKinds, ProfessionKinds);
         FromCell[slot] = cell;
         ToCell[slot] = cell;
         Progress[slot] = 0;
@@ -320,6 +357,13 @@ public sealed class VillagerStore
             writer.Write(Workplace[slot]);
             writer.Write(WorkplaceGeneration[slot]);
             writer.Write(ToolWear[slot]);
+            writer.Write((byte)Sex[slot]);
+            writer.Write(BirthTick[slot]);
+            writer.Write(Spouse[slot]);
+            writer.Write(SpouseGeneration[slot]);
+            writer.Write(DueTick[slot]);
+            writer.Write(WorkCredit[slot]);
+            writer.Write(Skills, slot * ProfessionKinds, ProfessionKinds);
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
             writer.Write(Progress[slot]);
@@ -371,6 +415,13 @@ public sealed class VillagerStore
             Workplace[slot] = reader.ReadInt32();
             WorkplaceGeneration[slot] = reader.ReadInt32();
             ToolWear[slot] = reader.ReadInt32();
+            Sex[slot] = (Sex)reader.ReadByte();
+            BirthTick[slot] = reader.ReadInt64();
+            Spouse[slot] = reader.ReadInt32();
+            SpouseGeneration[slot] = reader.ReadInt32();
+            DueTick[slot] = reader.ReadInt64();
+            WorkCredit[slot] = reader.ReadInt32();
+            reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, ProfessionKinds));
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();
@@ -433,6 +484,13 @@ public sealed class VillagerStore
         hasher.Add<int>(Workplace.AsSpan(0, count));
         hasher.Add<int>(WorkplaceGeneration.AsSpan(0, count));
         hasher.Add<int>(ToolWear.AsSpan(0, count));
+        hasher.Add<Sex>(Sex.AsSpan(0, count));
+        hasher.Add<long>(BirthTick.AsSpan(0, count));
+        hasher.Add<int>(Spouse.AsSpan(0, count));
+        hasher.Add<int>(SpouseGeneration.AsSpan(0, count));
+        hasher.Add<long>(DueTick.AsSpan(0, count));
+        hasher.Add<int>(WorkCredit.AsSpan(0, count));
+        hasher.Add<byte>(Skills.AsSpan(0, count * ProfessionKinds));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
         hasher.Add<int>(Progress.AsSpan(0, count));
@@ -475,6 +533,13 @@ public sealed class VillagerStore
         Workplace = Grow(Workplace, capacity);
         WorkplaceGeneration = Grow(WorkplaceGeneration, capacity);
         ToolWear = Grow(ToolWear, capacity);
+        Sex = Grow(Sex, capacity);
+        BirthTick = Grow(BirthTick, capacity);
+        Spouse = Grow(Spouse, capacity);
+        SpouseGeneration = Grow(SpouseGeneration, capacity);
+        DueTick = Grow(DueTick, capacity);
+        WorkCredit = Grow(WorkCredit, capacity);
+        Skills = Grow(Skills, capacity * ProfessionKinds);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);
         Progress = Grow(Progress, capacity);

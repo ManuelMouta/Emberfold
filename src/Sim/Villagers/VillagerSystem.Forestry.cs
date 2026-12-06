@@ -177,7 +177,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = Math.Min(feature.YieldByStage[(int)Features.StageOf(_grid.FeatureData[cell])], _config.CarryCapacity / _data.Resources[feature.ResourceIndex].Weight);
+        int units = Math.Min(feature.YieldByStage[(int)Features.StageOf(_grid.FeatureData[cell])], CarryOf(slot) / _data.Resources[feature.ResourceIndex].Weight);
         _grid.ClearFeature(cell % _grid.Width, cell / _grid.Width);
         if (units > 0)
         {

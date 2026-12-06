@@ -78,6 +78,31 @@
     "cellsPerDeerAtMost": 600,
     "maxHerdSize": 8
   },
+  "population": {
+    // Original: 5 years of age per game year, adult at 10, couples only form
+    // when a house is empty. Our estimates: elders at 60, retirement at 70,
+    // old-age deaths from 60, women have children until 40, a pregnancy of
+    // 6 months; settlers arrive aged 18-26 with children up to 8.
+    "agesPerYear": 5,
+    "adultAge": 10,
+    "childWorkAge": 6,
+    "elderAge": 60,
+    "retireAge": 70,
+    "oldAgeFrom": 60,
+    "oldAgeDeathChancePerYear": 0.03,
+    "marriageAge": 14,
+    "fertileUntilAge": 40,
+    "conceptionChancePerMonth": 0.22,
+    "pregnancyMonths": 6,
+    "foodPerVillagerForBirths": 20,
+    "settlerMinAge": 18,
+    "settlerMaxAge": 26,
+    "settlerChildMaxAge": 8,
+    "childCarryPercent": 33,
+    "childRange": 20,
+    "elderCarryPercent": 60,
+    "elderSpeedPercent": 80
+  },
   "farming": {
     // Original: plant from early spring, harvest from late summer, an early
     // autumn frost kills what is left; about 600 food per farmer a year on

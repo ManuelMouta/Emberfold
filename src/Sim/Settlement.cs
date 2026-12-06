@@ -6,14 +6,11 @@ using Banished2.Sim.World;
 namespace Banished2.Sim;
 
 /// <summary>
-/// Sets up the arrival of the settlers: their cart with the starting goods and
-/// the adults of each family, all as labourers. Deterministic: positions are
+/// Sets up the arrival of the settlers: their cart with the starting goods,
+/// the buildings the difficulty starts with, and the families: married
+/// couples with the children spread over them. Deterministic: positions are
 /// found by scanning outwards from the start cell in a fixed order.
 /// </summary>
-/// <remarks>
-/// Children, houses and the barns that the easier difficulties start with
-/// arrive with later phases (tasks 3.x and 6.4).
-/// </remarks>
 internal static class Settlement
 {
     private const int SearchRadius = 60;
@@ -40,19 +37,37 @@ internal static class Settlement
             anchor = grid.Index(simulation.StartX, simulation.StartY);
         }
 
-        int[] cells = FindStandingCells(simulation, anchor, difficulty.Families * 2);
-        int next = 0;
-        for (int family = 0; family < difficulty.Families; family++)
+        // Buildings the difficulty starts with (easy: houses, a barn, a stockpile), finished, around the cart.
+        foreach (string id in difficulty.Buildings)
         {
-            int familyName = simulation.Villagers.PickFamilyName();
-            int household = simulation.Villagers.NewFamily();
-            for (int adult = 0; adult < 2 && next < cells.Length; adult++)
-            {
-                simulation.Villagers.Spawn(familyName, cells[next++], simulation.Clock.Tick, household);
-            }
+            DevScenarios.PlaceCleared(simulation, data.Building(id), cartX, cartY, anchor);
         }
 
-        simulation.Villagers.Rebalance();
+        // Couples, with the children spread over the families.
+        int[] cells = FindStandingCells(simulation, anchor, (difficulty.Families * 2) + difficulty.Children);
+        int next = 0;
+        PopulationConfig population = data.Config.Population;
+        Villagers.VillagerSystem villagers = simulation.Villagers;
+        long tick = simulation.Clock.Tick;
+        var familyNames = new int[difficulty.Families];
+        var households = new int[difficulty.Families];
+        for (int family = 0; family < difficulty.Families && next + 1 < cells.Length; family++)
+        {
+            familyNames[family] = villagers.PickFamilyName();
+            households[family] = villagers.NewFamily();
+            int wife = villagers.SpawnPerson(familyNames[family], cells[next++], tick, households[family], Villagers.Sex.Female, villagers.RollAge(population.SettlerMinAge, population.SettlerMaxAge)).Slot;
+            int husband = villagers.SpawnPerson(familyNames[family], cells[next++], tick, households[family], Villagers.Sex.Male, villagers.RollAge(population.SettlerMinAge, population.SettlerMaxAge)).Slot;
+            villagers.Marry(wife, husband);
+        }
+
+        for (int child = 0; child < difficulty.Children && next < cells.Length && difficulty.Families > 0; child++)
+        {
+            int family = child % difficulty.Families;
+            Villagers.Sex sex = child % 2 == 0 ? Villagers.Sex.Male : Villagers.Sex.Female;
+            villagers.SpawnPerson(familyNames[family], cells[next++], tick, households[family], sex, villagers.RollAge(1, population.SettlerChildMaxAge));
+        }
+
+        villagers.Rebalance();
     }
 
     private static (int X, int Y) FindSpot(Simulation simulation, BuildingDef def)

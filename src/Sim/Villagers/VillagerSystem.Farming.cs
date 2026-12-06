@@ -30,7 +30,7 @@ public sealed partial class VillagerSystem
     {
         FarmingConfig farming = Farming;
         CropStage stage = _buildings.CropStageOf(field);
-        int load = _config.CarryCapacity / _data.Resources[farming.CropIndex].Weight;
+        int load = CarryOf(slot) / _data.Resources[farming.CropIndex].Weight;
         bool busy = stage is CropStage.Sowing or CropStage.Ripe;
         bool full = _buildings.FreeWeight(field) < load;
         if (PlanHaulOut(slot, cell, field, farming.CropIndex, evenPartLoad: !busy || full))
