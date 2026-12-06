@@ -23,6 +23,9 @@ public enum Surface
 
     /// <summary>A round spray of leaves with a ragged edge, for canopy cards (alpha cut-out).</summary>
     Leaves = 14,
+
+    /// <summary>Meadow seen from above: tufts of blades, in neutral tones (the terrain shader colours it).</summary>
+    Grass = 15,
 }
 
 /// <summary>
@@ -137,6 +140,7 @@ public static class TextureLibrary
                     Surface.Needles => Needles(u, v),
                     Surface.Rock => Rock(u, v),
                     Surface.Leaves => Leaves(u, v),
+                    Surface.Grass => Grass(u, v),
                     _ => Plain(u, v),
                 };
                 colour[(y * Size) + x] = c;
@@ -336,6 +340,22 @@ public static class TextureLibrary
         Color c = green * (0.65f + (light * 0.5f)) * (0.75f + (Smooth(0.0f, 0.03f, f1) * 0.25f));
         c.A = leaf;
         return (c, leaf * (0.4f + (tone * 0.6f)));
+    }
+
+    private static (Color, float) Grass(float u, float v)
+    {
+        // Tufts (cells), each combed one way or the other, with dark ground showing between them.
+        (float f1, float f2, int id) = Voronoi(u, v, 13, 51);
+        float tone = Hash(id, 5, 52);
+        float combed = Hash(id, 7, 53) > 0.5f
+            ? Fbm(u, v, 18, 3, 54, 4f, 1f)
+            : Fbm(u, v, 18, 3, 55, 1f, 4f);
+        float fine = Fbm(u, v, 64, 2, 56);
+        float gap = Smooth(0.05f, 0.0f, f2 - f1);
+        float light = 0.36f + (combed * 0.42f) + (fine * 0.16f) + (tone * 0.09f) - (gap * 0.12f) - (Smooth(0.0f, 0.09f, f1) * 0.06f);
+        Color c = Mix(new Color(1.0f, 0.98f, 0.80f), new Color(0.86f, 1.0f, 0.86f), tone) * light;
+        c.A = 1f;
+        return (c, (combed * 0.6f) + (fine * 0.2f) - (gap * 0.4f));
     }
 
     private static (Color, float) Leaves(float u, float v)

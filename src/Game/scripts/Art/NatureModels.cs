@@ -65,6 +65,17 @@ public static class NatureModels
     }
 
     private const int SpraysPerClump = 14;
+    private const int FarSpraysPerClump = 7;
+
+    /// <summary>From very far: one leafy mass (its gaps and sprays are too small to see).</summary>
+    public static ArrayMesh BroadleafDistant()
+    {
+        var b = new ModelBuilder { Part = Solid };
+        b.Cylinder(Vector3.Zero, new Vector3(0.05f, 2.6f, 0f), 0.2f, 0.13f, 3, Surface.Bark);
+        b.Part = Deciduous;
+        b.Blob(new Vector3(0f, 3.3f, 0f), new Vector3(1.7f, 1.3f, 1.7f), 3, 6, Surface.Foliage, new Color(0.82f, 0.82f, 0.82f), 11, 0.22f);
+        return b.ToMesh();
+    }
 
     public static ArrayMesh Broadleaf(bool far = false)
     {
@@ -81,31 +92,42 @@ public static class NatureModels
         ];
         if (far)
         {
-            // From far away: one leafy mass (its gaps are too small to see).
-            b.Part = Deciduous;
-            b.Blob(new Vector3(0f, 3.3f, 0f), new Vector3(1.7f, 1.3f, 1.7f), 3, 6, Surface.Foliage, new Color(0.82f, 0.82f, 0.82f), 11, 0.22f);
-            return b.ToMesh();
+            // From far away: the same crown in three bigger clumps with fewer, larger sprays.
+            clumps =
+            [
+                (new Vector3(0.75f, 3.0f, 0.45f), 1.2f),
+                (new Vector3(-0.75f, 3.0f, -0.3f), 1.2f),
+                (new Vector3(0.05f, 3.7f, 0.0f), 1.15f),
+            ];
+        }
+        else
+        {
+            foreach ((Vector3 centre, float size) in clumps)
+            {
+                Vector3 end = centre - new Vector3(0f, size * 0.35f, 0f);
+                b.Cylinder(fork, end, 0.085f, 0.03f, 3, Surface.Bark);
+            }
         }
 
-        foreach ((Vector3 centre, float size) in clumps)
-        {
-            Vector3 end = centre - new Vector3(0f, size * 0.35f, 0f);
-            b.Cylinder(fork, end, 0.085f, 0.03f, 3, Surface.Bark);
-        }
+        int sprays = far ? FarSpraysPerClump : SpraysPerClump;
 
         b.Part = Deciduous;
 
         // Each clump: a dark leafy heart, wrapped in sprays of leaves that face
         // outwards (lit like a ball, with a ragged outline).
-        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.0f, 0.75f, 1.0f), 3, 6, Surface.Plain, new Color(0.06f, 0.12f, 0.04f), 5, 0.1f);
+        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.0f, 0.75f, 1.0f) * (far ? 1.25f : 1f), 3, 6, Surface.Plain, new Color(0.06f, 0.12f, 0.04f), 5, 0.1f);
         uint seed = 20;
         foreach ((Vector3 centre, float size) in clumps)
         {
-            b.Blob(centre, new Vector3(size, size * 0.72f, size) * 0.66f, 4, 7, Surface.Plain, new Color(0.08f, 0.16f, 0.05f), seed, 0.12f);
-            for (int i = 0; i < SpraysPerClump; i++)
+            if (!far)
+            {
+                b.Blob(centre, new Vector3(size, size * 0.72f, size) * 0.66f, 4, 7, Surface.Plain, new Color(0.08f, 0.16f, 0.05f), seed, 0.12f);
+            }
+
+            for (int i = 0; i < sprays; i++)
             {
                 // Spread evenly over the ball (golden-angle spiral), leaving out the underside.
-                float y = 1f - ((i + 0.5f) / SpraysPerClump * 1.55f);
+                float y = 1f - ((i + 0.5f) / sprays * 1.55f);
                 float ring = Mathf.Sqrt(Mathf.Max(0f, 1f - (y * y)));
                 float turn = (i * 2.39996f) + (seed * 1.7f);
                 var outward = new Vector3(Mathf.Cos(turn) * ring, y, Mathf.Sin(turn) * ring);
@@ -114,7 +136,7 @@ public static class NatureModels
                 across = across.LengthSquared() < 0.01f ? Vector3.Right : across.Normalized();
                 Vector3 along = across.Cross(outward).Normalized();
                 float spin = Rand(seed, (uint)i, 1) * Mathf.Tau;
-                Vector3 u = ((across * Mathf.Cos(spin)) + (along * Mathf.Sin(spin))) * size * (0.56f + (Rand(seed, (uint)i, 2) * 0.14f));
+                Vector3 u = ((across * Mathf.Cos(spin)) + (along * Mathf.Sin(spin))) * size * ((far ? 0.72f : 0.56f) + (Rand(seed, (uint)i, 2) * 0.14f));
                 Vector3 v = outward.Cross(u);
 
                 // Tip each spray a little so no two lie in the same plane.

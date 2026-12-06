@@ -7,11 +7,11 @@ namespace Banished2.Game;
 /// <summary>
 /// Draws the deer: one MultiMesh, rebuilt every frame from the simulation
 /// (a few hundred at most). A deer glides from its previous cell to its
-/// current one over its step beat, facing where it goes.
+/// current one over its step beat, facing where it goes, trotting while it moves.
 /// </summary>
 public partial class DeerView : Node3D
 {
-    private const int Floats = 12; // 3x4 transform
+    private const int Floats = 16; // 3x4 transform + custom data (walk phase in a)
 
     private Simulation _simulation = null!;
     private SimRunner _runner = null!;
@@ -25,16 +25,21 @@ public partial class DeerView : Node3D
         _simulation = simulation;
         _runner = runner;
         _picker = picker;
+        // The villagers' shader, with a deer's hips: the legs swing in diagonal pairs.
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+        material.SetShaderParameter("hip_y", 0.62f);
+        material.SetShaderParameter("leg_swing", 0.42f);
         _node = new MultiMeshInstance3D
         {
             Name = "Deer",
             Multimesh = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseCustomData = true,
                 Mesh = Art.PeopleModels.Deer(),
                 CustomAabb = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height)),
             },
-            MaterialOverride = Art.ArtMaterials.Model,
+            MaterialOverride = material,
         };
         AddChild(_node);
         EnsureCapacity(simulation.Deer.Slots.Capacity);
@@ -86,6 +91,10 @@ public partial class DeerView : Node3D
             _buffer[o + 9] = 0f;
             _buffer[o + 10] = cos;
             _buffer[o + 11] = z;
+            _buffer[o + 12] = 0f;
+            _buffer[o + 13] = 0f;
+            _buffer[o + 14] = 0f;
+            _buffer[o + 15] = from != to && phase < 1f && !_runner.Paused ? (slot % 5) / 5f : -1f;
             count++;
         }
 

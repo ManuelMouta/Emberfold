@@ -36,6 +36,7 @@ public partial class TerrainView : Node3D
         Material.SetShaderParameter("map_data", mapData);
         Material.SetShaderParameter("map_data_smooth", mapData);
         Material.SetShaderParameter("noise_tex", Art.TextureLibrary.Noise);
+        Material.SetShaderParameter("albedo_array", Art.TextureLibrary.Albedo);
         Material.SetShaderParameter("map_size", new Vector2(grid.Width, grid.Height));
         ShaderMaterial material = Material;
 

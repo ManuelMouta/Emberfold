@@ -15,7 +15,8 @@ namespace Banished2.Game;
 public partial class GameSession : Node3D
 {
     /// <summary>Camera distance beyond which trees use their simplified models.</summary>
-    private const float FarDetailDistance = 120f;
+    private const float FarDetailDistance = 70f;
+    private const float DistantDetailDistance = 125f;
 
     private static readonly StringName HoverCellParam = "hover_cell";
     private static readonly StringName OverlayModeParam = "overlay_mode";
@@ -31,6 +32,7 @@ public partial class GameSession : Node3D
     private const float BaseExposure = 1.05f;
 
     private WorldEnvironment _environment = null!;
+    private int _featureDetail;
     private MapDataTexture _mapData = null!;
     private GameUi _ui = null!;
     private Task? _saveTask;
@@ -203,14 +205,25 @@ public partial class GameSession : Node3D
         }
 
         // Two thresholds (hysteresis) so the models do not flicker at the boundary.
-        if (_camera.Distance > FarDetailDistance)
+        float distance = _camera.Distance;
+        if (distance > DistantDetailDistance)
         {
-            Features.SetFarDetail(true);
+            _featureDetail = 2;
         }
-        else if (_camera.Distance < FarDetailDistance * 0.85f)
+        else if (distance > FarDetailDistance)
         {
-            Features.SetFarDetail(false);
+            _featureDetail = _featureDetail == 2 && distance > DistantDetailDistance * 0.9f ? 2 : 1;
         }
+        else if (distance < FarDetailDistance * 0.85f)
+        {
+            _featureDetail = 0;
+        }
+        else if (_featureDetail == 2)
+        {
+            _featureDetail = 1;
+        }
+
+        Features.SetDetail(_featureDetail);
     }
 
     public override void _UnhandledInput(InputEvent @event)

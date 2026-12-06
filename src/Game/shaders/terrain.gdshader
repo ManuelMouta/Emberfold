@@ -15,6 +15,8 @@ uniform float snow_amount = 0.0;
 uniform sampler2D map_data : filter_nearest, repeat_disable;
 // Repeating noise (see TextureLibrary.Noise): R broad, G medium, B fine, A blotches.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+// Surface tiles (see TextureLibrary): layer 15 meadow, layer 10 earth.
+uniform sampler2DArray albedo_array : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D map_data_smooth : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(512.0);
 
@@ -68,7 +70,10 @@ void fragment() {
 	// Tussocks: darker clumps with lighter grass between, and a few bare specks.
 	float clumps = smoothstep(0.38, 0.62, n_mid.b);
 	float blades = texture(noise_tex, p * vec2(0.9, 0.35)).b;
-	meadow *= (0.46 + 0.62 * tuft) * (0.62 + 0.5 * clumps) * (0.8 + 0.36 * blades);
+	// Blades and tufts from the meadow tile, at two sizes so the repeat does not show.
+	vec3 turf = texture(albedo_array, vec3(p * 0.37, 15.0)).rgb;
+	vec3 turf_wide = texture(albedo_array, vec3(p.yx * 0.083 + 0.31, 15.0)).rgb;
+	meadow *= (turf / 0.26) * (0.55 + 0.45 * turf_wide / 0.21) * (0.74 + 0.36 * clumps) * (0.82 + 0.2 * tuft) * (0.9 + 0.2 * blades);
 	meadow = mix(meadow, vec3(0.16, 0.13, 0.07), smoothstep(0.70, 0.78, n_mid.g) * 0.35);
 	vec3 bare = base * (0.8 + 0.35 * n_mid.r + 0.12 * (n_near.b - 0.5));
 	base = mix(bare, meadow, grassiness);
@@ -83,7 +88,9 @@ void fragment() {
 	float patches = texture(noise_tex, world_pos.xz * 0.0155).r * 0.8 + (n_mid.g - 0.5) * 0.22 + (n_near.b - 0.5) * 0.08;
 	float cover = smoothstep(patches, patches + 0.09, snow_amount * 1.15) * flatness * above_water;
 	// Linear albedo: brighter values blow out under the sun with filmic tonemapping.
-	vec3 snow = vec3(0.30, 0.325, 0.37) * (0.9 + 0.2 * n_mid.r) * (0.96 + 0.08 * n_near.b);
+	// Drifts: wind-combed ripples, bluer and darker in the hollows.
+	float drift = smoothstep(0.25, 0.75, n_mid.r * 0.55 + texture(noise_tex, p * vec2(0.035, 0.14)).g * 0.45);
+	vec3 snow = mix(vec3(0.215, 0.25, 0.32), vec3(0.315, 0.335, 0.37), drift) * (0.95 + 0.1 * n_near.b);
 	color = mix(color, snow, cover);
 
 	vec2 uv = (floor(world_pos.xz) + 0.5) / map_size;
@@ -98,6 +105,7 @@ void fragment() {
 	float worn = max(road, yard * 0.85) * above_water;
 	vec3 dirt = vec3(0.21, 0.155, 0.095) * (0.75 + 0.4 * n_mid.r + 0.25 * (n_near.b - 0.5));
 	dirt = mix(dirt, vec3(0.30, 0.27, 0.22), smoothstep(0.66, 0.74, n_near.g) * 0.5); // pebbles
+	dirt *= clamp(dot(texture(albedo_array, vec3(p * 0.83, 10.0)).rgb, vec3(0.333)) / 0.095, 0.65, 1.3);
 	color = mix(color, dirt, worn * (1.0 - cover * 0.6));
 
 	// Crop fields: tilled soil in three ridges per cell, running along X; snow fills the furrows first.

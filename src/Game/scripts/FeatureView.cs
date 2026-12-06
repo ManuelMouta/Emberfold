@@ -22,6 +22,7 @@ public partial class FeatureView : Node3D
     private readonly Mesh?[] _meshes = new Mesh[KindCount];
     private readonly Mesh?[] _nearMeshes = new Mesh[KindCount];
     private readonly Mesh?[] _farMeshes = new Mesh[KindCount];
+    private readonly Mesh?[] _distantMeshes = new Mesh[KindCount];
 
     // One scratch buffer per kind, big enough for a full chunk; reused forever.
     private readonly float[][] _scratch = new float[KindCount][];
@@ -31,7 +32,7 @@ public partial class FeatureView : Node3D
     private uint[] _seenVersion = [];
     private uint _visualSeed;
     private int _scanCursor;
-    private bool _farDetail;
+    private int _detail;
 
     /// <summary>The material shared by every feature; SeasonController drives its parameters.</summary>
     public ShaderMaterial Material { get; private set; } = null!;
@@ -67,6 +68,8 @@ public partial class FeatureView : Node3D
         Array.Copy(_nearMeshes, _farMeshes, KindCount);
         _farMeshes[(int)FeatureKind.Conifer] = Art.NatureModels.Conifer(far: true);
         _farMeshes[(int)FeatureKind.Broadleaf] = Art.NatureModels.Broadleaf(far: true);
+        Array.Copy(_farMeshes, _distantMeshes, KindCount);
+        _distantMeshes[(int)FeatureKind.Broadleaf] = Art.NatureModels.BroadleafDistant();
         Array.Copy(_nearMeshes, _meshes, KindCount);
 
         Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/features.gdshader") };
@@ -84,15 +87,15 @@ public partial class FeatureView : Node3D
     /// Because the camera always looks down, everything on screen is at a
     /// similar distance, so one global switch replaces per-object LOD.
     /// </summary>
-    public void SetFarDetail(bool far)
+    public void SetDetail(int detail)
     {
-        if (far == _farDetail)
+        if (detail == _detail)
         {
             return;
         }
 
-        _farDetail = far;
-        Mesh?[] source = far ? _farMeshes : _nearMeshes;
+        _detail = detail;
+        Mesh?[] source = detail switch { 0 => _nearMeshes, 1 => _farMeshes, _ => _distantMeshes };
         for (int kind = 1; kind < KindCount; kind++)
         {
             _meshes[kind] = source[kind];

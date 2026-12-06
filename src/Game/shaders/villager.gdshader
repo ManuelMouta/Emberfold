@@ -1,4 +1,4 @@
-// Villagers (one MultiMesh per body shape). Per instance, INSTANCE_CUSTOM
+// Villagers and deer (one MultiMesh per body shape). Per instance, INSTANCE_CUSTOM
 // holds the clothing colour (rgb) and a walk phase (a; negative when standing).
 // The vertex colour alpha names the part: 1 main clothing, 0.75 second
 // garment, 0.5 hair, 0 its own colour; on the first three the colour rgb is
@@ -11,8 +11,10 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float snow_amount = 0.0;
 
-const float HIP_Y = 0.52;
-const float SHOULDER_Y = 0.83;
+// Pivots and reach of the limbs (the deer use the same shader with their own).
+uniform float hip_y = 0.52;
+uniform float shoulder_y = 0.83;
+uniform float leg_swing = 0.6;
 
 varying vec3 tint;
 varying float part;
@@ -34,16 +36,16 @@ void vertex() {
 		float stride = sin(t);
 		float limb = UV2.y;
 		if (limb > 0.5 && limb < 1.5) {
-			VERTEX = swing(VERTEX, HIP_Y, stride * 0.6);
-			NORMAL = swing(NORMAL, 0.0, stride * 0.6);
+			VERTEX = swing(VERTEX, hip_y, stride * leg_swing);
+			NORMAL = swing(NORMAL, 0.0, stride * leg_swing);
 		} else if (limb < 2.5 && limb > 1.5) {
-			VERTEX = swing(VERTEX, HIP_Y, -stride * 0.6);
-			NORMAL = swing(NORMAL, 0.0, -stride * 0.6);
+			VERTEX = swing(VERTEX, hip_y, -stride * leg_swing);
+			NORMAL = swing(NORMAL, 0.0, -stride * leg_swing);
 		} else if (limb > 2.5 && limb < 3.5) {
-			VERTEX = swing(VERTEX, SHOULDER_Y, -stride * 0.5);
+			VERTEX = swing(VERTEX, shoulder_y, -stride * 0.5);
 			NORMAL = swing(NORMAL, 0.0, -stride * 0.5);
 		} else if (limb > 3.5) {
-			VERTEX = swing(VERTEX, SHOULDER_Y, stride * 0.5);
+			VERTEX = swing(VERTEX, shoulder_y, stride * 0.5);
 			NORMAL = swing(NORMAL, 0.0, stride * 0.5);
 		}
 		VERTEX.y += abs(cos(t)) * 0.02;

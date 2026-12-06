@@ -243,6 +243,13 @@ public static class DevScenarios
             simulation.Villagers.SpawnPerson(dx + 4, grid.Index(cx + dx, cy - 1), simulation.Clock.Tick, -1, sex, age);
         }
 
+        // A few deer grazing on the meadow west of the barn.
+        int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])
+        {
+            simulation.Deer.Add(grid.Index(cx + dx, cy + dy), herd);
+        }
+
         return (cx, cy);
     }
 

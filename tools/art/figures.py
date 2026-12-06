@@ -1,4 +1,4 @@
-"""Builds the villager models in Blender and writes them as .mdl files.
+"""Builds the villager and deer models in Blender and writes them as .mdl files.
 
 Run through tools/build-models.sh (blender --background --python this -- OUT_DIR).
 
@@ -364,6 +364,55 @@ def woman(variant):
     return pieces
 
 
+# --- Deer ---------------------------------------------------------------------
+
+def deer():
+    """A stag, about 1.3 long and 0.75 at the shoulder. Legs swing in diagonal pairs about y = 0.6."""
+    hide = (0.43, 0.30, 0.19)
+    shank = (0.25, 0.17, 0.11)
+    pale = (0.80, 0.72, 0.58)
+    bone = (0.82, 0.76, 0.62)
+
+    def body(bm):
+        ball(bm, (0, 0.04, 0.70), (0.145, 0.42, 0.165))
+        ball(bm, (0, -0.27, 0.70), (0.135, 0.20, 0.185))
+        ball(bm, (0, 0.35, 0.715), (0.148, 0.20, 0.175))
+        limb(bm, (0, -0.38, 0.77), 0.10, (0, -0.55, 1.0), 0.062)
+        ball(bm, (0, -0.60, 1.055), (0.058, 0.095, 0.068))
+        limb(bm, (0, -0.65, 1.04), 0.044, (0, -0.755, 1.012), 0.03)
+
+    pieces = [Piece("body", OWN, 0, hide, body, 460, voxel=0.008, smooth=5)]
+    pieces.append(Piece("rump", OWN, 0, pale, lambda bm: ball(bm, (0, 0.535, 0.70), (0.085, 0.035, 0.09), 10, 7), 40, fuse=False))
+    pieces.append(Piece("tail", OWN, 0, pale, lambda bm: ball(bm, (0, 0.575, 0.755), (0.035, 0.035, 0.06), 8, 6), 30, fuse=False))
+    pieces.append(Piece("nose", OWN, 0, DARK, lambda bm: ball(bm, (0, -0.782, 1.012), (0.02, 0.016, 0.018), 8, 6), 24, fuse=False))
+    for side in (-1, 1):
+        pieces.append(Piece("eye", OWN, 0, DARK,
+                            lambda bm, side=side: ball(bm, (side * 0.05, -0.635, 1.08), (0.01, 0.014, 0.012), 8, 6), 20, fuse=False))
+        pieces.append(Piece("ear", OWN, 0, hide,
+                            lambda bm, side=side: ball(bm, (side * 0.085, -0.545, 1.115), (0.03, 0.02, 0.05), 8, 6), 30, fuse=False))
+
+        def antler(bm, side=side):
+            limb(bm, (side * 0.035, -0.565, 1.10), 0.015, (side * 0.13, -0.52, 1.29), 0.011, 8)
+            limb(bm, (side * 0.13, -0.52, 1.29), 0.011, (side * 0.11, -0.60, 1.44), 0.006, 8)
+            limb(bm, (side * 0.085, -0.545, 1.21), 0.009, (side * 0.165, -0.64, 1.31), 0.005, 8)
+            limb(bm, (side * 0.13, -0.52, 1.29), 0.009, (side * 0.205, -0.49, 1.40), 0.005, 8)
+
+        pieces.append(Piece("antler", OWN, 0, bone, antler, 130, voxel=0.004, smooth=2))
+
+        # Diagonal pairs move together: front left with hind right.
+        for y, radius, bend, tag in ((-0.30, 0.052, -0.02, 1 if side < 0 else 2), (0.37, 0.068, 0.07, 2 if side < 0 else 1)):
+            def thigh(bm, side=side, y=y, radius=radius, bend=bend):
+                limb(bm, (side * 0.085, y, 0.64), radius, (side * 0.085, y + bend, 0.34), 0.03)
+
+            def shin(bm, side=side, y=y, bend=bend):
+                limb(bm, (side * 0.085, y + bend, 0.34), 0.027, (side * 0.085, y, 0.04), 0.02)
+                ball(bm, (side * 0.085, y - 0.012, 0.025), (0.026, 0.034, 0.025))
+
+            pieces.append(Piece("thigh", OWN, tag, hide, thigh, 70))
+            pieces.append(Piece("shin", OWN, tag, shank, shin, 70, voxel=0.005))
+    return pieces
+
+
 def main():
     out_dir = sys.argv[sys.argv.index("--") + 1]
     os.makedirs(out_dir, exist_ok=True)
@@ -371,6 +420,7 @@ def main():
     for variant in (0, 1):
         build("man%d" % variant, man(variant), out_dir)
         build("woman%d" % variant, woman(variant), out_dir)
+    build("deer", deer(), out_dir)
 
 
 main()
