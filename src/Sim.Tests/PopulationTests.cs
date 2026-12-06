@@ -145,7 +145,121 @@ public class PopulationTests(ITestOutputHelper output)
         Assert.NotEqual(0, simulation.Grid.Feature[simulation.Grid.Index(60, 5)]); // too far for a child
         Assert.True(Scenario.Logs(simulation, pile) > 0);
         Assert.NotEqual(Activity.Working, simulation.Villagers.ActivityOf(baby));
-        _ = elder;
+        Assert.NotEqual(Activity.Working, simulation.Villagers.ActivityOf(elder));
+    }
+
+    [Fact]
+    public void TheRetiredDoNotWorkAndEldersAreSlowerAndCarryLess()
+    {
+        Simulation simulation = Larder();
+        Scenario.Stockpile(simulation, 10, 30);
+        Scenario.Tree(simulation, 20, 20);
+        int retired = Person(simulation, 16, 20, Sex.Male, 72);
+        Scenario.NoBuilders(simulation);
+        simulation.Commands.Enqueue(new MarkGatherCommand(20, 20, 20, 20));
+        Run(simulation, 2000);
+        Assert.NotEqual(0, simulation.Grid.Feature[simulation.Grid.Index(20, 20)]); // left alone
+        Assert.False(simulation.Villagers.IsWorkingAdult(retired));
+
+        Assert.True(WalkTicks(62) > WalkTicks(30) * 1.2, "elders walk slower");
+
+        int elderLoad = StoneLoad(62);
+        int adultLoad = StoneLoad(30);
+        Assert.True(elderLoad < adultLoad, $"elder carries {elderLoad}, adult {adultLoad}");
+
+        static int WalkTicks(int age)
+        {
+            Simulation simulation = Scenario.Flat(pantry: false, climate: "mild");
+            int villager = simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(10, 10), 0, -1, Sex.Male, age).Slot;
+            simulation.Villagers.Store.Enqueue(villager, ActionType.MoveTo, simulation.Grid.Index(40, 10), 0);
+            int ticks = 0;
+            while (simulation.Villagers.Store.ActionCount[villager] > 0 && ticks < 5000)
+            {
+                simulation.Tick();
+                ticks++;
+            }
+
+            return ticks;
+        }
+
+        static int StoneLoad(int age)
+        {
+            Simulation simulation = Scenario.Flat(pantry: false, climate: "mild");
+            simulation.Grid.SetFeature(20, 20, World.FeatureKind.Stone, 6);
+            int villager = simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(18, 20), 0, -1, Sex.Male, age).Slot;
+            simulation.Villagers.Store.ToolWear[villager] = 10_000;
+            Scenario.NoBuilders(simulation);
+            simulation.Commands.Enqueue(new MarkGatherCommand(20, 20, 20, 20));
+            for (int i = 0; i < 2000 && simulation.Villagers.Store.CarryAmount[villager] == 0; i++)
+            {
+                simulation.Tick();
+            }
+
+            return simulation.Villagers.Store.CarryAmount[villager];
+        }
+    }
+
+    [Fact]
+    public void AFullHouseHasNoMoreBabies()
+    {
+        Simulation simulation = Larder();
+        int house = House(simulation, 20, 20);
+        int family = simulation.Villagers.NewFamily();
+        int wife = Person(simulation, 10, 10, Sex.Female, 20, family);
+        int husband = Person(simulation, 11, 10, Sex.Male, 22, family);
+        simulation.Villagers.Marry(wife, husband);
+        for (int i = 0; i < 6; i++)
+        {
+            Person(simulation, 12 + i, 10, i % 2 == 0 ? Sex.Male : Sex.Female, 3, family);
+        }
+
+        List<SimEvent> events = Run(simulation, TicksPerYear);
+        Assert.Equal(8, simulation.Villagers.ResidentsOf(house));
+        Assert.DoesNotContain(events, e => e.Type == SimEventType.VillagerBorn);
+    }
+
+    [Fact]
+    public void SavingAcrossACoupleMovingInAndAnOldAgeDeathContinuesExactly()
+    {
+        Simulation simulation = Larder();
+        int woman = Person(simulation, 10, 10, Sex.Female, 20);
+        int man = Person(simulation, 12, 10, Sex.Male, 21);
+        Person(simulation, 14, 10, Sex.Male, 78);
+        using var stream = new MemoryStream();
+        SaveGame.Save(simulation, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        House(simulation, 20, 20);
+        House(loaded, 20, 20);
+
+        List<SimEvent> events = Run(simulation, TicksPerYear);
+        Run(loaded, TicksPerYear);
+        Assert.Equal(man, simulation.Villagers.SpouseOf(woman));
+        Assert.Contains(events, e => e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.OldAge);
+        Assert.Equal(simulation.ComputeStateHash(), loaded.ComputeStateHash());
+    }
+
+    [Theory]
+    [InlineData("hard", 0, 0, 0)]
+    [InlineData("medium", 0, 1, 0)]
+    [InlineData("easy", 6, 1, 1)]
+    public void EachDifficultyStartsWithItsBuildings(string difficulty, int houses, int barns, int stockpiles)
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, TestWorld.Params(seed: 71, size: 128) with { DifficultyId = difficulty });
+        Assert.Equal(houses, Count(simulation, "wooden_house"));
+        Assert.Equal(barns, Count(simulation, "storage_barn"));
+        Assert.Equal(stockpiles, Count(simulation, GameData.StockpileId));
+
+        static int Count(Simulation simulation, string id)
+        {
+            int count = 0;
+            for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+            {
+                count += simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsComplete(b) && simulation.Buildings.DefOf(b).Id == id ? 1 : 0;
+            }
+
+            return count;
+        }
     }
 
     [Fact]

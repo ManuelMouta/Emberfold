@@ -322,13 +322,18 @@ public sealed partial class VillagerSystem
         int cell = store.FromCell[slot];
         NeedsConfig needs = Needs;
 
-        // Cold first: it kills faster than hunger (and home has food too).
-        if (IsCold(slot, cell) && PlanWarmUp(slot, cell))
+        // Small children warm up only by a lit fire at home: they never go out for firewood.
+        if (AgeOf(slot) < Population.ChildWorkAge)
         {
-            return;
+            if ((IsCold(slot, cell) && CanWarmUpAtHome(slot) && PlanWarmUp(slot, cell))
+                || (IsHungry(slot, cell) && PlanEat(slot, cell)))
+            {
+                return;
+            }
         }
 
-        if (IsHungry(slot, cell) && PlanEat(slot, cell))
+        // Cold first: it kills faster than hunger (and home has food too).
+        else if ((IsCold(slot, cell) && PlanWarmUp(slot, cell)) || (IsHungry(slot, cell) && PlanEat(slot, cell)))
         {
             return;
         }
