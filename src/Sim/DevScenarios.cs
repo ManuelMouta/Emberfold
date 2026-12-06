@@ -228,7 +228,7 @@ public static class DevScenarios
         {
             if (grid.InBounds(x, cy - 2) && simulation.Buildings.Occupancy[grid.Index(x, cy - 2)] == 0)
             {
-                grid.SetRoad(x, cy - 2, RoadKind.Dirt);
+                grid.SetRoad(x, cy - 2, x > cx + 4 ? RoadKind.Stone : RoadKind.Dirt); // paved at the east end
             }
         }
 
@@ -396,6 +396,56 @@ public static class DevScenarios
                             simulation.Buildings.Add(mine, x, y, w, h);
                             return (x + (w / 2), y + (h / 2));
                         }
+                    }
+                }
+            }
+        }
+
+        return (-1, -1);
+    }
+
+    /// <summary>
+    /// A finished tunnel through the nearest thin ridge to the start (for
+    /// photographs), with a short stone road up to each mouth. Returns its west
+    /// or north mouth, or (-1, -1) when there is no ridge in reach.
+    /// </summary>
+    public static (int X, int Y) AddTunnel(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingDef tunnel = simulation.Data.Building("tunnel");
+        WorldGrid grid = simulation.Grid;
+        for (int r = 4; r < 200; r++)
+        {
+            for (int d = -r; d <= r; d++)
+            {
+                foreach ((int x, int y) in (ReadOnlySpan<(int, int)>)[(simulation.StartX + d, simulation.StartY - r), (simulation.StartX + d, simulation.StartY + r)])
+                {
+                    for (int length = 4; length <= 9; length++)
+                    {
+                        if (!grid.InBounds(x + length + 4, y) || simulation.Buildings.CheckPlacement(tunnel, x, y, length, 1) != Buildings.PlacementResult.Ok)
+                        {
+                            continue;
+                        }
+
+                        for (int i = 0; i < length; i++)
+                        {
+                            grid.SetRoad(x + i, y, RoadKind.Tunnel);
+                        }
+
+                        foreach (int step in (ReadOnlySpan<int>)[1, 2, 3])
+                        {
+                            foreach (int rx in (ReadOnlySpan<int>)[x - step, x + length - 1 + step])
+                            {
+                                if (grid.TerrainAt(rx, y) == TerrainType.Grass && simulation.Buildings.Occupancy[grid.Index(rx, y)] == 0)
+                                {
+                                    grid.ClearFeature(rx, y);
+                                    grid.SetRoad(rx, y, RoadKind.Stone);
+                                }
+                            }
+                        }
+
+                        simulation.Navigation.InvalidateRegions();
+                        return (x, y);
                     }
                 }
             }

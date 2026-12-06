@@ -23,6 +23,12 @@ public sealed class MapDataTexture
     private const double MinUploadInterval = 0.25;
     private const byte FieldGround = 128;
 
+    /// <summary>
+    /// Blue channel per road kind, read by the terrain shader: up to 0.6 is
+    /// paved ground (dirt 100, stone 150 and a tunnel's land ends), above it nothing is painted (bridge 200).
+    /// </summary>
+    private static readonly byte[] RoadByte = [0, 100, 200, 150, 150, 0, 0, 0];
+
     private readonly WorldGrid _grid;
     private readonly NavMap _nav;
     private readonly Sim.Buildings.BuildingStore _buildings;
@@ -93,7 +99,10 @@ public sealed class MapDataTexture
                 int p = index * 4;
                 _pixels[p] = (byte)(_grid.Fertility[index] * 255 / 100);
                 _pixels[p + 1] = cost == NavMap.Blocked ? (byte)0 : (byte)Math.Clamp(255 - ((cost - NavMap.BaseCost) * 10), 40, 255);
-                _pixels[p + 2] = (byte)(_grid.Road[index] * 100); // 100 dirt road, 200 bridge
+                // Inside the rock a tunnel leaves no mark (its smoothed edge would draw a dirt line).
+                _pixels[p + 2] = _grid.Road[index] == (byte)RoadKind.Tunnel && _grid.Terrain[index] == (byte)TerrainType.Mountain
+                    ? (byte)0
+                    : RoadByte[_grid.Road[index]];
                 int building = _buildings.BuildingAt(index);
                 byte ground = 0;
                 if (building >= 0 && _buildings.DefOf(building).BecomesRoad == RoadKind.None)

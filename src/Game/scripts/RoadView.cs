@@ -4,8 +4,9 @@ using Godot;
 namespace Banished2.Game;
 
 /// <summary>
-/// Draws wooden bridges (dirt roads are painted by the terrain shader). Bridges
-/// change rarely, so the whole set is rebuilt when any chunk's ground changes.
+/// Draws wooden bridges and tunnel mouths (dirt and stone roads are painted by
+/// the terrain shader). They change rarely, so the whole set is rebuilt when
+/// any chunk's ground changes.
 /// </summary>
 public partial class RoadView : Node3D
 {
@@ -14,11 +15,25 @@ public partial class RoadView : Node3D
 
     private WorldGrid _grid = null!;
     private MultiMeshInstance3D _decks = null!;
+    private MultiMeshInstance3D _portals = null!;
+    private TerrainPicker _picker = null!;
     private long _seenVersion = -1;
 
-    public void Setup(WorldGrid grid)
+    public void Setup(WorldGrid grid, TerrainPicker picker)
     {
         _grid = grid;
+        _picker = picker;
+        _portals = new MultiMeshInstance3D
+        {
+            Name = "TunnelMouths",
+            Multimesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                Mesh = Art.BuildingModels.TunnelMouth(),
+            },
+            MaterialOverride = Art.ArtMaterials.Model,
+        };
+        AddChild(_portals);
         _decks = new MultiMeshInstance3D
         {
             Name = "BridgeDecks",
@@ -52,11 +67,18 @@ public partial class RoadView : Node3D
     private void Rebuild()
     {
         var transforms = new List<Transform3D>();
+        var portals = new List<Transform3D>();
         for (int y = 0; y < _grid.Height; y++)
         {
             for (int x = 0; x < _grid.Width; x++)
             {
-                if (_grid.Road[_grid.Index(x, y)] != (byte)RoadKind.WoodenBridge)
+                int index = _grid.Index(x, y);
+                if (_grid.Road[index] == (byte)RoadKind.Tunnel && _grid.Terrain[index] != (byte)TerrainType.Mountain)
+                {
+                    AddMouth(portals, x, y);
+                }
+
+                if (_grid.Road[index] != (byte)RoadKind.WoodenBridge)
                 {
                     continue;
                 }
@@ -68,11 +90,36 @@ public partial class RoadView : Node3D
             }
         }
 
-        MultiMesh multimesh = _decks.Multimesh;
+        Fill(_decks.Multimesh, transforms);
+        Fill(_portals.Multimesh, portals);
+    }
+
+    private static void Fill(MultiMesh multimesh, List<Transform3D> transforms)
+    {
         multimesh.InstanceCount = transforms.Count;
         for (int i = 0; i < transforms.Count; i++)
         {
             multimesh.SetInstanceTransform(i, transforms[i]);
+        }
+    }
+
+    /// <summary>A mouth on the land end of a tunnel, facing the rock it goes into.</summary>
+    private void AddMouth(List<Transform3D> portals, int x, int y)
+    {
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+        {
+            int nx = x + dx;
+            int ny = y + dy;
+            if (!_grid.InBounds(nx, ny) || _grid.Road[_grid.Index(nx, ny)] != (byte)RoadKind.Tunnel
+                || _grid.Terrain[_grid.Index(nx, ny)] != (byte)TerrainType.Mountain)
+            {
+                continue;
+            }
+
+            // The model faces +X; turn it toward the rock.
+            float yaw = -Mathf.Atan2(dy, dx);
+            float ground = _picker.HeightAt(x + 0.5f, y + 0.5f);
+            portals.Add(new Transform3D(new Basis(Vector3.Up, yaw), new Vector3(x + 0.5f, ground, y + 0.5f)));
         }
     }
 

@@ -32,6 +32,12 @@ public enum RoadKind : byte
     None = 0,
     Dirt = 1,
     WoodenBridge = 2,
+
+    /// <summary>Paved: faster than dirt (task 9.5).</summary>
+    Stone = 3,
+
+    /// <summary>Through a mountain; the cells keep their terrain.</summary>
+    Tunnel = 4,
 }
 
 public enum TreeStage : byte
@@ -174,11 +180,15 @@ public sealed class WorldGrid
     /// </summary>
     public int RoadCellCount { get; private set; }
 
+    /// <summary>Cells with a stone road, derived like <see cref="RoadCellCount"/>.</summary>
+    public int StoneRoadCellCount { get; private set; }
+
     /// <summary>Sets the road of a cell and flags its chunk for redraw.</summary>
     public void SetRoad(int x, int y, RoadKind road)
     {
         int index = Index(x, y);
         RoadCellCount += (road != RoadKind.None ? 1 : 0) - (Road[index] != 0 ? 1 : 0);
+        StoneRoadCellCount += (road == RoadKind.Stone ? 1 : 0) - (Road[index] == (byte)RoadKind.Stone ? 1 : 0);
         Road[index] = (byte)road;
         TerrainVersion[ChunkOfCell(x, y)]++;
     }
@@ -191,7 +201,11 @@ public sealed class WorldGrid
     }
 
     /// <summary>Recomputes derived counters after the layers were loaded.</summary>
-    internal void RecountRoads() => RoadCellCount = Road.Length - Road.AsSpan().Count((byte)0);
+    internal void RecountRoads()
+    {
+        RoadCellCount = Road.Length - Road.AsSpan().Count((byte)0);
+        StoneRoadCellCount = Road.AsSpan().Count((byte)RoadKind.Stone);
+    }
 
     /// <summary>Sets the fertility of a cell (0-100) and flags its chunk for redraw.</summary>
     public void SetFertility(int index, int value)

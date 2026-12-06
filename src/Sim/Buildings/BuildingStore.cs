@@ -25,6 +25,7 @@ public enum PlacementResult
     NeedsShore,
     NeedsMountain,
     Pit,
+    NeedsRock,
 }
 
 /// <summary>Life of a building. Values are part of the save format.</summary>
@@ -534,9 +535,12 @@ public sealed class BuildingStore
             return PlacementResult.OutOfMap;
         }
 
-        return def.Shape == PlacementShape.Bridge
-            ? CheckBridge(x, y, width, height)
-            : CheckLand(def, x, y, width, height);
+        return def.Shape switch
+        {
+            PlacementShape.Bridge => CheckCrossing(x, y, width, height, TerrainType.Water),
+            PlacementShape.Tunnel => CheckCrossing(x, y, width, height, TerrainType.Mountain),
+            _ => CheckLand(def, x, y, width, height),
+        };
     }
 
     private static bool SizeAllowed(BuildingDef def, int width, int height)
@@ -643,7 +647,8 @@ public sealed class BuildingStore
     private int IsWater(int x, int y) =>
         _grid.InBounds(x, y) && _grid.Terrain[_grid.Index(x, y)] == (byte)TerrainType.Water ? 1 : 0;
 
-    private PlacementResult CheckBridge(int x, int y, int width, int height)
+    /// <summary>A bridge over water or a tunnel through rock: land at both ends, only that terrain between.</summary>
+    private PlacementResult CheckCrossing(int x, int y, int width, int height, TerrainType crossed)
     {
         int length = Math.Max(width, height);
         for (int i = 0; i < length; i++)
@@ -659,9 +664,10 @@ public sealed class BuildingStore
                 return PlacementResult.Occupied;
             }
 
-            if (end ? terrain is TerrainType.Water or TerrainType.Mountain : terrain != TerrainType.Water)
+            if (end ? terrain is TerrainType.Water or TerrainType.Mountain or TerrainType.Pit : terrain != crossed)
             {
-                return end ? PlacementResult.NeedsLandAtEnds : PlacementResult.NeedsWater;
+                return end ? PlacementResult.NeedsLandAtEnds
+                    : crossed == TerrainType.Water ? PlacementResult.NeedsWater : PlacementResult.NeedsRock;
             }
         }
 

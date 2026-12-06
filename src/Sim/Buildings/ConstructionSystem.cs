@@ -158,12 +158,17 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
             {
                 for (int cx = x; cx < x + width; cx++)
                 {
-                    grid.SetRoad(cx, cy, def.BecomesRoad);
+                    // A dirt road over a better one keeps the better one.
+                    var current = (RoadKind)grid.Road[grid.Index(cx, cy)];
+                    if (current is RoadKind.None or RoadKind.Dirt || def.BecomesRoad is RoadKind.WoodenBridge or RoadKind.Tunnel)
+                    {
+                        grid.SetRoad(cx, cy, def.BecomesRoad);
+                    }
                 }
             }
 
-            // A bridge joins the two banks: reachability changes.
-            if (def.BecomesRoad == RoadKind.WoodenBridge)
+            // A bridge or tunnel joins two sides: reachability changes.
+            if (def.BecomesRoad is RoadKind.WoodenBridge or RoadKind.Tunnel)
             {
                 nav.InvalidateRegions();
             }

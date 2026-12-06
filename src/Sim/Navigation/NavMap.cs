@@ -24,6 +24,9 @@ public sealed class NavMap
     /// <summary>Dirt roads and wooden bridges: 20 / 17 = +17.6% speed (original game: about +17%).</summary>
     public const byte RoadCost = 17;
 
+    /// <summary>Stone roads: 20 / 15 = +33% speed (our figure; the original only says "faster").</summary>
+    public const byte StoneRoadCost = 15;
+
     private const int FeatureKinds = 8;
 
     private static readonly byte[] CostTable = BuildCostTable();
@@ -49,7 +52,7 @@ public sealed class NavMap
     /// the map has no roads it is the cost of grass, which keeps the estimate
     /// sharp (2.5 times fewer cells searched than assuming roads everywhere).
     /// </summary>
-    public int MinCost => _grid.RoadCellCount > 0 ? RoadCost : BaseCost;
+    public int MinCost => _grid.StoneRoadCellCount > 0 ? StoneRoadCost : _grid.RoadCellCount > 0 ? RoadCost : BaseCost;
 
     public int RegionCount { get; private set; }
 
@@ -63,20 +66,20 @@ public sealed class NavMap
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte CostAt(int index) =>
         _blocked[index] != 0 ? Blocked
-        : _grid.Road[index] != 0 ? RoadCost
+        : _grid.Road[index] != 0 ? (_grid.Road[index] == (byte)RoadKind.Stone ? StoneRoadCost : RoadCost)
         : CostTable[(_grid.Terrain[index] * FeatureKinds) + _grid.Feature[index]];
 
     /// <summary>
     /// Cost from the ground and buildings alone, for the coarse graph. It must
     /// change only when passability changes (which bumps
     /// <see cref="TopologyVersion"/> and rebuilds the graph): trees and dirt
-    /// roads are ignored, and a bridge only makes water passable. Otherwise a
+    /// roads are ignored, and a bridge or tunnel only makes water or rock passable. Otherwise a
     /// graph rebuilt after loading would differ from the live one.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte GroundCostAt(int index) =>
         _blocked[index] != 0 ? Blocked
-        : _grid.Road[index] == (byte)RoadKind.WoodenBridge ? BaseCost
+        : _grid.Road[index] is (byte)RoadKind.WoodenBridge or (byte)RoadKind.Tunnel ? BaseCost
         : CostTable[_grid.Terrain[index] * FeatureKinds];
 
     /// <summary>Marks a cell as blocked or free because of a building (not walkable).</summary>

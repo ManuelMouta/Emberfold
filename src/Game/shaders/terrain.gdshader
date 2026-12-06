@@ -112,6 +112,16 @@ void fragment() {
 	dirt *= clamp(dot(texture(albedo_array, vec3(p * 0.83, 10.0)).rgb, vec3(0.333)) / 0.095, 0.65, 1.3);
 	color = mix(color, dirt, worn * (1.0 - cover * 0.6));
 
+	// Stone roads: cobbles in staggered rows, grey-brown, with dark joints.
+	float paved = data.b > 0.6 ? 0.0 : smoothstep(0.48, 0.56, smooth_data.b + ragged * 0.15) * above_water;
+	vec2 cobble = p * 3.2;
+	cobble.x += step(1.0, mod(floor(cobble.y), 2.0)) * 0.5;
+	vec2 cell = fract(cobble) - 0.5;
+	float joint = smoothstep(0.36, 0.48, max(abs(cell.x), abs(cell.y)) + (n_near.b - 0.5) * 0.1);
+	vec3 stone = vec3(0.33, 0.31, 0.28) * (0.8 + 0.35 * fract(sin(dot(floor(cobble), vec2(12.9898, 78.233))) * 43758.5453));
+	stone = mix(stone, vec3(0.12, 0.10, 0.08), joint * 0.75);
+	color = mix(color, stone, paved * (1.0 - cover * 0.5));
+
 	// Crop fields: tilled soil in three ridges per cell, running along X; snow fills the furrows first.
 	float field = step(0.4, data.a) * step(data.a, 0.6) * above_water;
 	float ridge = sin(p.y * 18.8496 - 1.5708 + (n_near.g - 0.5) * 1.4) * 0.5 + 0.5;

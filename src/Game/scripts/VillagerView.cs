@@ -192,9 +192,15 @@ public partial class VillagerView : Node3D
             float wy = _picker.HeightAt(wx, wz);
             int cellX = Math.Clamp((int)wx, 0, _simulation.Grid.Width - 1);
             int cellZ = Math.Clamp((int)wz, 0, _simulation.Grid.Height - 1);
-            if (_simulation.Grid.Road[_simulation.Grid.Index(cellX, cellZ)] == (byte)Sim.World.RoadKind.WoodenBridge)
+            int cellIndex = _simulation.Grid.Index(cellX, cellZ);
+            if (_simulation.Grid.Road[cellIndex] == (byte)Sim.World.RoadKind.WoodenBridge)
             {
                 wy = Math.Max(wy, Sim.World.WorldGrid.WaterLevel + RoadView.DeckHeight);
+            }
+            else if (_simulation.Grid.Road[cellIndex] == (byte)Sim.World.RoadKind.Tunnel
+                && _simulation.Grid.Terrain[cellIndex] == (byte)Sim.World.TerrainType.Mountain)
+            {
+                wy -= 40f; // inside the tunnel: out of sight under the rock
             }
 
             var position = new Vector3(wx, wy, wz);

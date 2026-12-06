@@ -185,6 +185,9 @@ public enum PlacementShape
 
     /// <summary>A straight line over water with dry land at both ends (bridges).</summary>
     Bridge,
+
+    /// <summary>A straight line through mountain with dry land at both ends (tunnels).</summary>
+    Tunnel,
 }
 
 public sealed record BuildingDef

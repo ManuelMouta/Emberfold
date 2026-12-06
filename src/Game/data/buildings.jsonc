@@ -193,6 +193,21 @@
       "width": 6, "height": 5,
       "cost": { "labor": 150, "items": { "log": 100, "stone": 45 } },
       "housingCapacity": 25, "households": 5, "homeStorageCapacity": 900
+    },
+    {
+      // Original: 1 stone and a little labour per cell; faster than dirt. Can be
+      // laid over a dirt road to upgrade it. Speed: our figure (+33%, dirt +17%).
+      "id": "stone_road", "name": "Estrada de pedra", "category": "Infrastructure",
+      "resizable": true, "minSize": 1, "maxSize": 64, "walkable": true,
+      "shape": "Line", "becomesRoad": "Stone",
+      "costPerCell": { "labor": 2, "items": { "stone": 1 } }
+    },
+    {
+      // Original: 4 stone and 5 labour per unit of length; crosses mountain only.
+      "id": "tunnel", "name": "Túnel", "category": "Infrastructure",
+      "resizable": true, "minSize": 3, "maxSize": 40,
+      "shape": "Tunnel", "becomesRoad": "Tunnel",
+      "costPerCell": { "labor": 5, "items": { "stone": 4 } }
     }
   ]
 }

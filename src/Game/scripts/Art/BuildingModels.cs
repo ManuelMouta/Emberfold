@@ -195,6 +195,48 @@ public static class BuildingModels
         return b.ToMesh();
     }
 
+    /// <summary>
+    /// A tunnel mouth on the land end of a tunnel: a dressed-stone face set into
+    /// the rock, a dark arched opening on the +X side and timber props.
+    /// </summary>
+    public static ArrayMesh TunnelMouth()
+    {
+        var b = new ModelBuilder();
+        var dressed = new Color(0.82f, 0.79f, 0.72f);
+        var dark = new Color(0.03f, 0.03f, 0.03f);
+
+        // Face wall at the cell edge.
+        b.Box(new Vector3(0.35f, -0.3f, -0.95f), new Vector3(0.6f, 1.7f, -0.42f), Surface.Stone, dressed);
+        b.Box(new Vector3(0.35f, -0.3f, 0.42f), new Vector3(0.6f, 1.7f, 0.95f), Surface.Stone, dressed);
+        b.Box(new Vector3(0.35f, 1.35f, -0.42f), new Vector3(0.6f, 1.7f, 0.42f), Surface.Stone, dressed);
+        // Rough stones heaped against the back of the wall, in the mountain's grey.
+        var rock = new Color(0.5f, 0.49f, 0.47f);
+        b.Box(new Vector3(0.6f, -0.3f, -0.9f), new Vector3(1.0f, 1.3f, 0.9f), Surface.Rock, rock);
+        b.Box(new Vector3(1.0f, -0.3f, -0.7f), new Vector3(1.35f, 0.8f, 0.7f), Surface.Rock, rock);
+
+        // Arch: voussoirs around the top of the opening.
+        for (int i = 0; i <= 6; i++)
+        {
+            float angle = Mathf.Pi * i / 6f;
+            float z = Mathf.Cos(angle) * 0.42f;
+            float y = 1.0f + (Mathf.Sin(angle) * 0.35f);
+            b.Box(new Vector3(0.3f, y - 0.07f, z - 0.07f), new Vector3(0.62f, y + 0.07f, z + 0.07f), Surface.Stone, new Color(0.92f, 0.9f, 0.84f));
+        }
+
+        // The dark inside, and a timber frame just within.
+        b.Quad(new Vector3(0.45f, -0.05f, 0.42f), new Vector3(0.45f, -0.05f, -0.42f), new Vector3(0.45f, 1.35f, -0.42f), new Vector3(0.45f, 1.35f, 0.42f), Vector3.Left, Surface.Plain, dark);
+        Post(b, 0.48f, -0.36f, -0.05f, 1.05f, 0.07f);
+        Post(b, 0.48f, 0.36f, -0.05f, 1.05f, 0.07f);
+        b.Beam(new Vector3(0.48f, 1.05f, -0.4f), new Vector3(0.48f, 1.05f, 0.4f), 0.08f, 0.08f, Surface.Timber);
+
+        // Paving in front, a lantern post and some spoil.
+        b.Box(new Vector3(-0.5f, -0.05f, -0.42f), new Vector3(0.35f, 0.03f, 0.42f), Surface.Stone);
+        Post(b, 0.1f, -0.62f, -0.1f, 1.3f, 0.06f);
+        b.Box(new Vector3(0.02f, 1.18f, -0.68f), new Vector3(0.18f, 1.36f, -0.56f), Surface.Plain, new Color(1f, 0.78f, 0.4f));
+        b.Box(new Vector3(-0.2f, -0.05f, 0.55f), new Vector3(0.25f, 0.18f, 0.85f), Surface.Rock);
+        return b.ToMesh();
+    }
+
     /// <summary>Where smoke rises from (chimney tops), in the model's space.</summary>
     public static Vector3[] SmokePoints(string id, int variant) =>
         Chimneys.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Vector3[]? points) ? points : [];
