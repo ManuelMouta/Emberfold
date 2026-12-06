@@ -46,6 +46,47 @@ public class ReferenceBotTests
         Assert.True(simulation.Buildings.TotalStock(firewood) + HouseFirewood(simulation) > 0, "Firewood ran out.");
     }
 
+    /// <summary>
+    /// Phase 5 criterion: a village with a field, gatherers and a hunter gets
+    /// through three years, including a harsh winter (these seeds roll one,
+    /// which the test checks).
+    /// </summary>
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(6UL)]
+    [InlineData(20UL)]
+    public void AVillageWithFieldsGetsThroughThreeYearsIncludingAHarshWinter(ulong seed)
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", "hard"));
+        var bot = new ReferenceBot();
+        int deaths = 0;
+        bool harshWinter = false;
+        int wheat = simulation.Data.Resource("wheat").Index;
+        int lastWheat = 0;
+        int wheatIn = 0;
+        for (int i = 0; i <= 3 * TicksPerYear; i++)
+        {
+            bot.Update(simulation);
+            simulation.Tick();
+            harshWinter |= simulation.Clock.Month >= 9 && simulation.Climate.Winter == Climate.WinterSeverity.Harsh;
+            int stock = simulation.Buildings.TotalStock(wheat);
+            wheatIn += Math.Max(0, stock - lastWheat);
+            lastWheat = stock;
+            foreach (SimEvent e in simulation.Events.Pending)
+            {
+                deaths += e.Type == SimEventType.VillagerDied ? 1 : 0;
+            }
+
+            simulation.Events.Clear();
+        }
+
+        Assert.True(harshWinter, "This seed should have rolled a harsh winter.");
+        Assert.Equal(0, deaths);
+        Assert.Equal(8, simulation.Villagers.Store.Slots.Count);
+        Assert.True(wheatIn > 600, $"wheat harvested: {wheatIn}");
+        Assert.True(simulation.Villagers.Store.CountWith(Profession.Gatherer) > 0);
+    }
+
     private static int HouseFirewood(Simulation simulation)
     {
         int total = 0;

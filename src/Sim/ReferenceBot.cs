@@ -15,13 +15,17 @@ namespace Banished2.Sim;
 /// The plan: mark stone around the start and lay a stockpile; build
 /// one house per family; once the houses stand, a wood cutter and a
 /// gatherer's hut (placed where the bushes are), with two gatherers, then a
-/// barn. Whenever wood or stone runs short it marks more of the closest.
+/// barn; once the barn stands, a 56-cell field on the most fertile ground and
+/// a hunting cabin towards the closest herd, with one hunter. Whenever wood or stone runs short it marks more of the closest.
 /// </remarks>
 public sealed class ReferenceBot
 {
     private const int GatherRadius = 40;
     private const int StockpileSize = 6;
     private const int Gatherers = 2;
+    private const int Hunters = 1;
+    private const int FieldWidth = 8;
+    private const int FieldHeight = 7;
     private const int MaterialsCheckTicks = 100;
     private const int WantedLogs = 120;
     private const int OpenTasksLow = 40;
@@ -68,6 +72,126 @@ public sealed class ReferenceBot
                 }
 
                 break;
+
+            case 3:
+                if (Find(simulation, "storage_barn") is int barn && simulation.Buildings.IsComplete(barn))
+                {
+                    PlaceFieldAndCabin(simulation);
+                    _stage = 4;
+                }
+
+                break;
+
+            case 4:
+                if (Find(simulation, "hunting_cabin") is int cabin && simulation.Buildings.IsComplete(cabin))
+                {
+                    simulation.Commands.Enqueue(new SetWorkersCommand(cabin, simulation.Buildings.Slots.IdOf(cabin).Generation, Hunters));
+                    _stage = 5;
+                }
+
+                break;
+        }
+    }
+
+    private static int? Find(Simulation simulation, string id)
+    {
+        for (int slot = 0; slot < simulation.Buildings.Slots.HighWater; slot++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(slot) && simulation.Buildings.DefOf(slot).Id == id)
+            {
+                return slot;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A field on the most fertile free ground near the village and a hunting cabin by the closest herd.</summary>
+    private static void PlaceFieldAndCabin(Simulation simulation)
+    {
+        WorldGrid grid = simulation.Grid;
+        int center = simulation.SettlementCell;
+        int cx = center % grid.Width;
+        int cy = center / grid.Width;
+        BuildingDef field = simulation.Data.Building("crop_field");
+        var reserved = new List<(int X, int Y, int W, int H)>();
+        (int X, int Y) best = (-1, -1);
+        int bestFertility = -1;
+        for (int y = cy - 30; y <= cy + 30; y += 2)
+        {
+            for (int x = cx - 30; x <= cx + 30; x += 2)
+            {
+                if (!Fits(simulation, field, x, y, FieldWidth, FieldHeight, reserved) || !simulation.Navigation.Reachable(center, grid.Index(x - 1, y - 1)))
+                {
+                    continue;
+                }
+
+                int fertility = 0;
+                for (int fy = y; fy < y + FieldHeight; fy++)
+                {
+                    for (int fx = x; fx < x + FieldWidth; fx++)
+                    {
+                        fertility += grid.Fertility[grid.Index(fx, fy)];
+                    }
+                }
+
+                if (fertility > bestFertility)
+                {
+                    bestFertility = fertility;
+                    best = (x, y);
+                }
+            }
+        }
+
+        if (best.X >= 0)
+        {
+            reserved.Add((best.X, best.Y, FieldWidth, FieldHeight));
+            simulation.Commands.Enqueue(new PlaceBuildingCommand("crop_field", best.X, best.Y, FieldWidth, FieldHeight));
+        }
+
+        int herdCell = -1;
+        int herdDistance = int.MaxValue;
+        for (int herd = 0; herd < simulation.Deer.HerdCount; herd++)
+        {
+            int c = simulation.Deer.HerdCenter(herd);
+            int distance = Math.Max(Math.Abs((c % grid.Width) - cx), Math.Abs((c / grid.Width) - cy));
+            if (distance < herdDistance && simulation.Navigation.Reachable(center, c))
+            {
+                herdDistance = distance;
+                herdCell = c;
+            }
+        }
+
+        if (herdCell >= 0)
+        {
+            // Halfway between the village and the herd: in reach of both.
+            int hx = (cx + (herdCell % grid.Width)) / 2;
+            int hy = (cy + (herdCell / grid.Width)) / 2;
+            PlaceNear(simulation, "hunting_cabin", hx, hy, reserved);
+        }
+    }
+
+    private static void PlaceNear(Simulation simulation, string id, int x0, int y0, List<(int X, int Y, int W, int H)> reserved)
+    {
+        BuildingDef def = simulation.Data.Building(id);
+        for (int r = 0; r < 30; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = x0 + dx;
+                    int y = y0 + dy;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r
+                        && Fits(simulation, def, x, y, def.Width, def.Height, reserved)
+                        && simulation.Navigation.Reachable(simulation.SettlementCell, simulation.Grid.Index(x - 1, y - 1)))
+                    {
+                        reserved.Add((x, y, def.Width, def.Height));
+                        simulation.Commands.Enqueue(new PlaceBuildingCommand(id, x, y, def.Width, def.Height));
+                        return;
+                    }
+                }
+            }
         }
     }
 
