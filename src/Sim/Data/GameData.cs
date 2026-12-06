@@ -14,25 +14,34 @@ public sealed class DirectoryDataSource(string directory) : IDataSource
     public string ReadText(string fileName) => File.ReadAllText(Path.Combine(directory, fileName));
 }
 
-/// <summary>Finds the repository's /data folder during development, tests and benchmarks.</summary>
+/// <summary>
+/// Finds the game's data folder on disk for tests and benchmarks. The files
+/// live inside the Godot project (src/Game/data) so that they ship with the
+/// exported game; the game itself reads them through Godot, not from disk.
+/// </summary>
 public static class DataLocator
 {
-    /// <summary>Walks up from <paramref name="startDirectory"/> until a folder containing data/config.json is found.</summary>
+    private static readonly string[] Candidates = [Path.Combine("src", "Game", "data"), "data"];
+
+    /// <summary>Walks up from <paramref name="startDirectory"/> until the data folder is found.</summary>
     public static string FindDataDirectory(string? startDirectory = null)
     {
         var directory = new DirectoryInfo(startDirectory ?? AppContext.BaseDirectory);
         while (directory is not null)
         {
-            string candidate = Path.Combine(directory.FullName, "data");
-            if (File.Exists(Path.Combine(candidate, GameData.ConfigFile)))
+            foreach (string relative in Candidates)
             {
-                return candidate;
+                string candidate = Path.Combine(directory.FullName, relative);
+                if (File.Exists(Path.Combine(candidate, GameData.ConfigFile)))
+                {
+                    return candidate;
+                }
             }
 
             directory = directory.Parent;
         }
 
-        throw new DirectoryNotFoundException("Could not find the game's data folder (data/config.json).");
+        throw new DirectoryNotFoundException($"Could not find the game's data folder (src/Game/data/{GameData.ConfigFile}).");
     }
 }
 
@@ -58,11 +67,16 @@ public sealed class GameDataException(IReadOnlyList<string> errors)
 /// </summary>
 public sealed class GameData
 {
-    public const string ConfigFile = "config.json";
-    public const string ResourcesFileName = "resources.json";
-    public const string BuildingsFileName = "buildings.json";
-    public const string ClimatesFileName = "climates.json";
-    public const string DifficultiesFileName = "difficulties.json";
+    // ".jsonc" (JSON with comments): Godot would try to parse ".json" files as
+    // strict JSON resources and reject the comments that document the values.
+    public const string ConfigFile = "config.jsonc";
+    public const string ResourcesFileName = "resources.jsonc";
+    public const string BuildingsFileName = "buildings.jsonc";
+    public const string ClimatesFileName = "climates.jsonc";
+    public const string DifficultiesFileName = "difficulties.jsonc";
+
+    /// <summary>Every file that makes up the game data, for packaging checks.</summary>
+    public static readonly string[] AllFiles = [ConfigFile, ResourcesFileName, BuildingsFileName, ClimatesFileName, DifficultiesFileName];
 
     private readonly Dictionary<string, ResourceDef> _resourcesById;
     private readonly Dictionary<string, BuildingDef> _buildingsById;

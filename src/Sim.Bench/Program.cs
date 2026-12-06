@@ -91,10 +91,15 @@ startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();
 results.Add(new Measurement("Hash do estado", ElapsedMs(startTicks), "ms", 10));
 
+SaveGame.Capture(simulation); // warm-up
+startTicks = Stopwatch.GetTimestamp();
+SaveGame.Snapshot snapshot = SaveGame.Capture(simulation);
+results.Add(new Measurement("Gravar: cópia no fio do jogo", ElapsedMs(startTicks), "ms", 2));
+
 using var saveStream = new MemoryStream();
 startTicks = Stopwatch.GetTimestamp();
-SaveGame.Save(simulation, saveStream);
-results.Add(new Measurement("Gravar jogo", ElapsedMs(startTicks), "ms", 100));
+snapshot.WriteTo(saveStream);
+results.Add(new Measurement("Gravar: escrita em segundo plano", ElapsedMs(startTicks), "ms", 100));
 results.Add(new Measurement("Tamanho da gravação", saveStream.Length / 1024.0, "KB", 2048));
 
 saveStream.Position = 0;

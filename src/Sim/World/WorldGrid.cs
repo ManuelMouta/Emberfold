@@ -180,7 +180,37 @@ public sealed class WorldGrid
 
     public int CountTrees() => CountFeature(FeatureKind.Conifer) + CountFeature(FeatureKind.Broadleaf);
 
-    internal void AddTo(ref StateHasher hasher)
+    internal void AddTo(ref StateHasher hasher) => GetLayers().AddTo(ref hasher);
+
+    /// <summary>The persistent layers, by reference (no copy).</summary>
+    internal GridLayers GetLayers() => new(Width, Height, Elevation, Terrain, Fertility, Feature, FeatureData);
+
+    /// <summary>Copies of the persistent layers, safe to read on another thread.</summary>
+    internal GridLayers CopyLayers() => new(
+        Width,
+        Height,
+        (float[])Elevation.Clone(),
+        (byte[])Terrain.Clone(),
+        (byte[])Fertility.Clone(),
+        (byte[])Feature.Clone(),
+        (byte[])FeatureData.Clone());
+}
+
+/// <summary>
+/// The layers of the map that define the game state (chunk versions are not
+/// included: they only tell the renderer what to redraw). Saving, loading and
+/// hashing all go through this single list, so they can never disagree.
+/// </summary>
+internal sealed record GridLayers(
+    int Width,
+    int Height,
+    float[] Elevation,
+    byte[] Terrain,
+    byte[] Fertility,
+    byte[] Feature,
+    byte[] FeatureData)
+{
+    public void AddTo(ref StateHasher hasher)
     {
         hasher.Add(Width);
         hasher.Add(Height);
@@ -189,5 +219,23 @@ public sealed class WorldGrid
         hasher.Add<byte>(Fertility);
         hasher.Add<byte>(Feature);
         hasher.Add<byte>(FeatureData);
+    }
+
+    public void WriteTo(Stream stream)
+    {
+        stream.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Elevation.AsSpan()));
+        stream.Write(Terrain);
+        stream.Write(Fertility);
+        stream.Write(Feature);
+        stream.Write(FeatureData);
+    }
+
+    public void ReadFrom(Stream stream)
+    {
+        stream.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(Elevation.AsSpan()));
+        stream.ReadExactly(Terrain);
+        stream.ReadExactly(Fertility);
+        stream.ReadExactly(Feature);
+        stream.ReadExactly(FeatureData);
     }
 }

@@ -4,19 +4,54 @@ using Banished2.Sim.World;
 namespace Banished2.Sim;
 
 /// <summary>
+/// Stable numeric id of every command type. Part of the save format (the
+/// command log): never renumber, only append.
+/// </summary>
+public enum CommandType : ushort
+{
+    ClearFeatures = 1,
+}
+
+/// <summary>
 /// A player action. Commands are the only way the interface may change the
 /// simulation; they are applied at the start of the next tick, in the order
 /// they were issued. This keeps the game reproducible and lets tests drive it
 /// exactly like a player would.
 /// </summary>
+/// <remarks>
+/// Every command must be serialisable: applied commands are recorded in the
+/// command log, which is stored in save files so a game can be replayed.
+/// </remarks>
 public abstract record SimCommand
 {
+    public abstract CommandType Type { get; }
+
     internal abstract void Apply(Simulation simulation);
+
+    internal abstract void WriteBody(BinaryWriter writer);
+
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write((ushort)Type);
+        WriteBody(writer);
+    }
+
+    internal static SimCommand Read(BinaryReader reader)
+    {
+        var type = (CommandType)reader.ReadUInt16();
+        return type switch
+        {
+            CommandType.ClearFeatures => ClearFeaturesCommand.ReadBody(reader),
+            _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
+        };
+    }
 }
 
 /// <summary>Removes every natural feature inside a rectangle of cells (inclusive bounds).</summary>
 public sealed record ClearFeaturesCommand(int MinX, int MinY, int MaxX, int MaxY) : SimCommand
 {
+    public override CommandType Type => CommandType.ClearFeatures;
+
     internal override void Apply(Simulation simulation)
     {
         WorldGrid grid = simulation.Grid;
@@ -35,13 +70,31 @@ public sealed record ClearFeaturesCommand(int MinX, int MinY, int MaxX, int MaxY
             }
         }
     }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(MinX);
+        writer.Write(MinY);
+        writer.Write(MaxX);
+        writer.Write(MaxY);
+    }
+
+    internal static ClearFeaturesCommand ReadBody(BinaryReader reader) =>
+        new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
 }
+
+/// <summary>A command together with the tick at whose start it was applied.</summary>
+public readonly record struct LoggedCommand(long Tick, SimCommand Command);
 
 public sealed class CommandQueue
 {
     private readonly List<SimCommand> _pending = [];
+    private readonly List<LoggedCommand> _log = [];
 
     public int Count => _pending.Count;
+
+    /// <summary>Every command applied since the game started, in order.</summary>
+    public IReadOnlyList<LoggedCommand> Log => _log;
 
     public void Enqueue(SimCommand command)
     {
@@ -56,12 +109,42 @@ public sealed class CommandQueue
             return;
         }
 
+        // Recorded with the tick counter before it advances: replaying means
+        // enqueuing each command when the clock shows this same value.
+        long tick = simulation.Clock.Tick;
         foreach (SimCommand command in _pending)
         {
+            _log.Add(new LoggedCommand(tick, command));
             command.Apply(simulation);
         }
 
         _pending.Clear();
+    }
+
+    internal void WriteLog(BinaryWriter writer)
+    {
+        writer.Write(_log.Count);
+        foreach (LoggedCommand entry in _log)
+        {
+            writer.Write(entry.Tick);
+            entry.Command.Write(writer);
+        }
+    }
+
+    internal void ReadLog(BinaryReader reader)
+    {
+        _log.Clear();
+        int count = reader.ReadInt32();
+        if (count < 0)
+        {
+            throw new InvalidDataException("Negative command count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            long tick = reader.ReadInt64();
+            _log.Add(new LoggedCommand(tick, SimCommand.Read(reader)));
+        }
     }
 }
 

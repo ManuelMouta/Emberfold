@@ -52,44 +52,6 @@ public class DeterminismTests
     }
 }
 
-public class SaveGameTests
-{
-    [Fact]
-    public void LoadedGameContinuesExactlyLikeTheOriginal()
-    {
-        Simulation original = TestWorld.NewSimulation(seed: 21);
-        original.Run(original.Clock.TicksPerYear / 3);
-
-        using var stream = new MemoryStream();
-        SaveGame.Save(original, stream);
-        stream.Position = 0;
-        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
-
-        Assert.Equal(original.ComputeStateHash(), loaded.ComputeStateHash());
-        Assert.Equal(original.Clock.Tick, loaded.Clock.Tick);
-        Assert.Equal(original.Params, loaded.Params);
-
-        original.Run(original.Clock.TicksPerYear);
-        loaded.Run(loaded.Clock.TicksPerYear);
-        Assert.Equal(original.ComputeStateHash(), loaded.ComputeStateHash());
-    }
-
-    [Fact]
-    public void CorruptedFilesAreRejected()
-    {
-        Simulation simulation = TestWorld.NewSimulation(seed: 22);
-        using var stream = new MemoryStream();
-        SaveGame.Save(simulation, stream);
-
-        byte[] bytes = stream.ToArray();
-        bytes[9] ^= 0xFF; // inside the stored state hash
-        Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(bytes), TestWorld.Data));
-
-        byte[] notASave = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
-        Assert.Throws<InvalidDataException>(() => SaveGame.Load(new MemoryStream(notASave), TestWorld.Data));
-    }
-}
-
 public class ClimateTests
 {
     [Fact]

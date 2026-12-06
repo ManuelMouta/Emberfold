@@ -1,6 +1,7 @@
 using Banished2.Sim.Climate;
 using Banished2.Sim.Core;
 using Banished2.Sim.Data;
+using Banished2.Sim.Diagnostics;
 using Banished2.Sim.Ecology;
 using Banished2.Sim.Navigation;
 using Banished2.Sim.Time;
@@ -9,7 +10,11 @@ using Banished2.Sim.World;
 namespace Banished2.Sim;
 
 /// <summary>Choices made on the "new game" screen. Stored in save files.</summary>
-public sealed record NewGameParams(MapGenParams Map, string ClimateId = "fair", string DifficultyId = "medium");
+public sealed record NewGameParams(
+    MapGenParams Map,
+    string ClimateId = "fair",
+    string DifficultyId = "medium",
+    string VillageName = "Nova Aldeia");
 
 /// <summary>
 /// The whole game state plus the fixed-step update that advances it.
@@ -17,7 +22,8 @@ public sealed record NewGameParams(MapGenParams Map, string ClimateId = "fair", 
 /// <remarks>
 /// Rules that keep the simulation deterministic and testable:
 /// <list type="bullet">
-/// <item>It never references the engine, the clock of the computer or the frame rate.</item>
+/// <item>It never references the engine, the clock of the computer or the frame rate
+/// (the only exception is <see cref="Timings"/>, which is diagnostic and never read back).</item>
 /// <item>The outside world changes it only through <see cref="Commands"/>.</item>
 /// <item>The outside world learns about it by reading state and <see cref="Events"/>.</item>
 /// <item>Systems run in the fixed order written in <see cref="Tick"/>.</item>
@@ -56,6 +62,9 @@ public sealed class Simulation
 
     public EventBuffer Events { get; } = new();
 
+    /// <summary>Time spent per system. Diagnostic only; not part of the game state.</summary>
+    public SimTimings Timings { get; } = new();
+
     /// <summary>Cell where the settlers start.</summary>
     public int StartX { get; }
 
@@ -82,6 +91,36 @@ public sealed class Simulation
         return simulation;
     }
 
+    /// <summary>
+    /// Plays a game again from the start, applying each logged command at the
+    /// tick it was originally applied, and stops at <paramref name="untilTick"/>.
+    /// The result must match the original game exactly; this is how determinism
+    /// is checked on real play sessions.
+    /// </summary>
+    public static Simulation Replay(GameData data, NewGameParams parameters, IReadOnlyList<LoggedCommand> log, long untilTick)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        Simulation simulation = CreateNew(data, parameters);
+        int next = 0;
+        while (simulation.Clock.Tick < untilTick)
+        {
+            while (next < log.Count && log[next].Tick == simulation.Clock.Tick)
+            {
+                simulation.Commands.Enqueue(log[next].Command);
+                next++;
+            }
+
+            if (next < log.Count && log[next].Tick < simulation.Clock.Tick)
+            {
+                throw new InvalidOperationException("The command log is not in tick order.");
+            }
+
+            simulation.Tick();
+        }
+
+        return simulation;
+    }
+
     /// <summary>Rebuilds a simulation around state read from a save file.</summary>
     internal static Simulation Restore(GameData data, NewGameParams parameters, WorldGrid grid, int startX, int startY) =>
         new(data, parameters, grid, startX, startY);
@@ -89,9 +128,15 @@ public sealed class Simulation
     /// <summary>Advances the game by one fixed step.</summary>
     public void Tick()
     {
+        long tickStart = SimTimings.Now();
+
+        long start = tickStart;
         Commands.ApplyAll(this);
+        Timings.Record(SimSystem.Commands, start);
 
         Clock.Advance();
+
+        start = SimTimings.Now();
         if (Clock.IsStartOfDay)
         {
             if (Clock.IsStartOfYear)
@@ -108,7 +153,13 @@ public sealed class Simulation
             Climate.UpdateDay(Clock);
         }
 
+        Timings.Record(SimSystem.Climate, start);
+
+        start = SimTimings.Now();
         Ecology.Tick(Grid, Clock.Season, Climate.TemperatureC);
+        Timings.Record(SimSystem.Ecology, start);
+
+        Timings.RecordTick(tickStart);
     }
 
     public void Run(int ticks)
@@ -125,13 +176,23 @@ public sealed class Simulation
     /// </summary>
     public ulong ComputeStateHash()
     {
+        StateHasher hasher = HashSmallState();
+        Grid.AddTo(ref hasher);
+        return hasher.Value;
+    }
+
+    /// <summary>
+    /// First part of the state hash: everything except the map layers. Split
+    /// out so that saving can hash copied map layers on a background thread.
+    /// </summary>
+    internal StateHasher HashSmallState()
+    {
         StateHasher hasher = StateHasher.Create();
         hasher.Add(Clock.Tick);
         hasher.Add(StartX);
         hasher.Add(StartY);
         Climate.AddTo(ref hasher);
         Ecology.AddTo(ref hasher);
-        Grid.AddTo(ref hasher);
-        return hasher.Value;
+        return hasher;
     }
 }

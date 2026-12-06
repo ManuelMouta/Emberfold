@@ -1,63 +1,122 @@
 using System.IO.Compression;
-using System.Runtime.InteropServices;
 using System.Text;
+using Banished2.Sim.Core;
 using Banished2.Sim.Data;
 using Banished2.Sim.World;
 
 namespace Banished2.Sim;
 
+/// <summary>Information shown in the load screen, readable without loading the whole game.</summary>
+public sealed record SaveSummary(string VillageName, int Year, int Month, string ClimateId, string DifficultyId, ulong Seed);
+
 /// <summary>
-/// Reads and writes save files. The format is versioned binary: a small plain
-/// header, a compressed body with every piece of state, and a trailing state
-/// hash that is checked on load to detect corruption.
+/// Reads and writes save files.
 /// </summary>
 /// <remarks>
-/// The full map is stored (not just the seed) so that old saves keep working
-/// when the map generator changes. Bump <see cref="Version"/> on any format
-/// change and add a migration path here.
+/// <para>
+/// Layout: a plain header (magic, version, state hash, summary) followed by a
+/// zlib-compressed body with every piece of state and the command log. On load
+/// the state hash is recomputed and compared, which detects corruption.
+/// </para>
+/// <para>
+/// The full map is stored (not just the seed) so that saves keep working when
+/// the map generator changes. Bump <see cref="Version"/> on any format change.
+/// Version 1 (Phase 0) is not supported: no save of it was ever kept.
+/// </para>
+/// <para>
+/// Saving is split in two so the game never stutters: <see cref="Capture"/>
+/// copies the state on the game thread (about a millisecond), then
+/// <see cref="Snapshot.WriteTo"/> hashes, compresses and writes on any thread.
+/// </para>
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const uint Magic = 0x56533242; // "B2SV"
 
-    public static void Save(Simulation simulation, Stream stream)
+    /// <summary>A frozen copy of a game, independent of the live simulation.</summary>
+    public sealed class Snapshot
     {
-        ArgumentNullException.ThrowIfNull(simulation);
-        ArgumentNullException.ThrowIfNull(stream);
+        private readonly byte[] _smallState;
+        private readonly GridLayers _layers;
+        private readonly StateHasher _partialHash;
 
-        using (var header = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+        internal Snapshot(byte[] smallState, GridLayers layers, StateHasher partialHash, SaveSummary summary)
         {
-            header.Write(Magic);
-            header.Write(Version);
-            header.Write(simulation.ComputeStateHash());
+            _smallState = smallState;
+            _layers = layers;
+            _partialHash = partialHash;
+            Summary = summary;
         }
 
-        using var zlib = new ZLibStream(stream, CompressionLevel.Fastest, leaveOpen: true);
-        using var writer = new BinaryWriter(zlib, Encoding.UTF8, leaveOpen: true);
+        public SaveSummary Summary { get; }
 
-        NewGameParams parameters = simulation.Params;
-        writer.Write(parameters.Map.Seed);
-        writer.Write(parameters.Map.Width);
-        writer.Write(parameters.Map.Height);
-        writer.Write((byte)parameters.Map.Style);
-        writer.Write(parameters.ClimateId);
-        writer.Write(parameters.DifficultyId);
-        writer.Write(simulation.StartX);
-        writer.Write(simulation.StartY);
-        writer.Write(simulation.Clock.Tick);
+        /// <summary>Writes the complete save file. Safe to call from a background thread.</summary>
+        public void WriteTo(Stream stream)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
 
-        simulation.Climate.Write(writer);
-        simulation.Ecology.Write(writer);
+            StateHasher hasher = _partialHash;
+            _layers.AddTo(ref hasher);
 
-        WorldGrid grid = simulation.Grid;
-        writer.Flush();
-        zlib.Write(MemoryMarshal.AsBytes<float>(grid.Elevation));
-        zlib.Write(grid.Terrain);
-        zlib.Write(grid.Fertility);
-        zlib.Write(grid.Feature);
-        zlib.Write(grid.FeatureData);
+            using (var header = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+            {
+                header.Write(Magic);
+                header.Write(Version);
+                header.Write(hasher.Value);
+                WriteSummary(header, Summary);
+            }
+
+            using var zlib = new ZLibStream(stream, CompressionLevel.Fastest, leaveOpen: true);
+            zlib.Write(_smallState);
+            _layers.WriteTo(zlib);
+        }
+    }
+
+    /// <summary>Copies everything needed to save. Call on the thread that runs the simulation.</summary>
+    public static Snapshot Capture(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+
+        using var buffer = new MemoryStream();
+        using (var writer = new BinaryWriter(buffer, Encoding.UTF8, leaveOpen: true))
+        {
+            NewGameParams parameters = simulation.Params;
+            writer.Write(parameters.Map.Seed);
+            writer.Write(parameters.Map.Width);
+            writer.Write(parameters.Map.Height);
+            writer.Write((byte)parameters.Map.Style);
+            writer.Write(parameters.ClimateId);
+            writer.Write(parameters.DifficultyId);
+            writer.Write(parameters.VillageName);
+            writer.Write(simulation.StartX);
+            writer.Write(simulation.StartY);
+            writer.Write(simulation.Clock.Tick);
+            simulation.Climate.Write(writer);
+            simulation.Ecology.Write(writer);
+            simulation.Commands.WriteLog(writer);
+        }
+
+        var summary = new SaveSummary(
+            simulation.Params.VillageName,
+            simulation.Clock.Year,
+            simulation.Clock.Month,
+            simulation.Params.ClimateId,
+            simulation.Params.DifficultyId,
+            simulation.Params.Map.Seed);
+
+        return new Snapshot(buffer.ToArray(), simulation.Grid.CopyLayers(), simulation.HashSmallState(), summary);
+    }
+
+    public static void Save(Simulation simulation, Stream stream) => Capture(simulation).WriteTo(stream);
+
+    /// <summary>Reads only the header of a save file.</summary>
+    public static SaveSummary ReadSummary(Stream stream)
+    {
+        using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
+        ReadHeader(reader, out _);
+        return ReadSummaryBody(reader);
     }
 
     public static Simulation Load(Stream stream, GameData data)
@@ -68,57 +127,103 @@ public static class SaveGame
         ulong expectedHash;
         using (var header = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
         {
-            if (header.ReadUInt32() != Magic)
-            {
-                throw new InvalidDataException("Not a Banished 2 save file.");
-            }
-
-            int version = header.ReadInt32();
-            if (version != Version)
-            {
-                throw new InvalidDataException($"Unsupported save version {version} (expected {Version}).");
-            }
-
-            expectedHash = header.ReadUInt64();
+            ReadHeader(header, out expectedHash);
+            ReadSummaryBody(header);
         }
 
         using var zlib = new ZLibStream(stream, CompressionMode.Decompress, leaveOpen: true);
         using var reader = new BinaryReader(zlib, Encoding.UTF8, leaveOpen: true);
 
-        ulong seed = reader.ReadUInt64();
-        int width = reader.ReadInt32();
-        int height = reader.ReadInt32();
-        var style = (TerrainStyle)reader.ReadByte();
-        string climateId = reader.ReadString();
-        string difficultyId = reader.ReadString();
-        int startX = reader.ReadInt32();
-        int startY = reader.ReadInt32();
-        long tick = reader.ReadInt64();
-
-        if (!data.HasClimate(climateId) || !data.HasDifficulty(difficultyId))
+        try
         {
-            throw new InvalidDataException("The save refers to a climate or difficulty that no longer exists.");
+            ulong seed = reader.ReadUInt64();
+            int width = reader.ReadInt32();
+            int height = reader.ReadInt32();
+            var style = (TerrainStyle)reader.ReadByte();
+            string climateId = reader.ReadString();
+            string difficultyId = reader.ReadString();
+            string villageName = reader.ReadString();
+            int startX = reader.ReadInt32();
+            int startY = reader.ReadInt32();
+            long tick = reader.ReadInt64();
+
+            if (!data.HasClimate(climateId) || !data.HasDifficulty(difficultyId))
+            {
+                throw new InvalidDataException("The save refers to a climate or difficulty that no longer exists.");
+            }
+
+            var parameters = new NewGameParams(new MapGenParams(seed, width, height, style), climateId, difficultyId, villageName);
+            var grid = new WorldGrid(width, height);
+            Simulation simulation = Simulation.Restore(data, parameters, grid, startX, startY);
+            simulation.Clock.Tick = tick;
+            simulation.Climate.Read(reader);
+            simulation.Ecology.Read(reader);
+            simulation.Commands.ReadLog(reader);
+
+            grid.GetLayers().ReadFrom(zlib);
+            grid.MarkAllChanged();
+
+            if (simulation.ComputeStateHash() != expectedHash)
+            {
+                throw new InvalidDataException("The save file is corrupted (state hash mismatch).");
+            }
+
+            return simulation;
         }
-
-        var parameters = new NewGameParams(new MapGenParams(seed, width, height, style), climateId, difficultyId);
-        var grid = new WorldGrid(width, height);
-        Simulation simulation = Simulation.Restore(data, parameters, grid, startX, startY);
-        simulation.Clock.Tick = tick;
-        simulation.Climate.Read(reader);
-        simulation.Ecology.Read(reader);
-
-        zlib.ReadExactly(MemoryMarshal.AsBytes(grid.Elevation.AsSpan()));
-        zlib.ReadExactly(grid.Terrain);
-        zlib.ReadExactly(grid.Fertility);
-        zlib.ReadExactly(grid.Feature);
-        zlib.ReadExactly(grid.FeatureData);
-        grid.MarkAllChanged();
-
-        if (simulation.ComputeStateHash() != expectedHash)
+        catch (Exception e) when (e is EndOfStreamException or ArgumentException)
         {
-            throw new InvalidDataException("The save file is corrupted (state hash mismatch).");
+            throw new InvalidDataException("The save file is truncated or damaged.", e);
         }
+    }
 
-        return simulation;
+    private static void ReadHeader(BinaryReader reader, out ulong stateHash)
+    {
+        try
+        {
+            if (reader.ReadUInt32() != Magic)
+            {
+                throw new InvalidDataException("Not a Banished 2 save file.");
+            }
+
+            int version = reader.ReadInt32();
+            if (version != Version)
+            {
+                throw new InvalidDataException($"Unsupported save version {version} (expected {Version}).");
+            }
+
+            stateHash = reader.ReadUInt64();
+        }
+        catch (EndOfStreamException e)
+        {
+            throw new InvalidDataException("Not a Banished 2 save file.", e);
+        }
+    }
+
+    private static void WriteSummary(BinaryWriter writer, SaveSummary summary)
+    {
+        writer.Write(summary.VillageName);
+        writer.Write(summary.Year);
+        writer.Write(summary.Month);
+        writer.Write(summary.ClimateId);
+        writer.Write(summary.DifficultyId);
+        writer.Write(summary.Seed);
+    }
+
+    private static SaveSummary ReadSummaryBody(BinaryReader reader)
+    {
+        try
+        {
+            return new SaveSummary(
+                reader.ReadString(),
+                reader.ReadInt32(),
+                reader.ReadInt32(),
+                reader.ReadString(),
+                reader.ReadString(),
+                reader.ReadUInt64());
+        }
+        catch (EndOfStreamException e)
+        {
+            throw new InvalidDataException("The save file header is damaged.", e);
+        }
     }
 }

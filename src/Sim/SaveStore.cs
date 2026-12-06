@@ -1,0 +1,92 @@
+using Banished2.Sim.Data;
+
+namespace Banished2.Sim;
+
+/// <summary>A save file on disk with its summary.</summary>
+public sealed record SaveEntry(string Name, string Path, DateTime LastWriteUtc, SaveSummary? Summary, string? Error);
+
+/// <summary>
+/// The folder of save files. Writes are atomic: the file is written under a
+/// temporary name and then renamed, so a crash or power cut while saving
+/// never destroys the previous save.
+/// </summary>
+public sealed class SaveStore
+{
+    public const string Extension = ".b2save";
+    public const string AutosaveName = "autosave";
+
+    public SaveStore(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        Directory = directory;
+    }
+
+    public string Directory { get; }
+
+    public string PathFor(string name) => System.IO.Path.Combine(Directory, Sanitize(name) + Extension);
+
+    /// <summary>Writes a snapshot to disk. Safe to call from a background thread.</summary>
+    public void Write(SaveGame.Snapshot snapshot, string name)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        System.IO.Directory.CreateDirectory(Directory);
+
+        string finalPath = PathFor(name);
+        string temporaryPath = finalPath + ".tmp";
+        using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+        {
+            snapshot.WriteTo(stream);
+            stream.Flush(flushToDisk: true);
+        }
+
+        File.Move(temporaryPath, finalPath, overwrite: true);
+    }
+
+    public Simulation Load(string name, GameData data)
+    {
+        using var stream = new FileStream(PathFor(name), FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+        return SaveGame.Load(stream, data);
+    }
+
+    public bool Exists(string name) => File.Exists(PathFor(name));
+
+    public void Delete(string name) => File.Delete(PathFor(name));
+
+    /// <summary>All saves, most recent first. Damaged files are listed with an error instead of failing.</summary>
+    public IReadOnlyList<SaveEntry> List()
+    {
+        if (!System.IO.Directory.Exists(Directory))
+        {
+            return [];
+        }
+
+        var entries = new List<SaveEntry>();
+        foreach (string path in System.IO.Directory.EnumerateFiles(Directory, "*" + Extension))
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            DateTime lastWrite = File.GetLastWriteTimeUtc(path);
+            try
+            {
+                using var stream = File.OpenRead(path);
+                entries.Add(new SaveEntry(name, path, lastWrite, SaveGame.ReadSummary(stream), null));
+            }
+            catch (Exception e) when (e is InvalidDataException or IOException)
+            {
+                entries.Add(new SaveEntry(name, path, lastWrite, null, e.Message));
+            }
+        }
+
+        entries.Sort((a, b) => b.LastWriteUtc.CompareTo(a.LastWriteUtc));
+        return entries;
+    }
+
+    /// <summary>Turns a village name into a safe file name.</summary>
+    public static string Sanitize(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        char[] invalid = System.IO.Path.GetInvalidFileNameChars();
+        var chars = name.Trim().Select(c => invalid.Contains(c) || c == '.' ? '_' : c).ToArray();
+        string result = new(chars);
+        return result.Length == 0 ? "jogo" : result;
+    }
+}
