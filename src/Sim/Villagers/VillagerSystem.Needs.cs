@@ -774,6 +774,9 @@ public sealed partial class VillagerSystem
     /// goods promised to a site or house, and what it carried (put into the
     /// nearest storage with room, or lost).
     /// </summary>
+    /// <summary>A death that is no one's doing in the village (a tornado, task 13.2).</summary>
+    internal void KillBy(int slot, long tick, DeathCause cause) => Kill(slot, tick, cause);
+
     private void Kill(int slot, long tick, DeathCause cause)
     {
         VillagerStore store = Store;

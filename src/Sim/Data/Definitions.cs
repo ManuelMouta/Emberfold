@@ -1355,6 +1355,22 @@ public sealed record FireConfig
     public int RunPercent { get; set; } = 200;
 }
 
+/// <summary>Tornadoes (task 13.2). See config.jsonc.</summary>
+public sealed record TornadoConfig
+{
+    /// <summary>Chance of a tornado on a given day, per 100 000.</summary>
+    public int ChancePerDay { get; set; } = 30;
+
+    /// <summary>Cells it moves per 100 ticks.</summary>
+    public int CellsPer100Ticks { get; set; } = 8;
+
+    /// <summary>Everything within this many cells of its centre is destroyed.</summary>
+    public int Radius { get; set; } = 3;
+
+    /// <summary>It dies away after this many ticks even if still on the map.</summary>
+    public int MaxTicks { get; set; } = 12000;
+}
+
 /// <summary>Nomads (task 12.3). See config.jsonc.</summary>
 public sealed record NomadConfig
 {
@@ -1424,6 +1440,8 @@ public sealed record SimConfig
     public NomadConfig Nomads { get; set; } = new();
 
     public FireConfig Fire { get; set; } = new();
+
+    public TornadoConfig Tornado { get; set; } = new();
 
     public TradeConfig Trade { get; set; } = new();
 

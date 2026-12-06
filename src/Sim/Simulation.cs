@@ -60,6 +60,8 @@ public sealed class Simulation
         Fire = new Disasters.FireSystem(data, grid, Buildings, Tasks, parameters.Disasters, parameters.Map.Seed);
         Fire.Destroy = Construction.Destroy;
         Villagers.Fire = Fire;
+        Tornado = new Disasters.TornadoSystem(data, grid, Buildings, Tasks, Villagers, Deer, parameters.Disasters, parameters.Map.Seed);
+        Tornado.Destroy = Construction.Destroy;
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
@@ -113,6 +115,9 @@ public sealed class Simulation
 
     /// <summary>Fires (task 13.1).</summary>
     public Disasters.FireSystem Fire { get; }
+
+    /// <summary>Tornadoes (task 13.2).</summary>
+    public Disasters.TornadoSystem Tornado { get; }
 
     /// <summary>Trading posts and merchants (tasks 11.2 and 11.3).</summary>
     public Trade.TradeSystem Trade { get; }
@@ -259,9 +264,11 @@ public sealed class Simulation
             Trade.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Seeds, Events, Villagers.IllnessFromVisitors);
             Nomads.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Events);
             Fire.UpdateDay(Clock.Tick, Events);
+            Tornado.UpdateDay(Clock.Tick, Events);
         }
 
         Fire.Tick(Clock.Tick, Events);
+        Tornado.Tick(Clock.Tick, Events);
 
         Timings.Record(SimSystem.Climate, start);
 
@@ -326,6 +333,7 @@ public sealed class Simulation
         Trade.AddTo(ref hasher);
         Nomads.AddTo(ref hasher);
         Fire.AddTo(ref hasher);
+        Tornado.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
 
         return hasher;

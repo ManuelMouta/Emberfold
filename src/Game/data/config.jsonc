@@ -269,6 +269,12 @@
     "fightRadius": 50, "maxFighters": 50, "waterRadius": 20,
     "fetchTicks": 10, "douseTicks": 10, "runPercent": 200
   },
+  "tornado": {
+    // Task 13.2. Original: it destroys vegetation, buildings and people in its
+    // path. Frequency, speed and width: our estimates (about one every nine
+    // years; it crosses a 256 map in about 3200 ticks, under three minutes at 1x).
+    "chancePerDay": 30, "cellsPer100Ticks": 8, "radius": 3, "maxTicks": 12000
+  },
   "education": {
     // Task 12.1 (our improvement: schooling speeds up learning, it is not a
     // switch). Pupils from 10 to 15; full schooling after 20 000 ticks of

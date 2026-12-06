@@ -248,6 +248,7 @@ public static partial class Texts
         Sim.Villagers.DeathCause.OldAge => Lang.F("death.oldAge", name),
         Sim.Villagers.DeathCause.Accident => Lang.F("death.accident", name),
         Sim.Villagers.DeathCause.Disease => Lang.F("death.disease", name),
+        Sim.Villagers.DeathCause.Tornado => Lang.F("death.tornado", name),
         _ => Lang.F("death.other", name),
     };
 

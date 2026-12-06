@@ -123,6 +123,9 @@ public enum DeathCause : byte
 
     /// <summary>An illness (Phase 10).</summary>
     Disease = 5,
+
+    /// <summary>Caught by a tornado (task 13.2).</summary>
+    Tornado = 6,
 }
 
 /// <summary>Values are part of the save format.</summary>

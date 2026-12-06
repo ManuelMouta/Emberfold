@@ -282,6 +282,7 @@
   "death.oldAge": "{0} morreu de velhice.",
   "death.accident": "{0} morreu num acidente de trabalho.",
   "death.disease": "{0} morreu de doença.",
+  "death.tornado": "{0} morreu num tornado.",
   "death.other": "{0} morreu.",
   "event.completed": "{0}: obra concluída.",
   "event.bornGirl": "Nasceu uma menina: {0}.",

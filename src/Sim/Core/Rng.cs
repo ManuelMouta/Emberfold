@@ -19,6 +19,8 @@ public enum RngStream : ulong
     Trade = 10,
     Nomads = 11,
     Disasters = 12,
+    Tornado = 13,
+    Blight = 14,
 }
 
 /// <summary>

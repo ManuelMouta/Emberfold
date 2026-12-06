@@ -270,6 +270,12 @@ public enum SimEventType : ushort
     /// <summary>A fire was put out. A: building slot, B: definition index.</summary>
     FireOut = 21,
 
+    /// <summary>A tornado touched down (task 13.2). A: cell where it entered the map.</summary>
+    TornadoStarted = 22,
+
+    /// <summary>The tornado left the map or died away. A: buildings it destroyed, B: villagers it killed.</summary>
+    TornadoEnded = 23,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }
