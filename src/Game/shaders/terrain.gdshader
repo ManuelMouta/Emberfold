@@ -13,6 +13,8 @@ uniform float snow_amount = 0.0;
 
 // Map data texture: one texel per cell (see MapDataTexture.cs for channels).
 uniform sampler2D map_data : filter_nearest, repeat_disable;
+// Repeating noise (see TextureLibrary.Noise): R broad, G medium, B fine, A blotches.
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D map_data_smooth : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(512.0);
 
@@ -53,16 +55,19 @@ void fragment() {
 	// Meadow: broad patches of lusher and drier grass, mottled, with fine
 	// tufts close up. Rock and sand get a grainy surface instead.
 	vec2 p = world_pos.xz;
-	float broad = fbm2(p * 0.045);
-	float mottle = fbm2(p * 0.37 + 11.0);
-	float tuft = value_noise(p * vec2(9.0, 7.0)) * 0.6 + value_noise(p * 23.0) * 0.4;
+	vec4 n_far = texture(noise_tex, p * 0.0057);
+	vec4 n_mid = texture(noise_tex, p * 0.047);
+	vec4 n_near = texture(noise_tex, p * 0.21);
+	float broad = n_far.r;
+	float mottle = n_mid.g;
+	float tuft = n_near.b * 0.6 + n_near.g * 0.4;
 	vec3 lush = vec3(0.042, 0.092, 0.022);
 	vec3 dry = vec3(0.105, 0.112, 0.040);
 	vec3 meadow = mix(lush, dry, clamp(broad * 1.5 - 0.3 + (mottle - 0.5) * 0.7, 0.0, 1.0));
 	meadow = mix(meadow, base * 0.4, 0.2);
-	float clumps = smoothstep(0.35, 0.75, value_noise(p * 2.6 + 3.0));
+	float clumps = smoothstep(0.35, 0.75, n_mid.b);
 	meadow *= (0.62 + 0.55 * tuft) * (0.86 + 0.22 * clumps);
-	vec3 bare = base * (0.8 + 0.35 * fbm2(p * 1.9) + 0.12 * (value_noise(p * 17.0) - 0.5));
+	vec3 bare = base * (0.8 + 0.35 * n_mid.r + 0.12 * (n_near.b - 0.5));
 	base = mix(bare, meadow, grassiness);
 	vec3 autumn_tint = base * vec3(1.35, 1.0, 0.55);
 	vec3 winter_tint = mix(base, vec3(dot(base, vec3(0.3, 0.55, 0.15))), 0.55) * vec3(0.95, 0.92, 0.85);
@@ -72,7 +77,7 @@ void fragment() {
 	// Snow: patchy at first, then full cover; less on steep slopes and none on water.
 	float above_water = smoothstep(-0.05, 0.15, world_pos.y);
 	float flatness = smoothstep(0.55, 0.85, world_normal.y);
-	float patches = fbm2(world_pos.xz * 0.12);
+	float patches = texture(noise_tex, world_pos.xz * 0.0155).r;
 	float cover = smoothstep(patches * 0.8, patches * 0.8 + 0.25, snow_amount * 1.15) * flatness * above_water;
 	// Linear albedo: brighter values blow out under the sun with filmic tonemapping.
 	vec3 snow = vec3(0.60, 0.63, 0.68);
@@ -84,12 +89,12 @@ void fragment() {
 	// Packed earth: dirt roads, and the worn yards under and around buildings.
 	// The smooth sample gives soft edges, broken up by noise; snow lies thinner there.
 	vec4 smooth_data = texture(map_data_smooth, world_pos.xz / map_size);
-	float ragged = (fbm2(p * 2.3) - 0.5) * 0.22 + (value_noise(p * 9.0) - 0.5) * 0.08;
+	float ragged = (n_mid.g - 0.5) * 0.22 + (n_near.b - 0.5) * 0.08;
 	float road = data.b > 0.6 ? 0.0 : smoothstep(0.13, 0.27, smooth_data.b + ragged * 0.6);
 	float yard = smoothstep(0.22, 0.6, smooth_data.a + ragged * 1.6);
 	float worn = max(road, yard * 0.85) * above_water;
-	vec3 dirt = vec3(0.21, 0.155, 0.095) * (0.75 + 0.4 * fbm2(p * 1.7) + 0.25 * (value_noise(p * 21.0) - 0.5));
-	dirt = mix(dirt, vec3(0.30, 0.27, 0.22), smoothstep(0.72, 0.8, value_noise(p * 6.5)) * 0.5); // pebbles
+	vec3 dirt = vec3(0.21, 0.155, 0.095) * (0.75 + 0.4 * n_mid.r + 0.25 * (n_near.b - 0.5));
+	dirt = mix(dirt, vec3(0.30, 0.27, 0.22), smoothstep(0.66, 0.74, n_near.g) * 0.5); // pebbles
 	color = mix(color, dirt, worn * (1.0 - cover * 0.6));
 	if (overlay_mode == 1) {
 		// Red (poor) through yellow to green (rich); grey where nothing can grow.

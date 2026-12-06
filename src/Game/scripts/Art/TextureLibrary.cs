@@ -34,6 +34,36 @@ public static class TextureLibrary
     private static readonly int Count = Enum.GetValues<Surface>().Length;
     private static Texture2DArray? _albedo;
     private static Texture2DArray? _normal;
+    private static ImageTexture? _noise;
+
+    /// <summary>
+    /// Four repeating noise fields in one texture, for shaders that would
+    /// otherwise compute noise per pixel: R broad and soft (8 cells), G medium
+    /// (32 cells), B fine grain (64 cells), A blotches (4 cells).
+    /// </summary>
+    public static ImageTexture Noise
+    {
+        get
+        {
+            if (_noise is null)
+            {
+                var colour = new Color[Size * Size];
+                for (int y = 0; y < Size; y++)
+                {
+                    for (int x = 0; x < Size; x++)
+                    {
+                        float u = (x + 0.5f) / Size;
+                        float v = (y + 0.5f) / Size;
+                        colour[(y * Size) + x] = new Color(Fbm(u, v, 8, 4, 61), Fbm(u, v, 32, 3, 62), Fbm(u, v, 64, 2, 63), Fbm(u, v, 4, 3, 64));
+                    }
+                }
+
+                _noise = ImageTexture.CreateFromImage(ToImage(colour));
+            }
+
+            return _noise;
+        }
+    }
 
     /// <summary>Colour (sRGB) of every surface; alpha is opacity (1 except foliage cut-outs).</summary>
     public static Texture2DArray Albedo

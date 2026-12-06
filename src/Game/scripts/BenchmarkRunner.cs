@@ -60,6 +60,22 @@ public partial class BenchmarkRunner : Node
         Engine.MaxFps = 0;
         session.Camera.InputEnabled = false;
 
+        // Switches for finding out what a visual effect costs.
+        if (options.ContainsKey("no-ssao"))
+        {
+            session.GetNode<WorldEnvironment>("Environment").Environment.SsaoEnabled = false;
+        }
+
+        if (options.ContainsKey("no-msaa"))
+        {
+            GetViewport().Msaa3D = Viewport.Msaa.Disabled;
+        }
+
+        if (options.ContainsKey("no-fog"))
+        {
+            session.GetNode<WorldEnvironment>("Environment").Environment.FogEnabled = false;
+        }
+
         // --crowd: 300 labourers working on a large marked area, to measure
         // drawing and simulation under the MVP's target load.
         if (options.ContainsKey("crowd"))

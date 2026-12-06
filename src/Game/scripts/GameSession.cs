@@ -28,6 +28,7 @@ public partial class GameSession : Node3D
     private TerrainPicker _picker = null!;
     private CameraRig _camera = null!;
     private DirectionalLight3D _sun = null!;
+    private WorldEnvironment _environment = null!;
     private MapDataTexture _mapData = null!;
     private GameUi _ui = null!;
     private Task? _saveTask;
@@ -73,7 +74,8 @@ public partial class GameSession : Node3D
         WorldGrid grid = simulation.Grid;
         uint visualSeed = (uint)simulation.Params.Map.Seed;
 
-        AddChild(CreateEnvironment());
+        _environment = CreateEnvironment();
+        AddChild(_environment);
         _sun = CreateSun();
         AddChild(_sun);
 
@@ -173,6 +175,23 @@ public partial class GameSession : Node3D
         // Shadows only need to reach as far as the camera can see. A short
         // range close up means sharper shadows and far fewer trees to draw.
         _sun.DirectionalShadowMaxDistance = Math.Clamp((_camera.Distance * 2.2f) + 30f, 60f, 420f);
+
+        // Four cascades close up (crisp shadows on few objects), two from further
+        // away, where every cascade means drawing thousands of trees again.
+        DirectionalLight3D.ShadowMode wanted = _camera.Distance < 48f
+            ? DirectionalLight3D.ShadowMode.Parallel4Splits
+            : DirectionalLight3D.ShadowMode.Parallel2Splits;
+        if (_sun.DirectionalShadowMode != wanted && (_camera.Distance < 44f || _camera.Distance > 52f))
+        {
+            _sun.DirectionalShadowMode = wanted;
+        }
+
+        // Contact shadows are smaller than a pixel from far away: not worth their cost there.
+        Godot.Environment environment = _environment.Environment;
+        if (environment.SsaoEnabled ? _camera.Distance > 125f : _camera.Distance < 110f)
+        {
+            environment.SsaoEnabled = !environment.SsaoEnabled;
+        }
 
         // Two thresholds (hysteresis) so the models do not flicker at the boundary.
         if (_camera.Distance > FarDetailDistance)

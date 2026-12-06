@@ -27,15 +27,15 @@ public static class NatureModels
         b.Cylinder(Vector3.Zero, new Vector3(0f, Height * 0.9f, 0f), 0.16f, 0.03f, far ? 3 : 5, Surface.Bark);
 
         b.Part = Evergreen;
-        int tiers = far ? 4 : 7;
-        int boughs = far ? 5 : 7;
+        int tiers = far ? 3 : 6;
+        int boughs = far ? 4 : 6;
         for (int tier = 0; tier < tiers; tier++)
         {
             float t = (float)tier / (tiers - 1);
             float y = Mathf.Lerp(0.95f, Height * 0.86f, t);
             float reach = Mathf.Lerp(1.5f, 0.42f, Mathf.Pow(t, 0.85f));
             float droop = Mathf.Lerp(0.55f, 0.2f, t) * reach;
-            float width = reach * (far ? 1.15f : 0.95f);
+            float width = reach * (far ? 1.5f : 1.05f);
             float shade = 0.78f + (0.3f * t);
             var tint = new Color(shade, shade, shade);
             for (int i = 0; i < boughs; i++)
@@ -51,12 +51,12 @@ public static class NatureModels
             }
         }
 
-        // The leader: three upright boughs.
-        for (int i = 0; i < 3; i++)
+        // The leader: upright boughs.
+        for (int i = 0; i < (far ? 2 : 3); i++)
         {
-            float angle = Mathf.Tau * i / 3f;
-            var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.22f;
-            var bottom = new Vector3(0f, Height * 0.8f, 0f);
+            float angle = Mathf.Pi * i / (far ? 2f : 3f);
+            var side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (far ? 0.4f : 0.24f);
+            var bottom = new Vector3(0f, Height * (far ? 0.62f : 0.8f), 0f);
             var top = new Vector3(0f, Height, 0f);
             b.Card(bottom - side, bottom + side, top + side, top - side, Surface.Needles, new Color(1.05f, 1.05f, 1.05f), (side.Cross(Vector3.Up) + Vector3.Up).Normalized());
         }
@@ -68,29 +68,30 @@ public static class NatureModels
     {
         var b = new ModelBuilder { Part = Solid };
         var fork = new Vector3(0.05f, 2.0f, 0f);
-        b.Cylinder(Vector3.Zero, fork, 0.2f, 0.13f, far ? 4 : 6, Surface.Bark);
+        b.Cylinder(Vector3.Zero, far ? new Vector3(0.05f, 2.6f, 0f) : fork, 0.2f, 0.13f, far ? 3 : 6, Surface.Bark);
         (Vector3 Centre, float Size)[] clumps =
         [
             (new Vector3(0.95f, 2.95f, 0.25f), 0.95f),
             (new Vector3(-0.8f, 3.1f, 0.65f), 0.85f),
             (new Vector3(-0.35f, 2.9f, -0.95f), 0.9f),
-            (new Vector3(0.55f, 3.25f, -0.7f), 0.7f),
-            (new Vector3(0.05f, 3.3f, 0.95f), 0.72f),
+            (new Vector3(0.35f, 3.2f, 0.95f), 0.78f),
             (new Vector3(0.1f, 3.85f, 0.0f), 1.0f),
         ];
+        if (far)
+        {
+            // From far away: one leafy mass (its gaps are too small to see).
+            b.Part = Deciduous;
+            b.Blob(new Vector3(0f, 3.3f, 0f), new Vector3(1.7f, 1.3f, 1.7f), 3, 6, Surface.Foliage, new Color(0.82f, 0.82f, 0.82f), 11, 0.22f);
+            return b.ToMesh();
+        }
+
         foreach ((Vector3 centre, float size) in clumps)
         {
             Vector3 end = centre - new Vector3(0f, size * 0.35f, 0f);
-            b.Cylinder(fork, end, 0.085f, 0.03f, far ? 3 : 4, Surface.Bark);
+            b.Cylinder(fork, end, 0.085f, 0.03f, 3, Surface.Bark);
         }
 
         b.Part = Deciduous;
-        if (far)
-        {
-            b.Blob(new Vector3(0f, 3.1f, 0f), new Vector3(1.2f, 0.95f, 1.2f), 3, 5, Surface.Plain, new Color(0.08f, 0.15f, 0.055f), 5, 0.1f);
-            b.Blob(new Vector3(0f, 3.3f, 0f), new Vector3(1.75f, 1.3f, 1.75f), 4, 7, Surface.Foliage, new Color(0.9f, 0.9f, 0.9f), 11, 0.2f);
-            return b.ToMesh();
-        }
 
         // A dark heart, then the leafy clumps around it.
         b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.15f, 0.85f, 1.15f), 3, 6, Surface.Plain, new Color(0.07f, 0.14f, 0.05f), 5, 0.1f);
@@ -98,7 +99,7 @@ public static class NatureModels
         foreach ((Vector3 centre, float size) in clumps)
         {
             float shade = 0.8f + ((centre.Y - 2.9f) * 0.35f);
-            b.Blob(centre, new Vector3(size, size * 0.72f, size), 4, 7, Surface.Foliage, new Color(shade, shade, shade * 0.9f), seed++, 0.22f);
+            b.Blob(centre, new Vector3(size, size * 0.72f, size), 4, 6, Surface.Foliage, new Color(shade, shade, shade * 0.9f), seed++, 0.22f);
         }
 
         return b.ToMesh();
