@@ -19,6 +19,8 @@ public interface IMenuHost
 
     void ShowLoadGame(bool fromGame);
 
+    void ShowOptions(bool fromGame);
+
     void Quit();
 }
 
@@ -49,6 +51,7 @@ public static class MainMenuScreen
             continueButton,
             Ui.Button("Novo jogo", host.ShowNewGame, 280),
             Ui.Button("Carregar jogo", () => host.ShowLoadGame(fromGame: false), 280),
+            Ui.Button(Texts.MenuOptions, () => host.ShowOptions(fromGame: false), 280),
             Ui.Button("Sair", host.Quit, 280));
 
         root.AddChild(Ui.Centered(menu));

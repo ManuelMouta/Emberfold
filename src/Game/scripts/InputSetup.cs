@@ -40,7 +40,7 @@ public static class InputActions
     public const string ToggleStatistics = "view_toggle_statistics";
     public const string ToggleHelp = "view_toggle_help";
 
-    /// <summary>Registers the default bindings. Safe to call more than once.</summary>
+    /// <summary>Registers the default bindings of actions that have none. Safe to call more than once.</summary>
     public static void RegisterDefaults()
     {
         Add(CameraForward, Key.W, Key.Up);
@@ -77,12 +77,15 @@ public static class InputActions
 
     private static void Add(string action, params Key[] keys)
     {
-        if (InputMap.HasAction(action))
+        if (!InputMap.HasAction(action))
         {
-            return;
+            InputMap.AddAction(action);
+        }
+        else if (InputMap.ActionGetEvents(action).Count > 0)
+        {
+            return; // already bound (by default or by the player)
         }
 
-        InputMap.AddAction(action);
         foreach (Key key in keys)
         {
             InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });

@@ -37,6 +37,14 @@ public partial class Main : Node3D, IMenuHost
         InputActions.RegisterDefaults();
         Audio.GameAudio.Attach(this);
         _options = ParseOptions(OS.GetCmdlineUserArgs());
+        if (!_options.ContainsKey("bench") && !_options.ContainsKey("ui-tour"))
+        {
+            GameSettings.Load(GetViewport()); // automated runs keep the defaults
+        }
+        else
+        {
+            GameSettings.Persist = false;
+        }
         _menuLayer = new CanvasLayer { Name = "Menus", Layer = 10 };
         AddChild(_menuLayer);
         // Automated runs pass --saves=DIR so they never touch the player's real saves.
@@ -84,6 +92,11 @@ public partial class Main : Node3D, IMenuHost
         EndSession();
         ShowScreen(MainMenuScreen.Create(this, _store));
     }
+
+    public void ShowOptions(bool fromGame) => ShowScreen(OptionsScreen.Create(fromGame ? CloseScreen : ShowMainMenu));
+
+    /// <summary>True while a menu screen (load, options) covers the game.</summary>
+    public bool HasScreen => _screen is not null;
 
     public void ShowNewGame() => ShowScreen(NewGameScreen.Create(this, _data!));
 

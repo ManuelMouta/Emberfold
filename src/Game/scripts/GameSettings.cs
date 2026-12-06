@@ -1,0 +1,175 @@
+using Banished2.Game.Audio;
+using Godot;
+
+namespace Banished2.Game;
+
+/// <summary>Graphics quality presets (task 7.4).</summary>
+public enum GraphicsQuality
+{
+    /// <summary>No contact shadows, two shadow cascades, 3D drawn at 75% resolution.</summary>
+    Low = 0,
+
+    /// <summary>No contact shadows; shadow cascades adapt to the zoom.</summary>
+    Medium = 1,
+
+    /// <summary>Everything: contact shadows close up and four cascades close up.</summary>
+    High = 2,
+}
+
+/// <summary>
+/// The player's settings: graphics, volumes and keys. Kept in
+/// user://settings.cfg (not in the saves: they belong to the computer, not to a village).
+/// </summary>
+public sealed class GameSettings
+{
+    private const string Path = "user://settings.cfg";
+
+    public static GameSettings Current { get; private set; } = new();
+
+    public GraphicsQuality Quality { get; set; } = GraphicsQuality.High;
+
+    public bool Fullscreen { get; set; }
+
+    public bool VSync { get; set; } = true;
+
+    /// <summary>Linear volume per <see cref="AudioBus"/>.</summary>
+    public float[] Volumes { get; } = [0.8f, 0.7f, 0.8f, 0.6f];
+
+    /// <summary>Physical key codes per action, for the actions the player rebound.</summary>
+    public Dictionary<string, long[]> Keys { get; } = [];
+
+    /// <summary>Reads the settings file (missing or damaged: defaults) and applies it.</summary>
+    public static void Load(Viewport viewport)
+    {
+        var settings = new GameSettings();
+        var file = new ConfigFile();
+        if (file.Load(Path) == Error.Ok)
+        {
+            settings.Quality = (GraphicsQuality)Math.Clamp((int)file.GetValue("graphics", "quality", (int)settings.Quality), 0, 2);
+            settings.Fullscreen = (bool)file.GetValue("graphics", "fullscreen", settings.Fullscreen);
+            settings.VSync = (bool)file.GetValue("graphics", "vsync", settings.VSync);
+            for (int bus = 0; bus < settings.Volumes.Length; bus++)
+            {
+                settings.Volumes[bus] = Math.Clamp((float)file.GetValue("audio", ((AudioBus)bus).ToString(), settings.Volumes[bus]), 0f, 1f);
+            }
+
+            if (file.HasSection("keys"))
+            {
+                foreach (string action in file.GetSectionKeys("keys"))
+                {
+                    if (InputMap.HasAction(action))
+                    {
+                        settings.Keys[action] = (long[])file.GetValue("keys", action);
+                    }
+                }
+            }
+        }
+
+        Current = settings;
+        settings.Apply(viewport);
+    }
+
+    /// <summary>False in automated runs (benchmark, interface tour): they must not change the player's settings.</summary>
+    public static bool Persist { get; set; } = true;
+
+    public void Save()
+    {
+        if (!Persist)
+        {
+            return;
+        }
+
+        var file = new ConfigFile();
+        file.SetValue("graphics", "quality", (int)Quality);
+        file.SetValue("graphics", "fullscreen", Fullscreen);
+        file.SetValue("graphics", "vsync", VSync);
+        for (int bus = 0; bus < Volumes.Length; bus++)
+        {
+            file.SetValue("audio", ((AudioBus)bus).ToString(), Volumes[bus]);
+        }
+
+        foreach ((string action, long[] keys) in Keys)
+        {
+            file.SetValue("keys", action, keys);
+        }
+
+        file.Save(Path);
+    }
+
+    public void Apply(Viewport viewport)
+    {
+        for (int bus = 0; bus < Volumes.Length; bus++)
+        {
+            GameAudio.SetVolume((AudioBus)bus, Volumes[bus]);
+        }
+
+        viewport.Scaling3DScale = Quality == GraphicsQuality.Low ? 0.75f : 1f;
+        DisplayServer.WindowSetVsyncMode(VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        DisplayServer.WindowMode wanted = Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed;
+        if (DisplayServer.WindowGetMode() is var mode && (mode == DisplayServer.WindowMode.Fullscreen || mode == DisplayServer.WindowMode.ExclusiveFullscreen) != Fullscreen)
+        {
+            DisplayServer.WindowSetMode(wanted);
+        }
+
+        foreach ((string action, long[] keys) in Keys)
+        {
+            InputMap.ActionEraseEvents(action);
+            foreach (long key in keys)
+            {
+                InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = (Key)key });
+            }
+        }
+    }
+
+    /// <summary>Binds <paramref name="key"/> to <paramref name="action"/> alone, taking it away from any other action.</summary>
+    public void Bind(string action, Key key)
+    {
+        foreach ((string other, _) in Texts())
+        {
+            if (other != action && Uses(other, key))
+            {
+                long[] left = KeysOf(other).Where(k => k != (long)key).ToArray();
+                Keys[other] = left;
+                InputMap.ActionEraseEvents(other);
+                foreach (long k in left)
+                {
+                    InputMap.ActionAddEvent(other, new InputEventKey { PhysicalKeycode = (Key)k });
+                }
+            }
+        }
+
+        Keys[action] = [(long)key];
+        InputMap.ActionEraseEvents(action);
+        InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
+    }
+
+    /// <summary>Back to the default keys for every action.</summary>
+    public void ResetKeys()
+    {
+        Keys.Clear();
+        foreach ((string action, _) in Texts())
+        {
+            InputMap.ActionEraseEvents(action);
+        }
+
+        InputActions.RegisterDefaults();
+    }
+
+    private static (string Action, string Label)[] Texts() => UI.Texts.ActionLabels;
+
+    private static bool Uses(string action, Key key) => KeysOf(action).Contains((long)key);
+
+    private static long[] KeysOf(string action)
+    {
+        var keys = new List<long>();
+        foreach (InputEvent e in InputMap.ActionGetEvents(action))
+        {
+            if (e is InputEventKey k)
+            {
+                keys.Add((long)(k.PhysicalKeycode != Key.None ? k.PhysicalKeycode : k.Keycode));
+            }
+        }
+
+        return [.. keys];
+    }
+}

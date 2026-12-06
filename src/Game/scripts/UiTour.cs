@@ -29,6 +29,7 @@ public partial class UiTour : Node
         {
             await Frames(10);
             await Shot("menu-principal");
+            await CheckOptions();
 
             _app.ShowNewGame();
             await Frames(5);
@@ -447,6 +448,52 @@ public partial class UiTour : Node
         await Frames(20);
         await Shot(shot);
         session.Interaction.ClearSelection();
+    }
+
+    /// <summary>The options screen: every tab photographed, and a key rebound and reset (task 7.4).</summary>
+    private async Task CheckOptions()
+    {
+        _app.ShowOptions(fromGame: false);
+        await Frames(5);
+        TabContainer tabs = FindChild<TabContainer>(GetTree().Root) ?? throw new InvalidOperationException("No options tabs.");
+        string[] names = ["opcoes-graficos", "opcoes-som", "opcoes-teclas"];
+        for (int tab = 0; tab < names.Length; tab++)
+        {
+            tabs.CurrentTab = tab;
+            await Frames(3);
+            await Shot(names[tab]);
+        }
+
+        GameSettings.Current.Bind(InputActions.ToggleGrid, Key.Y);
+        Expect(HelpPanelKeys(InputActions.ToggleGrid) == "Y", "the grid key was rebound to Y");
+        GameSettings.Current.Bind(InputActions.ToggleGrid, Key.J);
+        Expect(HelpPanelKeys(InputActions.ToggleProfessions) == "—", "a key taken by another action leaves it");
+        GameSettings.Current.ResetKeys();
+        Expect(HelpPanelKeys(InputActions.ToggleGrid) == "G" && HelpPanelKeys(InputActions.ToggleProfessions) == "J", "reset restores the default keys");
+        _app.ShowMainMenu();
+        await Frames(3);
+        GD.Print("TOUR|options|ok");
+
+        static string HelpPanelKeys(string action) => UI.HelpPanel.KeysOf(action);
+    }
+
+    private static T? FindChild<T>(Node node)
+        where T : Node
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is T found)
+            {
+                return found;
+            }
+
+            if (FindChild<T>(child) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
     }
 
     private static Vector2 Screen(GameSession session, float x, float z) =>

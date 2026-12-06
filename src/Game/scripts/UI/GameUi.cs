@@ -160,7 +160,7 @@ public partial class GameUi : CanvasLayer
 
     public void ToggleDebug() => _debugPanel.Visible = !_debugPanel.Visible;
 
-    public void OpenPauseMenu(Action resume, Action save, Action load, Action mainMenu, Action quit)
+    public void OpenPauseMenu(Action resume, Action save, Action load, Action options, Action mainMenu, Action quit)
     {
         if (_pauseMenu is not null)
         {
@@ -179,6 +179,7 @@ public partial class GameUi : CanvasLayer
             Ui.Button(Texts.MenuResume, resume, 260),
             Ui.Button(Texts.MenuSave, save, 260),
             Ui.Button(Texts.MenuLoad, load, 260),
+            Ui.Button(Texts.MenuOptions, options, 260),
             Ui.Button(Texts.MenuMainMenu, mainMenu, 260),
             Ui.Button(Texts.MenuQuit, quit, 260));
         root.AddChild(Ui.Centered(Ui.Panel(menu, GameTheme.PanelStyle(padding: 24))));

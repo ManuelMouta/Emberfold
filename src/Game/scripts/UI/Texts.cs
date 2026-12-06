@@ -120,6 +120,31 @@ public static class Texts
 
     public static string YearMark(int year) => $"ano {year}";
 
+    // --- Options (task 7.4) -------------------------------------------------------------
+
+    public const string OptionsTitle = "Opções";
+    public const string OptionsDone = "Concluído";
+    public const string OptionsGraphicsTab = "Gráficos";
+    public const string OptionsSoundTab = "Som";
+    public const string OptionsKeysTab = "Teclas";
+    public const string OptionsQuality = "Qualidade gráfica";
+    public const string OptionsFullscreen = "Ecrã inteiro";
+    public const string OptionsVSync = "Sincronização vertical (evita cortes na imagem)";
+    public const string QualityNote = "Baixa: sem sombras de contacto, menos sombras e o 3D a 75% da resolução. Média: sem sombras de contacto. Alta: tudo.";
+    public const string PressAKey = "Prima uma tecla… (Esc cancela)";
+    public const string ResetKeys = "Repor as teclas originais";
+    public const string KeysNote = "Clica numa tecla para a mudar. Uma tecla já usada noutra ação passa para esta.";
+
+    public static readonly string[] QualityNames = ["Baixa", "Média", "Alta"];
+
+    public static string BusName(Audio.AudioBus bus) => bus switch
+    {
+        Audio.AudioBus.Master => "Volume geral",
+        Audio.AudioBus.Ambience => "Ambiente (vento, aves)",
+        Audio.AudioBus.Effects => "Trabalho na aldeia",
+        _ => "Interface",
+    };
+
     // --- Pause menu --------------------------------------------------------------------
 
     public const string MenuResume = "Continuar";

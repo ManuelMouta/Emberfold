@@ -195,17 +195,22 @@ public partial class GameSession : Node3D
 
         // Four cascades close up (crisp shadows on few objects), two from further
         // away, where every cascade means drawing thousands of trees again.
-        DirectionalLight3D.ShadowMode wanted = _camera.Distance < 48f
+        GraphicsQuality quality = GameSettings.Current.Quality;
+        DirectionalLight3D.ShadowMode wanted = _camera.Distance < 48f && quality != GraphicsQuality.Low
             ? DirectionalLight3D.ShadowMode.Parallel4Splits
             : DirectionalLight3D.ShadowMode.Parallel2Splits;
-        if (_sun.DirectionalShadowMode != wanted && (_camera.Distance < 44f || _camera.Distance > 52f))
+        if (_sun.DirectionalShadowMode != wanted && (_camera.Distance < 44f || _camera.Distance > 52f || quality == GraphicsQuality.Low))
         {
             _sun.DirectionalShadowMode = wanted;
         }
 
         // Contact shadows are smaller than a pixel from far away: not worth their cost there.
         Godot.Environment environment = _environment.Environment;
-        if (environment.SsaoEnabled ? _camera.Distance > 125f : _camera.Distance < 110f)
+        if (quality != GraphicsQuality.High)
+        {
+            environment.SsaoEnabled = false;
+        }
+        else if (environment.SsaoEnabled ? _camera.Distance > 125f : _camera.Distance < 110f)
         {
             environment.SsaoEnabled = !environment.SsaoEnabled;
         }
@@ -241,6 +246,11 @@ public partial class GameSession : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_app.HasScreen)
+        {
+            return; // a menu screen (load, options) is on top and handles its own keys
+        }
+
         if (_ui.PauseMenuOpen)
         {
             if (@event.IsActionPressed(InputActions.Menu))
@@ -523,6 +533,7 @@ public partial class GameSession : Node3D
                 ClosePauseMenu();
             },
             () => _app.ShowLoadGame(fromGame: true),
+            () => _app.ShowOptions(fromGame: true),
             _app.ShowMainMenu,
             _app.Quit);
     }
