@@ -56,6 +56,7 @@ public partial class GameSession : Node3D
     public OverlayMode Overlay { get; private set; }
 
     private OverlayMode? _overlayBeforeField;
+    private MoodOverlayView _moodOverlay = null!;
 
     public VillagerView VillagerView { get; private set; } = null!;
 
@@ -125,6 +126,10 @@ public partial class GameSession : Node3D
         var buildings = new BuildingView { Name = "Buildings" };
         AddChild(buildings);
         buildings.Setup(simulation, _picker);
+
+        _moodOverlay = new MoodOverlayView { Name = "MoodOverlay" };
+        AddChild(_moodOverlay);
+        _moodOverlay.Setup(simulation, _picker);
 
         var graves = new GraveView { Name = "Graves" };
         AddChild(graves);
@@ -316,7 +321,7 @@ public partial class GameSession : Node3D
         }
         else if (@event.IsActionPressed(InputActions.CycleOverlay))
         {
-            SetOverlay((OverlayMode)(((int)Overlay + 1) % 3));
+            SetOverlay((OverlayMode)(((int)Overlay + 1) % 4));
         }
         else if (@event.IsActionPressed(InputActions.ToggleGrid))
         {
@@ -367,6 +372,7 @@ public partial class GameSession : Node3D
     {
         Overlay = mode;
         _terrain.Material.SetShaderParameter(OverlayModeParam, (int)mode);
+        _moodOverlay.Visible = mode == OverlayMode.Happiness;
     }
 
     /// <summary>While a field is being placed the soil's fertility shows; the player's own choice comes back after.</summary>

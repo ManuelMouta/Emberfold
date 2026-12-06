@@ -140,6 +140,9 @@ void fragment() {
 		float walk = data.g;
 		vec3 ramp = walk < 0.01 ? vec3(0.5, 0.03, 0.03) : mix(vec3(0.6, 0.4, 0.03), vec3(0.05, 0.3, 0.6), walk);
 		color = mix(color, ramp, 0.7);
+	} else if (overlay_mode == 3) {
+		// Greyed (exposure would undo a plain darkening), so the happiness discs stand out.
+		color = mix(vec3(dot(color, vec3(0.3, 0.5, 0.2))), color, 0.2) * 0.85;
 	}
 
 	if (show_grid) {

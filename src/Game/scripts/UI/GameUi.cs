@@ -14,6 +14,7 @@ public enum OverlayMode
     None = 0,
     Fertility = 1,
     Walkability = 2,
+    Happiness = 3,
 }
 
 /// <summary>
@@ -236,6 +237,7 @@ public partial class GameUi : CanvasLayer
         {
             OverlayMode.Fertility => "Sobreposição: fertilidade do solo (O para mudar)",
             OverlayMode.Walkability => "Sobreposição: facilidade de passagem (O para mudar)",
+            OverlayMode.Happiness => "Sobreposição: felicidade de cada casa, de vermelho (infelizes) a verde; anel roxo: há doentes (O para mudar)",
             _ => string.Empty,
         };
         _overlayPanel.Visible = _overlay.Text.Length > 0;

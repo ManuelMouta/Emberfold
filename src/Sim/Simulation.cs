@@ -258,7 +258,7 @@ public sealed class Simulation
     }
 
     private void RecordStatistics() =>
-        Statistics.Record((Clock.Year * 12) + Clock.Month, Villagers.Store.Slots.Count, Buildings);
+        Statistics.Record((Clock.Year * 12) + Clock.Month, Villagers.Store, Data.Config.Needs.MaxHealth, Buildings);
 
     public void Run(int ticks)
     {

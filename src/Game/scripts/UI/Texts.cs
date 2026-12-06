@@ -105,6 +105,8 @@ public static partial class Texts
         Sim.Statistics.StatSeries.Population => "População",
         Sim.Statistics.StatSeries.Food => "Comida",
         Sim.Statistics.StatSeries.Firewood => "Lenha",
+        Sim.Statistics.StatSeries.Happiness => "Felicidade média",
+        Sim.Statistics.StatSeries.Health => "Saúde média (%)",
         _ => "Ferramentas",
     };
 

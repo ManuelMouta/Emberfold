@@ -50,7 +50,7 @@ public class StatisticsTests
         Simulation b = TestWorld.NewSimulation(seed: 35);
         Assert.Equal(a.ComputeStateHash(), b.ComputeStateHash());
 
-        b.Statistics.Record(99, 1, b.Buildings);
+        b.Statistics.Record(99, 1, 60, 80, b.Buildings);
         Assert.NotEqual(a.ComputeStateHash(), b.ComputeStateHash());
     }
 
@@ -61,7 +61,7 @@ public class StatisticsTests
         var stats = new VillageStatistics();
         for (int month = 0; month < VillageStatistics.Capacity + 5; month++)
         {
-            stats.Record(month, month, simulation.Buildings);
+            stats.Record(month, month, 70, 90, simulation.Buildings);
         }
 
         Assert.Equal(VillageStatistics.Capacity, stats.Count);

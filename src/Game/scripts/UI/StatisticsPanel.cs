@@ -6,7 +6,7 @@ namespace Banished2.Game.UI;
 
 /// <summary>
 /// The statistics panel (task 7.1): one chart per series of the village
-/// history (population, food, firewood, tools), a point per month. Redrawn
+/// history (population, food, firewood, tools, happiness, health), a point per month. Redrawn
 /// only when a new month comes in.
 /// </summary>
 public sealed class StatisticsPanel
@@ -17,6 +17,8 @@ public sealed class StatisticsPanel
         (StatSeries.Food, new Color(0.55f, 0.78f, 0.42f)),
         (StatSeries.Firewood, new Color(0.85f, 0.45f, 0.28f)),
         (StatSeries.Tools, new Color(0.60f, 0.70f, 0.85f)),
+        (StatSeries.Happiness, new Color(0.95f, 0.82f, 0.35f)),
+        (StatSeries.Health, new Color(0.88f, 0.42f, 0.48f)),
     ];
 
     private readonly Simulation _simulation;
@@ -35,7 +37,7 @@ public sealed class StatisticsPanel
         {
             (StatSeries series, Color color) = Charts[i];
             _values[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
-            _charts[i] = new LineChart(simulation.Statistics, series, color) { CustomMinimumSize = new Vector2(420, 170) };
+            _charts[i] = new LineChart(simulation.Statistics, series, color) { CustomMinimumSize = new Vector2(420, 130) };
             grid.AddChild(Ui.VBox(4, Ui.HBox(12, Ui.Label(Texts.StatTitle(series), GameTheme.FontSize, color), _values[i]), _charts[i]));
         }
 
