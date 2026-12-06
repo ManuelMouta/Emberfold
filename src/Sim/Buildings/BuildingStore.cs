@@ -695,7 +695,7 @@ public sealed class BuildingStore
         _laborDone[slot] = 0;
         _heat[slot] = 0;
         _capacity[slot] = def.StorageCapacity + ((def.StorageCapacityPerCell + def.WorkStoragePerCell) * width * height) + def.HomeStorageCapacity + def.WorkStorageCapacity;
-        _workerLimit[slot] = MaxWorkers(slot);
+        _workerLimit[slot] = def.StartingWorkers > 0 ? Math.Min(def.StartingWorkers, MaxWorkers(slot)) : MaxWorkers(slot);
         _readyAt[slot] = 0;
         _cropStage[slot] = CropStage.Waiting;
         _cropGrowth[slot] = 0;

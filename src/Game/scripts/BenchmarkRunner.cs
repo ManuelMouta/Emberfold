@@ -135,6 +135,7 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-alfaiate", artX + 20, artZ - 6, 12f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-ervanario", artX - 20, artZ + 4, 14f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-felicidade", artX, artZ + 4, 46f, toMonth: 4.5f * month, OverlayMode.Happiness));
+            _steps.Add(Step.Photo("arte-mercado", artX + 27, artZ + 20, 16f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-hospital", artX - 2, artZ + 22, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-servicos", artX - 11, artZ + 21, 24f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-casas-pedra", artX + 18, artZ + 6, 20f, toMonth: 4.5f * month, OverlayMode.None));

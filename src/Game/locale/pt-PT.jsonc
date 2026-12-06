@@ -311,6 +311,7 @@
   "profession.brewer": "Cervejeiro",
   "profession.herbalist": "Ervanário",
   "profession.physician": "Médico",
+  "profession.vendor": "Vendedor",
   "profession.laborer": "Trabalhador",
   "profession.count": "{0} de {1} (quer {2})",
   "profession.countBuilder": "{0} (quer {1})",
@@ -417,6 +418,7 @@
   "herbalist.forest": "Árvores adultas no círculo: {0} (cheio com {1}): cada ida traz {2}% das ervas.",
   "hospital.beds": "Doentes internados: {0} de {1}. Isolados, não contagiam e morrem menos; com ervas no armazém, menos ainda.",
   "hospital.noPhysician": "Sem médico: o hospital não recebe doentes.",
+  "market.note": "Os vendedores trazem dos armazéns um pouco de cada bem. As casas a até {0} células abastecem-se aqui primeiro; do mercado nada volta para os armazéns.",
 
   // --- Locais de trabalho ---
   "work.produces": "Produz: {0} · {1} de trabalho por ciclo",

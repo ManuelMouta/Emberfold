@@ -812,6 +812,7 @@ public sealed partial class VillagerSystem
             if (_buildings.Slots.IsAlive(building)
                 && _buildings.IsComplete(building)
                 && _buildings.DefOf(building).IsStorage
+                && !_buildings.DefOf(building).IsMarket // only vendors fill markets
                 && _buildings.DefOf(building).ReceivesDeliveries != lastResort
                 && _buildings.Accepts(building, resource)
                 && _buildings.FreeWeight(building) >= weight)
@@ -832,6 +833,7 @@ public sealed partial class VillagerSystem
             if (_buildings.Slots.IsAlive(building)
                 && _buildings.IsComplete(building)
                 && _buildings.DefOf(building).IsStorage
+                && !_buildings.DefOf(building).IsMarket // a market's goods are for consumers only
                 && _buildings.AmountOf(building, resource) > 0)
             {
                 AddBuildingCandidate(ref candidates, building, cell);

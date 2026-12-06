@@ -694,6 +694,13 @@ public sealed partial class VillagerSystem
     /// <summary>Closest finished storage (by estimated walk) holding something of a category.</summary>
     private int FindStockOfCategory(int cell, ResourceCategory category)
     {
+        // Within a market's circle villagers take what they consume from it (task 11.1).
+        int market = MarketInReach(cell, category);
+        if (market >= 0)
+        {
+            return market;
+        }
+
         int candidates = 0;
         for (int building = 0; building < _buildings.Slots.HighWater; building++)
         {

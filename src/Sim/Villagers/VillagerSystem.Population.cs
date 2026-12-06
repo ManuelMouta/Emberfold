@@ -71,6 +71,7 @@ public sealed partial class VillagerSystem
     /// <summary>Weight the villager can carry in one trip.</summary>
     private int CarryOf(int slot) => StageOf(slot) switch
     {
+        _ when Store.Profession[slot] == Profession.Vendor => _data.Config.Market.CartCapacity, // a handcart
         LifeStage.Child => _config.CarryCapacity * Population.ChildCarryPercent / 100,
         LifeStage.Elder => _config.CarryCapacity * Population.ElderCarryPercent / 100,
         _ => _config.CarryCapacity,

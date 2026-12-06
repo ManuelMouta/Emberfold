@@ -208,6 +208,8 @@ public static partial class Texts
 
     public static string HospitalNeedsPhysician => Lang.T("hospital.noPhysician");
 
+    public static string MarketNote(float radius) => Lang.F("market.note", (int)radius);
+
     public static string SeedsFound(string crop) => Lang.F("event.seeds", crop.ToLowerInvariant());
 
     public static string CropSowing(int planted, int area) => Lang.F("crop.sowing", planted, area);

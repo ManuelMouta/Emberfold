@@ -278,6 +278,9 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "market":
+                Market(b, w, h);
+                return true;
             case "hospital":
                 Hospital(b, w, h, smoke);
                 return true;
@@ -351,6 +354,58 @@ public static class BuildingModels
         if (variant != 1)
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
+        }
+    }
+
+    /// <summary>A market: a paved square with striped stalls round the edge, goods on the counters and a well in the middle.</summary>
+    private static void Market(ModelBuilder b, int w, int h)
+    {
+        b.Box(new Vector3(0.3f, 0f, 0.3f), new Vector3(w - 0.3f, 0.06f, h - 0.3f), Surface.Stone, new Color(0.78f, 0.75f, 0.7f));
+        Color[] awnings = [new(0.75f, 0.22f, 0.18f), new(0.25f, 0.42f, 0.62f), new(0.88f, 0.72f, 0.3f), new(0.35f, 0.55f, 0.3f), new(0.6f, 0.35f, 0.55f), new(0.85f, 0.85f, 0.8f)];
+        Color[] goods = [new(0.85f, 0.7f, 0.3f), new(0.45f, 0.62f, 0.25f), new(0.78f, 0.18f, 0.12f), new(0.55f, 0.32f, 0.18f), new(0.95f, 0.85f, 0.65f), new(0.4f, 0.3f, 0.2f)];
+
+        // Six stalls: three along the back, three along the front, facing the square.
+        for (int i = 0; i < 6; i++)
+        {
+            bool back = i < 3;
+            float x = 1.4f + ((i % 3) * ((w - 2.8f) / 2f));
+            float z = back ? 1.2f : h - 1.2f;
+            float facing = back ? 0f : 180f;
+            int index = i;
+            b.At(new Vector3(x, 0.06f, z), facing, () => Stall(b, awnings[index], goods[index], goods[(index + 2) % goods.Length]));
+        }
+
+        // A small well in the middle, crates and sacks about.
+        var c = new Vector3(w * 0.5f, 0.06f, h * 0.5f);
+        b.Cylinder(c, c + new Vector3(0f, 0.6f, 0f), 0.5f, 0.48f, 10, Surface.Stone, new Color(0.86f, 0.83f, 0.76f), caps: Surface.Stone, capTint: new Color(0.1f, 0.12f, 0.14f));
+        b.At(new Vector3(c.X - 1.6f, 0.06f, c.Z + 0.4f), () => Crate(b, 0.45f));
+        b.At(new Vector3(c.X + 1.5f, 0.06f, c.Z - 0.3f), 25f, () => Crate(b, 0.4f));
+        b.At(new Vector3(c.X + 1.2f, 0.06f, c.Z + 0.9f), () => Sack(b));
+        b.At(new Vector3(c.X - 1.0f, 0.06f, c.Z - 1.0f), () => Barrel(b));
+    }
+
+    /// <summary>A market stall: a counter with goods, two posts and a sloping striped awning (built facing +Z).</summary>
+    private static void Stall(ModelBuilder b, Color awning, Color goodA, Color goodB)
+    {
+        b.Box(new Vector3(-0.8f, 0f, -0.3f), new Vector3(0.8f, 0.75f, 0.3f), Surface.Planks, new Color(0.8f, 0.62f, 0.45f));
+        for (int i = 0; i < 4; i++)
+        {
+            float x = -0.6f + (i * 0.4f);
+            b.Blob(new Vector3(x, 0.82f, 0f), new Vector3(0.15f, 0.08f, 0.18f), 3, 6, Surface.Plain, i % 2 == 0 ? goodA : goodB);
+        }
+
+        foreach (float x in (ReadOnlySpan<float>)[-0.8f, 0.8f])
+        {
+            Post(b, x, -0.35f, 0f, 1.75f, 0.06f);
+            Post(b, x, 0.45f, 0f, 1.45f, 0.06f);
+        }
+
+        for (int s = 0; s < 4; s++)
+        {
+            float x0 = -0.9f + (s * 0.45f);
+            b.Slab(
+                new Vector3(x0, 1.78f, -0.45f), new Vector3(x0 + 0.45f, 1.78f, -0.45f),
+                new Vector3(x0 + 0.45f, 1.45f, 0.6f), new Vector3(x0, 1.45f, 0.6f), 0.03f, Surface.Canvas, s % 2 == 0 ? awning : new Color(0.95f, 0.93f, 0.88f));
         }
     }
 

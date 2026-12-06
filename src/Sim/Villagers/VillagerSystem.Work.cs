@@ -268,6 +268,11 @@ public sealed partial class VillagerSystem
             return true;
         }
 
+        if (def.IsMarket)
+        {
+            return PlanVend(slot, cell, workplace);
+        }
+
         if (def.Seats > 0 || def.Beds > 0)
         {
             return PlanServe(slot, cell, workplace);
@@ -328,6 +333,11 @@ public sealed partial class VillagerSystem
     /// </summary>
     private bool PlanHaulLeftovers(int slot, int cell, int workplace, BuildingDef def)
     {
+        if (def.IsMarket)
+        {
+            return false; // a market's goods never go back to storage
+        }
+
         Span<int> current = stackalloc int[4];
         int count = CurrentGoods(workplace, def, current);
         for (int resource = 0; resource < _data.Resources.Count; resource++)

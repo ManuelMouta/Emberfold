@@ -117,6 +117,11 @@ public sealed class BuildingPanel
                 {
                     AppendService(text, slot, def); // chapel, tavern, herbalist
                     AppendWorkplace(text, slot, def);
+                    if (def.IsMarket)
+                    {
+                        text.Append(Texts.MarketNote(def.WorkDiameter / 2)).Append('\n');
+                        AppendStorage(text, slot);
+                    }
                 }
                 else if (def.IsCemetery || def.HappinessNearby != 0)
                 {
@@ -124,21 +129,7 @@ public sealed class BuildingPanel
                 }
                 else if (def.IsStorage)
                 {
-                    int capacity = buildings.Capacity(slot);
-                    text.Append(Texts.PanelStorageUse(buildings.StoredWeight(slot), capacity)).Append('\n');
-                    foreach (ResourceDef resource in _simulation.Data.Resources)
-                    {
-                        int amount = buildings.AmountOf(slot, resource.Index);
-                        if (amount > 0)
-                        {
-                            text.Append($"  {Lang.Name(resource)}: {amount}\n");
-                        }
-                    }
-
-                    if (buildings.StoredWeight(slot) == 0)
-                    {
-                        text.Append(Texts.PanelEmptyStorage).Append('\n');
-                    }
+                    AppendStorage(text, slot);
                 }
                 else
                 {
@@ -332,6 +323,26 @@ public sealed class BuildingPanel
         if (_simulation.Buildings.Slots.IsAlive(_shown))
         {
             _simulation.Commands.Enqueue(new SetFallowCommand(_shown.Slot, _shown.Generation, !_simulation.Buildings.IsFallow(_shown.Slot)));
+        }
+    }
+
+    /// <summary>How full a storage building is and what it holds.</summary>
+    private void AppendStorage(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        text.Append(Texts.PanelStorageUse(buildings.StoredWeight(slot), buildings.Capacity(slot))).Append('\n');
+        foreach (ResourceDef resource in _simulation.Data.Resources)
+        {
+            int amount = buildings.AmountOf(slot, resource.Index);
+            if (amount > 0)
+            {
+                text.Append($"  {Lang.Name(resource)}: {amount}\n");
+            }
+        }
+
+        if (buildings.StoredWeight(slot) == 0)
+        {
+            text.Append(Texts.PanelEmptyStorage).Append('\n');
         }
     }
 

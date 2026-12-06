@@ -334,6 +334,15 @@ public sealed record BuildingDef
     /// <summary>Herbalist (task 10.2).</summary>
     public HerbalismDef? Herbalism { get; set; }
 
+    /// <summary>
+    /// A market (task 11.1): vendors fill it from the storehouses, villagers
+    /// nearby take what they consume from it, and nothing ever goes back.
+    /// </summary>
+    public bool IsMarket { get; set; }
+
+    /// <summary>Workers wanted when built (0: all of <see cref="Workers"/>).</summary>
+    public int StartingWorkers { get; set; }
+
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
 
@@ -1209,8 +1218,20 @@ public sealed record DiseaseConfig
     public int HerbDeathPercent { get; set; } = 50;
 }
 
+/// <summary>Markets (task 11.1). See config.jsonc.</summary>
+public sealed record MarketConfig
+{
+    /// <summary>Weight a vendor's handcart holds.</summary>
+    public int CartCapacity { get; set; } = 500;
+
+    /// <summary>Weight of each good a market tries to keep.</summary>
+    public int WeightPerGood { get; set; } = 250;
+}
+
 public sealed record SimConfig
 {
+    public MarketConfig Market { get; set; } = new();
+
     public DiseaseConfig Disease { get; set; } = new();
 
     public NeedsConfig Needs { get; set; } = new();

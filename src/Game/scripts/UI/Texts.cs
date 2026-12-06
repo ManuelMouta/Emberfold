@@ -369,6 +369,7 @@ public static partial class Texts
         Sim.Villagers.Profession.Brewer => Lang.T("profession.brewer"),
         Sim.Villagers.Profession.Herbalist => Lang.T("profession.herbalist"),
         Sim.Villagers.Profession.Physician => Lang.T("profession.physician"),
+        Sim.Villagers.Profession.Vendor => Lang.T("profession.vendor"),
         _ => Lang.T("profession.laborer"),
     };
 

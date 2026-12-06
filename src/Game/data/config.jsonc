@@ -221,6 +221,11 @@
     "regrowPer10000PerDay": 28,
     "regrowFloorPercent": 5
   },
+  "market": {
+    // Task 11.1. Original: vendors' handcarts hold 500. Our estimate: a market
+    // keeps about 250 (by weight) of each good it can get.
+    "cartCapacity": 500, "weightPerGood": 250
+  },
   "disease": {
     // Task 10.3. The original's twelve illnesses (doc 01, section 8.3, from a
     // player's list): death odds, radius and weight as given; their "time
