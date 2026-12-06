@@ -16,6 +16,10 @@ public partial class VillagerView : Node3D
     private const int VillagerFloats = 16; // 3x4 transform + custom data
     private const int CarryFloats = 12;    // 3x4 transform
     private const float SelectRadiusPixels = 28f;
+    private const float ChildSize = 0.62f;
+    private const float ElderSize = 0.94f;
+
+    private static readonly Color Faded = new(0.62f, 0.6f, 0.56f);
 
     private static readonly Color[] Clothing =
     [
@@ -140,11 +144,23 @@ public partial class VillagerView : Node3D
             var position = new Vector3(wx, wy, wz);
             _positions[slot] = position;
 
-            float cos = Mathf.Cos(_yaw[slot]);
-            float sin = Mathf.Sin(_yaw[slot]);
+            // Children are smaller; elders a little shorter, in faded clothes.
+            Sim.Villagers.LifeStage stage = _simulation.Villagers.StageOf(slot);
+            float size = stage switch
+            {
+                Sim.Villagers.LifeStage.Child => ChildSize,
+                Sim.Villagers.LifeStage.Elder => ElderSize,
+                _ => 1f,
+            };
+            float cos = Mathf.Cos(_yaw[slot]) * size;
+            float sin = Mathf.Sin(_yaw[slot]) * size;
             int o = count * VillagerFloats;
-            WriteTransform(_bodyBuffer, o, cos, sin, position);
+            WriteTransform(_bodyBuffer, o, cos, sin, position, size);
             Color clothes = Clothing[store.FamilyName[slot] % Clothing.Length];
+            if (stage == Sim.Villagers.LifeStage.Elder)
+            {
+                clothes = clothes.Lerp(Faded, 0.55f);
+            }
             _bodyBuffer[o + 12] = clothes.R;
             _bodyBuffer[o + 13] = clothes.G;
             _bodyBuffer[o + 14] = clothes.B;
@@ -157,7 +173,7 @@ public partial class VillagerView : Node3D
                 int kind = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : -1;
                 if (kind >= 0)
                 {
-                    WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position);
+                    WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position, size);
                     _carryCounts[kind]++;
                 }
             }
@@ -170,14 +186,15 @@ public partial class VillagerView : Node3D
         }
     }
 
-    private static void WriteTransform(float[] buffer, int o, float cos, float sin, Vector3 position)
+    /// <summary>A yaw rotation (cos and sin already scaled) and a uniform size.</summary>
+    private static void WriteTransform(float[] buffer, int o, float cos, float sin, Vector3 position, float size)
     {
         buffer[o + 0] = cos;
         buffer[o + 1] = 0f;
         buffer[o + 2] = sin;
         buffer[o + 3] = position.X;
         buffer[o + 4] = 0f;
-        buffer[o + 5] = 1f;
+        buffer[o + 5] = size;
         buffer[o + 6] = 0f;
         buffer[o + 7] = position.Y;
         buffer[o + 8] = -sin;

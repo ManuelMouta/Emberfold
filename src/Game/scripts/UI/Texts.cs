@@ -39,10 +39,23 @@ public static class Texts
     {
         Sim.Villagers.DeathCause.Starvation => $"{name} morreu de fome.",
         Sim.Villagers.DeathCause.Cold => $"{name} morreu de frio.",
+        Sim.Villagers.DeathCause.OldAge => $"{name} morreu de velhice.",
         _ => $"{name} morreu.",
     };
 
     public static string Completed(string building) => $"{building}: obra concluída.";
+
+    public static string Born(string name, Sim.Villagers.Sex sex) => sex == Sim.Villagers.Sex.Female ? $"Nasceu uma menina: {name}." : $"Nasceu um menino: {name}.";
+
+    public static string Stage(Sim.Villagers.LifeStage stage, Sim.Villagers.Sex sex) => (stage, sex) switch
+    {
+        (Sim.Villagers.LifeStage.Child, Sim.Villagers.Sex.Female) => "menina",
+        (Sim.Villagers.LifeStage.Child, _) => "menino",
+        (Sim.Villagers.LifeStage.Elder, Sim.Villagers.Sex.Female) => "idosa",
+        (Sim.Villagers.LifeStage.Elder, _) => "idoso",
+        (_, Sim.Villagers.Sex.Female) => "mulher",
+        _ => "homem",
+    };
 
     /// <summary>A 0-to-max value as a rounded percentage.</summary>
     public static string Percent(int value, int max) => $"{(max <= 0 ? 0 : value * 100 / max)}%";

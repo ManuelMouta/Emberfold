@@ -393,10 +393,35 @@ public partial class GameUi : CanvasLayer
         string tool = store.ToolWear[slot] > 0
             ? $"ferramenta {Texts.Percent(store.ToolWear[slot], sim.Data.Config.Villagers.ToolDurabilityTicks)}"
             : "sem ferramenta";
-        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\n{Texts.Profession(store.Profession[slot])}\n{activity}{carrying}\n"
+        Sim.Villagers.VillagerSystem villagers = sim.Villagers;
+        int age = villagers.AgeOf(slot);
+        int spouse = villagers.SpouseOf(slot);
+        string family = spouse >= 0 ? $"casado(a) com {villagers.NameOf(spouse)}" : "solteiro(a)";
+        string expecting = villagers.IsExpecting(slot) ? " · à espera de bebé" : string.Empty;
+        string profession = villagers.IsWorkingAdult(slot)
+            ? $"{Texts.Profession(store.Profession[slot])} · competência {villagers.SkillOf(slot, store.Profession[slot])} ({villagers.ProductivityPercent(slot)}%)"
+            : age < sim.Data.Config.Population.AdultAge ? "Ainda não trabalha (ajuda a partir dos 6)" : "Reformado(a)";
+        _cellText.Text = $"{villagers.NameOf(slot)}, {age} anos ({Texts.Stage(villagers.StageOf(slot), store.Sex[slot])})\n{family}{expecting}\n{profession}\n{activity}{carrying}\n"
             + $"Saciedade {Texts.Percent(store.Fullness[slot], needs.MaxFullness)} · calor {Texts.Percent(store.Warmth[slot], needs.MaxWarmth)} · saúde {Texts.Percent(store.Health[slot], needs.MaxHealth)}\n"
-            + $"{home} · {tool}\n(F para seguir com a câmara)";
+            + $"{home} · {tool}\n{BestSkills(villagers, slot)}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;
+    }
+
+    /// <summary>The villager's three best skills, as "Lenhador 72 · Agricultor 60 · ...".</summary>
+    private static string BestSkills(Sim.Villagers.VillagerSystem villagers, int slot)
+    {
+        var skills = new List<(int Skill, Sim.Villagers.Profession Profession)>();
+        for (int p = 0; p < Sim.Villagers.VillagerStore.ProfessionKinds; p++)
+        {
+            var profession = (Sim.Villagers.Profession)p;
+            if (profession != Sim.Villagers.Profession.Forester || villagers.SkillOf(slot, profession) > 0)
+            {
+                skills.Add((villagers.SkillOf(slot, profession), profession));
+            }
+        }
+
+        skills.Sort((a, b) => b.Skill != a.Skill ? b.Skill.CompareTo(a.Skill) : a.Profession.CompareTo(b.Profession));
+        return "Melhor em: " + string.Join(" · ", skills.Take(3).Select(s => $"{Texts.Profession(s.Profession)} {s.Skill}"));
     }
 
     private void RefreshDebug()

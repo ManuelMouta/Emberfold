@@ -354,6 +354,15 @@ public partial class GameSession : Node3D
                     break;
                 }
 
+                case SimEventType.VillagerBorn:
+                {
+                    int first = simEvent.A >> 16;
+                    string name = $"{Simulation.Data.Names.FirstNames[first]} {Simulation.Data.Names.FamilyNames[simEvent.A & 0xFFFF]}";
+                    var sex = first < Simulation.Data.Names.FemaleNames.Length ? Sim.Villagers.Sex.Female : Sim.Villagers.Sex.Male;
+                    _ui.Notify(UI.Texts.Born(name, sex), toast: true);
+                    break;
+                }
+
                 case SimEventType.BuildingCompleted when simEvent.A >= 0:
                     _ui.Notify(UI.Texts.Completed(Simulation.Data.Buildings[simEvent.B].Name), toast: false);
                     break;

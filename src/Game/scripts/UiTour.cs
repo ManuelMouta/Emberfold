@@ -229,6 +229,10 @@ public partial class UiTour : Node
         await Frames(30);
         await Shot("aldeao-selecionado");
         Press(InputActions.ToggleDebug);
+        Press(InputActions.ToggleProfessions);
+        await Frames(15);
+        await Shot("profissoes");
+        Press(InputActions.ToggleProfessions);
         session.Interaction.ClearSelection();
         GD.Print("TOUR|villagers|ok");
     }

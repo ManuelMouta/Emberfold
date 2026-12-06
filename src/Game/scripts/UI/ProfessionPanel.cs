@@ -18,12 +18,13 @@ public sealed class ProfessionPanel
 
     private readonly Simulation _simulation;
     private readonly Label[] _counts = new Label[Shown.Length];
+    private readonly Label[] _skills = new Label[Shown.Length];
     private readonly Label _laborers;
 
     public ProfessionPanel(Simulation simulation)
     {
         _simulation = simulation;
-        var rows = new GridContainer { Columns = 4 };
+        var rows = new GridContainer { Columns = 5 };
         rows.AddThemeConstantOverride("h_separation", 10);
         rows.AddThemeConstantOverride("v_separation", 4);
         for (int i = 0; i < Shown.Length; i++)
@@ -38,6 +39,8 @@ public sealed class ProfessionPanel
             more.TooltipText = Texts.MoreOf(profession);
             rows.AddChild(Ui.Label(Texts.Profession(profession), 15));
             rows.AddChild(_counts[i]);
+            _skills[i] = Ui.Label(string.Empty, 13, GameTheme.TextDim);
+            rows.AddChild(_skills[i]);
             rows.AddChild(less);
             rows.AddChild(more);
         }
@@ -67,9 +70,43 @@ public sealed class ProfessionPanel
             _counts[i].Text = profession == Profession.Builder
                 ? $"{current} (quer {wanted})"
                 : $"{current} de {_simulation.Villagers.ProfessionCapacity(profession)} (quer {wanted})";
+            _skills[i].Text = SkillSummary(profession);
         }
 
         _laborers.Text = $"{Texts.Profession(Profession.Laborer)}: {store.CountWith(Profession.Laborer)}";
+    }
+
+    /// <summary>"média 58 · melhor: Ana Costa (81)": the average among those in it, and the most skilled adult.</summary>
+    private string SkillSummary(Profession profession)
+    {
+        VillagerStore store = _simulation.Villagers.Store;
+        int sum = 0;
+        int count = 0;
+        int best = -1;
+        int bestSkill = -1;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (!store.Slots.IsAlive(slot) || !_simulation.Villagers.IsWorkingAdult(slot))
+            {
+                continue;
+            }
+
+            int skill = _simulation.Villagers.SkillOf(slot, profession);
+            if (store.Profession[slot] == profession)
+            {
+                sum += skill;
+                count++;
+            }
+
+            if (skill > bestSkill)
+            {
+                bestSkill = skill;
+                best = slot;
+            }
+        }
+
+        string average = count > 0 ? $"média {sum / count}" : "—";
+        return best >= 0 ? $"{average} · melhor: {_simulation.Villagers.NameOf(best)} ({bestSkill})" : average;
     }
 
     private void Change(Profession profession, int delta)
