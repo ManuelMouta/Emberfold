@@ -53,6 +53,7 @@ public partial class GameUi : CanvasLayer
     private ProfessionPanel _professions = null!;
     private EventLog _log = null!;
     private HelpPanel _help = null!;
+    private StatisticsPanel _statistics = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -65,9 +66,21 @@ public partial class GameUi : CanvasLayer
 
     public void ToggleEventLog() => _log.Toggle();
 
-    public void ToggleHelp() => _help.Toggle();
+    public void ToggleHelp()
+    {
+        _statistics.Hide();
+        _help.Toggle();
+    }
 
     public bool HelpVisible => _help.Visible;
+
+    public void ToggleStatistics()
+    {
+        _help.Hide();
+        _statistics.Toggle();
+    }
+
+    public bool StatisticsVisible => _statistics.Visible;
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
     public void Notify(string message, bool toast)
@@ -120,6 +133,8 @@ public partial class GameUi : CanvasLayer
 
         _help = new HelpPanel(session.Simulation, ToggleHelp);
         root.AddChild(Ui.Centered(_help.Root));
+        _statistics = new StatisticsPanel(session.Simulation, ToggleStatistics);
+        root.AddChild(Ui.Centered(_statistics.Root));
 
         _cellText = Ui.Label(string.Empty, 14);
         _cellPanel = Ui.PassivePanel(_cellText);
@@ -196,6 +211,7 @@ public partial class GameUi : CanvasLayer
         RefreshStatus();
         RefreshCell();
         _help.Refresh();
+        _statistics.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();

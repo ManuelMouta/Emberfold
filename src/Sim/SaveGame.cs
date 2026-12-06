@@ -22,6 +22,8 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// The full map is stored (not just the seed) so that saves keep working when
 /// the map generator changes. Bump <see cref="Version"/> on any format change.
 /// Versions 1 to 6 (Phases 0 to 5, before ages and families) are not supported.
+/// Version 7 loads with an empty statistics history (added in version 8).
+/// Every supported version has a reference file checked by the compatibility tests.
 /// </para>
 /// <para>
 /// Saving is split in two so the game never stutters: <see cref="Capture"/>
@@ -31,7 +33,10 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 7;
+    public const int Version = 8;
+
+    /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
+    public const int OldestVersion = 7;
 
     private const uint Magic = 0x56533242; // "B2SV"
 
@@ -101,6 +106,7 @@ public static class SaveGame
             simulation.Villagers.Write(writer);
             simulation.Commands.WriteLog(writer);
             simulation.Commands.WritePending(writer);
+            simulation.Statistics.Write(writer);
         }
 
         var summary = new SaveSummary(
@@ -120,7 +126,7 @@ public static class SaveGame
     public static SaveSummary ReadSummary(Stream stream)
     {
         using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-        ReadHeader(reader, out _);
+        ReadHeader(reader, out _, out _);
         return ReadSummaryBody(reader);
     }
 
@@ -130,9 +136,10 @@ public static class SaveGame
         ArgumentNullException.ThrowIfNull(data);
 
         ulong expectedHash;
+        int version;
         using (var header = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true))
         {
-            ReadHeader(header, out expectedHash);
+            ReadHeader(header, out version, out expectedHash);
             ReadSummaryBody(header);
         }
 
@@ -170,12 +177,17 @@ public static class SaveGame
             simulation.Villagers.SetNow(tick);
             simulation.Commands.ReadLog(reader);
             simulation.Commands.ReadPending(reader);
+            if (version >= 8)
+            {
+                simulation.Statistics.Read(reader);
+            }
 
             grid.GetLayers().ReadFrom(zlib);
             grid.RecountRoads();
             grid.MarkAllChanged();
 
-            if (simulation.ComputeStateHash() != expectedHash)
+            ulong hash = version >= 8 ? simulation.ComputeStateHash() : simulation.ComputeStateHashWithoutStatistics();
+            if (hash != expectedHash)
             {
                 throw new InvalidDataException("The save file is corrupted (state hash mismatch).");
             }
@@ -188,7 +200,7 @@ public static class SaveGame
         }
     }
 
-    private static void ReadHeader(BinaryReader reader, out ulong stateHash)
+    private static void ReadHeader(BinaryReader reader, out int version, out ulong stateHash)
     {
         try
         {
@@ -197,10 +209,10 @@ public static class SaveGame
                 throw new InvalidDataException("Not a Banished 2 save file.");
             }
 
-            int version = reader.ReadInt32();
-            if (version != Version)
+            version = reader.ReadInt32();
+            if (version < OldestVersion || version > Version)
             {
-                throw new InvalidDataException($"Unsupported save version {version} (expected {Version}).");
+                throw new InvalidDataException($"Unsupported save version {version} (expected {OldestVersion} to {Version}).");
             }
 
             stateHash = reader.ReadUInt64();

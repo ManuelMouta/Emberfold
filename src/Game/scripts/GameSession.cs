@@ -66,6 +66,8 @@ public partial class GameSession : Node3D
 
     public bool DebugVisible => _ui.DebugVisible;
 
+    public bool StatisticsVisible => _ui.StatisticsVisible;
+
     /// <summary>When false, a new game opens with the help panel (first steps).</summary>
     public static bool HelpAtStartDisabled { get; set; }
 
@@ -257,6 +259,10 @@ public partial class GameSession : Node3D
             {
                 _ui.ToggleHelp();
             }
+            else if (_ui.StatisticsVisible)
+            {
+                _ui.ToggleStatistics();
+            }
             else if (!Interaction.Cancel())
             {
                 OpenPauseMenu();
@@ -306,6 +312,10 @@ public partial class GameSession : Node3D
         else if (@event.IsActionPressed(InputActions.ToggleHelp))
         {
             _ui.ToggleHelp();
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleStatistics))
+        {
+            _ui.ToggleStatistics();
         }
         else if (@event.IsActionPressed(InputActions.QuickSave))
         {

@@ -84,6 +84,15 @@ public partial class UiTour : Node
             GD.Print($"TOUR|loaded|saved_tick={savedTick}|loaded_tick={loaded.Simulation.Clock.Tick}");
             await Shot("jogo-carregado");
 
+            // Statistics after a year and a half of the loaded village (task 7.1).
+            loaded.Runner.SetSpeedIndex(0);
+            loaded.Simulation.Run(loaded.Simulation.Clock.TicksPerYear * 3 / 2);
+            Press(InputActions.ToggleStatistics);
+            await Frames(10);
+            Expect(loaded.StatisticsVisible, "K opens the statistics");
+            await Shot("estatisticas");
+            Press(InputActions.ToggleStatistics);
+
             _app.Store.Delete(TourSave);
             GD.Print("TOUR|ok");
         }

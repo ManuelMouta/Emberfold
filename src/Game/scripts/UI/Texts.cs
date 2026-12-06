@@ -94,6 +94,32 @@ public static class Texts
         _ => key,
     };
 
+    // --- Statistics (task 7.1) ----------------------------------------------------------
+
+    public const string StatisticsTitle = "Estatísticas";
+    public const string StatisticsClose = "Fechar (K)";
+    public const string StatisticsNote = "Um ponto por mês: tudo o que há na aldeia (armazéns, casas e locais de trabalho).";
+
+    public static string StatTitle(Sim.Statistics.StatSeries series) => series switch
+    {
+        Sim.Statistics.StatSeries.Population => "População",
+        Sim.Statistics.StatSeries.Food => "Comida",
+        Sim.Statistics.StatSeries.Firewood => "Lenha",
+        _ => "Ferramentas",
+    };
+
+    public static string StatValue(int now, int max) => $"agora {now} · máximo {max}";
+
+    /// <summary>Axis labels: 950, 1,2 mil, 15 mil.</summary>
+    public static string Compact(int value) => value switch
+    {
+        < 1000 => value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        < 10000 => $"{value / 1000f:0.#} mil".Replace('.', ','),
+        _ => $"{value / 1000} mil",
+    };
+
+    public static string YearMark(int year) => $"ano {year}";
+
     // --- Pause menu --------------------------------------------------------------------
 
     public const string MenuResume = "Continuar";

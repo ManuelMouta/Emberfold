@@ -89,6 +89,9 @@ public sealed class Simulation
 
     public CommandQueue Commands { get; } = new();
 
+    /// <summary>Monthly history of the village, for the statistics charts.</summary>
+    public Statistics.VillageStatistics Statistics { get; } = new();
+
     public EventBuffer Events { get; } = new();
 
     /// <summary>Time spent per system. Diagnostic only; not part of the game state.</summary>
@@ -142,6 +145,7 @@ public sealed class Simulation
         simulation.Climate.UpdateDay(simulation.Clock);
         Settlement.Arrive(simulation);
         simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
+        simulation.RecordStatistics(); // month 0: what the settlers brought
         return simulation;
     }
 
@@ -216,6 +220,7 @@ public sealed class Simulation
             {
                 Events.Add(new SimEvent(SimEventType.MonthStarted, Clock.Tick, Clock.Month));
                 Deer.StartMonth(Clock.Month, Climate.Winter == WinterSeverity.Harsh, Grid);
+                RecordStatistics();
             }
 
             Climate.UpdateDay(Clock);
@@ -236,6 +241,9 @@ public sealed class Simulation
 
         Timings.RecordTick(tickStart);
     }
+
+    private void RecordStatistics() =>
+        Statistics.Record((Clock.Year * 12) + Clock.Month, Villagers.Store.Slots.Count, Buildings);
 
     public void Run(int ticks)
     {
@@ -260,7 +268,17 @@ public sealed class Simulation
     /// First part of the state hash: everything except the map layers. Split
     /// out so that saving can hash copied map layers on a background thread.
     /// </summary>
-    internal StateHasher HashSmallState()
+    internal StateHasher HashSmallState() => HashSmallState(includeStatistics: true);
+
+    /// <summary>The hash without the statistics: how version 7 saves (which had none) were checked.</summary>
+    internal ulong ComputeStateHashWithoutStatistics()
+    {
+        StateHasher hasher = HashSmallState(includeStatistics: false);
+        Grid.AddTo(ref hasher);
+        return hasher.Value;
+    }
+
+    private StateHasher HashSmallState(bool includeStatistics)
     {
         StateHasher hasher = StateHasher.Create();
         hasher.Add(Clock.Tick);
@@ -273,6 +291,11 @@ public sealed class Simulation
         Tasks.AddTo(ref hasher);
         Villagers.AddTo(ref hasher);
         Commands.AddPendingTo(ref hasher);
+        if (includeStatistics)
+        {
+            Statistics.AddTo(ref hasher);
+        }
+
         return hasher;
     }
 }
