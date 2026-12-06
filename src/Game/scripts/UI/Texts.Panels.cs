@@ -129,6 +129,17 @@ public static partial class Texts
 
     public static string Manure(int radius) => $"O estrume aduba os campos num raio de {radius} células";
 
+    public static string Outbreak(string disease) =>
+        $"Surto de {disease.ToLowerInvariant()}! Os doentes contagiam quem anda perto; um hospital com médico isola-os e salva vidas.";
+
+    public static string Illness(string disease, int daysLeft, bool inHospital) =>
+        $"Doente: {disease.ToLowerInvariant()} ({daysLeft} dias){(inHospital ? " · no hospital" : string.Empty)}";
+
+    public static string HospitalBeds(int patients, int beds) =>
+        $"Doentes internados: {patients} de {beds}. Isolados, não contagiam e morrem menos; com ervas no armazém, menos ainda.";
+
+    public const string HospitalNeedsPhysician = "Sem médico: o hospital não recebe doentes.";
+
     public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
 
     public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";

@@ -367,6 +367,11 @@ public sealed class BuildingPanel
             text.Append(staffed ? Texts.CheersNearby(def.HappinessNearby, def.HappinessRadius) : Texts.CheersWhenStaffed).Append('\n');
         }
 
+        if (def.Beds > 0)
+        {
+            text.Append(staffed ? Texts.HospitalBeds(villagers.PatientsIn(slot), def.Beds) : Texts.HospitalNeedsPhysician).Append('\n');
+        }
+
         if (def.Herbalism is { } herbalism)
         {
             int trees = villagers.GrownTreesAround(slot);

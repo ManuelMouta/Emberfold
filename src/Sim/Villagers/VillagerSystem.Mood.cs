@@ -54,6 +54,7 @@ public sealed partial class VillagerSystem
         target += DietGroupsOf(slot) * mood.PerDietGroup;
 
         target += tick < store.AleUntil[slot] ? mood.Ale : 0;
+        target += store.Disease[slot] != 0 ? mood.Sick : 0;
         target += ChapelHappiness();
 
         int home = HomeOf(slot);

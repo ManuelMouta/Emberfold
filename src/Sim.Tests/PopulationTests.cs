@@ -288,7 +288,7 @@ public class PopulationTests(ITestOutputHelper output)
         }
 
         var counts = new int[5];
-        var deaths = new int[4];
+        var deaths = new int[8];
         for (int year = 0; year < 5; year++)
         {
             foreach (SimEvent e in Run(simulation, TicksPerYear))
@@ -299,8 +299,8 @@ public class PopulationTests(ITestOutputHelper output)
             counts[year] = simulation.Villagers.Store.Slots.Count;
         }
 
-        output.WriteLine($"population by year: 13 -> {string.Join(", ", counts)}; deaths: starvation {deaths[1]}, cold {deaths[2]}, old age {deaths[3]}");
-        Assert.InRange(counts[4], 32, 48);
+        output.WriteLine($"population by year: 13 -> {string.Join(", ", counts)}; deaths: starvation {deaths[1]}, cold {deaths[2]}, old age {deaths[3]}, illness {deaths[5]}");
+        Assert.InRange(counts[4], 28, 48); // from Phase 10 an illness can take a few of the first settlers
     }
 
     [Fact]

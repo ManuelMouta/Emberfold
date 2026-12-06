@@ -233,6 +233,9 @@ public enum SimEventType : ushort
 
     /// <summary>A: animal index of the stray a hunter brought home, B: the hunter's slot.</summary>
     LivestockFound = 12,
+
+    /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
+    Outbreak = 13,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

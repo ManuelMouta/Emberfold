@@ -463,6 +463,10 @@ public partial class GameSession : Node3D
                     break;
                 }
 
+                case SimEventType.Outbreak:
+                    _ui.Notify(UI.Texts.Outbreak(Simulation.Data.Config.Disease.Diseases[simEvent.A].Name), toast: true);
+                    break;
+
                 case SimEventType.LivestockFound:
                     _ui.Notify(UI.Texts.LivestockFound(Simulation.Data.Config.Livestock.Animals[simEvent.A].Id), toast: true);
                     break;

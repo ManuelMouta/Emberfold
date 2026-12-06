@@ -268,7 +268,7 @@ public sealed partial class VillagerSystem
             return true;
         }
 
-        if (def.Seats > 0)
+        if (def.Seats > 0 || def.Beds > 0)
         {
             return PlanServe(slot, cell, workplace);
         }

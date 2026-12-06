@@ -24,7 +24,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             simulation.Tick();
             foreach (SimEvent e in simulation.Events.Pending)
             {
-                deaths += e.Type == SimEventType.VillagerDied ? 1 : 0;
+                deaths += e.Type == SimEventType.VillagerDied && e.B is (int)DeathCause.Starvation or (int)DeathCause.Cold ? 1 : 0; // illness (Phase 10) is chance
             }
 
             simulation.Events.Clear();
@@ -79,7 +79,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             lastVenison = meat;
             foreach (SimEvent e in simulation.Events.Pending)
             {
-                deaths += e.Type == SimEventType.VillagerDied ? 1 : 0;
+                deaths += e.Type == SimEventType.VillagerDied && e.B is (int)DeathCause.Starvation or (int)DeathCause.Cold ? 1 : 0; // illness (Phase 10) is chance
             }
 
             simulation.Events.Clear();
@@ -112,6 +112,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         var bot = new ReferenceBot();
         int deaths = 0;
         int accidents = 0;
+        int illness = 0;
         int lowestMood = 100;
         int births = 0;
         int otherProtein = 0;
@@ -148,7 +149,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
             foreach (SimEvent e in simulation.Events.Pending)
             {
-                deaths += e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge and not (int)DeathCause.Accident ? 1 : 0;
+                deaths += e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge and not (int)DeathCause.Accident and not (int)DeathCause.Disease ? 1 : 0;
+                illness += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Disease ? 1 : 0;
                 accidents += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Accident ? 1 : 0;
                 if (e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge)
                 {
@@ -162,6 +164,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
         Assert.Equal(0, deaths);
         Assert.InRange(accidents, 0, 2); // quarry and mine (Phase 9): rare, not none
+        Assert.InRange(illness, 0, 4); // outbreaks (Phase 10): some deaths, not an epidemic
         Assert.True(lowestMood >= 55, $"lowest average happiness {lowestMood}"); // Phase 10 floor
         Assert.True(births > 15, $"births: {births}");
         Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
@@ -195,7 +198,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             coats += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
         }
 
-        output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
+        output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, illness {illness}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
 
         // Phase 9 ready criterion: a quarry or mine, stone houses, and a tailor
         // whose coats are worn wherever the village has leather or wool.

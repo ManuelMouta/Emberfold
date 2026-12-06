@@ -308,16 +308,18 @@ public sealed partial class VillagerSystem
         VillagerStore store = Store;
         NeedsConfig needs = Needs;
 
-        if (store.Fullness[slot] > 0)
+        // In a hospital bed patients are fed and kept warm (task 10.3).
+        bool inBed = store.FrontKind(slot) == ActionType.Treat;
+        if (inBed || store.Fullness[slot] > 0)
         {
-            store.Fullness[slot]--;
+            store.Fullness[slot] -= inBed ? 0 : 1;
         }
         else if (!EatWhatIsCarried(slot))
         {
             store.Health[slot] -= needs.StarvationDamage;
         }
 
-        if (_coldDegrees > 0)
+        if (_coldDegrees > 0 && !inBed)
         {
             if (store.FrontKind(slot) != ActionType.WarmUp)
             {
@@ -338,13 +340,14 @@ public sealed partial class VillagerSystem
 
         if (store.Health[slot] <= 0)
         {
-            Kill(slot, tick, store.Fullness[slot] == 0 ? DeathCause.Starvation : DeathCause.Cold);
+            Kill(slot, tick, store.Disease[slot] != 0 ? DeathCause.Disease : store.Fullness[slot] == 0 ? DeathCause.Starvation : DeathCause.Cold);
             return false;
         }
 
         // Fed and warm, health drifts towards what the diet allows (up or down).
         if (store.Fullness[slot] > 0
             && store.Warmth[slot] > 0
+            && store.Disease[slot] == 0
             && (tick + slot) % needs.RecoveryEveryTicks == 0)
         {
             int cap = HealthCapOf(slot);
@@ -469,9 +472,9 @@ public sealed partial class VillagerSystem
     {
         VillagerStore store = Store;
         ActionType last = store.LastKind(slot);
-        if (last == ActionType.WarmUp)
+        if (last is ActionType.WarmUp or ActionType.Treat)
         {
-            return false;
+            return false; // warming up, or in a hospital bed (fed and warm there)
         }
 
         // Freezing (counting the walk home, which in deep snow can take long):

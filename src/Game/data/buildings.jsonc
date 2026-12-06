@@ -264,6 +264,14 @@
       "workers": 2, "profession": "Herbalist", "workDiameter": 62,
       "herbalism": { "resource": "herbs", "perTrip": 8, "workTicks": 300, "referenceTrees": 200 },
       "workStorageCapacity": 200
+    },
+    {
+      // Original: 150 labour, 52 logs, 78 stone, 32 iron; 1 physician; 30
+      // patients; cures better with herbs; the sick inside do not spread it.
+      "id": "hospital", "name": "Hospital", "category": "Services",
+      "width": 6, "height": 6,
+      "cost": { "labor": 150, "items": { "log": 52, "stone": 78, "iron": 32 } },
+      "workers": 1, "profession": "Physician", "beds": 30
     }
   ]
 }

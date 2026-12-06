@@ -183,6 +183,7 @@ public static partial class Texts
         Sim.Villagers.DeathCause.Cold => $"{name} morreu de frio.",
         Sim.Villagers.DeathCause.OldAge => $"{name} morreu de velhice.",
         Sim.Villagers.DeathCause.Accident => $"{name} morreu num acidente de trabalho.",
+        Sim.Villagers.DeathCause.Disease => $"{name} morreu de doença.",
         _ => $"{name} morreu.",
     };
 
@@ -276,6 +277,8 @@ public static partial class Texts
         Sim.Villagers.Activity.Drinking => "Vai beber uma cerveja",
         Sim.Villagers.Activity.GatheringHerbs => "A apanhar ervas",
         Sim.Villagers.Activity.TakingHerbs => "Vai buscar ervas para se tratar",
+        Sim.Villagers.Activity.Ill => "Doente: vai descansar para casa",
+        Sim.Villagers.Activity.InHospital => "Internado no hospital",
         _ => "Sem trabalho",
     };
 

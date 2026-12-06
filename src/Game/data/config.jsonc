@@ -219,6 +219,34 @@
     "regrowPer10000PerDay": 28,
     "regrowFloorPercent": 5
   },
+  "disease": {
+    // Task 10.3. The original's twelve illnesses (doc 01, section 8.3, from a
+    // player's list): death odds, radius and weight as given; their "time
+    // between transmissions" (0.5 to 0.9) read as tenths of 10 days.
+    "diseases": [
+      { "id": "plague", "name": "Peste", "deathOneIn": 3, "spreadEveryDays": 9, "radius": 12, "weight": 1 },
+      { "id": "cholera", "name": "Cólera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5 },
+      { "id": "smallpox", "name": "Varíola", "deathOneIn": 5, "spreadEveryDays": 9, "radius": 8, "weight": 50 },
+      { "id": "tuberculosis", "name": "Tuberculose", "deathOneIn": 8, "spreadEveryDays": 8, "radius": 8, "weight": 20 },
+      { "id": "measles", "name": "Sarampo", "deathOneIn": 10, "spreadEveryDays": 8, "radius": 8, "weight": 30 },
+      { "id": "typhus", "name": "Tifo", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40 },
+      { "id": "scarlet_fever", "name": "Escarlatina", "deathOneIn": 15, "spreadEveryDays": 7, "radius": 8, "weight": 50 },
+      { "id": "yellow_fever", "name": "Febre-amarela", "deathOneIn": 20, "spreadEveryDays": 7, "radius": 8, "weight": 60 },
+      { "id": "dysentery", "name": "Disenteria", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80 },
+      { "id": "mumps", "name": "Papeira", "deathOneIn": 35, "spreadEveryDays": 5, "radius": 8, "weight": 90 },
+      { "id": "influenza", "name": "Gripe", "deathOneIn": 50, "spreadEveryDays": 6, "radius": 8, "weight": 100 },
+      { "id": "diphtheria", "name": "Difteria", "deathOneIn": 80, "spreadEveryDays": 6, "radius": 8, "weight": 80 }
+    ],
+    // Our estimates: an outbreak about once in three years in a healthy
+    // village, more often when many are in poor health; 20 days ill, losing
+    // a heart of health at home (one point every 10 ticks); catching it from a neighbour 15% (healthy) to 60%
+    // (weak) a time; a year of immunity after. The hospital cuts deaths to a
+    // third, a herb at the end halves them again.
+    "outbreakPer10000": 250, "poorHealthExtraPer10000": 1500, "poorHealthBelowPercent": 50,
+    "sickDays": 20, "damageEveryTicks": 10,
+    "catchPercentHealthy": 15, "catchPercentWeak": 60, "immuneDays": 360,
+    "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
+  },
   "happiness": {
     // Phase 10 (our estimates; the original gives no numbers). Points out of
     // 100: a target from the villager's life, approached 4 points a day.
@@ -234,6 +262,7 @@
     // a drink of ale (one each 90 days), and burial (halves the grief);
     // gravestones crumble in 4 to 6 years (original). Nearby wells, taverns
     // and cemeteries: see buildings.jsonc.
+    "sick": -15,
     "chapel": 15, "ale": 10, "aleDays": 90, "buriedGriefPercent": 50, "graveYearsMin": 4, "graveYearsMax": 6,
     "stepPerDay": 4,
     // Original: half a star costs under 10% of work. Here villagers from 50

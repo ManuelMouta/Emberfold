@@ -34,6 +34,8 @@ public enum Activity
     Drinking,
     GatheringHerbs,
     TakingHerbs,
+    Ill,
+    InHospital,
 }
 
 /// <summary>
@@ -99,6 +101,7 @@ public sealed partial class VillagerSystem
         _rng = Rng.ForStream(worldSeed, RngStream.Agents);
         _populationRng = Rng.ForStream(worldSeed, RngStream.Population);
         _moodRng = Rng.ForStream(worldSeed, RngStream.Mood);
+        _healthRng = Rng.ForStream(worldSeed, RngStream.Health);
         _professionTargets[(int)Profession.Builder] = data.Config.Construction.StartingBuilders;
     }
 
@@ -233,6 +236,9 @@ public sealed partial class VillagerSystem
             ActionType.Tend => Activity.Herding,
             ActionType.Slaughter => Activity.Herding,
             ActionType.Extract => Activity.Digging,
+            ActionType.Treat => Activity.InHospital,
+            ActionType.Rest when Store.Disease[slot] != 0 => Activity.Ill,
+            ActionType.MoveTo when last == ActionType.Treat || (last == ActionType.Rest && Store.Disease[slot] != 0) => Activity.Ill,
             ActionType.Rest => Activity.Resting,
             ActionType.Drink => Activity.Drinking,
             ActionType.Herb => Activity.GatheringHerbs,
@@ -292,6 +298,7 @@ public sealed partial class VillagerSystem
             if (tick % TicksPerMonth == 0)
             {
                 MonthOfLife(tick);
+                MaybeOutbreak(tick);
                 CountResidents();
             }
         }
@@ -311,6 +318,11 @@ public sealed partial class VillagerSystem
             if (!UpdateNeeds(slot, tick))
             {
                 continue; // died
+            }
+
+            if (!UpdateDisease(slot, tick))
+            {
+                continue; // died of it
             }
 
             UpdateHappiness(slot, tick);
@@ -381,6 +393,12 @@ public sealed partial class VillagerSystem
             }
 
             store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            return;
+        }
+
+        // The sick stop working: to hospital, or home to rest (task 10.3).
+        if (store.Disease[slot] != 0 && PlanBeIll(slot, cell))
+        {
             return;
         }
 
@@ -927,6 +945,10 @@ public sealed partial class VillagerSystem
                 Serve(slot, front);
                 break;
 
+            case ActionType.Treat:
+                Treat(slot, front);
+                break;
+
             case ActionType.Herb:
                 GatherHerbs(slot, front);
                 break;
@@ -1313,6 +1335,7 @@ public sealed partial class VillagerSystem
         WritePopulation(writer);
         WriteMood(writer);
         WriteServices(writer);
+        WriteDisease(writer);
         Store.Write(writer);
     }
 
@@ -1328,6 +1351,7 @@ public sealed partial class VillagerSystem
         ReadPopulation(reader);
         ReadMood(reader);
         ReadServices(reader);
+        ReadDisease(reader);
         Store.Read(reader);
         SnapPreviousPositions();
         _dietPending = SaveFormat.Version < 11;
@@ -1341,6 +1365,7 @@ public sealed partial class VillagerSystem
         AddPopulationTo(ref hasher);
         AddMoodTo(ref hasher);
         AddServicesTo(ref hasher);
+        AddDiseaseTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }

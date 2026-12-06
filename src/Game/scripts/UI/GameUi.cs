@@ -440,6 +440,12 @@ public partial class GameUi : CanvasLayer
                 store.GriefUntil[slot] > sim.Clock.Tick,
                 store.JoyUntil[slot] > sim.Clock.Tick,
                 villagers.EyesoreNearHome(slot)) + "\n"
+            + (villagers.DiseaseOf(slot) is int illness && illness >= 0
+                ? Texts.Illness(
+                    sim.Data.Config.Disease.Diseases[illness].Name,
+                    (int)Math.Max(0, (store.SickUntil[slot] - sim.Clock.Tick) / sim.Data.Config.Time.TicksPerDay),
+                    villagers.InHospital(slot)) + "\n"
+                : string.Empty)
             + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Name, Texts.Percent(store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks))) + "\n"
             + $"{home} · {tool}\n{BestSkills(villagers, slot)}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;

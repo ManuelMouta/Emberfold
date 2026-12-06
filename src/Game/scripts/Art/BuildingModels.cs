@@ -278,6 +278,9 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "hospital":
+                Hospital(b, w, h, smoke);
+                return true;
             case "herbalist":
                 Herbalist(b, w, h, smoke);
                 return true;
@@ -348,6 +351,44 @@ public static class BuildingModels
         if (variant != 1)
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
+        }
+    }
+
+    /// <summary>A hospital: a long whitewashed stone ward with many windows, a porch and a herb garden.</summary>
+    private static void Hospital(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.5f, z1 = h - 1.6f;
+        Footing(b, x0, z0, x1, z1, 0.25f);
+        Hall(b, x0, z0, x1, z1, 0.25f, 2.3f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(1f, 0.98f, 0.94f));
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid, 0.25f, z1), () => Door(b, 0.8f, 1.35f));
+        for (float x = x0 + 0.6f; x < x1 - 0.3f; x += 1.0f)
+        {
+            if (Math.Abs(x - mid) > 0.6f)
+            {
+                b.At(new Vector3(x, 1.2f, z1), () => Window(b, 0.45f, 0.6f, shutters: true));
+            }
+
+            b.At(new Vector3(x, 1.2f, z0), 180f, () => Window(b, 0.45f, 0.6f, shutters: true));
+        }
+
+        smoke.Add(Chimney(b, x0 + 0.6f, z0 + 0.6f, 0.4f, 0.4f, 4.4f));
+        smoke.Add(Chimney(b, x1 - 0.6f, z0 + 0.6f, 0.4f, 0.4f, 4.4f));
+
+        // Porch over the door, and a small walled herb garden in front.
+        b.Slab(new Vector3(mid - 1f, 2.0f, z1), new Vector3(mid + 1f, 2.0f, z1), new Vector3(mid + 1f, 1.7f, z1 + 0.8f), new Vector3(mid - 1f, 1.7f, z1 + 0.8f), 0.08f, Surface.Shingles);
+        Post(b, mid - 0.9f, z1 + 0.72f, 0f, 1.72f, 0.09f);
+        Post(b, mid + 0.9f, z1 + 0.72f, 0f, 1.72f, 0.09f);
+        foreach (float side in (ReadOnlySpan<float>)[-1f, 1f])
+        {
+            float gx0 = side < 0 ? x0 + 0.1f : mid + 1.3f;
+            float gx1 = side < 0 ? mid - 1.3f : x1 - 0.1f;
+            b.Box(new Vector3(gx0, 0f, z1 + 0.3f), new Vector3(gx1, 0.22f, h - 0.2f), Surface.Stone, new Color(0.8f, 0.77f, 0.7f));
+            b.Box(new Vector3(gx0 + 0.1f, 0.22f, z1 + 0.4f), new Vector3(gx1 - 0.1f, 0.26f, h - 0.3f), Surface.Dirt);
+            for (float x = gx0 + 0.3f; x < gx1 - 0.1f; x += 0.4f)
+            {
+                b.Blob(new Vector3(x, 0.32f, (z1 + h) * 0.5f), new Vector3(0.14f, 0.12f, 0.14f), 3, 6, Surface.Foliage, new Color(0.35f, 0.55f, 0.25f));
+            }
         }
     }
 

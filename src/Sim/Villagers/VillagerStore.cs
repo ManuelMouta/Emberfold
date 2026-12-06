@@ -97,6 +97,9 @@ public enum ActionType : byte
 
     /// <summary>Take a herb from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
     TakeHerb = 29,
+
+    /// <summary>Lie in the hospital in slot <c>Target</c> (generation <c>Arg</c>) until cured (Phase 10).</summary>
+    Treat = 30,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -108,6 +111,9 @@ public enum DeathCause : byte
 
     /// <summary>An accident at work in a quarry or mine (Phase 9).</summary>
     Accident = 4,
+
+    /// <summary>An illness (Phase 10).</summary>
+    Disease = 5,
 }
 
 /// <summary>Values are part of the save format.</summary>
@@ -222,6 +228,17 @@ public sealed class VillagerStore
     /// <summary>Day of the last herb taken (it stands in for a missing food group a while).</summary>
     public int[] LastHerb { get; private set; } = [];
 
+    /// <summary>Disease index + 1, or 0 when well (task 10.3).</summary>
+    public byte[] Disease { get; private set; } = [];
+
+    /// <summary>Tick the illness ends (cured, or dead).</summary>
+    public long[] SickUntil { get; private set; } = [];
+
+    /// <summary>Disease index + 1 the villager had last and cannot catch again until <see cref="ImmuneUntil"/>.</summary>
+    public byte[] ImmuneTo { get; private set; } = [];
+
+    public long[] ImmuneUntil { get; private set; } = [];
+
     public Sex[] Sex { get; private set; } = [];
 
     /// <summary>Tick of birth (negative for settlers born before the game began).</summary>
@@ -326,6 +343,10 @@ public sealed class VillagerStore
         JoyUntil[slot] = 0;
         AleUntil[slot] = 0;
         LastHerb[slot] = int.MinValue;
+        Disease[slot] = 0;
+        SickUntil[slot] = 0;
+        ImmuneTo[slot] = 0;
+        ImmuneUntil[slot] = 0;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -456,6 +477,10 @@ public sealed class VillagerStore
             writer.Write(JoyUntil[slot]);
             writer.Write(AleUntil[slot]);
             writer.Write(LastHerb[slot]);
+            writer.Write(Disease[slot]);
+            writer.Write(SickUntil[slot]);
+            writer.Write(ImmuneTo[slot]);
+            writer.Write(ImmuneUntil[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -525,6 +550,9 @@ public sealed class VillagerStore
                 : (MigratedHappiness, 0L, 0L);
             AleUntil[slot] = SaveFormat.Version >= 18 ? reader.ReadInt64() : 0L;
             LastHerb[slot] = SaveFormat.Version >= 19 ? reader.ReadInt32() : int.MinValue;
+            (Disease[slot], SickUntil[slot], ImmuneTo[slot], ImmuneUntil[slot]) = SaveFormat.Version >= 20
+                ? (reader.ReadByte(), reader.ReadInt64(), reader.ReadByte(), reader.ReadInt64())
+                : ((byte)0, 0L, (byte)0, 0L);
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
@@ -607,6 +635,10 @@ public sealed class VillagerStore
         hasher.Add<long>(JoyUntil.AsSpan(0, count));
         hasher.Add<long>(AleUntil.AsSpan(0, count));
         hasher.Add<int>(LastHerb.AsSpan(0, count));
+        hasher.Add<byte>(Disease.AsSpan(0, count));
+        hasher.Add<long>(SickUntil.AsSpan(0, count));
+        hasher.Add<byte>(ImmuneTo.AsSpan(0, count));
+        hasher.Add<long>(ImmuneUntil.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -665,6 +697,10 @@ public sealed class VillagerStore
         JoyUntil = Grow(JoyUntil, capacity);
         AleUntil = Grow(AleUntil, capacity);
         LastHerb = Grow(LastHerb, capacity);
+        Disease = Grow(Disease, capacity);
+        SickUntil = Grow(SickUntil, capacity);
+        ImmuneTo = Grow(ImmuneTo, capacity);
+        ImmuneUntil = Grow(ImmuneUntil, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);

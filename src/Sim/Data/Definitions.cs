@@ -319,6 +319,9 @@ public sealed record BuildingDef
     /// <summary>Villagers a staffed chapel serves (Phase 10).</summary>
     public int Seats { get; set; }
 
+    /// <summary>Patients a staffed hospital takes (task 10.3).</summary>
+    public int Beds { get; set; }
+
     /// <summary>The dead are buried here, one per cell (Phase 10).</summary>
     public bool IsCemetery { get; set; }
 
@@ -1101,6 +1104,9 @@ public sealed record HappinessConfig
     /// <summary>After a drink of ale, for <see cref="AleDays"/>; a villager drinks again when it wears off.</summary>
     public int Ale { get; set; } = 10;
 
+    /// <summary>While ill.</summary>
+    public int Sick { get; set; } = -15;
+
     public int AleDays { get; set; } = 90;
 
     /// <summary>Grief lasts this share of <see cref="GriefDays"/> when the dead could be buried in a cemetery.</summary>
@@ -1126,8 +1132,66 @@ public sealed record HappinessConfig
     public int PauseTicks { get; set; } = 120;
 }
 
+/// <summary>One illness (task 10.3): the original's list, with our reading of its numbers.</summary>
+public sealed record DiseaseDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    /// <summary>One patient in this many dies of it (without a hospital).</summary>
+    public int DeathOneIn { get; set; } = 20;
+
+    /// <summary>Days between two chances for a patient to pass it on.</summary>
+    public int SpreadEveryDays { get; set; } = 8;
+
+    /// <summary>Cells around a patient where others can catch it.</summary>
+    public int Radius { get; set; } = 8;
+
+    /// <summary>How often this one is the illness that breaks out (a weight).</summary>
+    public int Weight { get; set; } = 50;
+}
+
+/// <summary>Illness (task 10.3). See config.jsonc.</summary>
+public sealed record DiseaseConfig
+{
+    public DiseaseDef[] Diseases { get; set; } = [];
+
+    /// <summary>Chance, per 10 000, of an outbreak at the start of a month in a village in good health.</summary>
+    public int OutbreakPer10000 { get; set; } = 250;
+
+    /// <summary>Extra chance per 10 000 when the whole village is in poor health (in proportion).</summary>
+    public int PoorHealthExtraPer10000 { get; set; } = 1500;
+
+    /// <summary>"Poor health": below this share of full health.</summary>
+    public int PoorHealthBelowPercent { get; set; } = 50;
+
+    public int SickDays { get; set; } = 20;
+
+    /// <summary>A patient outside the hospital loses one point of health every this many ticks.</summary>
+    public int DamageEveryTicks { get; set; } = 10;
+
+    /// <summary>Chance, in percent, to catch it from a patient nearby: at full health and at none.</summary>
+    public int CatchPercentHealthy { get; set; } = 15;
+
+    public int CatchPercentWeak { get; set; } = 60;
+
+    public int ImmuneDays { get; set; } = 360;
+
+    /// <summary>Patients go to hospital (when there is a bed) below this share of full health.</summary>
+    public int HospitalBelowPercent { get; set; } = 70;
+
+    /// <summary>Chance of death in hospital, in percent of the chance at home.</summary>
+    public int HospitalDeathPercent { get; set; } = 33;
+
+    /// <summary>With a herb at the end of the illness, in percent again.</summary>
+    public int HerbDeathPercent { get; set; } = 50;
+}
+
 public sealed record SimConfig
 {
+    public DiseaseConfig Disease { get; set; } = new();
+
     public NeedsConfig Needs { get; set; } = new();
 
     public HappinessConfig Happiness { get; set; } = new();
