@@ -1,11 +1,12 @@
 {
   // Global simulation settings. Balance values live here, never in code.
   "time": {
-    // Simulation steps per real second at 1x speed.
-    "ticksPerSecond": 10,
-    // 100 ticks = 10 real seconds per game day at 1x.
+    // Simulation steps per real second at 1x speed. Only the pace of the clock:
+    // every rate is per tick, so changing it does not touch the balance (task 7.10).
+    "ticksPerSecond": 20,
+    // 100 ticks = 5 real seconds per game day at 1x.
     "ticksPerDay": 100,
-    // 12 months of 30 days: one game year = 60 real minutes at 1x, 6 minutes at 10x.
+    // 12 months of 30 days: one game year = 30 real minutes at 1x, 3 minutes at 10x.
     "daysPerMonth": 30
   },
   "ecology": {

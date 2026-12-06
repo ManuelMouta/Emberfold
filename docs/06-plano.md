@@ -20,7 +20,7 @@
 | 4 | Necessidades e sobrevivência | **Concluída** |
 | 5 | Estações, agricultura e solo | **Concluída** |
 | 6 | População e competências | **Concluída** |
-| 7 | MVP completo | Seguinte |
+| 7 | MVP completo | **Em curso** |
 | 8 a 14 | Versões seguintes | |
 
 ---
@@ -249,14 +249,14 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 7.3 | **J** Sobreposição dos raios de trabalho ao colocar e ao selecionar edifícios | Teste manual |
 | 7.4 | **J** Ecrã de opções: qualidade gráfica, volume, teclas | Teste manual |
 | 7.5 | **J** Ajuda no jogo: lista de controlos e dicas dos primeiros passos | Teste manual |
-| 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã |
+| 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã · **feita** antes da fase (doc 05, D20) |
 | 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual |
 | 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual |
 | 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades |
-| 7.10 | **S** Decidir a duração do ano (hoje 60 minutos a 1×) com base em jogo real | Decisão registada |
+| 7.10 | **S** Decidir a duração do ano (era 60 minutos a 1×) com base em jogo real | **Decidido:** 30 minutos a 1× (3 a 10×), 20 ticks por segundo; o equilíbrio não muda |
 | 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas |
 | 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
-| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste |
+| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) |
 | 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão |
 
 **Pronto quando:** se cumpre o critério do doc 04: começar com 4 famílias, chegar ao ano 5 com cerca de 40 habitantes, e ser possível perder.
@@ -366,7 +366,7 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 | # | Questão | Para decidir até |
 |---|---|---|
 | Q1 | **O rio divide o mapa em dois e as pontes estão fora do MVP.** Opções: trazer a ponte de madeira para a Fase 3; garantir um vau (passagem a pé) no gerador; ou aceitar meio mapa no MVP | Fase 3 |
-| Q2 | Duração do ano: 60 minutos a 1× (6 minutos a 10×). No original, cerca de 10 minutos a 10× | Fase 7 (tarefa 7.10) |
+| Q2 | ~~Duração do ano~~ **Fechada:** 30 minutos a 1× (3 a 10×) | Fase 7 (tarefa 7.10) |
 | Q3 | Valores de partida de Easy e Medium (hoje provisórios) | Fase 7 (tarefa 7.9) |
-| Q4 | Como gerar a arte: modelos em código, ferramenta de geração 3D ou Blender | Fase 7 (tarefa 7.6) |
+| Q4 | ~~Como gerar a arte~~ **Fechada:** modelos em código; pessoas e veados no Blender por script (doc 05, D20) | Fase 7 (tarefa 7.6) |
 | Q5 | A lista de edifícios do MVP está fechada? | Fase 3 |
