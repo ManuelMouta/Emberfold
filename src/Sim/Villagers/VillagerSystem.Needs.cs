@@ -487,6 +487,12 @@ public sealed partial class VillagerSystem
             {
                 return true;
             }
+
+            // Cold and hungry: the next decision would choose the cold again,
+            // so dropping the plan for a meal would only start the same plan over
+            // (every tick, standing still until death; found by the five-year
+            // bot run on hard, seed 10).
+            return false;
         }
 
         return last != ActionType.Eat && store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick);

@@ -22,7 +22,7 @@
 | 6 | População e competências | **Concluída** |
 | 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
 | 8 | Variedade alimentar | **Concluída** |
-| 9 | Roupa, pedra e minério | **Em curso** |
+| 9 | Roupa, pedra e minério | **Concluída** |
 | 10 a 14 | Versões seguintes | |
 
 ---
@@ -288,7 +288,7 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 **Pronto quando:** o bot de referência chega ao ano 5 sem mortes nas três dificuldades usando pelo menos duas culturas e uma segunda fonte de proteína; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** cada sistema novo tem medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 9 — Roupa, pedra e minério (em curso)
+### Fase 9 — Roupa, pedra e minério (concluída)
 
 **Objetivo:** materiais e conforto do original: pedreira e mina (que se esgotam), carvão e ferramentas de aço, casacos que protegem do frio, casas de pedra e pensão, estradas de pedra e túneis.
 

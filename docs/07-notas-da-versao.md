@@ -1,5 +1,16 @@
 # 07 — Notas da versão
 
+## Fase 9 — Roupa, pedra e minério, dezembro de 2026
+
+- **Pedreira e mina:** a pedreira dá pedra e a mina, encostada à montanha, ferro ou carvão. As duas esgotam-se e, ao remover, deixam um buraco onde já não se constrói. Há acidentes raros.
+- **Carvão e aço:** as casas queimam carvão quando falta lenha; o ferreiro faz ferramentas de aço, que duram o dobro.
+- **Casacos:** o alfaiate faz casacos de couro, de lã ou quentes, que protegem do frio fora de casa e se gastam no inverno. O couro vem do gado e agora também da caça.
+- **Casa de pedra:** gasta pouco mais de metade da lenha.
+- **Pensão:** abriga até 5 famílias sem casa; mudam-se quando houver uma casa vazia, e ali não nascem crianças.
+- **Estrada de pedra:** um terço mais rápida que a erva; pode-se pôr por cima da estrada de terra. **Túnel:** abre caminho através de uma montanha.
+- **Correção:** aldeões com frio e fome ao mesmo tempo podiam ficar parados até morrer.
+- As gravações das versões anteriores continuam a abrir.
+
 ## Fase 8 — Variedade alimentar, dezembro de 2026
 
 - **Pesca:** cais de pesca na margem; a apanha depende da água no círculo e do peixe que lá resta, que se esgota com cais a mais e recupera com o tempo.

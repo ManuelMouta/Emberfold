@@ -100,13 +100,27 @@ public class HunterTests
         simulation.Run(hunt.CooldownTicks);
 
         // Exactly one kill: the cabin waits for its cooldown before the next.
-        Assert.Equal(3, simulation.Deer.Slots.Count);
+        // Counted by the leather (nobody eats it; deer also die of old age and winters).
+        Assert.Equal(1, Kills(simulation, cabin, hunt));
         int venison = simulation.Data.Resource("venison").Index;
         int stored = simulation.Buildings.AmountOf(barn, venison);
         int atCabin = simulation.Buildings.AmountOf(cabin, venison);
         Assert.True(stored >= hunt.Amount / 2, $"venison in the barn: {stored}, at the cabin: {atCabin}");
 
         simulation.Run(hunt.CooldownTicks);
-        Assert.Equal(2, simulation.Deer.Slots.Count);
+        Assert.Equal(2, Kills(simulation, cabin, hunt));
+    }
+
+    /// <summary>Kills so far, from the leather at the cabin, in storage and in hand.</summary>
+    private static int Kills(Simulation simulation, int cabin, HuntDef hunt)
+    {
+        int leather = simulation.Buildings.AmountOf(cabin, hunt.HideIndex) + simulation.Buildings.TotalStock(hunt.HideIndex);
+        for (int v = 0; v < simulation.Villagers.Store.Slots.HighWater; v++)
+        {
+            leather += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.CarryResource[v] == hunt.HideIndex
+                ? simulation.Villagers.Store.CarryAmount[v] : 0;
+        }
+
+        return leather / hunt.HideAmount;
     }
 }

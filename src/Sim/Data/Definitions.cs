@@ -151,8 +151,17 @@ public sealed record HuntDef
     /// <summary>Ticks of stalking and shooting once next to the deer.</summary>
     public int WorkTicks { get; set; } = 60;
 
+    /// <summary>Second good per kill (leather), if any (Phase 9).</summary>
+    public string? Hide { get; set; }
+
+    public int HideAmount { get; set; }
+
     [JsonIgnore]
     public int ResourceIndex { get; internal set; }
+
+    /// <summary>Index of <see cref="Hide"/>, or -1.</summary>
+    [JsonIgnore]
+    public int HideIndex { get; internal set; } = -1;
 }
 
 /// <summary>One production cycle of a workplace: inputs become outputs after some work.</summary>

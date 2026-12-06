@@ -155,6 +155,48 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement("Pomares e pastos: memória por dia", (GC.GetAllocatedBytesForCurrentThread() - farmAlloc) / (double)FarmDays, "B", 0.5));
 }
 
+// --- Boarding houses (Phase 9): the morning's home assignment with 60 families in 12 boarding houses ---
+{
+    Simulation town = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed), "fair", "easy"));
+    BuildingDef boarding = data.Building("boarding_house");
+    int inns = 0;
+    for (int y = 8; y < town.Grid.Height - 12 && inns < 12; y += 8)
+    {
+        for (int x = 8; x < town.Grid.Width - 12 && inns < 12; x += 9)
+        {
+            if (town.Buildings.CheckPlacement(boarding, x, y, boarding.Width, boarding.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            {
+                town.Buildings.Add(boarding, x, y, boarding.Width, boarding.Height);
+                inns++;
+            }
+        }
+    }
+
+    int start = town.SettlementCell;
+    for (int f = 0; f < 60; f++)
+    {
+        int family = town.Villagers.NewFamily();
+        for (int p = 0; p < 5; p++)
+        {
+            town.Villagers.SpawnPerson(0, start, 0, family, p % 2 == 0 ? Sex.Male : Sex.Female, p < 2 ? 25 : 4);
+        }
+    }
+
+    long day = town.Data.Config.Time.TicksPerDay;
+    town.Villagers.Tick(day, true, 10f); // first assignment
+    const int Mornings = 200;
+    long innAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int m = 2; m < Mornings + 2; m++)
+    {
+        town.Villagers.Tick(m * day, true, 10f);
+    }
+
+    Console.WriteLine($"Pensões medidas: {inns}, {town.Villagers.Store.Slots.Count} aldeões");
+    results.Add(new Measurement("Pensões (12, 300 aldeões): uma manhã", ElapsedMs(startTicks) * 1000 / Mornings, "us", 3000));
+    results.Add(new Measurement("Pensões: memória por manhã", (GC.GetAllocatedBytesForCurrentThread() - innAlloc) / (double)Mornings, "B", 64));
+}
+
 // --- Hash, save, load ---------------------------------------------------
 startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();

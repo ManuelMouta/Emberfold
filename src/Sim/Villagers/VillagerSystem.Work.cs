@@ -376,6 +376,10 @@ public sealed partial class VillagerSystem
         else if (def.Hunt is { } hunt)
         {
             goods[count++] = hunt.ResourceIndex;
+            if (hunt.HideIndex >= 0)
+            {
+                goods[count++] = hunt.HideIndex;
+            }
         }
 
         return count;
@@ -626,7 +630,8 @@ public sealed partial class VillagerSystem
     private bool PlanHunt(int slot, int cell, int cabin, HuntDef hunt, long tick)
     {
         bool ready = tick >= _buildings.ReadyAt(cabin);
-        if (PlanHaulOut(slot, cell, cabin, hunt.ResourceIndex, evenPartLoad: !ready))
+        if (PlanHaulOut(slot, cell, cabin, hunt.ResourceIndex, evenPartLoad: !ready)
+            || (hunt.HideIndex >= 0 && PlanHaulOut(slot, cell, cabin, hunt.HideIndex, evenPartLoad: !ready)))
         {
             return true;
         }
@@ -735,6 +740,10 @@ public sealed partial class VillagerSystem
         HuntDef hunt = _buildings.DefOf(cabin).Hunt!;
         Deer.Remove(deer);
         _buildings.Deposit(cabin, hunt.ResourceIndex, hunt.Amount);
+        if (hunt.HideIndex >= 0)
+        {
+            _buildings.Deposit(cabin, hunt.HideIndex, hunt.HideAmount);
+        }
 
         // Now and then the hunter also brings home a stray animal of a kind the village lacks (task 8.4).
         LivestockConfig livestock = _data.Config.Livestock;

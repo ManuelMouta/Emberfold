@@ -41,10 +41,16 @@ public sealed class ReferenceBot
     private const int DockFromPeople = 12;
     private const int OrchardFromPeople = 16;
     private const int PastureFromPeople = 20;
+    private const int QuarryFromPeople = 24;
+    private const int MineFromPeople = 28;
+    private const int TailorFromPeople = 28;
+    private const int IronRadius = GatherRadius;
+    private const int StoneHouseStone = 80; // stone in store before a house is built of stone
     private const int DockReach = 45;
 
     private readonly List<(int Slot, int Generation)> _houses = [];
     private int _stage;
+    private bool _ironMarked;
     private int _hut = -1;
 
     /// <summary>Call before every tick; issues the next commands of the plan when their time comes.</summary>
@@ -130,7 +136,11 @@ public sealed class ReferenceBot
 
         if (emptyHouses == 0 && houseSites == 0 && Count(simulation, b => b.IsHouse, finishedOnly: false) < MaxHouses)
         {
-            Place(simulation, "wooden_house", 0, 0, 4, 30, []);
+            // Phase 9: of stone once there is a quarry and stone and iron to spare.
+            bool stone = Count(simulation, b => b.Id == "quarry", finishedOnly: true) > 0
+                && buildings.TotalStock(simulation.Data.Resource("stone").Index) >= StoneHouseStone
+                && buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("stone_house").Cost.Items.GetValueOrDefault("iron");
+            Place(simulation, stone ? "stone_house" : "wooden_house", 0, 0, 4, 30, []);
         }
 
         if (_stage >= 4
@@ -152,6 +162,16 @@ public sealed class ReferenceBot
         if (_stage >= 4) // the barn is up (a hunting cabin may never come: no herd within reach)
         {
             AddVariety(simulation, people);
+        }
+
+        // Phase 9: iron ore around the village is gathered too, for the tailor and stone houses.
+        if (_stage >= 4 && people >= QuarryFromPeople && !_ironMarked)
+        {
+            int center = simulation.SettlementCell;
+            int cx = center % simulation.Grid.Width;
+            int cy = center / simulation.Grid.Width;
+            simulation.Commands.Enqueue(new MarkGatherCommand(cx - IronRadius, cy - IronRadius, cx + IronRadius, cy + IronRadius, GatherFilter.Iron));
+            _ironMarked = true;
         }
     }
 
@@ -196,7 +216,8 @@ public sealed class ReferenceBot
             int staff = def.Id switch
             {
                 "fishing_dock" => 2,
-                "orchard" or "pasture" => 1,
+                "orchard" or "pasture" or "tailor" => 1,
+                "quarry" or "mine" => 2,
                 _ => -1,
             };
             if (staff >= 0 && buildings.WorkerLimit(slot) != Math.Min(staff, buildings.MaxWorkers(slot)))
@@ -218,6 +239,25 @@ public sealed class ReferenceBot
         if (people >= PastureFromPeople && seeds.AnimalCount > 0 && Count(simulation, b => b.IsPasture, finishedOnly: false) == 0)
         {
             Place(simulation, "pasture", 10, 10, 8, 30, []);
+        }
+
+        // Phase 9: a quarry, a mine where a mountain is near, and a tailor once there is leather or wool.
+        if (people >= QuarryFromPeople && Count(simulation, b => b.Id == "quarry", finishedOnly: false) == 0)
+        {
+            Place(simulation, "quarry", 0, 0, 10, 40, []);
+        }
+
+        if (people >= MineFromPeople && Count(simulation, b => b.Id == "mine", finishedOnly: false) == 0)
+        {
+            Place(simulation, "mine", 0, 0, 8, 50, []);
+        }
+
+        int cloth = buildings.TotalStock(simulation.Data.Resource("leather").Index) + buildings.TotalStock(simulation.Data.Resource("wool").Index);
+        if (people >= TailorFromPeople && cloth >= 4
+            && buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("tailor").Cost.Items.GetValueOrDefault("iron")
+            && Count(simulation, b => b.Id == "tailor", finishedOnly: false) == 0)
+        {
+            Place(simulation, "tailor", 0, 0, 4, 30, []);
         }
     }
 
@@ -591,9 +631,11 @@ public sealed class ReferenceBot
         {
             for (int cx = x - 1; cx <= x + width; cx++)
             {
+                // A mine stands against the mountain: rock in its margin is fine.
                 if (!grid.InBounds(cx, cy)
                     || simulation.Buildings.Occupancy[grid.Index(cx, cy)] != 0
-                    || grid.Terrain[grid.Index(cx, cy)] != (byte)TerrainType.Grass)
+                    || (grid.Terrain[grid.Index(cx, cy)] != (byte)TerrainType.Grass
+                        && !(def.NeedsMountain && grid.Terrain[grid.Index(cx, cy)] == (byte)TerrainType.Mountain)))
                 {
                     return false;
                 }

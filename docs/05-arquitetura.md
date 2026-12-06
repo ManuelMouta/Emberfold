@@ -249,6 +249,18 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Gravações v9 a v13**: cada versão acrescenta estado (peixe; culturas e sementes; dieta; pomares e rebentos; gado). O corpo da gravação passou a dizer quantos recursos e profissões tinha, para que recursos, edifícios e profissões novos se acrescentem sempre no fim das listas. As versões antigas migram ao carregar (sem novo estado, ou com o da dificuldade); o hash só é verificado na versão atual. Há gravação de referência de cada versão.
 - **Correção de prioridades**: quem está quase a morrer de fome e ainda não está a gelar come primeiro (antes, o frio mandava-o buscar lenha longe e morria de fome); quem tem comida nas mãos come dela.
 
+### D23 — Roupa, pedra e minério (Fase 9)
+
+- **Pedreira e mina** (`ExtractionDef` nos edifícios): jazigo próprio que se esgota (pedreira 8000 de pedra; mina 7000 de reserva, ferro a 2 por unidade ou carvão a 3, escolhido no painel com o comando `ChooseCrop`). A mina tem de encostar à montanha. Ao remover uma delas fica um buraco (`TerrainType.Pit`) onde não se anda nem se constrói. Acidentes raros por ciclo de trabalho (5 e 8 em 10 000), contados como causa de morte própria (`DeathCause.Accident`).
+- **Carvão e aço**: as casas queimam primeiro o combustível de `burnOrder` mais baixo (lenha antes de carvão). Ferramentas de aço (ferro, tronco e carvão) duram o dobro; o aldeão leva a ferramenta que mais dura. O ferreiro e o alfaiate têm várias receitas (`recipes`), escolhidas como a cultura de um campo.
+- **Casacos** (categoria `Clothing`): de couro e de lã deixam passar 65% do frio, o quente 40%; gastam-se só enquanto o aldeão sente frio. Vão-se buscar ao celeiro como as ferramentas, o mais quente primeiro. O couro vem do gado e da caça (10 por veado), a lã das ovelhas. Cada dificuldade traz casacos de couro (60, 30, 20).
+- **Casa de pedra** (`fuelUsePercent` 55): cada tronco aquece-a quase o dobro do tempo.
+- **Pensão** (`households` 5, 25 lugares): recebe famílias sem casa quando não há casa vazia; não conta como casa vazia para casais novos; ali não há gravidezes; todas as manhãs uma família da pensão muda-se para a primeira casa vazia (antes dos casais novos). Os solteiros ficam.
+- **Estrada de pedra** (`RoadKind.Stone`, custo 15 contra 17 da de terra e 20 da erva, ou seja +33% de velocidade contra +17%): pode-se pôr por cima da de terra; uma de terra por cima de uma de pedra não a estraga. **Túnel** (`RoadKind.Tunnel`, forma `Tunnel`): linha com terra firme nas pontas e só montanha no meio; as células continuam montanha mas passam a andar-se, como as pontes sobre a água (o grafo grosso conta-as como chão).
+- **Gravações v14 a v16**: pedreiras, minas e buracos; ferramentas de aço; casacos. Casas de pedra, pensões, estradas de pedra e túneis não acrescentam estado (só valores novos em listas existentes).
+- **Correção de prioridades**: um aldeão com frio e fome largava o plano por causa da fome e a decisão seguinte voltava a escolher o frio, a cada tick, até morrer parado. Agora a fome não interrompe quem o frio já ocupa (encontrado pelo bot em Difícil, semente 10).
+- **Decisões nossas, para o utilizador confirmar**: casacos iniciais por dificuldade; força dos casacos (65% e 40%); acidentes (5 e 8 em 10 000 ciclos); estrada de pedra +33%; pensão sem nascimentos e sem solteiros a mudar-se; couro da caça (10 por veado); o celeiro guarda também roupa.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -276,6 +288,8 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | **300 aldeões: memória alocada, 2.º ano** | **2 KB** | 64 KB |
 | 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 2 | 6 |
 | 300 aldeões: cópia para gravar | 1,6 ms | 4 ms |
+| Pensões (12, com 60 famílias): uma manhã de atribuição de casas | 0,21 ms | 3 ms |
+| Pensões: memória por manhã | 0,9 B | 64 B |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -375,3 +389,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
 | 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
 | 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
+| 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |

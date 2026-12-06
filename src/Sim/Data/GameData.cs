@@ -392,6 +392,18 @@ public sealed class GameData
                 {
                     hunt.ResourceIndex = huntIndex;
                 }
+
+                if (hunt.Hide is not null)
+                {
+                    if (!resourceIndex.TryGetValue(hunt.Hide, out int hideIndex) || hunt.HideAmount <= 0)
+                    {
+                        errors.Add($"{BuildingsFileName}: '{building.Id}' has an invalid hide '{hunt.Hide}'.");
+                    }
+                    else
+                    {
+                        hunt.HideIndex = hideIndex;
+                    }
+                }
             }
 
             if (building.Recipe is { } single && building.Recipes.Length == 0)

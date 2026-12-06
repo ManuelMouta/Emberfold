@@ -111,6 +111,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));
         var bot = new ReferenceBot();
         int deaths = 0;
+        int accidents = 0;
         int births = 0;
         int otherProtein = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
@@ -133,7 +134,12 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
             foreach (SimEvent e in simulation.Events.Pending)
             {
-                deaths += e.Type == SimEventType.VillagerDied && e.B != (int)DeathCause.OldAge ? 1 : 0;
+                deaths += e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge and not (int)DeathCause.Accident ? 1 : 0;
+                accidents += e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Accident ? 1 : 0;
+                if (e.Type == SimEventType.VillagerDied && e.B is not (int)DeathCause.OldAge)
+                {
+                    output.WriteLine($"  death at year {i / (double)TicksPerYear:0.00}: {(DeathCause)e.B}");
+                }
                 births += e.Type == SimEventType.VillagerBorn ? 1 : 0;
             }
 
@@ -141,6 +147,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         Assert.Equal(0, deaths);
+        Assert.InRange(accidents, 0, 2); // quarry and mine (Phase 9): rare, not none
         Assert.True(births > 15, $"births: {births}");
         Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
 
@@ -157,6 +164,23 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         output.WriteLine($"{difficulty} {seed}: {crops.Count} crops grown, {simulation.Seeds.Count} known");
+        var built = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsComplete(b))
+            {
+                string id = simulation.Buildings.DefOf(b).Id;
+                built[id] = built.GetValueOrDefault(id) + 1;
+            }
+        }
+
+        int coats = 0;
+        for (int v = 0; v < simulation.Villagers.Store.Slots.HighWater; v++)
+        {
+            coats += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
+        }
+
+        output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, births {births}, accidents {accidents}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
         Assert.True(crops.Count >= 2, $"crops grown: {crops.Count} (seeds known: {simulation.Seeds.Count}; fields {string.Join(", ", fields)})");
         Assert.True(otherProtein > 0, "fish, livestock or nuts besides venison");
     }

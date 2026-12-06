@@ -35,7 +35,7 @@
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
       "storageCapacity": 6000,
-      "accepts": ["Food", "Tool"]
+      "accepts": ["Food", "Tool", "Clothing"] // clothing: Phase 9 (coats)
     },
     {
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
@@ -50,8 +50,8 @@
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
       "workers": 3, "profession": "Hunter", "workDiameter": 67.5,
       // Original: at most one kill every 2 months per cabin, about 1200 food a
-      // year: 200 venison per kill.
-      "hunt": { "resource": "venison", "amount": 200, "cooldownTicks": 6000, "workTicks": 60 },
+      // year: 200 venison per kill. Leather from the hide (Phase 9): 10 per kill, our estimate.
+      "hunt": { "resource": "venison", "amount": 200, "cooldownTicks": 6000, "workTicks": 60, "hide": "leather", "hideAmount": 10 },
       "workStorageCapacity": 400
     },
     {
