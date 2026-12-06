@@ -35,21 +35,19 @@
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
       "storageCapacity": 6000,
-      "accepts": ["Food", "Tool"],
-      // Nothing produces food or tools yet, and goods are not moved out of the cart.
-      "inactive": true
+      "accepts": ["Food", "Tool"]
     },
     {
       "id": "gatherers_hut", "name": "Cabana de recolector", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
-      "workers": 4, "workDiameter": 60, "inactive": true
+      "workers": 4, "profession": "Gatherer", "workDiameter": 60, "inactive": true
     },
     {
       "id": "hunting_cabin", "name": "Cabana de caçador", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
-      "workers": 3, "workDiameter": 67.5, "inactive": true
+      "workers": 3, "profession": "Hunter", "workDiameter": 67.5, "inactive": true
     },
     {
       "id": "crop_field", "name": "Campo agrícola", "category": "Food",
@@ -59,19 +57,27 @@
       "id": "wood_cutter", "name": "Cortador de lenha", "category": "Production",
       "width": 4, "height": 3, // estimate
       "cost": { "labor": 45, "items": { "log": 24, "stone": 8 } },
-      "workers": 1, "inactive": true
+      "workers": 1, "profession": "WoodCutter",
+      // Original (not educated): 1 log -> 3 firewood. Work time is our estimate:
+      // about 500 firewood a year, enough for 15-20 houses.
+      "recipe": { "inputs": { "log": 1 }, "outputs": { "firewood": 3 }, "workTicks": 150 },
+      "workStorageCapacity": 250
     },
     {
       "id": "forester_lodge", "name": "Cabana do florestador", "category": "Production",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 32, "stone": 12 } },
-      "workers": 4, "workDiameter": 61, "inactive": true
+      "workers": 4, "profession": "Forester", "workDiameter": 61, "inactive": true
     },
     {
       "id": "blacksmith", "name": "Ferreiro", "category": "Production",
       "width": 5, "height": 4, // estimate
       "cost": { "labor": 90, "items": { "log": 55, "stone": 32, "iron": 32 } },
-      "workers": 1, "inactive": true
+      "workers": 1, "profession": "Blacksmith",
+      // Original: iron tool = 1 iron + 1 log, one per cycle. Cycle time is our
+      // estimate: about 50 tools a year.
+      "recipe": { "inputs": { "iron": 1, "log": 1 }, "outputs": { "tool": 1 }, "workTicks": 600 },
+      "workStorageCapacity": 300
     },
     {
       // Labour only, as in the original. Built in straight lines; becomes part of the map.

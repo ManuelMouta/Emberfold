@@ -121,6 +121,39 @@ public class CommandLogTests
         Simulation replayed = Simulation.Replay(TestWorld.Data, loaded.Params, loaded.Commands.Log, loaded.Clock.Tick);
         Assert.Equal(loaded.ComputeStateHash(), replayed.ComputeStateHash());
     }
+
+    [Fact]
+    public void ReplayReproducesDeathsAndWorkerCommands()
+    {
+        // Harsh climate, no houses: the settlers freeze in the first winter.
+        Simulation original = TestWorld.NewSimulation(seed: 53, climate: "harsh");
+        original.Commands.Enqueue(new SetProfessionCommand(Villagers.Profession.WoodCutter, 2));
+        original.Commands.Enqueue(new SetWorkersCommand(0, 1, 1));
+        original.Run(100);
+        original.Commands.Enqueue(new SetProfessionCommand(Villagers.Profession.Builder, 3));
+
+        int deaths = 0;
+        for (int i = 0; i < 36_000 && deaths == 0; i++)
+        {
+            original.Tick();
+            foreach (SimEvent e in original.Events.Pending)
+            {
+                deaths += e.Type == SimEventType.VillagerDied ? 1 : 0;
+            }
+
+            original.Events.Clear();
+        }
+
+        Assert.True(deaths > 0, "Somebody should have died in the first year.");
+        original.Run(500);
+
+        using var stream = new MemoryStream();
+        SaveGame.Save(original, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        Simulation replayed = Simulation.Replay(TestWorld.Data, loaded.Params, loaded.Commands.Log, loaded.Clock.Tick);
+        Assert.Equal(original.ComputeStateHash(), replayed.ComputeStateHash());
+    }
 }
 
 public class SaveStoreTests : IDisposable

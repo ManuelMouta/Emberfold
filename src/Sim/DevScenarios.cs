@@ -100,6 +100,7 @@ public static class DevScenarios
             {
                 simulation.Buildings.Deposit(slot, berries, food);
                 simulation.Buildings.Deposit(slot, firewood, houses * CrowdFirewoodPerHouse);
+                simulation.Buildings.Deposit(slot, simulation.Data.Resource("tool").Index, villagers);
                 break;
             }
         }

@@ -42,8 +42,20 @@ internal static class Scenario
         return slot;
     }
 
-    public static int Villager(Simulation simulation, int x, int y) =>
-        simulation.Villagers.Spawn(0, simulation.Grid.Index(x, y), simulation.Clock.Tick).Slot;
+    /// <summary>A villager with a tool (so work goes at full speed) unless <paramref name="tool"/> is false.</summary>
+    public static int Villager(Simulation simulation, int x, int y, bool tool = true)
+    {
+        int slot = simulation.Villagers.Spawn(0, simulation.Grid.Index(x, y), simulation.Clock.Tick).Slot;
+        simulation.Villagers.Store.ToolWear[slot] = tool ? simulation.Data.Config.Villagers.ToolDurabilityTicks : 0;
+        return slot;
+    }
+
+    /// <summary>No builders, so that every villager is free for workplaces.</summary>
+    public static void NoBuilders(Simulation simulation)
+    {
+        simulation.Commands.Enqueue(new SetProfessionCommand(Profession.Builder, 0));
+        simulation.Tick();
+    }
 
     public static int Logs(Simulation simulation, int building) =>
         simulation.Buildings.AmountOf(building, simulation.Data.Resource("log").Index);

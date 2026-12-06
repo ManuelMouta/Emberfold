@@ -275,6 +275,21 @@ public sealed class GameData
             {
                 errors.Add($"{BuildingsFileName}: '{building.Id}' stores goods but accepts no category.");
             }
+
+            if (building.IsWorkplace != (building.Profession != Villagers.Profession.Laborer))
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' needs both workers and a profession (or neither).");
+            }
+
+            if (building.Recipe is { } recipe)
+            {
+                recipe.ResolvedInputs = ResolveItems(building, recipe.Inputs, "uses", resourceIndex, errors);
+                recipe.ResolvedOutputs = ResolveItems(building, recipe.Outputs, "makes", resourceIndex, errors);
+                if (recipe.ResolvedOutputs.Length == 0 || recipe.WorkTicks <= 0 || building.WorkStorageCapacity <= 0)
+                {
+                    errors.Add($"{BuildingsFileName}: '{building.Id}' has a recipe without outputs, work time or work storage.");
+                }
+            }
         }
 
         if (!buildingIds.Contains(SettlersCartId))
@@ -362,18 +377,21 @@ public sealed class GameData
         }
     }
 
-    private static ResourceAmount[] ResolveCost(BuildingDef building, BuildingCostDef costDef, Dictionary<string, int> resourceIndex, List<string> errors)
+    private static ResourceAmount[] ResolveCost(BuildingDef building, BuildingCostDef costDef, Dictionary<string, int> resourceIndex, List<string> errors) =>
+        ResolveItems(building, costDef.Items, "costs", resourceIndex, errors);
+
+    private static ResourceAmount[] ResolveItems(BuildingDef building, Dictionary<string, int> items, string verb, Dictionary<string, int> resourceIndex, List<string> errors)
     {
         var cost = new List<ResourceAmount>();
-        foreach ((string resourceId, int amount) in costDef.Items)
+        foreach ((string resourceId, int amount) in items)
         {
             if (!resourceIndex.TryGetValue(resourceId, out int index))
             {
-                errors.Add($"{BuildingsFileName}: '{building.Id}' costs unknown resource '{resourceId}'.");
+                errors.Add($"{BuildingsFileName}: '{building.Id}' {verb} unknown resource '{resourceId}'.");
             }
             else if (amount <= 0)
             {
-                errors.Add($"{BuildingsFileName}: '{building.Id}' has a non-positive cost for '{resourceId}'.");
+                errors.Add($"{BuildingsFileName}: '{building.Id}' {verb} a non-positive amount of '{resourceId}'.");
             }
             else
             {

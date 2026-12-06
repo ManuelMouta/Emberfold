@@ -23,6 +23,7 @@ public enum Activity
     Eating,
     WarmingUp,
     StockingHome,
+    FetchingTool,
 }
 
 /// <summary>
@@ -49,6 +50,7 @@ public sealed partial class VillagerSystem
 {
     private const int DiagonalNumerator = 181;
     private const int FixedShift = 7;
+    /// <summary>Professions whose target is a number, not workplaces: labourer and builder.</summary>
     private const int ProfessionCount = 2;
 
     private readonly GameData _data;
@@ -118,7 +120,21 @@ public sealed partial class VillagerSystem
         $"{_data.Names.FirstNames[Store.FirstName[slot]]} {_data.Names.FamilyNames[Store.FamilyName[slot]]}";
 
     /// <summary>How many villagers the player wants in a profession.</summary>
-    public int ProfessionTarget(Profession profession) => _professionTargets[(int)profession];
+    public int ProfessionTarget(Profession profession)
+    {
+        if (profession == Profession.Builder)
+        {
+            return _professionTargets[(int)profession];
+        }
+
+        int total = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            total += IsWorkplaceOf(building, profession) ? _buildings.WorkerLimit(building) : 0;
+        }
+
+        return total;
+    }
 
     /// <summary>
     /// Sets how many villagers should have a profession, then reassigns. Like
@@ -129,6 +145,12 @@ public sealed partial class VillagerSystem
         if (profession == Profession.Laborer)
         {
             return; // labourers are whoever is left
+        }
+
+        if (profession != Profession.Builder)
+        {
+            SetWorkplaceProfessionTarget(profession, count);
+            return;
         }
 
         _professionTargets[(int)profession] = Math.Max(0, count);
@@ -190,9 +212,11 @@ public sealed partial class VillagerSystem
             ActionType.Construct => Activity.Building,
             ActionType.Eat => Activity.Eating,
             ActionType.WarmUp => Activity.WarmingUp,
+            ActionType.TakeTool => Activity.FetchingTool,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
+            ActionType.MoveTo when last == ActionType.TakeTool => Activity.FetchingTool,
             _ when last == ActionType.Deposit && Store.SiteSlot[slot] >= 0 => Activity.StockingHome,
             ActionType.MoveTo when last == ActionType.Construct => Activity.WalkingToWork,
             ActionType.MoveTo when last == ActionType.DeliverToSite =>
@@ -223,6 +247,7 @@ public sealed partial class VillagerSystem
         if (startOfDay)
         {
             Rebalance();
+            AssignWorkers();
         }
 
         CountResidents();
@@ -297,6 +322,17 @@ public sealed partial class VillagerSystem
         }
 
         if (PlanRestock(slot, cell))
+        {
+            return;
+        }
+
+        if (store.ToolWear[slot] == 0 && PlanTakeTool(slot, cell))
+        {
+            return;
+        }
+
+        int workplace = WorkplaceOf(slot);
+        if (workplace >= 0 && PlanWorkplace(slot, cell, workplace))
         {
             return;
         }
@@ -648,9 +684,13 @@ public sealed partial class VillagerSystem
                 break;
 
             case ActionType.Work:
-                if (--store.ActionArg[front] <= 0)
+                if (WorksThisTick(slot, tick))
                 {
-                    store.PopFront(slot);
+                    WearTool(slot);
+                    if (--store.ActionArg[front] <= 0)
+                    {
+                        store.PopFront(slot);
+                    }
                 }
 
                 break;
@@ -689,6 +729,15 @@ public sealed partial class VillagerSystem
             case ActionType.Eat:
                 Eat(slot, store.ActionTarget[front], store.ActionArg[front]);
                 store.PopFront(slot);
+                break;
+
+            case ActionType.TakeTool:
+                TakeTool(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
+                break;
+
+            case ActionType.Craft:
+                Craft(slot, front, tick);
                 break;
 
             case ActionType.WarmUp:
@@ -933,7 +982,12 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        Construction.Work(site, 1, tick);
+        if (WorksThisTick(slot, tick))
+        {
+            WearTool(slot);
+            Construction.Work(site, 1, tick);
+        }
+
         if (--store.ActionData1[front] <= 0 || !_buildings.Slots.IsAlive(site) || _buildings.IsComplete(site))
         {
             store.PopFront(slot);

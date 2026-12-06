@@ -1,0 +1,383 @@
+using Banished2.Sim.Data;
+using Banished2.Sim.Entities;
+
+namespace Banished2.Sim.Villagers;
+
+/// <summary>
+/// Workplaces, production and tools. A finished workplace wants as many
+/// workers as its limit (the player can lower it); labourers are assigned in
+/// slot order and take the building's profession. Workers of a workplace
+/// with a recipe fetch its inputs, make the outputs and carry them to
+/// storage. Everyone takes a tool from storage when they have none; tools
+/// wear out with work, and without one work goes slower.
+/// </summary>
+public sealed partial class VillagerSystem
+{
+    private int[] _assigned = [];
+
+    /// <summary>The villager's workplace if it still stands and matches its profession, or -1.</summary>
+    public int WorkplaceOf(int slot)
+    {
+        int building = Store.Workplace[slot];
+        return building >= 0
+            && _buildings.Slots.IsAlive(new EntityId(building, Store.WorkplaceGeneration[slot]))
+            && _buildings.IsWorkplace(building)
+            && _buildings.DefOf(building).Profession == Store.Profession[slot]
+            ? building
+            : -1;
+    }
+
+    /// <summary>People working at a building.</summary>
+    public int WorkersAt(int building)
+    {
+        int count = 0;
+        for (int slot = 0; slot < Store.Slots.HighWater; slot++)
+        {
+            count += Store.Slots.IsAlive(slot) && WorkplaceOf(slot) == building ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    /// <summary>Most workers a profession can have: the sum of the limits of finished workplaces.</summary>
+    public int ProfessionCapacity(Profession profession)
+    {
+        int total = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (_buildings.Slots.IsAlive(building) && _buildings.IsWorkplace(building) && _buildings.DefOf(building).Profession == profession)
+            {
+                total += _buildings.DefOf(building).Workers;
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>Sets how many people should work at a building, then reassigns.</summary>
+    public void SetWorkerLimit(int building, int count)
+    {
+        _buildings.SetWorkerLimit(building, count);
+        AssignWorkers();
+    }
+
+    /// <summary>
+    /// Profession panel for workplace professions: spreads the wanted number
+    /// over the workplaces of that profession (first ones first), then reassigns.
+    /// </summary>
+    private void SetWorkplaceProfessionTarget(Profession profession, int count)
+    {
+        int total = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (IsWorkplaceOf(building, profession))
+            {
+                total += _buildings.WorkerLimit(building);
+            }
+        }
+
+        for (int building = 0; building < _buildings.Slots.HighWater && total < count; building++)
+        {
+            if (IsWorkplaceOf(building, profession))
+            {
+                int room = Math.Min(_buildings.DefOf(building).Workers - _buildings.WorkerLimit(building), count - total);
+                _buildings.SetWorkerLimit(building, _buildings.WorkerLimit(building) + room);
+                total += room;
+            }
+        }
+
+        for (int building = _buildings.Slots.HighWater - 1; building >= 0 && total > count; building--)
+        {
+            if (IsWorkplaceOf(building, profession))
+            {
+                int drop = Math.Min(_buildings.WorkerLimit(building), total - count);
+                _buildings.SetWorkerLimit(building, _buildings.WorkerLimit(building) - drop);
+                total -= drop;
+            }
+        }
+
+        AssignWorkers();
+    }
+
+    private bool IsWorkplaceOf(int building, Profession profession) =>
+        _buildings.Slots.IsAlive(building) && _buildings.IsWorkplace(building) && _buildings.DefOf(building).Profession == profession;
+
+    /// <summary>
+    /// Matches workers to workplaces: drops workers of buildings that are
+    /// gone or over their limit (latest first), then fills each workplace in
+    /// slot order with labourers in slot order. Run daily and after changes.
+    /// </summary>
+    private void AssignWorkers()
+    {
+        VillagerStore store = Store;
+        if (_assigned.Length < _buildings.Slots.HighWater)
+        {
+            _assigned = new int[Math.Max(_buildings.Slots.HighWater, _assigned.Length * 2)];
+        }
+
+        Array.Clear(_assigned);
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (!store.Slots.IsAlive(slot) || store.Workplace[slot] < 0)
+            {
+                continue;
+            }
+
+            int workplace = WorkplaceOf(slot);
+            if (workplace < 0)
+            {
+                LeaveWorkplace(slot);
+            }
+            else
+            {
+                _assigned[workplace]++;
+            }
+        }
+
+        for (int slot = store.Slots.HighWater - 1; slot >= 0; slot--)
+        {
+            if (store.Slots.IsAlive(slot) && store.Workplace[slot] >= 0)
+            {
+                int workplace = store.Workplace[slot];
+                if (_assigned[workplace] > _buildings.WorkerLimit(workplace))
+                {
+                    _assigned[workplace]--;
+                    LeaveWorkplace(slot);
+                }
+            }
+        }
+
+        int nextLaborer = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (!_buildings.Slots.IsAlive(building) || !_buildings.IsWorkplace(building))
+            {
+                continue;
+            }
+
+            Profession profession = _buildings.DefOf(building).Profession;
+            int generation = _buildings.Slots.IdOf(building).Generation;
+            while (_assigned[building] < _buildings.WorkerLimit(building))
+            {
+                while (nextLaborer < store.Slots.HighWater
+                    && !(store.Slots.IsAlive(nextLaborer) && store.Profession[nextLaborer] == Profession.Laborer))
+                {
+                    nextLaborer++;
+                }
+
+                if (nextLaborer >= store.Slots.HighWater)
+                {
+                    return; // nobody left to assign
+                }
+
+                store.Profession[nextLaborer] = profession;
+                store.Workplace[nextLaborer] = building;
+                store.WorkplaceGeneration[nextLaborer] = generation;
+                _assigned[building]++;
+            }
+        }
+    }
+
+    private void LeaveWorkplace(int slot)
+    {
+        Store.Workplace[slot] = -1;
+        Store.Profession[slot] = Profession.Laborer;
+    }
+
+    // --- Tools -------------------------------------------------------------------
+
+    /// <summary>With a tool every tick counts; without one, only some do.</summary>
+    private bool WorksThisTick(int slot, long tick) =>
+        Store.ToolWear[slot] > 0 || (tick + slot) % _config.NoToolWorkEvery == 0;
+
+    private void WearTool(int slot)
+    {
+        if (Store.ToolWear[slot] > 0)
+        {
+            Store.ToolWear[slot]--;
+        }
+    }
+
+    private bool PlanTakeTool(int slot, int cell)
+    {
+        int storage = FindStockOfCategory(cell, ResourceCategory.Tool);
+        if (storage < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, _buildings.AccessCell(storage, cell), 0);
+        Store.Enqueue(slot, ActionType.TakeTool, storage, _buildings.Slots.IdOf(storage).Generation);
+        return true;
+    }
+
+    private void TakeTool(int slot, int storage, int generation)
+    {
+        if (!_buildings.Slots.IsAlive(new EntityId(storage, generation)))
+        {
+            return;
+        }
+
+        int tool = _buildings.MostPlentiful(storage, ResourceCategory.Tool);
+        if (tool >= 0 && _buildings.Withdraw(storage, tool, 1) == 1)
+        {
+            Store.ToolWear[slot] = _config.ToolDurabilityTicks;
+        }
+    }
+
+    // --- Production --------------------------------------------------------------
+
+    private bool PlanWorkplace(int slot, int cell, int workplace)
+    {
+        RecipeDef? recipe = _buildings.DefOf(workplace).Recipe;
+        return recipe is not null && PlanCraft(slot, cell, workplace, recipe);
+    }
+
+    /// <summary>
+    /// One step of a crafter's routine: carry out finished goods when there
+    /// is a full load (or no room to make more), make one batch when the
+    /// inputs are there, otherwise fetch a missing input.
+    /// </summary>
+    private bool PlanCraft(int slot, int cell, int workplace, RecipeDef recipe)
+    {
+        VillagerStore store = Store;
+        int generation = _buildings.Slots.IdOf(workplace).Generation;
+        int access = _buildings.AccessCell(workplace, cell);
+        if (access < 0)
+        {
+            return false;
+        }
+
+        bool canCraft = HasInputs(workplace, recipe) && HasRoomForOutputs(workplace, recipe);
+        foreach (ResourceAmount output in recipe.ResolvedOutputs)
+        {
+            int amount = _buildings.AmountOf(workplace, output.ResourceIndex);
+            int load = _config.CarryCapacity / _data.Resources[output.ResourceIndex].Weight;
+            if ((amount >= load || (amount > 0 && !canCraft)) && FindStorage(cell, output.ResourceIndex) >= 0)
+            {
+                store.Enqueue(slot, ActionType.MoveTo, access, 0);
+                store.Enqueue(slot, ActionType.Withdraw, workplace, generation, output.ResourceIndex, Math.Min(amount, load));
+                return true;
+            }
+        }
+
+        if (canCraft)
+        {
+            store.Enqueue(slot, ActionType.MoveTo, access, 0);
+            store.Enqueue(slot, ActionType.Craft, workplace, generation, recipe.WorkTicks);
+            return true;
+        }
+
+        // Room is shared between the inputs, keeping space for one batch of outputs.
+        int share = (_buildings.FreeWeight(workplace) - OutputWeight(recipe)) / Math.Max(1, recipe.ResolvedInputs.Length);
+        foreach (ResourceAmount input in recipe.ResolvedInputs)
+        {
+            if (_buildings.AmountOf(workplace, input.ResourceIndex) >= input.Amount)
+            {
+                continue;
+            }
+
+            int storage = FindStock(cell, input.ResourceIndex);
+            if (storage < 0)
+            {
+                continue;
+            }
+
+            int weight = _data.Resources[input.ResourceIndex].Weight;
+            int amount = Math.Min(
+                Math.Min(_config.CarryCapacity / weight, _buildings.AmountOf(storage, input.ResourceIndex)),
+                share / weight);
+            if (amount < input.Amount)
+            {
+                continue;
+            }
+
+            int storageAccess = _buildings.AccessCell(storage, cell);
+            store.Enqueue(slot, ActionType.MoveTo, storageAccess, 0);
+            store.Enqueue(slot, ActionType.Withdraw, storage, _buildings.Slots.IdOf(storage).Generation, input.ResourceIndex, amount);
+            store.Enqueue(slot, ActionType.MoveTo, _buildings.AccessCell(workplace, storageAccess), 0);
+            store.Enqueue(slot, ActionType.Deposit, workplace, generation);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool HasInputs(int workplace, RecipeDef recipe)
+    {
+        foreach (ResourceAmount input in recipe.ResolvedInputs)
+        {
+            if (_buildings.AmountOf(workplace, input.ResourceIndex) < input.Amount)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool HasRoomForOutputs(int workplace, RecipeDef recipe) =>
+        _buildings.FreeWeight(workplace) + InputWeight(recipe) >= OutputWeight(recipe);
+
+    private int OutputWeight(RecipeDef recipe)
+    {
+        int weight = 0;
+        foreach (ResourceAmount output in recipe.ResolvedOutputs)
+        {
+            weight += output.Amount * _data.Resources[output.ResourceIndex].Weight;
+        }
+
+        return weight;
+    }
+
+    private int InputWeight(RecipeDef recipe)
+    {
+        int weight = 0;
+        foreach (ResourceAmount input in recipe.ResolvedInputs)
+        {
+            weight += input.Amount * _data.Resources[input.ResourceIndex].Weight;
+        }
+
+        return weight;
+    }
+
+    /// <summary>One tick of work on a batch; at the end the inputs become outputs.</summary>
+    private void Craft(int slot, int front, long tick)
+    {
+        VillagerStore store = Store;
+        int workplace = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(workplace, store.ActionArg[front])) || WorkplaceOf(slot) != workplace)
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        if (!WorksThisTick(slot, tick))
+        {
+            return;
+        }
+
+        WearTool(slot);
+        if (--store.ActionData1[front] > 0)
+        {
+            return;
+        }
+
+        store.PopFront(slot);
+        RecipeDef recipe = _buildings.DefOf(workplace).Recipe!;
+        if (!HasInputs(workplace, recipe) || !HasRoomForOutputs(workplace, recipe))
+        {
+            return; // someone took the inputs meanwhile
+        }
+
+        foreach (ResourceAmount input in recipe.ResolvedInputs)
+        {
+            _buildings.Withdraw(workplace, input.ResourceIndex, input.Amount);
+        }
+
+        foreach (ResourceAmount output in recipe.ResolvedOutputs)
+        {
+            _buildings.Deposit(workplace, output.ResourceIndex, output.Amount);
+        }
+    }
+}

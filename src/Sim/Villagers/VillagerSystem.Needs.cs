@@ -129,7 +129,7 @@ public sealed partial class VillagerSystem
 
     /// <summary>
     /// Time to eat: below the hunger threshold, or close enough to it that
-    /// the walk to the food (twice over, for a margin) would use up the rest.
+    /// the walk to the food (plus half the usual margin) would use up the rest.
     /// Without the walk, villagers working far away starve on the way back.
     /// </summary>
     private bool IsHungry(int slot, int cell)
@@ -146,9 +146,10 @@ public sealed partial class VillagerSystem
             return false; // most of a meal now would be wasted
         }
 
+        // Only far villagers go early: the walk plus half the usual margin must still fit.
         int source = FoodSource(slot, cell);
         int access = source < 0 ? -1 : _buildings.AccessCell(source, cell);
-        return access >= 0 && fullness < needs.HungryAt + (2 * WalkTicks(cell, access));
+        return access >= 0 && fullness < WalkTicks(cell, access) + (needs.HungryAt / 2);
     }
 
     /// <summary>Where the villager would eat: home when it has food, else the nearest storage with food (or -1).</summary>

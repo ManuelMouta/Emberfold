@@ -35,7 +35,12 @@
     // of the original's patch 1.0.2).
     "taskSearchRadius": 40,
     "taskRadiusGrowthPerDay": 6,
-    "candidatesToRank": 4
+    "candidatesToRank": 4,
+    // Original: tools wear out with use (no number documented) and without one
+    // "productivity drops a lot". Our estimates: a tool lasts about two years
+    // of normal work; without one, work goes at half speed.
+    "toolDurabilityTicks": 25000,
+    "noToolWorkEvery": 2
   },
   "needs": {
     // Original: about 100 food per person per year. 5 food per meal, one meal

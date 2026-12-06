@@ -187,6 +187,30 @@ public sealed record SetProfessionCommand(Villagers.Profession Profession, int C
     internal static SetProfessionCommand ReadBody(BinaryReader reader) => new((Villagers.Profession)reader.ReadByte(), reader.ReadInt32());
 }
 
+/// <summary>Sets how many people should work at a workplace (at most its maximum).</summary>
+public sealed record SetWorkersCommand(int Slot, int Generation, int Count) : SimCommand
+{
+    public override CommandType Type => CommandType.SetWorkers;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
+            && simulation.Buildings.DefOf(Slot).IsWorkplace)
+        {
+            simulation.Villagers.SetWorkerLimit(Slot, Count);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+        writer.Write(Count);
+    }
+
+    internal static SetWorkersCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+}
+
 /// <summary>Rectangle helpers shared by area commands.</summary>
 internal static class Rect
 {

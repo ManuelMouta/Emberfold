@@ -54,6 +54,25 @@ public sealed record BuildingCostDef
 
 public readonly record struct ResourceAmount(int ResourceIndex, int Amount);
 
+/// <summary>One production cycle of a workplace: inputs become outputs after some work.</summary>
+public sealed record RecipeDef
+{
+    /// <summary>Resource id to quantity consumed per cycle.</summary>
+    public Dictionary<string, int> Inputs { get; set; } = [];
+
+    /// <summary>Resource id to quantity made per cycle.</summary>
+    public Dictionary<string, int> Outputs { get; set; } = [];
+
+    /// <summary>Ticks of work per cycle (with a tool).</summary>
+    public int WorkTicks { get; set; } = 100;
+
+    [JsonIgnore]
+    public ResourceAmount[] ResolvedInputs { get; internal set; } = [];
+
+    [JsonIgnore]
+    public ResourceAmount[] ResolvedOutputs { get; internal set; } = [];
+}
+
 /// <summary>How a building is laid out when placed.</summary>
 public enum PlacementShape
 {
@@ -105,7 +124,20 @@ public sealed record BuildingDef
     /// <summary>True while the building has no function yet (it arrives in a later phase of development).</summary>
     public bool Inactive { get; set; }
 
+    /// <summary>Most workers the building takes; it starts with all of them wanted.</summary>
     public int Workers { get; set; }
+
+    /// <summary>Profession of the people who work here (Laborer when the building has no workers).</summary>
+    public Villagers.Profession Profession { get; set; } = Villagers.Profession.Laborer;
+
+    /// <summary>What the workers make here, if anything (wood cutter, blacksmith).</summary>
+    public RecipeDef? Recipe { get; set; }
+
+    /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
+    public int WorkStorageCapacity { get; set; }
+
+    [JsonIgnore]
+    public bool IsWorkplace => Workers > 0;
 
     /// <summary>Diameter of the work area in cells, 0 when the building has none.</summary>
     public float WorkDiameter { get; set; }
@@ -294,6 +326,12 @@ public sealed record VillagerConfig
 
     /// <summary>Closest candidates (straight line) re-ranked by estimated walking distance.</summary>
     public int CandidatesToRank { get; set; } = 4;
+
+    /// <summary>Ticks of work a tool lasts.</summary>
+    public int ToolDurabilityTicks { get; set; } = 25000;
+
+    /// <summary>Without a tool a villager makes progress on only one tick in this many.</summary>
+    public int NoToolWorkEvery { get; set; } = 2;
 }
 
 public sealed record ConstructionConfig

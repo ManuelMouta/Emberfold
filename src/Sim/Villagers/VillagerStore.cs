@@ -34,6 +34,12 @@ public enum ActionType : byte
 
     /// <summary>Warm up by the fire of the house in slot <c>Target</c> (generation <c>Arg</c>).</summary>
     WarmUp = 9,
+
+    /// <summary>Take a tool from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    TakeTool = 10,
+
+    /// <summary>One production cycle at the workplace in slot <c>Target</c> (generation <c>Arg</c>), <c>Data1</c> ticks of work left.</summary>
+    Craft = 11,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -48,6 +54,13 @@ public enum Profession : byte
 {
     Laborer = 0,
     Builder = 1,
+
+    // Workplace professions: villagers get them by being assigned to a building.
+    Gatherer = 2,
+    Hunter = 3,
+    WoodCutter = 4,
+    Blacksmith = 5,
+    Forester = 6,
 }
 
 /// <summary>
@@ -90,6 +103,14 @@ public sealed class VillagerStore
     public int[] Warmth { get; private set; } = [];
 
     public int[] Health { get; private set; } = [];
+
+    /// <summary>Workplace building slot, or -1; checked against <see cref="WorkplaceGeneration"/>.</summary>
+    public int[] Workplace { get; private set; } = [];
+
+    public int[] WorkplaceGeneration { get; private set; } = [];
+
+    /// <summary>Ticks of work left in the villager's tool; 0 when it has none.</summary>
+    public int[] ToolWear { get; private set; } = [];
 
     // Position and movement. A villager at rest has FromCell == ToCell.
     public int[] FromCell { get; private set; } = [];
@@ -160,6 +181,9 @@ public sealed class VillagerStore
         Fullness[slot] = 0;
         Warmth[slot] = 0;
         Health[slot] = 0;
+        Workplace[slot] = -1;
+        WorkplaceGeneration[slot] = 0;
+        ToolWear[slot] = 0;
         FromCell[slot] = cell;
         ToCell[slot] = cell;
         Progress[slot] = 0;
@@ -268,6 +292,9 @@ public sealed class VillagerStore
             writer.Write(Fullness[slot]);
             writer.Write(Warmth[slot]);
             writer.Write(Health[slot]);
+            writer.Write(Workplace[slot]);
+            writer.Write(WorkplaceGeneration[slot]);
+            writer.Write(ToolWear[slot]);
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
             writer.Write(Progress[slot]);
@@ -316,6 +343,9 @@ public sealed class VillagerStore
             Fullness[slot] = reader.ReadInt32();
             Warmth[slot] = reader.ReadInt32();
             Health[slot] = reader.ReadInt32();
+            Workplace[slot] = reader.ReadInt32();
+            WorkplaceGeneration[slot] = reader.ReadInt32();
+            ToolWear[slot] = reader.ReadInt32();
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();
@@ -375,6 +405,9 @@ public sealed class VillagerStore
         hasher.Add<int>(Fullness.AsSpan(0, count));
         hasher.Add<int>(Warmth.AsSpan(0, count));
         hasher.Add<int>(Health.AsSpan(0, count));
+        hasher.Add<int>(Workplace.AsSpan(0, count));
+        hasher.Add<int>(WorkplaceGeneration.AsSpan(0, count));
+        hasher.Add<int>(ToolWear.AsSpan(0, count));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
         hasher.Add<int>(Progress.AsSpan(0, count));
@@ -414,6 +447,9 @@ public sealed class VillagerStore
         Fullness = Grow(Fullness, capacity);
         Warmth = Grow(Warmth, capacity);
         Health = Grow(Health, capacity);
+        Workplace = Grow(Workplace, capacity);
+        WorkplaceGeneration = Grow(WorkplaceGeneration, capacity);
+        ToolWear = Grow(ToolWear, capacity);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);
         Progress = Grow(Progress, capacity);
