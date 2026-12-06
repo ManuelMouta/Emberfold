@@ -257,7 +257,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas · **feito**: 61 a 84 FPS, três níveis de detalhe das árvores |
 | 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
 | 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) · **feito** (v7 e v8) |
-| 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão |
+| 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão · **feito** ([07-notas-da-versao.md](07-notas-da-versao.md)) |
 
 **Pronto quando:** se cumpre o critério do doc 04: começar com 4 famílias, chegar ao ano 5 com cerca de 40 habitantes, e ser possível perder.
 

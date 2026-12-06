@@ -8,8 +8,9 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e par
 | [02 — Tecnologia original](02-tecnologia-original-banished.md) | Motor próprio em C++, DirectX 9/11, instancing, pathfinding, dados `.rsc`, mod kit, ports cancelados e lições do autor | Pesquisa concluída |
 | [03 — Avaliação de tecnologia para a v2](03-avaliacao-tecnologia-v2.md) | Comparação entre Godot, Unity, Swift/RealityKit, Bevy e C++ próprio. Recomendação: Godot 4.7 + C# | Proposta |
 | [04 — Âmbito do MVP](04-ambito-mvp.md) | O que entra e o que fica de fora na primeira versão jogável, etapas M1 a M7 e valores de partida | Rascunho para discussão |
-| [05 — Arquitetura e decisões técnicas](05-arquitetura.md) | Como o código está organizado, as 12 decisões de base, orçamentos de desempenho medidos e regras de trabalho | Em vigor |
+| [05 — Arquitetura e decisões técnicas](05-arquitetura.md) | Como o código está organizado, as decisões D1 a D21, orçamentos de desempenho medidos e regras de trabalho | Em vigor |
 | [06 — Plano detalhado](06-plano.md) | Todas as fases, tarefa a tarefa, com verificação: MVP (fases 1 a 7) e versões seguintes (8 a 14) | Em vigor |
+| [07 — Notas da versão](07-notas-da-versao.md) | O que o MVP tem, equilíbrio, desempenho e limitações | Em vigor |
 | [fontes/shiningrock-blog](fontes/shiningrock-blog/) | Arquivo em texto dos 142 posts do devlog da Shining Rock (2011–2022) | Referência |
 
 ## Decisões tomadas (Fase 0)
