@@ -176,6 +176,23 @@
         { "inputs": { "leather": 2, "wool": 2 }, "outputs": { "warm_coat": 1 }, "workTicks": 900 }
       ],
       "workStorageCapacity": 300
+    },
+    {
+      // Original: 10 labour, 24 logs, 40 stone, 10 iron; one family; stays warm
+      // with about half the firewood (our figure: 55% of a wooden house's).
+      "id": "stone_house", "name": "Casa de pedra", "category": "Housing",
+      "width": 4, "height": 4, // estimate
+      "cost": { "labor": 10, "items": { "log": 24, "stone": 40, "iron": 10 } },
+      "housingCapacity": 8, "homeStorageCapacity": 300, "fuelUsePercent": 55
+    },
+    {
+      // Original: 150 labour, 100 logs, 45 stone; several families waiting for a
+      // house of their own. No births there (our reading); families move out to
+      // an empty house as soon as one exists. Size and room are our estimates.
+      "id": "boarding_house", "name": "Pensão", "category": "Housing",
+      "width": 6, "height": 5,
+      "cost": { "labor": 150, "items": { "log": 100, "stone": 45 } },
+      "housingCapacity": 25, "households": 5, "homeStorageCapacity": 900
     }
   ]
 }

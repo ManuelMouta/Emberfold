@@ -137,6 +137,11 @@ public static partial class Texts
     public const string HouseFireLit = "Lareira acesa";
     public const string HouseFireOut = "Lareira apagada!";
 
+    public static string BoardingHouseNote(int households) =>
+        $"Até {households} famílias à espera de casa própria. Mudam-se quando houver uma casa vazia; aqui não nascem crianças.";
+
+    public static string HouseFuelUse(int percent) => $"Gasta {percent}% da lenha de uma casa de madeira.";
+
     public static string HouseResidents(int residents, int capacity) => $"Moradores ({residents} de {capacity}):";
 
     public static string HouseResident(string name, int age, string stage) => $"  {name}, {age} anos · {stage}";

@@ -819,13 +819,16 @@ public sealed partial class VillagerSystem
                 house = -1;
                 for (; nextFree < _buildings.Slots.HighWater; nextFree++)
                 {
-                    if (_buildings.Slots.IsAlive(nextFree) && _buildings.IsHouse(nextFree) && _residents[nextFree] == 0)
+                    if (_buildings.Slots.IsAlive(nextFree) && _buildings.IsHouse(nextFree) && _residents[nextFree] == 0
+                        && !_buildings.DefOf(nextFree).IsBoardingHouse)
                     {
                         house = nextFree;
                         break;
                     }
                 }
 
+                // No house of their own: a room in a boarding house, if one has room for another family.
+                house = house >= 0 ? house : BoardingHouseWithRoom(_familySize[family]);
                 if (house < 0)
                 {
                     continue; // no empty house: stays homeless, but family members may still join theirs
@@ -837,6 +840,97 @@ public sealed partial class VillagerSystem
             _residents[house]++;
             _familyHome[family] = house;
         }
+    }
+
+    /// <summary>A boarding house with room for another family of this size, or -1.</summary>
+    private int BoardingHouseWithRoom(int people)
+    {
+        for (int house = 0; house < _buildings.Slots.HighWater; house++)
+        {
+            if (!_buildings.Slots.IsAlive(house) || !_buildings.IsHouse(house) || !_buildings.DefOf(house).IsBoardingHouse
+                || _residents[house] + people > _buildings.DefOf(house).HousingCapacity)
+            {
+                continue;
+            }
+
+            // Households: distinct families living there.
+            int households = 0;
+            for (int family = 0; family < _nextFamily; family++)
+            {
+                households += _familyHome[family] == house ? 1 : 0;
+            }
+
+            if (households < _buildings.DefOf(house).Households)
+            {
+                return house;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Families in a boarding house move to a house of their own as soon as one
+    /// stands empty (before new couples can take it). Run once a day.
+    /// </summary>
+    private void MoveOutOfBoardingHouses()
+    {
+        VillagerStore store = Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            int home = store.Slots.IsAlive(slot) ? HomeOf(slot) : -1;
+            if (home < 0 || !_buildings.DefOf(home).IsBoardingHouse)
+            {
+                continue;
+            }
+
+            // Single people stay: a house goes to a family or to a new couple.
+            int family = store.Family[slot];
+            if (SpouseOf(slot) < 0 && !HasRelative(slot))
+            {
+                continue;
+            }
+
+            int house = -1;
+            for (int candidate = 0; candidate < _buildings.Slots.HighWater && house < 0; candidate++)
+            {
+                house = _buildings.Slots.IsAlive(candidate) && _buildings.IsHouse(candidate) && _residents[candidate] == 0
+                    && !_buildings.DefOf(candidate).IsBoardingHouse ? candidate : -1;
+            }
+
+            if (house < 0)
+            {
+                return; // no empty house anywhere
+            }
+
+            // The whole family moves together.
+            int generation = _buildings.Slots.IdOf(house).Generation;
+            for (int member = 0; member < store.Slots.HighWater; member++)
+            {
+                if (store.Slots.IsAlive(member) && store.Family[member] == family && HomeOf(member) == home)
+                {
+                    store.Home[member] = house;
+                    store.HomeGeneration[member] = generation;
+                    _residents[home]--;
+                    _residents[house]++;
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether someone else alive belongs to this villager's family.</summary>
+    private bool HasRelative(int slot)
+    {
+        VillagerStore store = Store;
+        for (int other = 0; other < store.Slots.HighWater; other++)
+        {
+            if (other != slot && store.Slots.IsAlive(other) && store.Family[other] == store.Family[slot])
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -899,7 +993,8 @@ public sealed partial class VillagerSystem
         }
 
         _buildings.Withdraw(house, fuel, 1);
-        _buildings.SetHeat(house, _buildings.HeatOf(house) + Needs.FirewoodEnergy);
+        // A stone house keeps the warmth longer: each log lasts in proportion.
+        _buildings.SetHeat(house, _buildings.HeatOf(house) + (Needs.FirewoodEnergy * 100 / Math.Max(1, _buildings.DefOf(house).FuelUsePercent)));
         return true;
     }
 

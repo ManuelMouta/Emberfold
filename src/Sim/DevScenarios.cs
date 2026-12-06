@@ -289,19 +289,9 @@ public static class DevScenarios
 
         // A quarry at the east end of the square.
         Put("quarry", cx + 18, cy - 15);
-        BuildingDef tailorDef = simulation.Data.Building("tailor");
-        bool tailorPlaced = false;
-        for (int dy = 0; dy < 14 && !tailorPlaced; dy += 2)
-        {
-            for (int dx = 0; dx < 8 && !tailorPlaced; dx += 2)
-            {
-                if (simulation.Buildings.CheckPlacement(tailorDef, cx + 16 + dx, cy - 8 + dy, tailorDef.Width, tailorDef.Height) == PlacementResult.Ok)
-                {
-                    simulation.Buildings.Add(tailorDef, cx + 16 + dx, cy - 8 + dy, tailorDef.Width, tailorDef.Height);
-                    tailorPlaced = true;
-                }
-            }
-        }
+        PutNear(simulation, "tailor", cx + 16, cy - 8);
+        PutNear(simulation, "stone_house", cx + 24, cy + 2);
+        PutNear(simulation, "boarding_house", cx + 9, cy + 8);
 
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
@@ -311,6 +301,23 @@ public static class DevScenarios
         }
 
         return (cx, cy);
+    }
+
+    /// <summary>A finished building at the first free spot searched from (x, y).</summary>
+    private static void PutNear(Simulation simulation, string id, int x, int y)
+    {
+        BuildingDef def = simulation.Data.Building(id);
+        for (int dy = 0; dy < 14; dy += 2)
+        {
+            for (int dx = 0; dx < 10; dx += 2)
+            {
+                if (simulation.Buildings.CheckPlacement(def, x + dx, y + dy, def.Width, def.Height) == PlacementResult.Ok)
+                {
+                    simulation.Buildings.Add(def, x + dx, y + dy, def.Width, def.Height);
+                    return;
+                }
+            }
+        }
     }
 
     /// <summary>

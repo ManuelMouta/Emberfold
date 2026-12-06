@@ -236,6 +236,12 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "stone_house":
+                StoneHouse(b, w, h, variant, smoke);
+                return true;
+            case "boarding_house":
+                BoardingHouse(b, w, h, smoke);
+                return true;
             case "tailor":
                 Tailor(b, w, h, smoke);
                 return true;
@@ -286,6 +292,86 @@ public static class BuildingModels
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
         }
+    }
+
+    /// <summary>A stone cottage: thick fieldstone walls, a shingle roof, a chimney at each gable.</summary>
+    private static void StoneHouse(ModelBuilder b, int w, int h, int variant, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.7f, z1 = h - 0.75f;
+        var tint = variant == 1 ? new Color(0.92f, 0.88f, 0.8f) : variant == 2 ? new Color(0.82f, 0.8f, 0.78f) : new Color(0.88f, 0.84f, 0.76f);
+        Hall(b, x0, z0, x1, z1, 0f, 1.85f, 1.3f, ridgeAlongX: true, Surface.Stone, variant == 0 ? Surface.Thatch : Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, wallTint: tint);
+
+        // Quoins: lighter dressed stones up the corners.
+        foreach (float cx in (ReadOnlySpan<float>)[x0, x1])
+        {
+            foreach (float cz in (ReadOnlySpan<float>)[z0, z1])
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    float y = 0.05f + (i * 0.45f);
+                    b.Box(new Vector3(cx - 0.12f, y, cz - 0.12f), new Vector3(cx + 0.12f, y + 0.3f, cz + 0.12f), Surface.Stone, new Color(0.95f, 0.93f, 0.88f));
+                }
+            }
+        }
+
+        float doorX = variant == 2 ? w - 1.45f : 1.45f;
+        float windowX = w - doorX;
+        b.At(new Vector3(doorX, 0f, z1), () => Door(b, 0.64f, 1.3f));
+        b.Box(new Vector3(doorX - 0.45f, 1.32f, z1), new Vector3(doorX + 0.45f, 1.48f, z1 + 0.1f), Surface.Stone, new Color(0.95f, 0.93f, 0.88f)); // lintel
+        b.At(new Vector3(windowX, 0.95f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
+        b.At(new Vector3(1.3f, 0.95f, z0), 180f, () => Window(b, 0.46f, 0.5f, shutters: true));
+        b.At(new Vector3(w - 1.3f, 0.95f, z0), 180f, () => Window(b, 0.46f, 0.5f, shutters: true));
+        b.Box(new Vector3(doorX - 0.5f, 0f, z1), new Vector3(doorX + 0.5f, 0.1f, z1 + 0.5f), Surface.Stone);
+
+        smoke.Add(Chimney(b, x0 - 0.3f, (z0 + z1) * 0.5f - 0.25f, 0.45f, 0.5f, 3.7f));
+        if (variant != 0)
+        {
+            smoke.Add(Chimney(b, x1 - 0.15f, (z0 + z1) * 0.5f - 0.25f, 0.45f, 0.5f, 3.7f));
+        }
+
+        b.At(new Vector3(windowX + 0.6f, 0f, z1 + 0.3f), () => Barrel(b));
+        b.At(new Vector3(x1 + 0.08f, 0f, z0 + 0.4f), () => FirewoodStack(b, 0.32f, (z1 - z0) * 0.5f, 0.6f));
+    }
+
+    /// <summary>
+    /// A boarding house: a long two-storey timber hall on a stone ground floor,
+    /// several doors and windows, two chimneys and an outside stair.
+    /// </summary>
+    private static void BoardingHouse(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.6f, z1 = h - 0.9f;
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        b.Box(new Vector3(x0, 0.2f, z0), new Vector3(x1, 1.6f, z1), Surface.Stone, new Color(0.88f, 0.85f, 0.78f));
+        b.Box(new Vector3(x0 - 0.08f, 1.6f, z0 - 0.08f), new Vector3(x1 + 0.08f, 1.72f, z1 + 0.08f), Surface.Timber); // jetty beam
+        Hall(b, x0 - 0.05f, z0 - 0.05f, x1 + 0.05f, z1 + 0.05f, 1.72f, 3.2f, 1.6f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: true);
+
+        // Three doors on the ground floor, a row of windows upstairs and down.
+        for (int i = 0; i < 3; i++)
+        {
+            float x = x0 + ((x1 - x0) * (i + 0.5f) / 3f);
+            b.At(new Vector3(x - 0.35f, 0.2f, z1), () => Door(b, 0.58f, 1.2f));
+            b.At(new Vector3(x + 0.4f, 0.9f, z1), () => Window(b, 0.4f, 0.42f, shutters: true));
+            b.At(new Vector3(x - 0.3f, 2.25f, z1 + 0.05f), () => Window(b, 0.42f, 0.46f, shutters: true));
+            b.At(new Vector3(x + 0.35f, 2.25f, z1 + 0.05f), () => Window(b, 0.42f, 0.46f, shutters: true));
+            b.At(new Vector3(x, 2.25f, z0 - 0.05f), 180f, () => Window(b, 0.42f, 0.46f, shutters: true));
+        }
+
+        // Outside stair up the east gable to an upper door.
+        for (int step = 0; step < 7; step++)
+        {
+            float y = 0.2f + (step * 0.22f);
+            float z = z1 - 0.2f - (step * 0.28f);
+            b.Box(new Vector3(x1 + 0.1f, y, z - 0.28f), new Vector3(x1 + 0.7f, y + 0.08f, z), Surface.Planks);
+        }
+
+        Post(b, x1 + 0.7f, z1 - 0.2f, 0f, 1.0f, 0.06f);
+        b.At(new Vector3(x1 + 0.05f, 1.72f, (z0 + z1) * 0.5f - 0.3f), 90f, () => Door(b, 0.55f, 1.1f));
+
+        smoke.Add(Chimney(b, x0 + 1.2f, z0 + 0.1f, 0.42f, 0.42f, 5.4f));
+        smoke.Add(Chimney(b, x1 - 1.2f, z0 + 0.1f, 0.42f, 0.42f, 5.4f));
+        b.At(new Vector3(x0 + 0.4f, 0f, z1 + 0.35f), () => Barrel(b));
+        b.At(new Vector3(x0 + 0.95f, 0f, z1 + 0.3f), () => Bench(b, 0.9f));
+        b.At(new Vector3(x0 - 0.05f, 0f, z0 + 0.3f), () => FirewoodStack(b, 0.36f, z1 - z0 - 0.6f, 0.85f));
     }
 
     private static void Barn(ModelBuilder b, int w, int h)

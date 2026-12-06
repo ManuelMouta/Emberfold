@@ -350,6 +350,15 @@ public sealed class BuildingPanel
         BuildingStore buildings = _simulation.Buildings;
         int residents = _simulation.Villagers.ResidentsOf(slot);
         text.Append(residents == 0 ? Texts.HouseEmpty : Texts.HouseResidents(residents, buildings.DefOf(slot).HousingCapacity)).Append('\n');
+        BuildingDef home = buildings.DefOf(slot);
+        if (home.IsBoardingHouse)
+        {
+            text.Append(Texts.BoardingHouseNote(home.Households)).Append('\n');
+        }
+        else if (home.FuelUsePercent < 100)
+        {
+            text.Append(Texts.HouseFuelUse(home.FuelUsePercent)).Append('\n');
+        }
         Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
         Sim.Villagers.VillagerStore store = villagers.Store;
         for (int person = 0; person < store.Slots.HighWater; person++)

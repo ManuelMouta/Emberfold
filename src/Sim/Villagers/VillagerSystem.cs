@@ -272,7 +272,8 @@ public sealed partial class VillagerSystem
         CountResidents();
         if (startOfDay)
         {
-            // Homeless families first, then new couples, then single people.
+            // Boarders to an empty house, homeless families, then new couples, then single people.
+            MoveOutOfBoardingHouses();
             AssignHomes(singles: false);
             FormCouples();
             AssignHomes(singles: true);

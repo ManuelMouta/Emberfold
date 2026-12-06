@@ -195,6 +195,7 @@ public sealed partial class VillagerSystem
         return spouse >= 0
             && home >= 0
             && HomeOf(spouse) == home
+            && !_buildings.DefOf(home).IsBoardingHouse // babies wait for a house of their own
             && _residents[home] + ExpectedIn(home) < _buildings.DefOf(home).HousingCapacity;
     }
 
@@ -234,7 +235,8 @@ public sealed partial class VillagerSystem
         VillagerStore store = Store;
         for (int house = 0; house < _buildings.Slots.HighWater; house++)
         {
-            if (!_buildings.Slots.IsAlive(house) || !_buildings.IsHouse(house) || _residents[house] != 0)
+            // A boarding house's spare room is not a home of their own (task 9.2).
+            if (!_buildings.Slots.IsAlive(house) || !_buildings.IsHouse(house) || _residents[house] != 0 || _buildings.DefOf(house).IsBoardingHouse)
             {
                 continue;
             }

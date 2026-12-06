@@ -288,6 +288,16 @@ public sealed record BuildingDef
 
     public int HousingCapacity { get; set; }
 
+    /// <summary>Families a home takes (a boarding house several; a house one).</summary>
+    public int Households { get; set; } = 1;
+
+    /// <summary>Firewood a home burns against a wooden house's, in percent (a stone house less).</summary>
+    public int FuelUsePercent { get; set; } = 100;
+
+    /// <summary>A home for several families waiting for a house of their own (task 9.2).</summary>
+    [JsonIgnore]
+    public bool IsBoardingHouse => HousingCapacity > 0 && Households > 1;
+
     /// <summary>Weight a household keeps at home (food, firewood). Not general storage.</summary>
     public int HomeStorageCapacity { get; set; }
 
