@@ -46,6 +46,12 @@ public sealed class ReferenceBot
     private const int TailorFromPeople = 28;
     private const int IronRadius = GatherRadius;
     private const int MaxBarns = 4;
+    private const int CemeteryFromPeople = 14;
+    private const int WellFromPeople = 16;
+    private const int HerbalistFromPeople = 18;
+    private const int TavernFromPeople = 26;
+    private const int ChapelFromPeople = 30;
+    private const int HospitalFromPeople = 34;
     private const int StoneHouseStone = 80; // stone in store before a house is built of stone
     private const int DockReach = 45;
 
@@ -246,7 +252,7 @@ public sealed class ReferenceBot
             int staff = def.Id switch
             {
                 "fishing_dock" => 2,
-                "orchard" or "pasture" or "tailor" => 1,
+                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" => 1,
                 "quarry" or "mine" => 2,
                 _ => -1,
             };
@@ -289,6 +295,41 @@ public sealed class ReferenceBot
         {
             Place(simulation, "tailor", 0, 0, 4, 30, []);
         }
+
+        // Phase 10: a cemetery and a herbalist, then (the stone and iron go to
+        // the first stone house before them) a well, a tavern, a chapel and a hospital.
+        bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
+        PlaceOnce(simulation, "cemetery", people >= CemeteryFromPeople, 7, 7, 10, 35);
+        PlaceOnce(simulation, "herbalist", people >= HerbalistFromPeople, 0, 0, 8, 40);
+        PlaceOnce(simulation, "well", stoneHouse && people >= WellFromPeople, 0, 0, 3, 20);
+        PlaceOnce(simulation, "tavern", stoneHouse && people >= TavernFromPeople && Affords(simulation, "tavern"), 0, 0, 4, 30);
+        PlaceOnce(simulation, "chapel", stoneHouse && people >= ChapelFromPeople && Affords(simulation, "chapel"), 0, 0, 4, 30);
+        PlaceOnce(simulation, "hospital", stoneHouse && people >= HospitalFromPeople && Affords(simulation, "hospital"), 0, 0, 6, 35);
+    }
+
+    /// <summary>Places a building of this kind when the condition holds and there is none yet (built or being built).</summary>
+    private static void PlaceOnce(Simulation simulation, string id, bool when, int width, int height, int minRadius, int maxRadius)
+    {
+        if (when && Count(simulation, b => b.Id == id, finishedOnly: false) == 0)
+        {
+            Place(simulation, id, width, height, minRadius, maxRadius, []);
+        }
+    }
+
+    /// <summary>Whether the village has the iron and stone a building costs.</summary>
+    private static bool Affords(Simulation simulation, string id)
+    {
+        BuildingDef def = simulation.Data.Building(id);
+        BuildingStore buildings = simulation.Buildings;
+        foreach (string material in (ReadOnlySpan<string>)["iron", "stone"])
+        {
+            if (buildings.TotalStock(simulation.Data.Resource(material).Index) < def.Cost.Items.GetValueOrDefault(material))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The <paramref name="n"/>-th known kind (wrapping round), or -1 when none is known.</summary>

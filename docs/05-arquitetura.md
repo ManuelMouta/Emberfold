@@ -262,6 +262,51 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Bot de referência**: constrói pedreira, mina (se houver montanha perto), alfaiate (com couro ou lã e ferro), casas de pedra (com pedra e ferro de sobra), manda apanhar minério de ferro e faz outro celeiro quando os que há estão quase cheios. Nos testes, todas as aldeias têm pedreira e casas de pedra; as que têm couro ou lã têm alfaiate e gente de casaco. Duas aldeias de teste (semente 4) não têm caça nem gado, logo não fazem casacos.
 - **Decisões nossas, para o utilizador confirmar**: casacos iniciais por dificuldade; força dos casacos (65% e 40%); acidentes (5 e 8 em 10 000 ciclos); estrada de pedra +33%; pensão sem nascimentos e sem solteiros a mudar-se; couro da caça (10 por veado); o celeiro guarda também roupa.
 
+### D24 — Saúde e felicidade (Fase 10)
+
+- **Felicidade** (0 a 100, `VillagerSystem.Mood`): cada aldeão tem um alvo calculado a partir da vida dele, e a felicidade aproxima-se 4 pontos por dia, uma vez por dia por aldeão, espalhado pelos ticks. Entram no alvo:
+  - fome e frio;
+  - estar sem casa;
+  - luto (morte na família, 1 ano; metade se houve campa) e alegria (casamento ou nascimento, 1 ano);
+  - casaco e variedade da dieta;
+  - pedreira ou mina à porta;
+  - poço, taberna e cemitério perto de casa (cada tipo conta uma vez);
+  - capela com clérigo (todos, enquanto houver lugares; senão uma parte);
+  - cerveja bebida há menos de 90 dias;
+  - doença.
+- **Efeito da felicidade:** a partir de 50 o aldeão está contente, trabalha a 100% e não para. Abaixo de 50 trabalha mais devagar (80% a 0) e, quando decide ir trabalhar, às vezes fica parado (até 30% das vezes). A fome e o frio continuam a passar à frente. Aldeias pequenas começam contentes (70), como o original foi reequilibrado.
+- **Edifícios novos:** poço, capela (clérigo, 200 lugares), taberna (cervejeiro; 10 de cerveja de 100 trigo, 60 bagas ou 30 fruta), cemitério (1 trabalho e 1 pedra por célula; uma campa por célula do interior; as lápides desfazem-se em 4 a 6 anos), ervanário (2 trabalhadores, círculo de 62) e hospital (médico, 30 camas). Categoria de construção "Serviços"; categorias de recurso `Drink` e `Medicine` (o celeiro aceita ambas).
+- **Ervas:** cada ida do ervanário traz ervas na proporção das árvores adultas no círculo (cheio com 200). Abaixo de 75% de saúde, um aldeão toma uma erva do armazém (no máximo uma a cada 10 dias): recupera meio coração (100) e, durante a janela da dieta, a erva conta como um grupo de comida em falta.
+- **Doenças:** as 12 do original passam a dados, com as probabilidades de morte, raios e pesos da lista de um jogador; o "tempo entre transmissões" foi lido como décimos de 10 dias.
+  - Surtos: no início de cada mês, 2,5% de probabilidade, mais até 15% conforme a parte da aldeia com pouca saúde.
+  - A doença dura 20 dias. Em casa, o doente perde um coração de saúde.
+  - Contágio: cada doente tem uma oportunidade por intervalo, dentro do raio; apanha-se com 15% de probabilidade com saúde cheia e 60% sem saúde. Depois fica-se imune a essa doença durante um ano.
+  - O doente deixa de trabalhar. Se tiver menos de 70% de saúde e houver cama, vai para o hospital; senão descansa à porta de casa.
+  - No hospital não contagia, é alimentado e aquecido, e morre a um terço; com uma erva do armazém, a metade disso.
+  - A morte decide-se por sorteio no fim da doença e fica com causa própria (`DeathCause.Disease`).
+- **Fluxos aleatórios novos:** `Mood` (pausas e lápides) e `Health` (surtos e contágio), guardados na gravação, para não baralhar os sorteios que já existiam.
+- **Gravações v17 a v21:** felicidade, luto e alegria; campas e cerveja; ervas; doenças e imunidade; felicidade e saúde no histórico das estatísticas.
+- **Interface:**
+  - painel do aldeão com felicidade, razões e doença;
+  - painéis dos edifícios novos;
+  - avisos de surto;
+  - gráficos de felicidade e saúde médias;
+  - sobreposição de felicidade (tecla O): um círculo por casa, de vermelho a verde, com um anel roxo onde há doentes.
+- **Correções encontradas pelo caminho:**
+  - um lote de 1200 ticks na taberna nunca acabava, porque as refeições o interrompiam e o progresso perdia-se; passou a 600, como o ferreiro;
+  - a cerveja passou a pesar 5, para sair da taberna de dois em dois lotes;
+  - os doentes internados deixaram de sair para comer, o que os fazia contagiar pelo caminho.
+- **Decisões nossas, para o utilizador confirmar:**
+  - os valores da felicidade (base 60, limiar 50, penalizações);
+  - pausas e produtividade abaixo de 50;
+  - surtos a 2,5% por mês;
+  - duração e contágio das doenças;
+  - leitura do "tempo entre transmissões";
+  - o hospital a um terço das mortes;
+  - ervas a uma por 10 dias;
+  - cerveja de 90 em 90 dias e com peso 5;
+  - o luto a metade com campa.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -290,7 +335,11 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 2 | 6 |
 | 300 aldeões: cópia para gravar | 1,6 ms | 4 ms |
 | Pensões (12, com 60 famílias): uma manhã de atribuição de casas | 0,21 ms | 3 ms |
-| Pensões: memória por manhã | 0,9 B | 64 B |
+| Pensões: memória por manhã | 4 B | 64 B |
+| Felicidade de 300 aldeões: um dia | 0,08 ms | 3 ms |
+| Felicidade: memória por dia | 0 B | 0 B |
+| Surto: contágio de 30 doentes entre 300 | 0,14 ms | 2 ms |
+| Surto: memória por ronda | 0 B | 0 B |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -390,4 +439,5 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
 | 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
 | 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
+| 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |

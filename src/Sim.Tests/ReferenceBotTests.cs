@@ -204,6 +204,11 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // whose coats are worn wherever the village has leather or wool.
         Assert.True(built.GetValueOrDefault("quarry") + built.GetValueOrDefault("mine") > 0, "a quarry or mine");
         Assert.True(built.GetValueOrDefault("stone_house") > 0, "a stone house");
+
+        // Phase 10 ready criterion: a herbalist, a chapel or tavern, and a cemetery.
+        Assert.True(built.GetValueOrDefault("herbalist") > 0, "a herbalist");
+        Assert.True(built.GetValueOrDefault("chapel") + built.GetValueOrDefault("tavern") > 0, "a chapel or a tavern");
+        Assert.True(built.GetValueOrDefault("cemetery") > 0, "a cemetery");
         int cloth = simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index) + simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index);
         if (cloth > 0)
         {

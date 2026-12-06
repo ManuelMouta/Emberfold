@@ -23,7 +23,7 @@
 | 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
 | 8 | Variedade alimentar | **Concluída** |
 | 9 | Roupa, pedra e minério | **Concluída** |
-| 10 | Saúde e felicidade | **Em curso** |
+| 10 | Saúde e felicidade | **Concluída** |
 | 11 a 14 | Versões seguintes | |
 
 ---
@@ -305,7 +305,7 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice e acidentes, estes limitados), construindo pedreira ou mina, alfaiate e casas de pedra; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** cada sistema novo com medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 10 — Saúde e felicidade (em curso)
+### Fase 10 — Saúde e felicidade (concluída)
 
 **Objetivo:** o bem-estar do original: felicidade que faz trabalhar mais ou menos, ervas e dieta para a saúde, doenças que se espalham por proximidade, hospital, e os edifícios que alegram a aldeia.
 
@@ -319,7 +319,7 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 | 10.3 | **S** Doenças (as 12 do original como dados): surtos espontâneos mais prováveis com pouca saúde, contágio por proximidade em intervalos, doente para de trabalhar e vai para casa ou para o hospital; hospital (médico, 30 doentes) põe de quarentena, cura mais e usa ervas | Testes: o contágio depende da distância e da saúde; o hospital reduz as mortes por doença; quarentena corta o contágio; morte por doença com causa própria |
 | 10.5 | **J** Indicadores: felicidade e saúde no painel do aldeão e nas estatísticas, sobreposição de felicidade, avisos de surto; modelos e painéis entregues com cada tarefa | Capturas `--art` e percurso de UI |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média fica acima de um mínimo declarado; num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média nunca desce abaixo de 55 (declarado no teste); num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** felicidade de 300 aldeões num dia e um surto entre 300 aldeões medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 11 — Comércio e mercados

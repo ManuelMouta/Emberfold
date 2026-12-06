@@ -1,5 +1,21 @@
 # 07 — Notas da versão
 
+## Fase 10 — Saúde e felicidade, dezembro de 2026
+
+- **Felicidade:** cada aldeão tem uma felicidade de 0 a 100. A fome, o frio, a doença, o luto e uma pedreira à porta fazem-na descer; casamentos, nascimentos, um casaco, comida variada e os edifícios novos fazem-na subir. Abaixo de 50 trabalha-se mais devagar e fica-se parado mais vezes.
+- **Poço, capela, taberna e cemitério:**
+  - o poço alegra as casas à volta;
+  - a capela, com clérigo, alegra até 200 pessoas;
+  - a taberna faz cerveja de trigo, bagas ou fruta, e quem a bebe fica mais contente;
+  - no cemitério enterram-se os mortos, o que encurta o luto das famílias; as lápides desfazem-se ao fim de alguns anos.
+- **Ervanário:** apanha ervas debaixo das árvores adultas, mais quanto mais densa a floresta. Quem tem pouca saúde toma uma e melhora.
+- **Doenças e hospital:**
+  - as doze doenças do original podem surgir, mais vezes quando a aldeia está fraca;
+  - passam de doente para vizinho, e mais facilmente para os fracos;
+  - o hospital, com médico, isola os doentes e salva muitos deles, sobretudo com ervas.
+- **Indicadores:** felicidade e doença no painel do aldeão, gráficos de felicidade e saúde, sobreposição de felicidade (tecla O) e avisos de surto.
+- As gravações das versões anteriores continuam a abrir.
+
 ## Fase 9 — Roupa, pedra e minério, dezembro de 2026
 
 - **Pedreira e mina:** a pedreira dá pedra e a mina, encostada à montanha, ferro ou carvão. As duas esgotam-se e, ao remover, deixam um buraco onde já não se constrói. Há acidentes raros.

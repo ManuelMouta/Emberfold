@@ -193,6 +193,72 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     }
 
     Console.WriteLine($"Pensões medidas: {inns}, {town.Villagers.Store.Slots.Count} aldeões");
+
+    // Phase 10: a day of happiness for everyone (each villager's target once),
+    // and one round of contagion from 30 patients among them.
+    VillagerStore people = town.Villagers.Store;
+    const int MoodDays = 100;
+    int checksum = 0;
+    void MoodDay()
+    {
+        for (int v = 0; v < people.Slots.HighWater; v++)
+        {
+            checksum += people.Slots.IsAlive(v) ? town.Villagers.TargetHappiness(v, town.Clock.Tick) : 0;
+        }
+    }
+
+    MoodDay(); // warm-up: first-use buffers and code
+    long moodAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int d = 0; d < MoodDays; d++)
+    {
+        MoodDay();
+    }
+
+    long moodBytes = GC.GetAllocatedBytesForCurrentThread() - moodAlloc; // before the results allocate anything
+    results.Add(new Measurement("Felicidade de 300 aldeões: um dia", ElapsedMs(startTicks) * 1000 / MoodDays, "us", 3000));
+    results.Add(new Measurement("Felicidade: memória por dia", moodBytes / (double)MoodDays, "B", 0.5));
+
+    var patients = new List<int>();
+    for (int v = 0; v < people.Slots.HighWater && patients.Count < 30; v += 10)
+    {
+        if (people.Slots.IsAlive(v))
+        {
+            patients.Add(v);
+        }
+    }
+
+    const int Rounds = 50;
+    void OutbreakRound()
+    {
+        for (int v = 0; v < people.Slots.HighWater; v++)
+        {
+            people.Disease[v] = 0;
+        }
+
+        for (int i = 0; i < patients.Count; i++)
+        {
+            town.Villagers.Infect(patients[i], 10, town.Clock.Tick);
+        }
+
+        for (int i = 0; i < patients.Count; i++)
+        {
+            town.Villagers.SpreadFrom(patients[i], town.Clock.Tick);
+        }
+    }
+
+    OutbreakRound(); // warm-up
+    long outbreakAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int round = 0; round < Rounds; round++)
+    {
+        OutbreakRound();
+    }
+
+    long outbreakBytes = GC.GetAllocatedBytesForCurrentThread() - outbreakAlloc;
+    results.Add(new Measurement("Surto: contágio de 30 doentes entre 300", ElapsedMs(startTicks) * 1000 / Rounds, "us", 2000));
+    results.Add(new Measurement("Surto: memória por ronda", outbreakBytes / (double)Rounds, "B", 0.5));
+    Console.WriteLine($"(soma de controlo {checksum})");
     results.Add(new Measurement("Pensões (12, 300 aldeões): uma manhã", ElapsedMs(startTicks) * 1000 / Mornings, "us", 3000));
     results.Add(new Measurement("Pensões: memória por manhã", (GC.GetAllocatedBytesForCurrentThread() - innAlloc) / (double)Mornings, "B", 64));
 }
