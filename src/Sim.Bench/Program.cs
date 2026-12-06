@@ -192,6 +192,9 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
         town.Villagers.Tick(m * day, true, 10f);
     }
 
+    long innBytes = GC.GetAllocatedBytesForCurrentThread() - innAlloc;
+    results.Add(new Measurement("Pensões (12, 300 aldeões): uma manhã", ElapsedMs(startTicks) * 1000 / Mornings, "us", 3000));
+    results.Add(new Measurement("Pensões: memória por manhã", innBytes / (double)Mornings, "B", 64));
     Console.WriteLine($"Pensões medidas: {inns}, {town.Villagers.Store.Slots.Count} aldeões");
 
     // Phase 10: a day of happiness for everyone (each villager's target once),
@@ -259,8 +262,80 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement("Surto: contágio de 30 doentes entre 300", ElapsedMs(startTicks) * 1000 / Rounds, "us", 2000));
     results.Add(new Measurement("Surto: memória por ronda", outbreakBytes / (double)Rounds, "B", 0.5));
     Console.WriteLine($"(soma de controlo {checksum})");
-    results.Add(new Measurement("Pensões (12, 300 aldeões): uma manhã", ElapsedMs(startTicks) * 1000 / Mornings, "us", 3000));
-    results.Add(new Measurement("Pensões: memória por manhã", (GC.GetAllocatedBytesForCurrentThread() - innAlloc) / (double)Mornings, "B", 64));
+}
+
+// --- Markets and merchants (Phase 11) ----------------------------------------
+{
+    // A village with a stocked barn, a market and 20 vendors: its average tick.
+    Simulation trading = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed), "fair", "easy"));
+    int cx = trading.StartX;
+    int cy = trading.StartY;
+    BuildingDef barnDef = data.Building("storage_barn");
+    BuildingDef marketDef = data.Building("market");
+    int barn = -1;
+    int market = -1;
+    for (int r = 6; r < 80 && (barn < 0 || market < 0); r += 2)
+    {
+        for (int d = -r; d <= r && (barn < 0 || market < 0); d += 2)
+        {
+            if (barn < 0 && trading.Buildings.CheckPlacement(barnDef, cx + d, cy - r, barnDef.Width, barnDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            {
+                barn = trading.Buildings.Add(barnDef, cx + d, cy - r, barnDef.Width, barnDef.Height).Slot;
+            }
+            else if (market < 0 && trading.Buildings.CheckPlacement(marketDef, cx + d, cy + r, marketDef.Width, marketDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            {
+                market = trading.Buildings.Add(marketDef, cx + d, cy + r, marketDef.Width, marketDef.Height).Slot;
+            }
+        }
+    }
+
+    foreach (ResourceDef resource in data.Resources)
+    {
+        if (resource.Category is ResourceCategory.Food or ResourceCategory.Fuel or ResourceCategory.Tool)
+        {
+            trading.Buildings.Deposit(barn, resource.Index, 100);
+        }
+    }
+
+    for (int i = 0; i < 20; i++)
+    {
+        trading.Villagers.SpawnPerson(0, trading.SettlementCell, 0, -1, Sex.Male, 25);
+    }
+
+    trading.Commands.Enqueue(new SetWorkersCommand(market, trading.Buildings.Slots.IdOf(market).Generation, 20));
+    trading.Run(300);
+    const int MarketTicks = 3000;
+    startTicks = Stopwatch.GetTimestamp();
+    trading.Run(MarketTicks);
+    Console.WriteLine($"Mercado: {trading.Villagers.Store.CountWith(Profession.Vendor)} vendedores, {trading.Buildings.StoredWeight(market)} no mercado");
+    results.Add(new Measurement("Mercado com 20 vendedores: tick médio da aldeia", ElapsedMs(startTicks) * 1000 / MarketTicks, "us", 300));
+
+    // Merchants' visits: a year of days for 10 trading posts.
+    BuildingDef postDef = data.Building("trading_post");
+    for (int i = 0; i < 10; i++)
+    {
+        trading.Buildings.Add(postDef, 4 + (i * 8), 4, postDef.Width, postDef.Height);
+    }
+
+    const int TradeDays = 360;
+    int day = data.Config.Time.TicksPerDay;
+    for (int d = 0; d < TradeDays; d++)
+    {
+        trading.Trade.UpdateDay(trading.Clock.Tick - ((TradeDays - d) * (long)day), day, trading.Seeds, trading.Events, _ => false); // warm-up: first visits
+        trading.Events.Clear();
+    }
+
+    long tradeAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int d = 0; d < TradeDays; d++)
+    {
+        trading.Trade.UpdateDay(trading.Clock.Tick + (d * (long)day), day, trading.Seeds, trading.Events, _ => false);
+        trading.Events.Clear();
+    }
+
+    long tradeBytes = GC.GetAllocatedBytesForCurrentThread() - tradeAlloc;
+    results.Add(new Measurement("Mercadores (10 postos): um dia", ElapsedMs(startTicks) * 1000 / TradeDays, "us", 100));
+    results.Add(new Measurement("Mercadores: memória por dia", tradeBytes / (double)TradeDays, "B", 0.5));
 }
 
 // --- Hash, save, load ---------------------------------------------------

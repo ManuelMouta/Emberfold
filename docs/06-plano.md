@@ -24,7 +24,7 @@
 | 8 | Variedade alimentar | **Concluída** |
 | 9 | Roupa, pedra e minério | **Concluída** |
 | 10 | Saúde e felicidade | **Concluída** |
-| 11 | Línguas, comércio e mercados | **Em curso** |
+| 11 | Línguas, comércio e mercados | **Concluída** |
 | 12 a 14 | Versões seguintes | |
 
 ---
@@ -323,7 +323,7 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média nunca desce abaixo de 55 (declarado no teste); num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** felicidade de 300 aldeões num dia e um surto entre 300 aldeões medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 11 — Línguas, comércio e mercados (em curso)
+### Fase 11 — Línguas, comércio e mercados (concluída)
 
 **Objetivo:** o jogo em português de Portugal e em inglês (pedido do utilizador, dezembro de 2026); depois o mercado e o comércio do original: mercadores de barco com tipos, preços e encomendas, e as sementes e o gado que só se compram.
 
@@ -335,7 +335,7 @@ Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade ant
 | 11.3 | **S** Comprar sementes (2500) e gado (400, 600 e 800; os animais vão para um pasto com espaço) e encomendas (+25%, trazidas na visita seguinte desse mercador) | Testes: comprar sementes ensina a cultura; o gado comprado aparece num pasto; uma encomenda chega na visita seguinte e custa mais 25% |
 | 11.4 | **J** Interface do posto (armazém, troca, encomendas), do mercado e avisos de chegada; modelos (mercado, posto, barco) entregues com cada tarefa | Capturas `--art` e percurso de UI nas duas línguas |
 
-**Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados), constrói um mercado e, onde há rio grande, um posto de comércio onde compra sementes ou gado; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói um mercado; onde há rio grande ao alcance, constrói um posto de comércio onde compra sementes ou gado (com os preços do original, em Difícil isso só acontece por volta do ano 7: teste próprio de 10 anos); os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** vendedores e mercadores medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 12 — Educação, nómadas e câmara

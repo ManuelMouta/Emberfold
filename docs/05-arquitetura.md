@@ -316,6 +316,32 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Escolha da língua:** a língua do sistema na primeira vez; depois, a das Opções (o ecrã é redesenhado logo). A simulação e as gravações nunca guardam texto traduzido. Nos testes automáticos usa-se `--lang=pt|en`.
 - **Testes:** as duas línguas têm as mesmas chaves e os mesmos marcadores, sem textos vazios; todos os dados têm nome em inglês; uma varredura recusa texto escrito nos scripts fora dos ficheiros de língua (exceto mensagens para quem programa).
 
+### D26 — Mercado e comércio (Fase 11)
+
+- **Mercado** (`IsMarket`): armazém de 10 000 com vendedores (profissão nova, carrinho de 500). Os vendedores trazem dos armazéns um pouco de cada bem de consumo (comida, lenha, ferramentas, roupa, cerveja, ervas), até 250 de peso de cada. Regras de procura:
+  - os produtores nunca entregam no mercado;
+  - obras, ofícios, vendedores e comerciantes nunca vão buscar ao mercado;
+  - quem consome (refeições, abastecer a casa, casacos, cerveja, ervas) usa o mercado mais próximo cujo círculo (90 de diâmetro) cobre o sítio onde está;
+  - nada volta do mercado para os armazéns.
+- **Posto de comércio** (`IsTradingPost`): não é armazém. Os bens ficam na capacidade de local de trabalho (20 000), por isso nenhuma procura de armazém o vê. Fica na margem de um rio grande: água ligada à borda do mapa com pelo menos 1500 células, calculada uma vez por mapa. Os comerciantes levam bens até ao alvo de cada um (comando `SetTradeTarget`) e devolvem aos armazéns o que passa do alvo, incluindo o que se comprou.
+- **Mercadores** (`Trade/TradeSystem`, fluxo aleatório próprio):
+  - o primeiro chega 60 dias depois de o posto acabar, os seguintes de 270 a 450 dias depois de o anterior partir, e cada um fica 90 dias;
+  - há cinco tipos (comida, bens, geral, sementes, gado), com o que vendem e o que aceitam nos dados; só os de comida e o geral aceitam comida;
+  - cada visita traz lotes de bens ao acaso (de 150 a 600 de valor cada), as sementes e rebentos que a aldeia não tem (vendedor de sementes) ou animais (vendedor de gado), e a encomenda feita;
+  - há 5% de probabilidade de trazerem uma doença.
+- **Troca** (comando `Trade`): bens do posto por linhas do mercador. Só passa se o mercador aceitar o que se dá e o valor cobrir o que se leva; os valores são os do original. As sementes ensinam a cultura. Os animais vão para pastos do mesmo tipo com espaço, depois para pastos vazios; sem espaço, a troca é recusada. Comandos `DismissMerchant` e `PlaceOrder` (encomenda para a visita seguinte, +25%, arredondado para baixo por unidade).
+- **Gravações v22 e v23**: vendedores; comércio (alvos, mercador, oferta e encomenda de cada posto, e o fluxo aleatório).
+- **Bot**: faz um mercado e, quando já tem uma casa de pedra, um posto de comércio num sítio alcançável. Guarda lá couro, lã, lenha e toros para pagar, encomenda as sementes que lhe faltam e compra sementes, rebentos ou gado (para pastos com espaço). Com os preços do original, uma aldeia pobre em Difícil só consegue pagar sementes ao fim de uns anos (no teste, por volta do ano 7).
+- **Decisões nossas, para o utilizador confirmar:**
+  - o rio grande (1500 células ligadas à borda);
+  - a capacidade do posto (20 000, o original tem 60 000);
+  - os intervalos entre visitas;
+  - o tamanho dos lotes;
+  - 5% de doença por visita;
+  - os quatro vendedores com que o mercado começa;
+  - os 250 de cada bem no mercado;
+  - a cerveja e o hospital como antes.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -349,6 +375,9 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Felicidade: memória por dia | 0 B | 0 B |
 | Surto: contágio de 30 doentes entre 300 | 0,14 ms | 2 ms |
 | Surto: memória por ronda | 0 B | 0 B |
+| Mercado com 20 vendedores: tick médio da aldeia | 9 µs | 300 µs |
+| Mercadores (10 postos): um dia | 0,3 µs | 100 µs |
+| Mercadores: memória por dia | 0,2 B | 0,5 B |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -448,5 +477,6 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
 | 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
 | 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
+| 2026-12-06 | Fase 11: o jogo em pt-PT e EN (D25), mercado, posto de comércio, mercadores, sementes, gado e encomendas (D26), gravações v22 e v23. |
 | 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |

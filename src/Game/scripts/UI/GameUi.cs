@@ -3,6 +3,7 @@ using System.Text;
 using Banished2.Sim;
 using Banished2.Sim.Data;
 using Banished2.Sim.Diagnostics;
+using Banished2.Sim.Entities;
 using Banished2.Sim.Navigation;
 using Banished2.Sim.World;
 using Godot;
@@ -58,6 +59,7 @@ public partial class GameUi : CanvasLayer
     private EventLog _log = null!;
     private HelpPanel _help = null!;
     private StatisticsPanel _statistics = null!;
+    private TradePanel _trade = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -85,6 +87,18 @@ public partial class GameUi : CanvasLayer
     }
 
     public bool StatisticsVisible => _statistics.Visible;
+
+    /// <summary>The trade window of a trading post (task 11.4).</summary>
+    public TradePanel Trade => _trade;
+
+    public bool TradeVisible => _trade.Visible;
+
+    private void OpenTrade(EntityId post)
+    {
+        _help.Hide();
+        _statistics.Hide();
+        _trade.Show(post);
+    }
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
     public void Notify(string message, bool toast)
@@ -140,11 +154,13 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_help.Root));
         _statistics = new StatisticsPanel(session.Simulation, ToggleStatistics);
         root.AddChild(Ui.Centered(_statistics.Root));
+        _trade = new TradePanel(session.Simulation);
+        root.AddChild(Ui.Centered(_trade.Root));
 
         _cellText = Ui.Label(string.Empty, 14);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
-        _buildingPanel = new BuildingPanel(session.Simulation);
+        _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade);
         VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root);
         right.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(right, Control.LayoutPreset.BottomRight));
@@ -218,6 +234,7 @@ public partial class GameUi : CanvasLayer
         RefreshCell();
         _help.Refresh();
         _statistics.Refresh();
+        _trade.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();

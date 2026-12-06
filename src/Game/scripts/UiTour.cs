@@ -42,6 +42,7 @@ public partial class UiTour : Node
             await CheckCamera(session);
             await CheckVillagerWork(session);
             await CheckConstruction(session);
+            await CheckTrade(session);
             await CheckSound(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
@@ -461,6 +462,119 @@ public partial class UiTour : Node
         Expect(reloaded.ComputeStateHash() == sim.ComputeStateHash(), "the saved village loads identically");
         Expect(reloaded.Buildings.IsComplete(site) && reloaded.Buildings.IsComplete(barn), "the loaded village keeps its buildings");
         GD.Print("TOUR|construction|ok");
+    }
+
+    /// <summary>
+    /// A trading post with a merchant moored and goods in store (task 11.4): its
+    /// panel, then the trade window through its own button, in each of its three
+    /// tabs, with a barter made from the window. The post is placed directly (the
+    /// tour's map has no big river).
+    /// </summary>
+    private async Task CheckTrade(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        CameraRig camera = session.Camera;
+        Sim.Data.BuildingDef postDef = sim.Data.Building("trading_post");
+        Sim.Data.BuildingDef pile = sim.Data.Building(Sim.Data.GameData.StockpileId);
+        (int px, int py) = (-1, -1);
+        for (int r = 3; r < 40 && px < 0; r++)
+        {
+            for (int dy = -r; dy <= r && px < 0; dy++)
+            {
+                for (int dx = -r; dx <= r && px < 0; dx++)
+                {
+                    if (sim.Buildings.CheckPlacement(pile, sim.StartX + dx, sim.StartY + dy, postDef.Width, postDef.Height) == Sim.Buildings.PlacementResult.Ok)
+                    {
+                        (px, py) = (sim.StartX + dx, sim.StartY + dy);
+                    }
+                }
+            }
+        }
+
+        Expect(px >= 0, "a spot for a trading post exists");
+        int post = sim.Buildings.Add(postDef, px, py, postDef.Width, postDef.Height).Slot;
+        int generation = sim.Buildings.Slots.IdOf(post).Generation;
+        Sim.DevScenarios.MoorMerchant(sim, post, "general");
+        int log = sim.Data.Resource("log").Index;
+        int tool = sim.Data.Resource("tool").Index;
+        sim.Buildings.Deposit(post, log, 40);
+        sim.Buildings.Deposit(post, sim.Data.Resource("stone").Index, 12);
+        sim.Buildings.Deposit(post, sim.Data.Resource("wheat").Index, 30);
+        sim.Buildings.Deposit(post, tool, 6);
+        sim.Commands.Enqueue(new Sim.SetTradeTargetCommand(post, generation, log, 30));
+        sim.Commands.Enqueue(new Sim.PlaceOrderCommand(post, generation, Sim.Trade.OfferKind.Goods, tool, 6));
+        sim.Run(1);
+        Expect(sim.Trade.MerchantAt(post) >= 0, "a merchant is moored at the post");
+        Expect(sim.Trade.TargetOf(post, log) == 30, "a stock target is set by its command");
+        Expect(sim.Trade.OrderAt(post).Amount == 6, "an order is placed by its command");
+
+        // The post selected: its panel shows the merchant and the order.
+        (int x, int y, int w, int h) = sim.Buildings.RectOf(post);
+        camera.JumpTo(x + (w / 2f), y + (h / 2f) + 3, 35f, 20f);
+        await Frames(10);
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = Screen(session, x + (w / 2f), y + (h / 2f)) });
+        Expect(session.Interaction.HasBuildingSelected, "clicking the trading post selects it");
+        await Frames(20);
+        await Shot("painel-posto-comercio");
+
+        // Its trade button opens the window on the stock tab.
+        Button? open = FindButton(session, UI.Texts.PanelTrade) ?? throw new InvalidOperationException("The trading post panel has no trade button.");
+        open.EmitSignal(BaseButton.SignalName.Pressed);
+        await Frames(20);
+        Expect(session.TradeVisible, "the trade button opens the trade window");
+        await Shot("comercio-armazem");
+
+        // Barter: one of the merchant's goods for logs; the trade button is enabled only for a fair barter.
+        UI.TradePanel trade = session.TradeWindow;
+        trade.Tab = 1;
+        int line = -1;
+        for (int l = 0; l < Sim.Trade.TradeSystem.MaxOffers && line < 0; l++)
+        {
+            line = sim.Trade.OfferKindOf(post, l) == Sim.Trade.OfferKind.Goods ? l : -1;
+        }
+
+        Expect(line >= 0, "the merchant offers goods");
+        trade.TakeSpin(line).Value = 1;
+        trade.GiveSpin(log).Value = 20;
+        await Frames(20);
+        Button? exchange = FindButton(session, UI.Texts.TradeTrade) ?? throw new InvalidOperationException("The trade window has no trade button.");
+        Expect(!exchange.Disabled, "a fair barter can be made");
+        await Shot("comercio-troca");
+        int logsBefore = sim.Buildings.AmountOf(post, log);
+        exchange.EmitSignal(BaseButton.SignalName.Pressed);
+        sim.Run(1);
+        Expect(sim.Buildings.AmountOf(post, log) == logsBefore - 20, "the barter gave the logs to the merchant");
+        await Frames(20);
+        await Shot("comercio-troca-feita");
+
+        // Order: the order waiting for the next visit.
+        trade.Tab = 2;
+        await Frames(20);
+        await Shot("comercio-encomenda");
+
+        FindButton(session, UI.Texts.TradeClose)?.EmitSignal(BaseButton.SignalName.Pressed);
+        Expect(!session.TradeVisible, "close hides the trade window");
+        session.Interaction.ClearSelection();
+        GD.Print("TOUR|trade|ok");
+    }
+
+    /// <summary>The first visible button with this text under a node, as a player would find it.</summary>
+    private static Button? FindButton(Node node, string text)
+    {
+        foreach (Node child in node.GetChildren())
+        {
+            if (child is Button button && button.Text == text && button.IsVisibleInTree())
+            {
+                return button;
+            }
+
+            if (FindButton(child, text) is { } deeper)
+            {
+                return deeper;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Clicks the middle of a building and photographs its panel.</summary>

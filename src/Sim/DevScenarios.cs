@@ -396,6 +396,20 @@ public static class DevScenarios
         return (-1, -1);
     }
 
+    /// <summary>A merchant of the given kind (its id in the config) moors at a trading post now (photographs and the interface tour).</summary>
+    public static void MoorMerchant(Simulation simulation, int post, string merchantId)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        ArgumentException.ThrowIfNullOrEmpty(merchantId);
+        int kind = Array.FindIndex(simulation.Data.Config.Trade.Merchants, m => m.Id == merchantId);
+        if (kind < 0)
+        {
+            throw new ArgumentException($"No merchant '{merchantId}'.", nameof(merchantId));
+        }
+
+        simulation.Trade.Moor(post, kind, simulation.Clock.Tick, simulation.Data.Config.Time.TicksPerDay, simulation.Seeds, simulation.Events);
+    }
+
     /// <summary>
     /// A finished fishing dock on the nearest good shore to the start (for
     /// photographs). Returns its centre, or (-1, -1) when there is no shore in reach.

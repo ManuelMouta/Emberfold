@@ -1,5 +1,18 @@
 # 07 — Notas da versão
 
+## Fase 11 — Línguas, comércio e mercados, dezembro de 2026
+
+- **Português e inglês:** o jogo inteiro existe nas duas línguas (menus, painéis, ajuda, avisos e nomes de tudo). Escolhe-se nas Opções; na primeira vez segue a língua do computador. Números e datas escrevem-se à maneira de cada língua.
+- **Mercado:** os vendedores trazem dos armazéns um pouco de cada bem. As casas à volta abastecem-se lá e comem mais variado. Do mercado nada volta para os armazéns.
+- **Posto de comércio:** constrói-se na margem de um rio grande. Escolhe-se quanto de cada bem os comerciantes levam para lá.
+- **Mercadores:** chegam de barco mais ou menos uma vez por ano e ficam uma estação. Há cinco tipos: comida, bens, geral, sementes e gado.
+- **Troca:** bens por bens, pelo valor. A janela da troca mostra o que se dá, o que se leva e se a troca é justa.
+- **Sementes e gado:** compram-se sementes e rebentos que a aldeia não tem, e animais para os pastos com espaço.
+- **Encomendas:** pede-se algo para a visita seguinte, 25% mais caro.
+- **Atenção:** os mercadores podem trazer doenças.
+- A barra de recursos mostra só o que a aldeia tem (mais os cinco bens básicos).
+- As gravações das versões anteriores continuam a abrir.
+
 ## Fase 10 — Saúde e felicidade, dezembro de 2026
 
 - **Felicidade:** cada aldeão tem uma felicidade de 0 a 100. A fome, o frio, a doença, o luto e uma pedreira à porta fazem-na descer; casamentos, nascimentos, um casaco, comida variada e os edifícios novos fazem-na subir. Abaixo de 50 trabalha-se mais devagar e fica-se parado mais vezes.

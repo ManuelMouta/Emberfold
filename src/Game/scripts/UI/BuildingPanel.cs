@@ -3,6 +3,7 @@ using Banished2.Sim;
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Data;
 using Banished2.Sim.Entities;
+using Banished2.Sim.Trade;
 using Godot;
 
 namespace Banished2.Game.UI;
@@ -10,11 +11,13 @@ namespace Banished2.Game.UI;
 /// <summary>
 /// Panel of the selected building: construction progress and missing
 /// materials, or the contents of a storage building; buttons to pause and
-/// resume a site and to demolish (with a second click to confirm).
+/// resume a site and to demolish (with a second click to confirm). A trading
+/// post also shows its merchant and order, and opens its trade window.
 /// </summary>
 public sealed class BuildingPanel
 {
     private readonly Simulation _simulation;
+    private readonly Action<EntityId> _openTrade;
     private readonly Label _text;
     private readonly Button _pause;
     private readonly Button _demolish;
@@ -23,12 +26,14 @@ public sealed class BuildingPanel
     private readonly Button _fallow;
     private readonly HBoxContainer _cropRow;
     private readonly Label _crop;
+    private readonly Button _trade;
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
-    public BuildingPanel(Simulation simulation)
+    public BuildingPanel(Simulation simulation, Action<EntityId> openTrade)
     {
         _simulation = simulation;
+        _openTrade = openTrade;
         _text = Ui.Label(string.Empty, 14);
         _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
         _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
@@ -53,7 +58,9 @@ public sealed class BuildingPanel
         previous.TooltipText = Texts.PanelCropTip;
         next.TooltipText = Texts.PanelCropTip;
         _cropRow = Ui.HBox(8, _crop, previous, next);
-        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, Ui.HBox(8, _pause, _fallow, _demolish)));
+        _trade = Ui.Button(Texts.PanelTrade, OpenTradeWindow, 120);
+        _trade.FocusMode = Control.FocusModeEnum.None;
+        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -113,6 +120,11 @@ public sealed class BuildingPanel
                 {
                     AppendHouse(text, slot);
                 }
+                else if (def.IsTradingPost)
+                {
+                    AppendTradingPost(text, slot);
+                    AppendWorkplace(text, slot, def);
+                }
                 else if (def.IsWorkplace)
                 {
                     AppendService(text, slot, def); // chapel, tavern, herbalist
@@ -142,6 +154,7 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
+        _trade.Visible = def.IsTradingPost && buildings.IsComplete(slot);
         bool mine = def.Extraction is { Outputs.Length: > 1 };
         bool recipes = def.Recipes.Length > 1;
         _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture || mine || recipes) && buildings.IsComplete(slot));
@@ -323,6 +336,35 @@ public sealed class BuildingPanel
         if (_simulation.Buildings.Slots.IsAlive(_shown))
         {
             _simulation.Commands.Enqueue(new SetFallowCommand(_shown.Slot, _shown.Generation, !_simulation.Buildings.IsFallow(_shown.Slot)));
+        }
+    }
+
+    /// <summary>The merchant moored (and when it sails), or when the next one comes; the order waiting (task 11.4).</summary>
+    private void AppendTradingPost(StringBuilder text, int slot)
+    {
+        TradeSystem trade = _simulation.Trade;
+        int ticksPerDay = _simulation.Data.Config.Time.TicksPerDay;
+        int merchant = trade.MerchantAt(slot);
+        if (merchant >= 0)
+        {
+            int leaves = (int)Math.Max(0, trade.LeavesAt(slot) - _simulation.Clock.Tick);
+            text.Append(Texts.TradeMerchant(Lang.Name(_simulation.Data.Config.Trade.Merchants[merchant]), Texts.Days(leaves, ticksPerDay))).Append('\n');
+        }
+        else
+        {
+            int next = (int)Math.Max(0, trade.NextVisit(slot) - _simulation.Clock.Tick);
+            text.Append(Texts.TradeNextMerchant(Texts.Days(next, ticksPerDay))).Append('\n');
+        }
+
+        (OfferKind kind, int index, int amount) = trade.OrderAt(slot);
+        text.Append(amount > 0 ? Texts.TradeOrderCurrent(amount, TradePanel.ItemName(_simulation, kind, index)) : Texts.TradeOrderNone).Append('\n');
+    }
+
+    private void OpenTradeWindow()
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _openTrade(_shown);
         }
     }
 

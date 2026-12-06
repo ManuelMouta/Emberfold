@@ -69,6 +69,10 @@ public partial class GameSession : Node3D
 
     public bool StatisticsVisible => _ui.StatisticsVisible;
 
+    public bool TradeVisible => _ui.TradeVisible;
+
+    public UI.TradePanel TradeWindow => _ui.Trade;
+
     /// <summary>When false, a new game opens with the help panel (first steps).</summary>
     public static bool HelpAtStartDisabled { get; set; }
 

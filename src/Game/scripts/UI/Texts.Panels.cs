@@ -476,4 +476,95 @@ public static partial class Texts
 
     public static string DebugSeason(float leaves, float autumn, float winter, float snow, float ice) =>
         Lang.F("debug.season", leaves, autumn, winter, snow, ice);
+
+    // --- Trading post (task 11.4) ---------------------------------------------------------------
+
+    public static string PanelTrade => Lang.T("panel.trade");
+
+    public static string TradeTabStock => Lang.T("trade.tabStock");
+
+    public static string TradeTabBarter => Lang.T("trade.tabBarter");
+
+    public static string TradeTabOrder => Lang.T("trade.tabOrder");
+
+    public static string TradeClose => Lang.T("trade.close");
+
+    public static string TradeStockNote => Lang.T("trade.stockNote");
+
+    public static string TradeColGood => Lang.T("trade.colGood");
+
+    public static string TradeColPost => Lang.T("trade.colPost");
+
+    public static string TradeColTarget => Lang.T("trade.colTarget");
+
+    public static string TradeColVillage => Lang.T("trade.colVillage");
+
+    public static string TradeNoMerchant => Lang.T("trade.noMerchant");
+
+    public static string TradeOffers => Lang.T("trade.offers");
+
+    public static string TradeAccepts => Lang.T("trade.accepts");
+
+    public static string TradeOrdered => Lang.T("trade.ordered");
+
+    public static string TradeChooseTake => Lang.T("trade.chooseTake");
+
+    public static string TradeChooseGive => Lang.T("trade.chooseGive");
+
+    public static string TradeReady => Lang.T("trade.ready");
+
+    public static string TradeTrade => Lang.T("trade.trade");
+
+    public static string TradeDismiss => Lang.T("trade.dismiss");
+
+    public static string TradeOrderKind => Lang.T("trade.orderKind");
+
+    public static string TradeOrderItem => Lang.T("trade.orderItem");
+
+    public static string TradeOrderAmount => Lang.T("trade.orderAmount");
+
+    public static string TradeOrderNone => Lang.T("trade.orderNone");
+
+    public static string TradeOrderNote => Lang.T("trade.orderNote");
+
+    public static string TradePlace => Lang.T("trade.place");
+
+    public static string TradeCancelOrder => Lang.T("trade.cancelOrder");
+
+    public static string TradeMerchant(string merchant, string leaves) => Lang.F("trade.merchant", merchant, leaves);
+
+    public static string TradeNextMerchant(string next) => Lang.F("trade.nextMerchant", next);
+
+    public static string TradeOfferDetail(int amount, int value) => Lang.F("trade.offerDetail", amount, value);
+
+    public static string TradeGiveDetail(int amount, int value) => Lang.F("trade.giveDetail", amount, value);
+
+    public static string TradeTotals(long given, long taken) => Lang.F("trade.totals", given, taken);
+
+    public static string TradeOrderCurrent(int amount, string item) => Lang.F("trade.orderCurrent", amount, item.ToLowerInvariant());
+
+    public static string TradeOrderPrice(int unit, int markupPercent, int total) => Lang.F("trade.orderPrice", unit, markupPercent, total);
+
+    public static string TradeSeeds(string crop) => Lang.F("trade.seeds", crop.ToLowerInvariant());
+
+    public static string TradeSaplings(string tree) => Lang.F("trade.saplings", tree.ToLowerInvariant());
+
+    public static string TradeKind(Sim.Trade.OfferKind kind) => kind switch
+    {
+        Sim.Trade.OfferKind.Goods => Lang.T("trade.kind.goods"),
+        Sim.Trade.OfferKind.Seeds => Lang.T("trade.kind.seeds"),
+        Sim.Trade.OfferKind.Saplings => Lang.T("trade.kind.saplings"),
+        Sim.Trade.OfferKind.Animals => Lang.T("trade.kind.animals"),
+        _ => string.Empty,
+    };
+
+    public static string TradeRefusal(Sim.TradeCommands.Refusal refusal) => refusal switch
+    {
+        Sim.TradeCommands.Refusal.NoMerchant => Lang.T("trade.refusal.noMerchant"),
+        Sim.TradeCommands.Refusal.NotAccepted => Lang.T("trade.refusal.notAccepted"),
+        Sim.TradeCommands.Refusal.NotEnough => Lang.T("trade.refusal.notEnough"),
+        Sim.TradeCommands.Refusal.NoRoom => Lang.T("trade.refusal.noRoom"),
+        Sim.TradeCommands.Refusal.NoPasture => Lang.T("trade.refusal.noPasture"),
+        _ => Lang.T("trade.refusal.tooLittle"),
+    };
 }
