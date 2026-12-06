@@ -789,7 +789,7 @@ public sealed record FarmingConfig
     public CropDef[] Crops { get; set; } = [];
 
     /// <summary>Chance in ten thousand that a gatherer's trip turns up seeds of a crop the village does not know.</summary>
-    public int SeedFindPer10000 { get; set; } = 150;
+    public int SeedFindPer10000 { get; set; } = 100;
 
     /// <summary>Planting happens from the start of this month...</summary>
     public int PlantFromMonth { get; set; }

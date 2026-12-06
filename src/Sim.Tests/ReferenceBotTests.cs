@@ -3,7 +3,7 @@ using Banished2.Sim.Villagers;
 
 namespace Banished2.Sim.Tests;
 
-public class ReferenceBotTests
+public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const int TicksPerYear = 100 * 30 * 12;
 
@@ -156,6 +156,7 @@ public class ReferenceBotTests
             }
         }
 
+        output.WriteLine($"{difficulty} {seed}: {crops.Count} crops grown, {simulation.Seeds.Count} known");
         Assert.True(crops.Count >= 2, $"crops grown: {crops.Count} (seeds known: {simulation.Seeds.Count}; fields {string.Join(", ", fields)})");
         Assert.True(otherProtein > 0, "fish, livestock or nuts besides venison");
     }

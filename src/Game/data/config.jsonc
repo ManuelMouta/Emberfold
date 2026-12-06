@@ -136,8 +136,10 @@
       { "id": "pumpkin", "resource": "pumpkin", "degreeDaysToRipe": 1850, "frostC": -1, "yieldPerCell": 14 },
       { "id": "peppers", "resource": "peppers", "degreeDaysToRipe": 1600, "frostC": 2, "yieldPerCell": 12 }
     ],
-    // About one find in 70 trips of a gatherer: one or two new crops a year with two gatherers.
-    "seedFindPer10000": 150,
+    // About one find in 100 trips of a gatherer: on Hard, a new crop every
+    // year or so (at 1 in 70 the bot knew all eight within five years; at 1
+    // in 170 some villages found none in five).
+    "seedFindPer10000": 100,
     "plantFromMonth": 0,
     "plantUntilMonth": 2,
     "plantMinTemperatureC": 4,

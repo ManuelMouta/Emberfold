@@ -238,7 +238,8 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 ### D22 — Variedade alimentar (Fase 8)
 
-- **Sementes, rebentos e gado conhecidos** ficam num só sítio (`Farming/SeedBank`): cada dificuldade traz os seus (Fácil tudo, Médio parte, Difícil só trigo); os recolectores encontram de vez em quando sementes e rebentos, e os caçadores podem trazer um animal perdido. Decisão do utilizador: na Fase 11 o comércio será outra fonte.
+- **Sementes, rebentos e gado conhecidos** ficam num só sítio (`Farming/SeedBank`): cada dificuldade traz os seus (Fácil tudo, Médio parte, Difícil só trigo); os recolectores encontram de vez em quando sementes e rebentos, e os caçadores podem trazer um animal perdido. Decisão do utilizador: na Fase 11 o comércio será outra fonte. Ritmo (afinado com o utilizador): uma semente em cada 100 idas de um recolector; nos testes, uma aldeia em Difícil conhece 2 a 8 culturas ao fim de 5 anos.
+- **Confirmado pelo utilizador:** par reprodutor grátis em cada pasto de um tipo que a aldeia tenha; árvores do pomar com a idade do pomar; fome extrema antes do frio.
 - **Culturas** (`farming.crops` em `config.jsonc`): graus-dia, geada e rendimento por cultura. Cada campo guarda a cultura deste ano e a escolhida (comando `ChooseCrop`, número 10): muda logo se ainda nada foi semeado, senão no ano seguinte.
 - **Pesca** (`Fishing/FishSystem`): peixe por bloco do mapa (capacidade pela água), crescimento logístico diário; o cais apanha conforme a água no círculo e o peixe que lá resta, por isso cais sobrepostos esgotam-no. O cais tem de ficar em terra com água encostada a um lado.
 - **Dieta**: cada alimento tem um grupo (cereais, vegetais, fruta, proteína). Cada aldeão guarda o dia em que comeu cada grupo, escolhe o grupo comido há mais tempo e leva para casa o que lá falta. A saúde máxima é 60% mais 10% por grupo comido na última estação. Os recolectores trazem também raízes e cogumelos.
