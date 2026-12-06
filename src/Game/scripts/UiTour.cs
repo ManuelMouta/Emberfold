@@ -348,6 +348,20 @@ public partial class UiTour : Node
         sim.Run(sim.Data.Config.Time.TicksPerDay * 2);
         await ShowBuildingPanel(session, cutter, "painel-oficina");
 
+        // A gatherer's hut: selecting it shows its work circle (task 7.3).
+        Sim.Data.BuildingDef hutDef = sim.Data.Building("gatherers_hut");
+        int hut = -1;
+        for (int dx = -16; dx <= 16 && hut < 0; dx += 2)
+        {
+            if (sim.Buildings.CheckPlacement(hutDef, hx + dx, hy - 13, hutDef.Width, hutDef.Height) == Sim.Buildings.PlacementResult.Ok)
+            {
+                hut = sim.Buildings.Add(hutDef, hx + dx, hy - 13, hutDef.Width, hutDef.Height).Slot;
+            }
+        }
+
+        Expect(hut >= 0, "a gatherer's hut could be placed");
+        await ShowBuildingPanel(session, hut, "raio-de-trabalho", distance: 90f);
+
         // Need icons: an empty house and a hungry villager (forced here, to look at them).
         foreach (Sim.Data.ResourceDef resource in sim.Data.Resources)
         {
@@ -406,11 +420,11 @@ public partial class UiTour : Node
     }
 
     /// <summary>Clicks the middle of a building and photographs its panel.</summary>
-    private async Task ShowBuildingPanel(GameSession session, int building, string shot)
+    private async Task ShowBuildingPanel(GameSession session, int building, string shot, float distance = 30f)
     {
         Sim.Simulation sim = session.Simulation;
         (int x, int y, int w, int h) = sim.Buildings.RectOf(building);
-        session.Camera.JumpTo(x + (w / 2f), y + (h / 2f) + 3, 30f, 20f);
+        session.Camera.JumpTo(x + (w / 2f), y + (h / 2f) + 3, distance, 20f);
         await Frames(10);
         Vector2 on = Screen(session, x + (w / 2f), y + (h / 2f));
         session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = on });

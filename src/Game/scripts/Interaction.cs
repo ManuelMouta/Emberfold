@@ -31,6 +31,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
 
     private static readonly StringName ToolRectParam = "tool_rect";
     private static readonly StringName ToolColorParam = "tool_color";
+    private static readonly StringName WorkCircleParam = "work_circle";
     private static readonly StringName SelectedCellParam = "selected_cell";
     private static readonly Vector2 NoCell = new(-1, -1);
     private static readonly Color GatherColor = new(0.95f, 0.75f, 0.2f, 0.45f);
@@ -211,7 +212,34 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         SelectedBuilding = EntityId.None;
         camera.Follow = null;
         terrain.SetShaderParameter(SelectedCellParam, NoCell);
+        RefreshWorkCircle();
     }
+
+    /// <summary>
+    /// Shows the work area (task 7.3) of the building being placed, or else of
+    /// the selected one. Same centre and radius as the simulation uses.
+    /// </summary>
+    private void RefreshWorkCircle()
+    {
+        if (ActiveTool == Tool.Place && PlaceDef is { WorkDiameter: > 0f } def && CurrentRect() is { } rect)
+        {
+            (int x0, int y0, int x1, int y1) = rect;
+            SetWorkCircle(x0 + ((x1 - x0 + 1) / 2), y0 + ((y1 - y0 + 1) / 2), def.WorkDiameter);
+            return;
+        }
+
+        if (HasBuildingSelected && simulation.Buildings.DefOf(SelectedBuilding.Slot) is { WorkDiameter: > 0f } selected)
+        {
+            (int x, int y, int width, int height) = simulation.Buildings.RectOf(SelectedBuilding.Slot);
+            SetWorkCircle(x + (width / 2), y + (height / 2), selected.WorkDiameter);
+            return;
+        }
+
+        terrain.SetShaderParameter(WorkCircleParam, Vector3.Zero);
+    }
+
+    private void SetWorkCircle(int x, int y, float diameter) =>
+        terrain.SetShaderParameter(WorkCircleParam, new Vector3(x, y, (int)(diameter / 2)));
 
     private void Select(Vector2 screenPosition)
     {
@@ -231,6 +259,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
             {
                 SelectedBuilding = simulation.Buildings.Slots.IdOf(building);
                 SelectedCell = null;
+                RefreshWorkCircle();
                 return;
             }
 
@@ -324,6 +353,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
 
     private void UpdatePreview()
     {
+        RefreshWorkCircle();
         if (ActiveTool == Tool.None || CurrentRect() is not { } rect)
         {
             terrain.SetShaderParameter(ToolColorParam, new Color(0, 0, 0, 0));

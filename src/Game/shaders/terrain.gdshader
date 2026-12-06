@@ -31,6 +31,10 @@ uniform vec2 selected_cell = vec2(-1.0);
 uniform vec4 tool_rect = vec4(0.0);
 uniform vec4 tool_color = vec4(0.0);
 
+// Work area of the building being placed or selected: centre cell (x, y) and
+// radius in cells (as the simulation counts them); radius 0 hides it.
+uniform vec3 work_circle = vec3(0.0);
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 
@@ -140,6 +144,14 @@ void fragment() {
 			float border = 1.0 - smoothstep(0.05, 0.15, min(edge.x, edge.y));
 			color = mix(color, tool_color.rgb, tool_color.a * (0.45 + 0.55 * border));
 		}
+	}
+
+	if (work_circle.z > 0.0) {
+		// Cells whose centre is inside the radius are tinted; a brighter ring marks the edge.
+		float inside = step(length(floor(p) - work_circle.xy), work_circle.z);
+		float d = length(p - (work_circle.xy + 0.5));
+		float ring = 1.0 - smoothstep(0.0, 0.35, abs(d - work_circle.z - 0.5));
+		color = mix(color, vec3(0.95, 0.85, 0.45), inside * 0.16 + ring * 0.6);
 	}
 
 	color = mix(color, vec3(1.0, 1.0, 0.85), cell_outline(hover_cell, 0.08) * 0.8);
