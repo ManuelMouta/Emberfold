@@ -24,6 +24,7 @@ public enum Activity
     WarmingUp,
     StockingHome,
     FetchingTool,
+    Hunting,
 }
 
 /// <summary>
@@ -213,10 +214,12 @@ public sealed partial class VillagerSystem
             ActionType.Eat => Activity.Eating,
             ActionType.WarmUp => Activity.WarmingUp,
             ActionType.TakeTool => Activity.FetchingTool,
+            ActionType.Hunt => Activity.Hunting,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
             ActionType.MoveTo when last == ActionType.TakeTool => Activity.FetchingTool,
+            ActionType.MoveTo when last == ActionType.Hunt => Activity.Hunting,
             _ when last == ActionType.Deposit && Store.SiteSlot[slot] >= 0 => Activity.StockingHome,
             ActionType.MoveTo when last == ActionType.Construct => Activity.WalkingToWork,
             ActionType.MoveTo when last == ActionType.DeliverToSite =>
@@ -340,7 +343,7 @@ public sealed partial class VillagerSystem
         }
 
         int workplace = WorkplaceOf(slot);
-        if (workplace >= 0 && PlanWorkplace(slot, cell, workplace))
+        if (workplace >= 0 && PlanWorkplace(slot, cell, workplace, tick))
         {
             return;
         }
@@ -803,6 +806,10 @@ public sealed partial class VillagerSystem
 
             case ActionType.Craft:
                 Craft(slot, front, tick);
+                break;
+
+            case ActionType.Hunt:
+                Hunt(slot, front, tick);
                 break;
 
             case ActionType.Forage:

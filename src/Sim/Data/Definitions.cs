@@ -54,6 +54,24 @@ public sealed record BuildingCostDef
 
 public readonly record struct ResourceAmount(int ResourceIndex, int Amount);
 
+/// <summary>Hunting from a cabin: what a kill gives and how often the cabin may kill.</summary>
+public sealed record HuntDef
+{
+    public required string Resource { get; init; }
+
+    /// <summary>Units of the resource per kill.</summary>
+    public int Amount { get; set; } = 200;
+
+    /// <summary>Ticks after a kill before the cabin's hunters may kill again.</summary>
+    public int CooldownTicks { get; set; } = 6000;
+
+    /// <summary>Ticks of stalking and shooting once next to the deer.</summary>
+    public int WorkTicks { get; set; } = 60;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
+}
+
 /// <summary>One production cycle of a workplace: inputs become outputs after some work.</summary>
 public sealed record RecipeDef
 {
@@ -132,6 +150,9 @@ public sealed record BuildingDef
 
     /// <summary>What the workers make here, if anything (wood cutter, blacksmith).</summary>
     public RecipeDef? Recipe { get; set; }
+
+    /// <summary>What the workers hunt, if anything (hunting cabin).</summary>
+    public HuntDef? Hunt { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -417,9 +438,44 @@ public sealed record NeedsConfig
     public int HomeFirewoodFetch { get; set; } = 20;
 }
 
+/// <summary>Deer herds. All values are our estimates: the original's are not documented.</summary>
+public sealed record DeerConfig
+{
+    /// <summary>One herd per this many map cells.</summary>
+    public int CellsPerHerd { get; set; } = 4096;
+
+    public int HerdSizeMin { get; set; } = 3;
+
+    public int HerdSizeMax { get; set; } = 6;
+
+    /// <summary>Herds start at least this many cells from the settlers.</summary>
+    public int MinDistanceFromStart { get; set; } = 40;
+
+    /// <summary>Trees in the 5x5 cells around a spot for a herd to start there.</summary>
+    public int MinTreesForHerd { get; set; } = 8;
+
+    /// <summary>A deer takes one step every this many ticks.</summary>
+    public int MoveEveryTicks { get; set; } = 25;
+
+    /// <summary>Deer stay within this many cells of their herd's centre.</summary>
+    public int HerdRadius { get; set; } = 6;
+
+    /// <summary>Every this many ticks a herd looks for a better place.</summary>
+    public int RelocateEveryTicks { get; set; } = 300;
+
+    public int RelocateSamples { get; set; } = 4;
+
+    public int RelocateDistance { get; set; } = 12;
+
+    /// <summary>Buildings within this many cells make a place unquiet.</summary>
+    public int QuietRadius { get; set; } = 10;
+}
+
 public sealed record SimConfig
 {
     public NeedsConfig Needs { get; set; } = new();
+
+    public DeerConfig Deer { get; set; } = new();
 
     public TimeConfig Time { get; set; } = new();
 

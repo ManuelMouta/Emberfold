@@ -76,12 +76,19 @@ public static class Texts
         Sim.Villagers.Activity.Eating => "A comer",
         Sim.Villagers.Activity.WarmingUp => "A aquecer-se em casa",
         Sim.Villagers.Activity.StockingHome => "A abastecer a casa",
+        Sim.Villagers.Activity.FetchingTool => "A buscar uma ferramenta",
+        Sim.Villagers.Activity.Hunting => "A caçar",
         _ => "Sem trabalho",
     };
 
     public static string Profession(Sim.Villagers.Profession profession) => profession switch
     {
         Sim.Villagers.Profession.Builder => "Construtor",
+        Sim.Villagers.Profession.Gatherer => "Recolector",
+        Sim.Villagers.Profession.Hunter => "Caçador",
+        Sim.Villagers.Profession.WoodCutter => "Lenhador",
+        Sim.Villagers.Profession.Blacksmith => "Ferreiro",
+        Sim.Villagers.Profession.Forester => "Florestador",
         _ => "Trabalhador",
     };
 

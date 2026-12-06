@@ -281,6 +281,18 @@ public sealed class GameData
                 errors.Add($"{BuildingsFileName}: '{building.Id}' needs both workers and a profession (or neither).");
             }
 
+            if (building.Hunt is { } hunt)
+            {
+                if (!resourceIndex.TryGetValue(hunt.Resource, out int huntIndex) || hunt.Amount <= 0 || hunt.CooldownTicks <= 0)
+                {
+                    errors.Add($"{BuildingsFileName}: '{building.Id}' has an invalid hunt (resource '{hunt.Resource}').");
+                }
+                else
+                {
+                    hunt.ResourceIndex = huntIndex;
+                }
+            }
+
             if (building.Recipe is { } recipe)
             {
                 recipe.ResolvedInputs = ResolveItems(building, recipe.Inputs, "uses", resourceIndex, errors);

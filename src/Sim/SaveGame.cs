@@ -95,6 +95,7 @@ public static class SaveGame
             writer.Write(simulation.Clock.Tick);
             simulation.Climate.Write(writer);
             simulation.Ecology.Write(writer);
+            simulation.Deer.Write(writer);
             simulation.Buildings.Write(writer);
             simulation.Tasks.Write(writer);
             simulation.Villagers.Write(writer);
@@ -162,6 +163,7 @@ public static class SaveGame
             simulation.Clock.Tick = tick;
             simulation.Climate.Read(reader);
             simulation.Ecology.Read(reader);
+            simulation.Deer.Read(reader);
             simulation.Buildings.Read(reader);
             simulation.Tasks.Read(reader);
             simulation.Villagers.Read(reader);

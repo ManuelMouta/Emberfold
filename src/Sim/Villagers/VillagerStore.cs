@@ -43,6 +43,12 @@ public enum ActionType : byte
 
     /// <summary>Pick from the bush on cell <c>Target</c> (without removing it); <c>Arg</c> is the most to pick.</summary>
     Forage = 12,
+
+    /// <summary>
+    /// Hunt the deer in slot <c>Target</c> (generation <c>Arg</c>) for the cabin in slot
+    /// <c>Data2</c>; <c>Data1</c> ticks of stalking left.
+    /// </summary>
+    Hunt = 13,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>

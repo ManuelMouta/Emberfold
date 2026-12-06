@@ -1,3 +1,4 @@
+using Banished2.Sim.Animals;
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Climate;
 using Banished2.Sim.Core;
@@ -44,6 +45,7 @@ public sealed class Simulation
         Clock = new SimClock(data.Config.Time);
         Climate = new ClimateSystem(data.Climate(parameters.ClimateId), parameters.Map.Seed);
         Ecology = new EcologySystem(data.Config.Ecology, parameters.Map.Seed);
+        Deer = new DeerSystem(data.Config.Deer, parameters.Map.Seed);
         Navigation = new NavMap(grid);
         Coarse = new CoarseGraph(Navigation);
         Buildings = new BuildingStore(data, grid, Navigation);
@@ -52,6 +54,7 @@ public sealed class Simulation
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Villagers.Construction = Construction;
         Villagers.Events = Events;
+        Villagers.Deer = Deer;
         Ecology.Occupancy = Buildings.Occupancy;
     }
 
@@ -66,6 +69,8 @@ public sealed class Simulation
     public ClimateSystem Climate { get; }
 
     public EcologySystem Ecology { get; }
+
+    public DeerSystem Deer { get; }
 
     public NavMap Navigation { get; }
 
@@ -134,6 +139,7 @@ public sealed class Simulation
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
         Settlement.Arrive(simulation);
+        simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
         return simulation;
     }
 
@@ -215,6 +221,7 @@ public sealed class Simulation
 
         start = SimTimings.Now();
         Ecology.Tick(Grid, Clock.Season, Climate.TemperatureC);
+        Deer.Tick(Clock.Tick, Grid, Navigation, Buildings.Occupancy);
         Timings.Record(SimSystem.Ecology, start);
 
         start = SimTimings.Now();
@@ -256,6 +263,7 @@ public sealed class Simulation
         hasher.Add(StartY);
         Climate.AddTo(ref hasher);
         Ecology.AddTo(ref hasher);
+        Deer.AddTo(ref hasher);
         Buildings.AddTo(ref hasher);
         Tasks.AddTo(ref hasher);
         Villagers.AddTo(ref hasher);

@@ -63,6 +63,7 @@ public sealed class BuildingStore
     private int[] _reserved = [];
     private int[] _heat = [];
     private int[] _workerLimit = [];
+    private long[] _readyAt = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -202,6 +203,11 @@ public sealed class BuildingStore
     public int WorkerLimit(int slot) => _workerLimit[slot];
 
     internal void SetWorkerLimit(int slot, int count) => _workerLimit[slot] = Math.Clamp(count, 0, DefOf(slot).Workers);
+
+    /// <summary>Tick from which the workplace may act again (hunting cabins after a kill).</summary>
+    public long ReadyAt(int slot) => _readyAt[slot];
+
+    internal void SetReadyAt(int slot, long tick) => _readyAt[slot] = tick;
 
     public bool IsWorkplace(int slot) => DefOf(slot).IsWorkplace && _state[slot] == BuildState.Complete;
 
@@ -469,6 +475,7 @@ public sealed class BuildingStore
         _heat[slot] = 0;
         _capacity[slot] = def.StorageCapacity + (def.StorageCapacityPerCell * width * height) + def.HomeStorageCapacity + def.WorkStorageCapacity;
         _workerLimit[slot] = def.Workers;
+        _readyAt[slot] = 0;
         _storedWeight[slot] = 0;
         Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
         Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
@@ -605,6 +612,7 @@ public sealed class BuildingStore
             writer.Write(_laborDone[slot]);
             writer.Write(_heat[slot]);
             writer.Write(_workerLimit[slot]);
+            writer.Write(_readyAt[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -639,6 +647,7 @@ public sealed class BuildingStore
             _laborDone[slot] = reader.ReadInt32();
             _heat[slot] = reader.ReadInt32();
             _workerLimit[slot] = reader.ReadInt32();
+            _readyAt[slot] = reader.ReadInt64();
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             for (int r = 0; r < _resourceCount; r++)
@@ -668,6 +677,7 @@ public sealed class BuildingStore
         hasher.Add<int>(_laborDone.AsSpan(0, count));
         hasher.Add<int>(_heat.AsSpan(0, count));
         hasher.Add<int>(_workerLimit.AsSpan(0, count));
+        hasher.Add<long>(_readyAt.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -706,5 +716,6 @@ public sealed class BuildingStore
         Array.Resize(ref _reserved, capacity * _resourceCount);
         Array.Resize(ref _heat, capacity);
         Array.Resize(ref _workerLimit, capacity);
+        Array.Resize(ref _readyAt, capacity);
     }
 }

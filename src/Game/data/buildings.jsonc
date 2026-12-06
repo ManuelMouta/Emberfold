@@ -48,7 +48,11 @@
       "id": "hunting_cabin", "name": "Cabana de caçador", "category": "Food",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
-      "workers": 3, "profession": "Hunter", "workDiameter": 67.5, "inactive": true
+      "workers": 3, "profession": "Hunter", "workDiameter": 67.5,
+      // Original: at most one kill every 2 months per cabin, about 1200 food a
+      // year: 200 venison per kill.
+      "hunt": { "resource": "venison", "amount": 200, "cooldownTicks": 6000, "workTicks": 60 },
+      "workStorageCapacity": 400
     },
     {
       "id": "crop_field", "name": "Campo agrícola", "category": "Food",

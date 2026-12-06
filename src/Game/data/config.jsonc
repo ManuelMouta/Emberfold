@@ -45,6 +45,22 @@
     "toolDurabilityTicks": 25000,
     "noToolWorkEvery": 2
   },
+  "deer": {
+    // Our estimates (the original's numbers are not documented): one herd of
+    // 3-6 per 64x64 cells, about 250 deer on a 512x512 map. Herds start away
+    // from the settlers and drift towards quiet, wooded ground.
+    "cellsPerHerd": 4096,
+    "herdSizeMin": 3,
+    "herdSizeMax": 6,
+    "minDistanceFromStart": 40,
+    "minTreesForHerd": 8,
+    "moveEveryTicks": 25,
+    "herdRadius": 6,
+    "relocateEveryTicks": 300,
+    "relocateSamples": 4,
+    "relocateDistance": 12,
+    "quietRadius": 10
+  },
   "needs": {
     // Original: about 100 food per person per year. 5 food per meal, one meal
     // lasting 1800 ticks: 20 meals = 100 food a year.

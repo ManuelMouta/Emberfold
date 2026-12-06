@@ -17,6 +17,9 @@ public sealed partial class VillagerSystem
 {
     private int[] _assigned = [];
 
+    /// <summary>Set by the simulation once both exist.</summary>
+    internal Animals.DeerSystem? Deer { get; set; }
+
     /// <summary>The villager's workplace if it still stands and matches its profession, or -1.</summary>
     public int WorkplaceOf(int slot)
     {
@@ -229,12 +232,17 @@ public sealed partial class VillagerSystem
 
     // --- Production --------------------------------------------------------------
 
-    private bool PlanWorkplace(int slot, int cell, int workplace)
+    private bool PlanWorkplace(int slot, int cell, int workplace, long tick)
     {
         BuildingDef def = _buildings.DefOf(workplace);
         if (def.Recipe is { } recipe)
         {
             return PlanCraft(slot, cell, workplace, recipe);
+        }
+
+        if (def.Hunt is { } hunt)
+        {
+            return PlanHunt(slot, cell, workplace, hunt, tick);
         }
 
         return def.Profession == Profession.Gatherer && PlanForage(slot, cell, workplace);
@@ -360,12 +368,8 @@ public sealed partial class VillagerSystem
         bool canCraft = HasInputs(workplace, recipe) && HasRoomForOutputs(workplace, recipe);
         foreach (ResourceAmount output in recipe.ResolvedOutputs)
         {
-            int amount = _buildings.AmountOf(workplace, output.ResourceIndex);
-            int load = _config.CarryCapacity / _data.Resources[output.ResourceIndex].Weight;
-            if ((amount >= load || (amount > 0 && !canCraft)) && FindStorage(cell, output.ResourceIndex) >= 0)
+            if (PlanHaulOut(slot, cell, workplace, output.ResourceIndex, evenPartLoad: !canCraft))
             {
-                store.Enqueue(slot, ActionType.MoveTo, access, 0);
-                store.Enqueue(slot, ActionType.Withdraw, workplace, generation, output.ResourceIndex, Math.Min(amount, load));
                 return true;
             }
         }
@@ -410,6 +414,145 @@ public sealed partial class VillagerSystem
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Carries goods made at a workplace towards storage: a full load, or
+    /// whatever is there when <paramref name="evenPartLoad"/> (nothing else to do).
+    /// </summary>
+    private bool PlanHaulOut(int slot, int cell, int workplace, int resource, bool evenPartLoad)
+    {
+        int amount = _buildings.AmountOf(workplace, resource);
+        int load = _config.CarryCapacity / _data.Resources[resource].Weight;
+        int access = _buildings.AccessCell(workplace, cell);
+        if (access < 0 || amount == 0 || (amount < load && !evenPartLoad) || FindStorage(cell, resource) < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.Withdraw, workplace, _buildings.Slots.IdOf(workplace).Generation, resource, Math.Min(amount, load));
+        return true;
+    }
+
+    // --- Hunting -----------------------------------------------------------------
+
+    /// <summary>
+    /// Hunter: carry meat from the cabin to storage; when the cabin may kill
+    /// again, stalk the closest deer in its circle that no co-worker is after.
+    /// </summary>
+    private bool PlanHunt(int slot, int cell, int cabin, HuntDef hunt, long tick)
+    {
+        bool ready = tick >= _buildings.ReadyAt(cabin);
+        if (PlanHaulOut(slot, cell, cabin, hunt.ResourceIndex, evenPartLoad: !ready))
+        {
+            return true;
+        }
+
+        if (!ready || Deer is null)
+        {
+            return false;
+        }
+
+        (int bx, int by, int width, int height) = _buildings.RectOf(cabin);
+        int centerX = bx + (width / 2);
+        int centerY = by + (height / 2);
+        int radius = (int)(_buildings.DefOf(cabin).WorkDiameter / 2);
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+        int best = -1;
+        int bestDistance = int.MaxValue;
+        for (int deer = 0; deer < Deer.Slots.HighWater; deer++)
+        {
+            if (!Deer.Slots.IsAlive(deer))
+            {
+                continue;
+            }
+
+            int deerCell = Deer.Cell[deer];
+            int dx = (deerCell % _grid.Width) - centerX;
+            int dy = (deerCell / _grid.Width) - centerY;
+            if ((dx * dx) + (dy * dy) > radius * radius)
+            {
+                continue;
+            }
+
+            int distance = CoarseGraph.Octile(x, y, deerCell % _grid.Width, deerCell / _grid.Width);
+            if (distance < bestDistance && _nav.Reachable(cell, deerCell) && !CoworkerHunting(slot, cabin, deer))
+            {
+                bestDistance = distance;
+                best = deer;
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, Deer.Cell[best], 0);
+        Store.Enqueue(slot, ActionType.Hunt, best, Deer.Slots.IdOf(best).Generation, hunt.WorkTicks, cabin);
+        return true;
+    }
+
+    private bool CoworkerHunting(int slot, int cabin, int deer)
+    {
+        VillagerStore store = Store;
+        for (int other = 0; other < store.Slots.HighWater; other++)
+        {
+            if (other != slot
+                && store.Slots.IsAlive(other)
+                && store.Workplace[other] == cabin
+                && store.LastKind(other) == ActionType.Hunt
+                && store.ActionTarget[store.LastIndex(other)] == deer)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// One tick of stalking. The deer may have wandered off (start again) or
+    /// another hunter of the cabin may have killed meanwhile (stop). At the end
+    /// the deer dies and its meat goes into the cabin.
+    /// </summary>
+    private void Hunt(int slot, int front, long tick)
+    {
+        VillagerStore store = Store;
+        int deer = store.ActionTarget[front];
+        int cabin = store.ActionData2[front];
+        const int Reach = 3;
+        int cell = store.FromCell[slot];
+        if (Deer is null
+            || !Deer.Slots.IsAlive(new EntityId(deer, store.ActionArg[front]))
+            || WorkplaceOf(slot) != cabin
+            || tick < _buildings.ReadyAt(cabin)
+            || Math.Max(
+                Math.Abs((Deer.Cell[deer] % _grid.Width) - (cell % _grid.Width)),
+                Math.Abs((Deer.Cell[deer] / _grid.Width) - (cell / _grid.Width))) > Reach)
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        if (!WorksThisTick(slot, tick))
+        {
+            return;
+        }
+
+        WearTool(slot);
+        if (--store.ActionData1[front] > 0)
+        {
+            return;
+        }
+
+        store.PopFront(slot);
+        HuntDef hunt = _buildings.DefOf(cabin).Hunt!;
+        Deer.Remove(deer);
+        _buildings.Deposit(cabin, hunt.ResourceIndex, hunt.Amount);
+        _buildings.SetReadyAt(cabin, tick + hunt.CooldownTicks);
     }
 
     private bool HasInputs(int workplace, RecipeDef recipe)
