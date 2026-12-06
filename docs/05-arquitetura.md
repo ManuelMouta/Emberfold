@@ -139,6 +139,17 @@ Banished 2/
 - **Bot de referência** (`ReferenceBot`): uma abertura fixa que joga só por comandos (pilha, casas, lenhador, recolector, celeiro, e marca mais floresta ou pedra quando faltam). Prova o critério da fase: 4 famílias sobrevivem ao primeiro inverno (30 de 30 sementes testadas; 5 nos testes).
 - **Gravação v5:** necessidades, casas, famílias, locais de trabalho, ferramentas, calor das casas, vagas, espera da caça e veados.
 
+### D18 — Campos, solo, neve e ecossistema
+- **Campos** (`FarmingSystem`, sem estado próprio; o estado vive em `BuildingStore`): um agricultor por 56 células (até 4), calculado pela área (`MaxWorkers`). Semeia-se célula a célula na primavera em dias acima de 4 °C; a cultura soma graus-dia acima de 5 °C e amadurece no fim do verão num clima temperado; colhe-se célula a célula e a colheita espera no campo até ser levada (15 por célula). Uma vez por dia o campo avança no ano.
+- **Geada:** reduz o rendimento de uma cultura a crescer (5 por dia de geada) e mata depressa uma cultura madura por colher (34 por dia). O que fica no campo na viragem do ano perde-se.
+- **Solo:** o rendimento de cada célula segue a sua fertilidade (referência: a média da relva nos mapas, 45), a saúde da cultura e o verão (seco 70%, chuvoso 85%). Cada colheita gasta 6 de fertilidade; um ano de pousio (`SetFallowCommand`, conta a partir do ano seguinte) devolve 20. A fertilidade é uma camada do mapa (já gravada e no hash) e as mudanças marcam o bloco para a sobreposição.
+- **Neve:** a profundidade (do clima) torna-se, uma vez por tick, uma percentagem inteira: abranda o andar até 20% (também nas estimativas de caminho para comer e aquecer) e impede a recolha de bagas acima de 25%.
+- **Florestador:** planta rebentos em células livres do círculo (nunca encostadas a edifícios) e abate árvores adultas não marcadas para os trabalhadores; alterna por dia.
+- **Veados:** crias na primavera, mortes todos os meses e mais nos invernos rigorosos, teto de densidade e divisão de manadas grandes. Estável a 10 anos nos três climas.
+- **Florestas:** cada bloco de 32×32 guarda uma capacidade (as árvores iniciais + 20%, pelo menos +16), gravada; as sementes só pegam abaixo dela. Sem pessoas, 20 anos estabilizam em cerca de +16%.
+- **Gravação v6:** estado dos campos, pousio e capacidade de árvores por bloco.
+- **Critério da fase:** o plano de referência (com campo e cabana de caça) atravessa três anos sem mortes em 30 de 30 mapas; três mapas com inverno rigoroso estão nos testes.
+
 ### D8 — Gravação binária versionada com verificação
 - Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
@@ -209,11 +220,11 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
-| **300 aldeões a trabalhar (com casas, comida e lenha): tick médio** | 55 µs | 300 µs |
+| **300 aldeões a trabalhar (com casas, comida e lenha): tick médio** | 82 µs | 300 µs |
 | 300 aldeões: pior tick | 1,2 ms | 8 ms |
 | 300 aldeões: memória alocada, 1.º ano (buffers a crescer) | 446 KB | 512 KB |
 | **300 aldeões: memória alocada, 2.º ano** | **2 KB** | 64 KB |
-| 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 4 | 6 |
+| 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 2 | 6 |
 | 300 aldeões: cópia para gravar | 1,6 ms | 4 ms |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
@@ -294,3 +305,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 2: aldeões, edifícios, tarefas, `PathService` e `CoarseGraph` (D7, D15), gravação v3, medição com 300 aldeões. |
 | 2026-12-06 | Fase 3: construção, construtores, estradas e pontes (D16), custos de movimento 20/17, gravação v4. |
 | 2026-12-06 | Fase 4: necessidades, casas, morte, locais de trabalho, ferramentas, recolector, veados e caçador, bot de referência (D17), gravação v5. A carroça passa a receber bens quando nenhum armazém pode. A memória do 1.º ano da multidão está perto do orçamento (446 de 512 KB). |
+| 2026-12-06 | Fase 5: campos, geada, solo e pousio, neve, florestador, população de veados, capacidade das florestas, campos no ecrã (D18), gravação v6. Calibrações: lenha a 25-30 por casa por inverno (como o original), neve até -20%. |

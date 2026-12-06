@@ -18,8 +18,8 @@
 | 2 | Primeiro aldeão | **Concluída** |
 | 3 | Construção | **Concluída** |
 | 4 | Necessidades e sobrevivência | **Concluída** |
-| 5 | Estações, agricultura e solo | Seguinte |
-| 6 | População e competências | |
+| 5 | Estações, agricultura e solo | **Concluída** |
+| 6 | População e competências | Seguinte |
 | 7 | MVP completo | |
 | 8 a 14 | Versões seguintes | |
 
