@@ -93,4 +93,33 @@ public class SchoolTests
         Assert.True(unschooled > 0, "practice teaches");
         Assert.InRange(schooled * 100 / unschooled, 130, 170); // about half again as much
     }
+
+    /// <summary>
+    /// A pupil turns 16 mid-day, then the game is saved the same day: the loaded
+    /// game must treat them exactly as the running one does.
+    /// </summary>
+    [Fact]
+    public void APupilComingOfAgeJustAfterASaveStaysInStep()
+    {
+        (Simulation original, int _) = WithSchool(teacher: true);
+        int pupil = original.Villagers.SpawnPerson(0, original.Grid.Index(20, 20), original.Clock.Tick, -1, Sex.Male, 12).Slot;
+        original.Run((original.Data.Config.Time.TicksPerDay * 2) + 37); // mid-day
+        Assert.True(original.Villagers.IsPupil(pupil));
+
+        // They turn 16 ten ticks from now, after this day's places were handed out.
+        long ticksPerAge = (long)original.Clock.TicksPerYear / original.Data.Config.Population.AgesPerYear;
+        original.Villagers.Store.BirthTick[pupil] = original.Clock.Tick + 10 - (original.Data.Config.Education.StudyUntilAge * ticksPerAge);
+        original.Run(20); // now 16, same day
+        original.Villagers.Store.ClearPlan(pupil); // they decide again right away
+
+        using var stream = new MemoryStream();
+        SaveGame.Save(original, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        Assert.Equal(original.ComputeStateHash(), loaded.ComputeStateHash());
+        original.Run(original.Data.Config.Time.TicksPerDay);
+        loaded.Run(loaded.Data.Config.Time.TicksPerDay);
+        Assert.False(original.Villagers.IsPupil(pupil));
+        Assert.Equal(original.ComputeStateHash(), loaded.ComputeStateHash());
+    }
 }

@@ -31,9 +31,17 @@ public sealed class ReferenceBot
     private const int WantedLogs = 120;
     private const int OpenTasksLow = 40;
     private const int LowFirewood = 150;
+    private const int HighFirewood = 600;
+    private const int FirewoodPerPerson = 15;
+    private const int SecondWoodCutterFromPeople = 45;
+    private const int PeoplePerExtraWoodCutter = 35;
+    private const int LogsKeptHome = 150;
+    private const int FirewoodPerPersonForNomads = 4;
+    private const int SpareHousesForNomads = 3;
     private const int ForestPatch = 5;
     private const int GrowCheckTicks = 1500;
     private const int MaxHouses = 14;
+    private const int MaxHousesWithNomads = 24;
     private const int PeoplePerField = 10;
     private const int PeoplePerExtraGatherer = 12;
 
@@ -44,7 +52,10 @@ public sealed class ReferenceBot
     private const int QuarryFromPeople = 24;
     private const int MineFromPeople = 28;
     private const int TailorFromPeople = 28;
-    private const int IronRadius = GatherRadius;
+    private const int IronRadius = 60;
+    private const int IronRadiusMax = 100;
+    private const int LowIron = 30;
+    private const int LowStone = 100;
     private const int MaxBarns = 4;
     private const int CemeteryFromPeople = 14;
     private const int WellFromPeople = 16;
@@ -53,6 +64,9 @@ public sealed class ReferenceBot
     private const int ChapelFromPeople = 30;
     private const int HospitalFromPeople = 34;
     private const int MarketFromPeople = 28;
+    private const int SchoolFromPeople = 20;
+    private const int TownHallFromPeople = 26;
+    private const int FoodPerPersonForNomads = 150;
     private const int TradingPostFromPeople = 22;
     private const int PostSearchRadius = 70;
     private const int StoneHouseStone = 80; // stone in store before a house is built of stone
@@ -61,6 +75,10 @@ public sealed class ReferenceBot
     private readonly List<(int Slot, int Generation)> _houses = [];
     private int _stage;
     private bool _ironMarked;
+    private int _ironRadius = IronRadius;
+    private long _ironClaimed = -1;
+    private long _ironMarkedAt;
+    private long _housesForNomads = -1;
     private bool _postSearched;
     private int _hut = -1;
 
@@ -145,13 +163,20 @@ public sealed class ReferenceBot
             }
         }
 
-        if (emptyHouses == 0 && houseSites == 0 && Count(simulation, b => b.IsHouse, finishedOnly: false) < MaxHouses)
+        // Phase 12: with a town hall, homes kept ready for nomads too.
+        bool townHall = Count(simulation, b => b.IsTownHall, finishedOnly: true) > 0;
+        if (emptyHouses + houseSites < (townHall ? SpareHousesForNomads : 1) && houseSites == 0
+            && Count(simulation, b => b.IsHouse, finishedOnly: false) < (townHall ? MaxHousesWithNomads : MaxHouses))
         {
             // Phase 9: of stone once there is a quarry and stone and iron to spare.
             bool stone = Count(simulation, b => b.Id == "quarry", finishedOnly: true) > 0
                 && buildings.TotalStock(simulation.Data.Resource("stone").Index) >= StoneHouseStone
                 && buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("stone_house").Cost.Items.GetValueOrDefault("iron");
-            Place(simulation, stone ? "stone_house" : "wooden_house", 0, 0, 4, 30, []);
+            stone &= IronFree(simulation);
+            if (Place(simulation, stone ? "stone_house" : "wooden_house", 0, 0, 4, 30, []) && stone)
+            {
+                _ironClaimed = simulation.Clock.Tick;
+            }
         }
 
         if (_stage >= 4
@@ -185,12 +210,17 @@ public sealed class ReferenceBot
         }
 
         // Phase 9: iron ore around the village is gathered too, for the tailor and stone houses.
-        if (_stage >= 4 && people >= QuarryFromPeople && !_ironMarked)
+        // When iron runs low and the marked ore is gone, the next ring out is marked.
+        bool lowIron = buildings.TotalStock(simulation.Data.Resource("iron").Index) < LowIron
+            && simulation.Clock.Tick - _ironMarkedAt > (long)simulation.Clock.TicksPerYear / 2;
+        if (_stage >= 4 && people >= QuarryFromPeople && (!_ironMarked || (lowIron && _ironRadius < IronRadiusMax)))
         {
+            _ironMarkedAt = simulation.Clock.Tick;
+            _ironRadius = _ironMarked ? _ironRadius + 20 : _ironRadius;
             int center = simulation.SettlementCell;
             int cx = center % simulation.Grid.Width;
             int cy = center / simulation.Grid.Width;
-            simulation.Commands.Enqueue(new MarkGatherCommand(cx - IronRadius, cy - IronRadius, cx + IronRadius, cy + IronRadius, GatherFilter.Iron));
+            simulation.Commands.Enqueue(new MarkGatherCommand(cx - _ironRadius, cy - _ironRadius, cx + _ironRadius, cy + _ironRadius, GatherFilter.Iron));
             _ironMarked = true;
         }
     }
@@ -221,7 +251,7 @@ public sealed class ReferenceBot
     /// for), then a fishing dock, an orchard and a pasture as the village grows,
     /// each with few workers so the labourers are not drained.
     /// </summary>
-    private static void AddVariety(Simulation simulation, int people)
+    private void AddVariety(Simulation simulation, int people)
     {
         BuildingStore buildings = simulation.Buildings;
         Farming.SeedBank seeds = simulation.Seeds;
@@ -257,9 +287,13 @@ public sealed class ReferenceBot
             int staff = def.Id switch
             {
                 "fishing_dock" => 2,
-                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" or "trading_post" => 1,
+                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" or "trading_post" or "school" => 1,
                 "market" => 2,
-                "quarry" or "mine" => 2,
+                "quarry" => simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index) < LowStone ? 4 : 2,
+                "mine" => 2,
+
+                // Enough firewood put by: logs go to building instead.
+                "wood_cutter" => simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index) > Math.Max(HighFirewood, people * FirewoodPerPerson) ? 0 : buildings.MaxWorkers(slot),
                 _ => -1,
             };
             if (staff >= 0 && buildings.WorkerLimit(slot) != Math.Min(staff, buildings.MaxWorkers(slot)))
@@ -295,12 +329,9 @@ public sealed class ReferenceBot
         }
 
         int cloth = buildings.TotalStock(simulation.Data.Resource("leather").Index) + buildings.TotalStock(simulation.Data.Resource("wool").Index);
-        if (people >= TailorFromPeople && cloth >= 4
-            && buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("tailor").Cost.Items.GetValueOrDefault("iron")
-            && Count(simulation, b => b.Id == "tailor", finishedOnly: false) == 0)
-        {
-            Place(simulation, "tailor", 0, 0, 4, 30, []);
-        }
+        // Placed as soon as its iron is in (stone follows): coats are wanted before winter.
+        PlaceOnce(simulation, "tailor", people >= TailorFromPeople && cloth >= 4
+            && buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("tailor").Cost.Items.GetValueOrDefault("iron"), 0, 0, 4, 30);
 
         // Phase 10: a cemetery and a herbalist, then (the stone and iron go to
         // the first stone house before them) a well, a tavern, a chapel and a hospital.
@@ -308,12 +339,62 @@ public sealed class ReferenceBot
         PlaceOnce(simulation, "cemetery", people >= CemeteryFromPeople, 7, 7, 10, 35);
         PlaceOnce(simulation, "herbalist", people >= HerbalistFromPeople, 0, 0, 8, 40);
         PlaceOnce(simulation, "well", stoneHouse && people >= WellFromPeople, 0, 0, 3, 20);
+        // Buildings that need iron, one at a time (see IronFree), in this order of priority
+        // (Phases 10 to 12): market, tavern, school, chapel, town hall, hospital.
+        PlaceOnce(simulation, "market", stoneHouse && people >= MarketFromPeople && Affords(simulation, "market"), 0, 0, 6, 30);
         PlaceOnce(simulation, "tavern", stoneHouse && people >= TavernFromPeople && Affords(simulation, "tavern"), 0, 0, 4, 30);
+        PlaceOnce(simulation, "school", stoneHouse && people >= SchoolFromPeople && Affords(simulation, "school"), 0, 0, 4, 30);
         PlaceOnce(simulation, "chapel", stoneHouse && people >= ChapelFromPeople && Affords(simulation, "chapel"), 0, 0, 4, 30);
+        PlaceOnce(simulation, "town_hall", stoneHouse && people >= TownHallFromPeople && Affords(simulation, "town_hall"), 0, 0, 4, 30);
         PlaceOnce(simulation, "hospital", stoneHouse && people >= HospitalFromPeople && Affords(simulation, "hospital"), 0, 0, 6, 35);
 
-        // Phase 11: a market, and a trading post where a big river is in reach.
-        PlaceOnce(simulation, "market", stoneHouse && people >= MarketFromPeople && Affords(simulation, "market"), 0, 0, 6, 30);
+        // A bigger village (nomads taken in) burns more: another wood cutter every 35 people from 45.
+        int cutters = Count(simulation, b => b.Id == "wood_cutter", finishedOnly: false);
+        if (people >= SecondWoodCutterFromPeople + ((cutters - 1) * PeoplePerExtraWoodCutter)
+            && cutters == Count(simulation, b => b.Id == "wood_cutter", finishedOnly: true))
+        {
+            Place(simulation, "wood_cutter", 0, 0, 6, 30, []);
+        }
+
+        // Nomads (task 12.3): taken in when there is food for everyone and a home for
+        // each family; while they wait (a month), wooden houses are put up for them.
+        if (simulation.Nomads.Waiting > 0)
+        {
+            int food = 0;
+            int emptyHouses = 0;
+            int houseSites = 0;
+            for (int b = 0; b < buildings.Slots.HighWater; b++)
+            {
+                if (!buildings.Slots.IsAlive(b))
+                {
+                    continue;
+                }
+
+                food += buildings.AmountOfCategory(b, ResourceCategory.Food);
+                if (buildings.DefOf(b).IsHouse && !buildings.DefOf(b).IsBoardingHouse)
+                {
+                    emptyHouses += buildings.IsComplete(b) && simulation.Villagers.ResidentsOf(b) == 0 ? 1 : 0;
+                    houseSites += buildings.IsComplete(b) ? 0 : 1;
+                }
+            }
+
+            int families = (simulation.Nomads.Waiting + 2) / 3;
+            int everyone = people + simulation.Nomads.Waiting;
+            if (food < everyone * FoodPerPersonForNomads
+                || buildings.TotalStock(simulation.Data.Resource("firewood").Index) < everyone * FirewoodPerPersonForNomads)
+            {
+                simulation.Commands.Enqueue(new Villagers.RefuseNomadsCommand());
+            }
+            else if (emptyHouses >= families)
+            {
+                simulation.Commands.Enqueue(new Villagers.AcceptNomadsCommand());
+            }
+            else if (emptyHouses + houseSites < families && _housesForNomads != simulation.Clock.Tick)
+            {
+                _housesForNomads = simulation.Clock.Tick + 1; // one site a check: the last one shows next tick
+                Place(simulation, "wooden_house", 0, 0, 4, 30, []);
+            }
+        }
     }
 
     /// <summary>
@@ -327,10 +408,13 @@ public sealed class ReferenceBot
         // Iron and stone go to the first stone house first.
         bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
         if (!_postSearched && stoneHouse && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
-            && Count(simulation, b => b.IsTradingPost, finishedOnly: false) == 0)
+            && Count(simulation, b => b.IsTradingPost, finishedOnly: false) == 0 && IronFree(simulation))
         {
             _postSearched = true;
-            Place(simulation, "trading_post", 0, 0, 6, PostSearchRadius, []);
+            if (Place(simulation, "trading_post", 0, 0, 6, PostSearchRadius, []))
+            {
+                _ironClaimed = simulation.Clock.Tick;
+            }
         }
 
         BuildingStore buildings = simulation.Buildings;
@@ -343,8 +427,11 @@ public sealed class ReferenceBot
             }
 
             int generation = buildings.Slots.IdOf(post).Generation;
-            // Enough to pay for seeds ordered (2500 + 25%) even without leather or wool.
-            foreach ((string id, int amount) in (ReadOnlySpan<(string, int)>)[("leather", 300), ("wool", 300), ("firewood", 400), ("log", 1000)])
+            // Enough to pay for seeds ordered (2500 + 25%) even without leather or wool;
+            // wood only while the village has it to spare (it heats and builds the village first).
+            bool spareWood = buildings.TotalStock(simulation.Data.Resource("firewood").Index) >= Math.Max(HighFirewood, people * FirewoodPerPerson)
+                && buildings.TotalStock(simulation.Data.Resource("log").Index) >= LogsKeptHome;
+            foreach ((string id, int amount) in (ReadOnlySpan<(string, int)>)[("leather", 300), ("wool", 300), ("firewood", spareWood ? 400 : 0), ("log", spareWood ? 1000 : 0)])
             {
                 int resource = simulation.Data.Resource(id).Index;
                 if (trade.TargetOf(post, resource) != amount)
@@ -425,12 +512,49 @@ public sealed class ReferenceBot
     }
 
     /// <summary>Places a building of this kind when the condition holds and there is none yet (built or being built).</summary>
-    private static void PlaceOnce(Simulation simulation, string id, bool when, int width, int height, int minRadius, int maxRadius)
+    private void PlaceOnce(Simulation simulation, string id, bool when, int width, int height, int minRadius, int maxRadius)
     {
-        if (when && Count(simulation, b => b.Id == id, finishedOnly: false) == 0)
+        if (!when || Count(simulation, b => b.Id == id, finishedOnly: false) > 0)
         {
-            Place(simulation, id, width, height, minRadius, maxRadius, []);
+            return;
         }
+
+        bool iron = NeedsIron(simulation.Data.Building(id));
+        if (iron && !IronFree(simulation))
+        {
+            return;
+        }
+
+        if (Place(simulation, id, width, height, minRadius, maxRadius, []) && iron)
+        {
+            _ironClaimed = simulation.Clock.Tick;
+        }
+    }
+
+    private static bool NeedsIron(BuildingDef def) => def.Cost.Items.GetValueOrDefault("iron") > 0;
+
+    /// <summary>
+    /// Iron is scarce: no new building that needs it while another such
+    /// building is still a site (or was placed this check). The order of the
+    /// calls sets the priority, and every site placed gets finished.
+    /// </summary>
+    private bool IronFree(Simulation simulation)
+    {
+        if (_ironClaimed == simulation.Clock.Tick)
+        {
+            return false;
+        }
+
+        BuildingStore buildings = simulation.Buildings;
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
+        {
+            if (buildings.Slots.IsAlive(b) && !buildings.IsComplete(b) && NeedsIron(buildings.DefOf(b)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Whether the village has the iron and stone a building costs.</summary>

@@ -1299,6 +1299,37 @@ public sealed record TradeConfig
     public int IllnessPer10000 { get; set; } = 500;
 }
 
+/// <summary>Nomads (task 12.3). See config.jsonc.</summary>
+public sealed record NomadConfig
+{
+    /// <summary>Days after the town hall is finished before the first group comes.</summary>
+    public int FirstDays { get; set; } = 180;
+
+    /// <summary>Days between groups (after one joins, leaves or is turned away), from Min to Max.</summary>
+    public int EveryDaysMin { get; set; } = 300;
+
+    public int EveryDaysMax { get; set; } = 600;
+
+    /// <summary>Days a group waits at the town hall for an answer.</summary>
+    public int WaitDays { get; set; } = 30;
+
+    /// <summary>Size of a group, in percent of the village (from Min to Max).</summary>
+    public int SizeMinPercent { get; set; } = 10;
+
+    public int SizeMaxPercent { get; set; } = 30;
+
+    /// <summary>Each refusal in a row makes the next group this share of the size, in percent.</summary>
+    public int AfterRefusalPercent { get; set; } = 50;
+
+    /// <summary>Their skills: little practice of anything.</summary>
+    public int Skill { get; set; } = 20;
+
+    public int Happiness { get; set; } = 90;
+
+    /// <summary>Chance, in percent, that a group brings an illness.</summary>
+    public int IllnessPercent { get; set; } = 40;
+}
+
 /// <summary>Schooling (task 12.1). See config.jsonc.</summary>
 public sealed record EducationConfig
 {
@@ -1333,6 +1364,8 @@ public sealed record SimConfig
     public MarketConfig Market { get; set; } = new();
 
     public EducationConfig Education { get; set; } = new();
+
+    public NomadConfig Nomads { get; set; } = new();
 
     public TradeConfig Trade { get; set; } = new();
 

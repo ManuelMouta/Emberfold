@@ -73,6 +73,33 @@ public sealed partial class VillagerSystem
         return true;
     }
 
+    /// <summary>A newcomer brings an illness (by weight) with them (task 12.3).</summary>
+    internal void InfectNewcomer(int slot, long tick)
+    {
+        DiseaseConfig illness = Illness;
+        int total = 0;
+        foreach (DiseaseDef disease in illness.Diseases)
+        {
+            total += disease.Weight;
+        }
+
+        if (total == 0)
+        {
+            return;
+        }
+
+        int pick = _healthRng.NextInt(total);
+        int which = 0;
+        while (which < illness.Diseases.Length - 1 && pick >= illness.Diseases[which].Weight)
+        {
+            pick -= illness.Diseases[which].Weight;
+            which++;
+        }
+
+        Infect(slot, which, tick);
+        Events.Add(new SimEvent(SimEventType.Outbreak, tick, which, slot));
+    }
+
     /// <summary>An illness by weight, in a villager at random.</summary>
     private void StartOutbreak(long tick)
     {

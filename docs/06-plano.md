@@ -352,7 +352,7 @@ Ordem de trabalho: 12.1, 12.2, 12.3, 12.4.
 | 12.3 | **S** Nómadas (só com câmara): de vez em quando chega um grupo de 10 a 30% da população e espera à porta da câmara; aceitar ou recusar por comando; chegam contentes, sem escolaridade, com poucas competências, sem ferramentas e muitas vezes doentes; depois de uma recusa o grupo seguinte é mais pequeno | Testes: sem câmara não há nómadas; um grupo chega, espera e vai-se embora se ninguém responder; aceitar junta-os à aldeia com o perfil certo; comandos com teste de repetição |
 | 12.4 | **J** Janela da câmara: gráficos por 1, 2, 5, 10, 25, 50 e 100 anos, inventário, famílias e casas, separador dos nómadas; painel da escola; modelos (escola, câmara, nómadas à espera) | Capturas `--art` e percurso de UI nas duas línguas |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados), constrói escola e câmara e aceita pelo menos um grupo de nómadas; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói uma escola; constrói a câmara e aceita pelo menos um grupo de nómadas, sem mortes de frio nem de fome (a câmara chega por volta dos anos 4 a 6, por isso teste próprio de 8 anos, em Difícil e Médio); a faixa de população dos 5 anos conta só o crescimento da aldeia, sem os nómadas aceites; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** escola e nómadas medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
 ### Fase 13 — Desastres

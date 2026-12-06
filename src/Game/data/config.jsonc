@@ -243,6 +243,15 @@
     "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
     "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
+  "nomads": {
+    // Task 12.3. Original: a town hall is needed; groups of 10-30% of the
+    // village wait at its door; they come content, uneducated, without tools,
+    // in poor clothes and often ill; after a refusal the next group tends to be
+    // smaller. Timing, waiting, skill and illness chance: our estimates.
+    "firstDays": 180, "everyDaysMin": 300, "everyDaysMax": 600, "waitDays": 30,
+    "sizeMinPercent": 10, "sizeMaxPercent": 30, "afterRefusalPercent": 50,
+    "skill": 20, "happiness": 90, "illnessPercent": 40
+  },
   "education": {
     // Task 12.1 (our improvement: schooling speeds up learning, it is not a
     // switch). Pupils from 10 to 15; full schooling after 20 000 ticks of

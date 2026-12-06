@@ -23,6 +23,8 @@ public enum CommandType : ushort
     Trade = 12,
     DismissMerchant = 13,
     PlaceOrder = 14,
+    AcceptNomads = 15,
+    RefuseNomads = 16,
 }
 
 /// <summary>
@@ -68,6 +70,8 @@ public abstract record SimCommand
             CommandType.Trade => TradeCommand.ReadBody(reader),
             CommandType.DismissMerchant => DismissMerchantCommand.ReadBody(reader),
             CommandType.PlaceOrder => PlaceOrderCommand.ReadBody(reader),
+            CommandType.AcceptNomads => new Villagers.AcceptNomadsCommand(),
+            CommandType.RefuseNomads => new Villagers.RefuseNomadsCommand(),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
@@ -247,6 +251,15 @@ public enum SimEventType : ushort
 
     /// <summary>A merchant sailed away. A: merchant kind, B: the post's slot.</summary>
     MerchantLeft = 15,
+
+    /// <summary>Nomads are waiting at the town hall (task 12.3). A: how many.</summary>
+    NomadsArrived = 16,
+
+    /// <summary>Nomads waited in vain and went away. A: how many.</summary>
+    NomadsLeft = 17,
+
+    /// <summary>Nomads were taken in. A: how many.</summary>
+    NomadsJoined = 18,
 
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,

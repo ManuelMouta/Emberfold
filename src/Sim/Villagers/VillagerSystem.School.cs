@@ -12,9 +12,13 @@ namespace Banished2.Sim.Villagers;
 /// </summary>
 public sealed partial class VillagerSystem
 {
-    /// <summary>The school of each pupil (-1: none), worked out once a day (derived, never saved).</summary>
+    /// <summary>
+    /// The school of each pupil (-1: none), worked out at most once a tick from
+    /// ages and staffing (derived, never saved: a game loaded mid-day works it
+    /// out the same way, so the list never depends on when it was first asked).
+    /// </summary>
     private int[] _pupilSchool = [];
-    private long _pupilsDay = -1;
+    private long _pupilsTick = -1;
 
     private EducationConfig Education => _data.Config.Education;
 
@@ -78,19 +82,18 @@ public sealed partial class VillagerSystem
     }
 
     /// <summary>
-    /// Places at school, once a day: young people of school age, in slot order,
+    /// Places at school, at most once a tick: young people of school age, in slot order,
     /// to the staffed schools in slot order until their places are full.
     /// </summary>
     private void EnsurePupils()
     {
-        long day = Day(_now);
         VillagerStore store = Store;
-        if (_pupilsDay == day && _pupilSchool.Length >= store.Slots.HighWater)
+        if (_pupilsTick == _now && _pupilSchool.Length >= store.Slots.HighWater)
         {
             return;
         }
 
-        _pupilsDay = day;
+        _pupilsTick = _now;
         if (_pupilSchool.Length < store.Slots.HighWater)
         {
             _pupilSchool = new int[Math.Max(store.Slots.HighWater, _pupilSchool.Length * 2)];

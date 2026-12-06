@@ -115,6 +115,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         int illness = 0;
         int lowestMood = 100;
         int births = 0;
+        int joined = 0;
         int otherProtein = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
         for (int i = 0; i <= 5 * TicksPerYear; i++)
@@ -157,6 +158,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
                     output.WriteLine($"  death at year {i / (double)TicksPerYear:0.00}: {(DeathCause)e.B}");
                 }
                 births += e.Type == SimEventType.VillagerBorn ? 1 : 0;
+                joined += e.Type == SimEventType.NomadsJoined ? e.A : 0;
             }
 
             simulation.Events.Clear();
@@ -167,7 +169,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(illness, 0, 4); // outbreaks (Phase 10): some deaths, not an epidemic
         Assert.True(lowestMood >= 55, $"lowest average happiness {lowestMood}"); // Phase 10 floor
         Assert.True(births > 15, $"births: {births}");
-        Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
+        Assert.InRange(simulation.Villagers.Store.Slots.Count - joined, least, most); // the village's own growth; nomads come on top
 
         // Phase 8 ready criterion: at least two crops in the fields and a second source of protein.
         var crops = new HashSet<int>();
@@ -198,6 +200,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
             coats += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
         }
 
+        int nomads = simulation.Commands.Log.Count(logged => logged.Command is Villagers.AcceptNomadsCommand);
+        output.WriteLine($"  phase 12: school {built.GetValueOrDefault("school")}, town hall {built.GetValueOrDefault("town_hall")}, nomad groups taken in {nomads} ({joined} people)");
         int trades = simulation.Commands.Log.Count(logged => logged.Command is TradeCommand);
         output.WriteLine($"  trade: post {built.GetValueOrDefault("trading_post")}, market {built.GetValueOrDefault("market")}, trades {trades}, seeds known {simulation.Seeds.Count}, animals known {simulation.Seeds.AnimalCount}");
         output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, lowest average happiness {lowestMood}, births {births}, accidents {accidents}, illness {illness}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
@@ -206,6 +210,9 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // whose coats are worn wherever the village has leather or wool.
         Assert.True(built.GetValueOrDefault("quarry") + built.GetValueOrDefault("mine") > 0, "a quarry or mine");
         Assert.True(built.GetValueOrDefault("stone_house") > 0, "a stone house");
+
+        // Phase 12 ready criterion: a school everywhere (town hall and nomads: see the test below).
+        Assert.True(built.GetValueOrDefault("school") > 0, "a school");
 
         // Phase 11 ready criterion: a market everywhere (the trading post: see the test below).
         Assert.True(built.GetValueOrDefault("market") > 0, "a market");
@@ -236,6 +243,51 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         return total;
+    }
+
+    /// <summary>
+    /// Phase 12 ready criterion: the bot builds a town hall and takes in nomads
+    /// (when it has homes, food and firewood for them), and the bigger village
+    /// still gets through its winters. Town halls come at about year 4 to 6, so
+    /// the first groups arrive near the end of the five-year runs or after.
+    /// </summary>
+    [Theory]
+    [InlineData("hard", 2UL, 8)]
+    [InlineData("medium", 4UL, 8)]
+    public void TheBotBuildsATownHallAndTakesInNomads(string difficulty, ulong seed, int years)
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));
+        var bot = new ReferenceBot();
+        int deaths = 0;
+        int joined = 0;
+        for (int i = 0; i <= years * TicksPerYear; i++)
+        {
+            bot.Update(simulation);
+            simulation.Tick();
+            foreach (SimEvent e in simulation.Events.Pending)
+            {
+                deaths += e.Type == SimEventType.VillagerDied && e.B is (int)DeathCause.Starvation or (int)DeathCause.Cold ? 1 : 0;
+                joined += e.Type == SimEventType.NomadsJoined ? e.A : 0;
+            }
+
+            simulation.Events.Clear();
+        }
+
+        output.WriteLine($"{difficulty} {seed}: {simulation.Villagers.Store.Slots.Count} people after {years} years, {joined} of them came as nomads");
+        Assert.True(Count(simulation, "town_hall") > 0, "a town hall");
+        Assert.True(joined > 0, "nomads taken in");
+        Assert.Equal(0, deaths);
+    }
+
+    private static int Count(Simulation simulation, string id)
+    {
+        int count = 0;
+        for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+        {
+            count += simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsComplete(b) && simulation.Buildings.DefOf(b).Id == id ? 1 : 0;
+        }
+
+        return count;
     }
 
     /// <summary>

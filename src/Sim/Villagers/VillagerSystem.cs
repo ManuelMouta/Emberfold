@@ -131,6 +131,20 @@ public sealed partial class VillagerSystem
 
     public int PickFamilyName() => _rng.NextInt(_data.Names.FamilyNames.Length);
 
+    /// <summary>Width of the map, for callers that turn coordinates into cells.</summary>
+    public int GridWidth => _grid.Width;
+
+    /// <summary>A nomad taken in (task 12.3): little skill, no tool or coat, no schooling, content.</summary>
+    internal void ArriveAsNomad(int slot, int skill, int happiness)
+    {
+        SetAllSkills(slot, skill);
+        Store.ToolWear[slot] = 0;
+        Store.Coat[slot] = -1;
+        Store.CoatWear[slot] = 0;
+        Store.SchoolTicks[slot] = 0;
+        Store.Happiness[slot] = happiness;
+    }
+
     public string NameOf(int slot) =>
         $"{_data.Names.FirstNames[Store.FirstName[slot]]} {_data.Names.FamilyNames[Store.FamilyName[slot]]}";
 
