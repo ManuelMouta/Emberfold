@@ -217,12 +217,12 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 - `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno.
 - `ModelBuilder`: constrói malhas com UV em unidades do mundo; UV2.x é a camada da textura, UV2.y a marca de animação e o alfa da cor a "parte" (folha caduca, perene, sólido).
-- `BuildingModels`, `NatureModels`, `PeopleModels`, `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
+- `BuildingModels`, `NatureModels`, `PeopleModels` (veados e cargas), `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
 - Shaders: `model` (edifícios, adereços, veados, searas; neve; `reveal_height` por instância para a obra), `features` (árvores e pedras), `villager`, `terrain` (relva, terra batida dos pátios e estradas, solo lavrado dos campos pelo canal A = 128 do `MapDataTexture`, neve).
 - Luz: sol quente, cascatas de sombra adaptativas (4 perto, 2 longe), SSAO só perto, nevoeiro leve, FXAA. A exposição desce com a neve para o branco não estourar.
 - `tools/art-shots.sh` fotografa a aldeia de teste (`DevScenarios.AddArtVillage`) para `out/bench-arte-*.png`: é a forma de rever a arte.
-- Custo: com 300 aldeões a 2560×1440, 57 a 92 FPS (antes 110 a 120). Acima dos 60 FPS pedidos exceto no zoom médio (57); recuperar margem fica na tarefa 7.11.
-- Se este caminho deixar de chegar (por exemplo, animais e pessoas com mais detalhe), o passo seguinte é modelar no Blender e importar glTF; o resto do pipeline (instâncias, shaders) mantém-se.
+- Custo: com 300 aldeões a 2560×1440, 55 a 86 FPS (antes 110 a 120). Acima dos 60 FPS pedidos exceto no zoom médio (55); recuperar margem fica na tarefa 7.11.
+- Pessoas: são a exceção, modeladas no Blender por script (`tools/art/people.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (avental ou lenço; cabeça descoberta ou chapéu e barba), cerca de 1700 a 1900 triângulos cada.
 
 ## 4. Orçamentos de desempenho
 

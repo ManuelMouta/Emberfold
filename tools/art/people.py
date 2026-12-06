@@ -1,0 +1,376 @@
+"""Builds the villager models in Blender and writes them as .mdl files.
+
+Run through tools/build-models.sh (blender --background --python this -- OUT_DIR).
+
+Each figure is a list of pieces. A piece is a handful of simple solids that are
+fused into one skin (voxel remesh), smoothed and reduced to a triangle budget.
+Ambient occlusion is then baked into the vertex colours.
+
+For villager.gdshader the colour alpha names the part (1 main clothing,
+0.75 second garment, 0.5 hair, 0 own colour) and the tag names the limb that
+swings when walking (1, 2 legs about the hip; 3, 4 arms about the shoulder).
+Blender axes: Z up, the figure faces -Y. An adult is about 1.05 tall.
+"""
+import math
+import os
+import struct
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+MAIN, SECOND, HAIR, OWN = 1.0, 0.75, 0.5, 0.0
+SKIN = (0.86, 0.66, 0.52)
+LEATHER = (0.21, 0.14, 0.09)
+CREAM = (0.88, 0.84, 0.74)
+DARK = (0.07, 0.05, 0.045)
+WHITE = (1.0, 1.0, 1.0)
+
+
+# --- Solids -------------------------------------------------------------------
+
+def ball(bm, centre, radii, u=16, v=10):
+    matrix = Matrix.Translation(Vector(centre)) @ Matrix.Diagonal((radii[0], radii[1], radii[2], 1.0))
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0, matrix=matrix)
+
+
+def limb(bm, start, r0, end, r1, segments=12):
+    p0, p1 = Vector(start), Vector(end)
+    along = p1 - p0
+    turn = Vector((0.0, 0.0, 1.0)).rotation_difference(along).to_matrix().to_4x4()
+    matrix = Matrix.Translation((p0 + p1) / 2.0) @ turn
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segments, radius1=r0, radius2=r1, depth=along.length, matrix=matrix)
+    ball(bm, p0, (r0, r0, r0), 12, 8)
+    ball(bm, p1, (r1, r1, r1), 12, 8)
+
+
+def lathe(bm, profile, segments=28, fold=None, y_shift=0.0):
+    """Stacked ellipses: profile is (z, radius x, radius y); fold(z, angle) swells the radius."""
+    rings = []
+    for z, rx, ry in profile:
+        ring = []
+        for i in range(segments):
+            angle = math.tau * i / segments
+            k = 1.0 + (fold(z, angle) if fold else 0.0)
+            ring.append(bm.verts.new((rx * k * math.cos(angle), (ry * k * math.sin(angle)) + y_shift, z)))
+        rings.append(ring)
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(segments):
+            j = (i + 1) % segments
+            bm.faces.new((lower[i], lower[j], upper[j], upper[i]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+
+
+def interpolate(profile, z):
+    for (z0, x0, y0), (z1, x1, y1) in zip(profile, profile[1:]):
+        if z0 <= z <= z1:
+            t = (z - z0) / (z1 - z0)
+            return x0 + ((x1 - x0) * t), y0 + ((y1 - y0) * t)
+    return profile[-1][1], profile[-1][2]
+
+
+def front_panel(bm, profile, z0, z1, half_angle, swell, rows=8, columns=8):
+    """An open sheet hugging the front of a lathe profile (aprons)."""
+    grid = []
+    for row in range(rows + 1):
+        z = z0 + ((z1 - z0) * row / rows)
+        rx, ry = interpolate(profile, z)
+        line = []
+        for column in range(columns + 1):
+            angle = -math.pi / 2.0 + (half_angle * ((2.0 * column / columns) - 1.0))
+            line.append(bm.verts.new((rx * swell * math.cos(angle), ry * swell * math.sin(angle), z)))
+        grid.append(line)
+    for row in range(rows):
+        for column in range(columns):
+            face = bm.faces.new((grid[row][column], grid[row][column + 1], grid[row + 1][column + 1], grid[row + 1][column]))
+            face.normal_update()
+            centre = face.calc_center_median()
+            if face.normal.dot(Vector((centre.x, centre.y, 0.0))) < 0.0:
+                face.normal_flip()
+
+
+# --- Pieces -------------------------------------------------------------------
+
+class Piece:
+    def __init__(self, name, part, tag, colour, shape, triangles, fuse=True, voxel=0.007, smooth=6, recalc=True):
+        self.name = name
+        self.part = part
+        self.tag = tag
+        self.colour = colour
+        self.shape = shape
+        self.triangles = triangles
+        self.fuse = fuse
+        self.voxel = voxel
+        self.smooth = smooth
+        self.recalc = recalc
+
+
+def realise(piece):
+    """Returns (positions, normals, triangles) of the finished piece."""
+    bm = bmesh.new()
+    piece.shape(bm)
+    if piece.recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new(piece.name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    obj = bpy.data.objects.new(piece.name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    if piece.fuse:
+        remesh = obj.modifiers.new("fuse", "REMESH")
+        remesh.mode = "VOXEL"
+        remesh.voxel_size = piece.voxel
+        remesh.use_smooth_shade = True
+        smooth = obj.modifiers.new("smooth", "SMOOTH")
+        smooth.factor = 0.5
+        smooth.iterations = piece.smooth
+
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    count = sum(len(p.vertices) - 2 for p in obj.evaluated_get(graph).data.polygons)
+    if count > piece.triangles:
+        decimate = obj.modifiers.new("reduce", "DECIMATE")
+        decimate.ratio = piece.triangles / count
+    obj.modifiers.new("triangles", "TRIANGULATE")
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(graph)
+    result = evaluated.to_mesh()
+    positions = [v.co.copy() for v in result.vertices]
+    normals = [n.vector.copy() for n in result.vertex_normals]
+    triangles = [tuple(p.vertices) for p in result.polygons]
+    evaluated.to_mesh_clear()
+    bpy.data.objects.remove(obj)
+    return positions, normals, triangles
+
+
+def hemisphere(count):
+    directions = []
+    for i in range(count):
+        z = (i + 0.5) / count
+        radius = math.sqrt(1.0 - (z * z))
+        angle = i * 2.399963
+        directions.append(Vector((radius * math.cos(angle), radius * math.sin(angle), z)))
+    return directions
+
+
+def to_srgb(value):
+    value = max(0.0, min(1.0, value))
+    return 12.92 * value if value <= 0.0031308 else (1.055 * (value ** (1.0 / 2.4))) - 0.055
+
+
+def to_linear(value):
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def build(name, pieces, out_dir):
+    done = [(piece, *realise(piece)) for piece in pieces]
+
+    # One tree of everything, to bake how much sky each vertex sees.
+    all_points, all_triangles = [], []
+    for _, positions, _, triangles in done:
+        base = len(all_points)
+        all_points.extend(positions)
+        all_triangles.extend((a + base, b + base, c + base) for a, b, c in triangles)
+    tree = BVHTree.FromPolygons(all_points, all_triangles)
+    rays = hemisphere(28)
+
+    vertices, indices = [], []
+    for piece, positions, normals, triangles in done:
+        base = len(vertices)
+        for point, normal in zip(positions, normals):
+            side = normal.orthogonal().normalized()
+            other = normal.cross(side)
+            blocked = 0.0
+            total = 0.0
+            for ray in rays:
+                direction = (side * ray.x) + (other * ray.y) + (normal * ray.z)
+                total += ray.z
+                if tree.ray_cast(point + (normal * 0.004), direction, 0.16)[0] is not None:
+                    blocked += ray.z
+            light = 1.0 - (0.72 * blocked / total)
+            # A touch darker towards the ground, lighter on what faces up.
+            light *= 0.9 + (0.1 * max(0.0, normal.z))
+            if piece.part > 0.25:
+                # The shader supplies the colour; rgb is how much of it shows.
+                colour = tuple(c * light for c in piece.colour)
+            else:
+                colour = tuple(to_srgb(to_linear(c) * light) for c in piece.colour)
+            # Game axes: Y up, facing +Z.
+            vertices.append((point.x, point.z, -point.y, normal.x, normal.z, -normal.y, colour[0], colour[1], colour[2], piece.part, piece.tag))
+        # The game's front faces wind the other way.
+        for a, b, c in triangles:
+            indices.extend((a + base, c + base, b + base))
+
+    path = os.path.join(out_dir, name + ".mdl")
+    with open(path, "wb") as out:
+        out.write(b"B2MD")
+        out.write(struct.pack("<III", 1, len(vertices), len(indices)))
+        for vertex in vertices:
+            out.write(struct.pack("<11f", *vertex))
+        out.write(struct.pack("<%dI" % len(indices), *indices))
+    top = max(v[1] for v in vertices)
+    print("MODEL %s vertices=%d triangles=%d height=%.3f" % (name, len(vertices), len(indices) // 3, top))
+
+
+# --- People -------------------------------------------------------------------
+
+def head_pieces(z, scale, lips):
+    """Head, face and neck; z is the height of the middle of the skull."""
+    s = scale
+
+    def skull(bm):
+        limb(bm, (0, 0, z - (0.115 * s)), 0.036 * s, (0, -0.004, z - (0.05 * s)), 0.036 * s)
+        ball(bm, (0, 0, z), (0.066 * s, 0.078 * s, 0.085 * s))
+        ball(bm, (0, -0.02 * s, z - (0.04 * s)), (0.052 * s, 0.055 * s, 0.05 * s))
+        ball(bm, (0, -0.08 * s, z - (0.013 * s)), (0.012 * s, 0.016 * s, 0.02 * s))
+        ball(bm, (0, -0.06 * s, z + (0.016 * s)), (0.05 * s, 0.02 * s, 0.012 * s))
+        for side in (-1, 1):
+            ball(bm, (side * 0.066 * s, 0.005, z - (0.01 * s)), (0.01 * s, 0.018 * s, 0.024 * s))
+
+    pieces = [Piece("head", OWN, 0, SKIN, skull, 300, voxel=0.004, smooth=4)]
+    for side in (-1, 1):
+        pieces.append(Piece("eye", OWN, 0, DARK,
+                            lambda bm, side=side: ball(bm, (side * 0.027 * s, -0.070 * s, z + (0.002 * s)), (0.009 * s, 0.006 * s, 0.008 * s), 8, 6),
+                            24, fuse=False))
+    pieces.append(Piece("mouth", OWN, 0, lips,
+                        lambda bm: ball(bm, (0, -0.069 * s, z - (0.04 * s)), (0.019 * s, 0.006 * s, 0.005 * s), 8, 6), 24, fuse=False))
+    return pieces
+
+
+def man(variant):
+    pieces = []
+    for side, tag in ((-1, 1), (1, 2)):
+        def boot(bm, side=side):
+            ball(bm, (side * 0.07, -0.038, 0.036), (0.045, 0.095, 0.036))
+            limb(bm, (side * 0.07, 0, 0.035), 0.043, (side * 0.07, 0, 0.25), 0.05)
+            limb(bm, (side * 0.07, 0, 0.235), 0.057, (side * 0.07, 0, 0.262), 0.057)
+
+        def trouser(bm, side=side):
+            limb(bm, (side * 0.07, 0, 0.24), 0.052, (side * 0.075, 0, 0.56), 0.072)
+
+        pieces.append(Piece("boot", OWN, tag, LEATHER, boot, 110))
+        pieces.append(Piece("trouser", SECOND, tag, WHITE, trouser, 60))
+
+    tunic_profile = [(0.385, 0.156, 0.116), (0.40, 0.158, 0.118), (0.45, 0.146, 0.108), (0.50, 0.128, 0.098), (0.535, 0.128, 0.098),
+                     (0.62, 0.145, 0.105), (0.72, 0.158, 0.108), (0.80, 0.150, 0.096), (0.85, 0.128, 0.083), (0.885, 0.07, 0.06), (0.90, 0.05, 0.05)]
+
+    def tunic(bm):
+        lathe(bm, tunic_profile, fold=lambda z, a: 0.05 * math.sin(a * 7.0) * max(0.0, (0.5 - z) / 0.115))
+        ball(bm, (0, -0.02, 0.72), (0.13, 0.10, 0.10))
+        for side in (-1, 1):
+            ball(bm, (side * 0.148, 0, 0.828), (0.052, 0.056, 0.05))
+
+    pieces.append(Piece("tunic", MAIN, 0, WHITE, tunic, 340))
+    pieces.append(Piece("belt", OWN, 0, LEATHER,
+                        lambda bm: lathe(bm, [(0.497, 0.133, 0.103), (0.503, 0.138, 0.108), (0.532, 0.138, 0.108), (0.538, 0.133, 0.103)], segments=16),
+                        96, fuse=False))
+    pieces.append(Piece("buckle", OWN, 0, (0.74, 0.60, 0.26),
+                        lambda bm: ball(bm, (0, -0.108, 0.5175), (0.018, 0.007, 0.018), 8, 6), 24, fuse=False))
+    pieces.append(Piece("collar", SECOND, 0, WHITE,
+                        lambda bm: lathe(bm, [(0.872, 0.074, 0.064), (0.888, 0.066, 0.058), (0.905, 0.052, 0.05)], segments=14), 60, fuse=False))
+
+    for side, tag in ((-1, 3), (1, 4)):
+        def sleeve(bm, side=side):
+            limb(bm, (side * 0.16, 0, 0.83), 0.048, (side * 0.186, -0.004, 0.67), 0.043)
+            limb(bm, (side * 0.186, -0.004, 0.67), 0.043, (side * 0.192, -0.03, 0.545), 0.038)
+
+        pieces.append(Piece("sleeve", MAIN, tag, WHITE, sleeve, 90))
+        pieces.append(Piece("hand", OWN, tag, SKIN,
+                            lambda bm, side=side: ball(bm, (side * 0.194, -0.038, 0.497), (0.025, 0.031, 0.044), 10, 7), 40, fuse=False))
+
+    pieces.extend(head_pieces(0.985, 1.0, (0.55, 0.32, 0.28)))
+
+    def hair(bm):
+        ball(bm, (0, 0.006, 1.006), (0.073, 0.083, 0.066))
+        ball(bm, (0, 0.04, 0.972), (0.068, 0.052, 0.08))
+        ball(bm, (0, -0.04, 1.03), (0.062, 0.046, 0.03))
+
+    pieces.append(Piece("hair", HAIR, 0, WHITE, hair, 170, voxel=0.005, smooth=3))
+    if variant == 1:
+        # A bearded man in a straw hat.
+        def hat(bm):
+            lathe(bm, [(1.028, 0.150, 0.150), (1.038, 0.150, 0.150), (1.046, 0.08, 0.08)], segments=18, y_shift=0.004)
+            ball(bm, (0, 0.004, 1.05), (0.074, 0.08, 0.05))
+
+        pieces.append(Piece("hat", OWN, 0, (0.80, 0.68, 0.42), hat, 150, voxel=0.005, smooth=2))
+        pieces.append(Piece("beard", HAIR, 0, WHITE,
+                            lambda bm: ball(bm, (0, -0.04, 0.936), (0.048, 0.04, 0.042), 10, 7), 60, fuse=False))
+    return pieces
+
+
+def woman(variant):
+    pieces = []
+    for side, tag in ((-1, 1), (1, 2)):
+        def shoe(bm, side=side):
+            ball(bm, (side * 0.06, -0.045, 0.03), (0.04, 0.085, 0.03))
+            limb(bm, (side * 0.06, 0, 0.03), 0.035, (side * 0.06, 0, 0.13), 0.035)
+
+        pieces.append(Piece("shoe", OWN, tag, LEATHER, shoe, 60))
+
+    skirt_profile = [(0.045, 0.200, 0.190), (0.07, 0.208, 0.198), (0.20, 0.188, 0.172), (0.36, 0.152, 0.136), (0.48, 0.118, 0.098), (0.548, 0.10, 0.082)]
+
+    def fold(z, angle):
+        return 0.075 * math.sin(angle * 9.0) * max(0.0, min(1.0, (0.46 - z) / 0.4))
+
+    pieces.append(Piece("skirt", MAIN, 0, WHITE, lambda bm: lathe(bm, skirt_profile, segments=54, fold=fold), 420, voxel=0.006, smooth=3))
+
+    def bodice(bm):
+        lathe(bm, [(0.535, 0.102, 0.084), (0.60, 0.112, 0.09), (0.70, 0.128, 0.098), (0.79, 0.134, 0.09), (0.84, 0.118, 0.078), (0.875, 0.06, 0.055), (0.89, 0.045, 0.045)])
+        ball(bm, (0, -0.045, 0.705), (0.10, 0.06, 0.055))
+        for side in (-1, 1):
+            ball(bm, (side * 0.128, 0, 0.815), (0.045, 0.048, 0.045))
+
+    pieces.append(Piece("bodice", SECOND, 0, WHITE, bodice, 280))
+    if variant == 0:
+        pieces.append(Piece("apron", OWN, 0, CREAM, lambda bm: front_panel(bm, skirt_profile, 0.13, 0.545, 0.5, 1.10), 128, fuse=False, recalc=False))
+    pieces.append(Piece("waistband", OWN, 0, CREAM,
+                        lambda bm: lathe(bm, [(0.532, 0.108, 0.090), (0.540, 0.111, 0.093), (0.556, 0.111, 0.093), (0.562, 0.107, 0.089)], segments=16), 96, fuse=False))
+
+    for side, tag in ((-1, 3), (1, 4)):
+        def sleeve(bm, side=side):
+            ball(bm, (side * 0.14, 0, 0.80), (0.044, 0.046, 0.052))
+            limb(bm, (side * 0.14, 0, 0.82), 0.04, (side * 0.164, -0.005, 0.66), 0.037)
+            limb(bm, (side * 0.164, -0.005, 0.66), 0.037, (side * 0.17, -0.034, 0.548), 0.032)
+
+        pieces.append(Piece("sleeve", OWN, tag, CREAM, sleeve, 100))
+        pieces.append(Piece("hand", OWN, tag, SKIN,
+                            lambda bm, side=side: ball(bm, (side * 0.172, -0.043, 0.507), (0.022, 0.028, 0.04), 10, 7), 40, fuse=False))
+
+    pieces.extend(head_pieces(0.968, 0.93, (0.68, 0.30, 0.30)))
+
+    def hair(bm):
+        ball(bm, (0, 0.008, 0.99), (0.069, 0.079, 0.062))
+        ball(bm, (0, 0.045, 0.95), (0.064, 0.05, 0.08))
+        ball(bm, (0, -0.036, 1.008), (0.058, 0.044, 0.03))
+        for side in (-1, 1):
+            ball(bm, (side * 0.05, 0.012, 0.95), (0.025, 0.045, 0.06))
+        if variant == 0:
+            ball(bm, (0, 0.098, 0.978), (0.04, 0.04, 0.042))
+
+    pieces.append(Piece("hair", HAIR, 0, WHITE, hair, 200, voxel=0.005, smooth=3))
+    if variant == 1:
+        # A headscarf tied at the nape, over a plain skirt.
+        def scarf(bm):
+            ball(bm, (0, 0.016, 0.994), (0.074, 0.08, 0.066))
+            ball(bm, (0, 0.058, 0.935), (0.058, 0.045, 0.075))
+
+        pieces.append(Piece("scarf", OWN, 0, CREAM, scarf, 170, voxel=0.005, smooth=3))
+    return pieces
+
+
+def main():
+    out_dir = sys.argv[sys.argv.index("--") + 1]
+    os.makedirs(out_dir, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for variant in (0, 1):
+        build("man%d" % variant, man(variant), out_dir)
+        build("woman%d" % variant, woman(variant), out_dir)
+
+
+main()

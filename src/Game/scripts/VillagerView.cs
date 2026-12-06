@@ -31,9 +31,11 @@ public partial class VillagerView : Node3D
     private SimRunner _runner = null!;
     private TerrainPicker _picker = null!;
     // Body shapes: 0 women, 1 men (children and elders are scaled and tinted).
-    private readonly MultiMeshInstance3D[] _bodies = new MultiMeshInstance3D[2];
-    private readonly float[][] _bodyBuffers = new float[2][];
-    private readonly int[] _bodyCounts = new int[2];
+    private const int Bodies = 2 * Art.PeopleModels.Variants;
+
+    private readonly MultiMeshInstance3D[] _bodies = new MultiMeshInstance3D[Bodies];
+    private readonly float[][] _bodyBuffers = new float[Bodies][];
+    private readonly int[] _bodyCounts = new int[Bodies];
 
     // Carried goods: 0 logs, 1 stone, 2 iron, 3 a sack (everything else).
     private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[4];
@@ -61,8 +63,13 @@ public partial class VillagerView : Node3D
         Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
         var bounds = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height));
 
-        _bodies[0] = CreateMultiMesh("Women", Art.PeopleModels.Woman(), useCustomData: true, bounds);
-        _bodies[1] = CreateMultiMesh("Men", Art.PeopleModels.Man(), useCustomData: true, bounds);
+        // Body index: sex (0 women, 1 men) + 2 x look.
+        for (int variant = 0; variant < Art.PeopleModels.Variants; variant++)
+        {
+            _bodies[variant * 2] = CreateMultiMesh($"Women{variant}", Art.PeopleModels.Woman(variant), useCustomData: true, bounds);
+            _bodies[(variant * 2) + 1] = CreateMultiMesh($"Men{variant}", Art.PeopleModels.Man(variant), useCustomData: true, bounds);
+        }
+
         foreach (MultiMeshInstance3D node in _bodies)
         {
             node.MaterialOverride = Material;
@@ -162,7 +169,9 @@ public partial class VillagerView : Node3D
             };
             float cos = Mathf.Cos(_yaw[slot]) * size;
             float sin = Mathf.Sin(_yaw[slot]) * size;
-            int body = store.Sex[slot] == Sim.Villagers.Sex.Female ? 0 : 1;
+            // The look is fixed per person; children never wear the hat and beard.
+            int look = stage == Sim.Villagers.LifeStage.Child ? 0 : (int)(((uint)slot * 2654435761u) >> 31);
+            int body = (store.Sex[slot] == Sim.Villagers.Sex.Female ? 0 : 1) + (look * 2);
             float[] bodyBuffer = _bodyBuffers[body];
             int o = _bodyCounts[body]++ * VillagerFloats;
             WriteTransform(bodyBuffer, o, cos, sin, position, size);

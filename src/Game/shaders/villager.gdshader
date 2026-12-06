@@ -1,7 +1,8 @@
 // Villagers (one MultiMesh per body shape). Per instance, INSTANCE_CUSTOM
 // holds the clothing colour (rgb) and a walk phase (a; negative when standing).
 // The vertex colour alpha names the part: 1 main clothing, 0.75 second
-// garment, 0.5 hair, 0 its own colour. UV2.y names the limb that swings when
+// garment, 0.5 hair, 0 its own colour; on the first three the colour rgb is
+// the baked shading (ambient occlusion). UV2.y names the limb that swings when
 // walking: 1, 2 legs (about the hip); 3, 4 arms (about the shoulder).
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
@@ -10,8 +11,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float snow_amount = 0.0;
 
-const float HIP_Y = 0.5;
-const float SHOULDER_Y = 0.8;
+const float HIP_Y = 0.52;
+const float SHOULDER_Y = 0.83;
 
 varying vec3 tint;
 varying float part;
@@ -53,14 +54,14 @@ void fragment() {
 	vec3 cloth = srgb_to_linear(tint);
 	vec3 color = srgb_to_linear(COLOR.rgb);
 	if (part > 0.9) {
-		color = cloth;
+		color = cloth * COLOR.rgb;
 	} else if (part > 0.6) {
 		// The second garment: a darker, earthier relative of the first.
-		color = mix(cloth * 0.45, vec3(0.10, 0.07, 0.045), 0.45);
+		color = mix(cloth * 0.45, vec3(0.10, 0.07, 0.045), 0.45) * COLOR.rgb;
 	} else if (part > 0.25) {
 		// Hair: from dark brown to fair, by person.
 		float h = fract(dot(tint, vec3(12.9898, 78.233, 37.719)) * 43758.5453);
-		color = mix(vec3(0.035, 0.022, 0.012), vec3(0.42, 0.30, 0.13), h * h);
+		color = mix(vec3(0.035, 0.022, 0.012), vec3(0.42, 0.30, 0.13), h * h) * COLOR.rgb;
 	}
 	ALBEDO = color;
 	ROUGHNESS = 0.9;
