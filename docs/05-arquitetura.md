@@ -190,6 +190,16 @@ Banished 2/
 - **Seleção sem física:** `TerrainPicker` encontra a célula sob o rato avançando ao longo do raio da câmara contra a altura do terreno e refinando por bisseção.
 - **Regra de desempenho:** passar um `string` onde o Godot espera um `StringName` (parâmetros de shader, ações) cria um objeto novo em cada chamada. Nos caminhos críticos usam-se `StringName` em cache. Assim a alocação em jogo desceu de cerca de 80 KB/s para 4 KB/s.
 
+### D19 — População e competências
+- **Idades:** cada aldeão tem sexo e tick de nascimento; envelhece 5 anos de idade por ano de jogo (original). Criança até aos 10, idoso a partir dos 60, reformado aos 70; morte por velhice a partir dos 60, com probabilidade que cresce com a idade. Gerador aleatório próprio (`RngStream.Population`).
+- **Capacidades num só sítio** (`CarryOf`, `SpeedOf`, `IsWorkingAdult`, `ProductivityPercent`): crianças a partir dos 6 recolhem perto de casa (20 células) com um terço da carga; idosos andam a 80% e carregam 60%; bebés e reformados esperam em casa; só adultos em idade de trabalhar têm profissão.
+- **Casais e nascimentos:** um casal novo só se forma havendo uma casa vazia (original). Ordem diária: famílias sem casa, depois casais novos, depois solteiros. Um casal com espaço em casa e comida armazenada (20 por pessoa) concebe com 22% por mês; o bebé nasce 6 meses depois; a mulher até aos 40.
+- **Condições iniciais:** casais com as crianças de cada dificuldade (difícil: 8 adultos e 5 crianças, como o original) e os edifícios da dificuldade já construídos.
+- **Competências:** 0 a 100 por profissão; sobem 1 ponto por 400 unidades de trabalho, descem 1 a cada 30 dias sem prática. Produtividade de 60% a 130% por um acumulador de trabalho por aldeão (sem ferramenta, metade); os colonos começam com 57 (100%), por isso todas as calibrações anteriores se mantêm. Locais de trabalho e construtores escolhem os mais competentes; os recém-nascidos herdam 20% da competência dos pais na profissão destes.
+- **Frio a caminho de casa:** a decisão de largar o trabalho por frio conta o caminho até casa (estimativa em linha reta com neve e idade), e o frio vem antes da fome.
+- **Gravação v7:** sexo, nascimento, cônjuge, gravidez, competências, prática, acumulador de trabalho e o gerador da população.
+- **Critério da fase:** o plano de referência joga 5 anos: os inícios difíceis chegam a 32-48 habitantes (cerca de 40), os médios a 40-60 e os fáceis a 48-72 (cerca de 10 por família inicial), sem mortes de fome ou de frio (7 casos nos testes; 27 de 30 mapas difíceis sem nenhuma morte).
+
 ### D11 — Câmara como no original
 - Olha sempre para um ponto do chão e nunca mostra o horizonte. A inclinação vai de 38° (perto) a 66° (longe).
 - **Porquê:** foi esta restrição que tornou o Banished viável (doc 02, lição 11). Dispensa paisagem distante e permite o interruptor global de detalhe.
@@ -307,3 +317,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 3: construção, construtores, estradas e pontes (D16), custos de movimento 20/17, gravação v4. |
 | 2026-12-06 | Fase 4: necessidades, casas, morte, locais de trabalho, ferramentas, recolector, veados e caçador, bot de referência (D17), gravação v5. A carroça passa a receber bens quando nenhum armazém pode. A memória do 1.º ano da multidão está perto do orçamento (446 de 512 KB). |
 | 2026-12-06 | Fase 5: campos, geada, solo e pousio, neve, florestador, população de veados, capacidade das florestas, campos no ecrã (D18), gravação v6. Calibrações: lenha a 25-30 por casa por inverno (como o original), neve até -20%. |
+| 2026-12-06 | Fase 6: idades, casais e nascimentos, crianças e idosos, competências pela prática, condições iniciais por dificuldade (D19), gravação v7. |

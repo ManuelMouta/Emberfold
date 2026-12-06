@@ -19,8 +19,8 @@
 | 3 | Construção | **Concluída** |
 | 4 | Necessidades e sobrevivência | **Concluída** |
 | 5 | Estações, agricultura e solo | **Concluída** |
-| 6 | População e competências | Seguinte |
-| 7 | MVP completo | |
+| 6 | População e competências | **Concluída** |
+| 7 | MVP completo | Seguinte |
 | 8 a 14 | Versões seguintes | |
 
 ---
