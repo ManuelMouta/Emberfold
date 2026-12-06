@@ -28,6 +28,19 @@ public enum ActionType : byte
 
     /// <summary>Build at the site in slot <c>Target</c> (generation <c>Arg</c>) for up to <c>Data1</c> ticks.</summary>
     Construct = 7,
+
+    /// <summary>Eat a meal from the building in slot <c>Target</c> (generation <c>Arg</c>): a house or storage.</summary>
+    Eat = 8,
+
+    /// <summary>Warm up by the fire of the house in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    WarmUp = 9,
+}
+
+/// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
+public enum DeathCause : byte
+{
+    Starvation = 1,
+    Cold = 2,
 }
 
 /// <summary>What a villager does for a living. Values are part of the save format.</summary>
@@ -62,6 +75,21 @@ public sealed class VillagerStore
     public int[] FamilyName { get; private set; } = [];
 
     public Profession[] Profession { get; private set; } = [];
+
+    /// <summary>Household id: members of a family share a house.</summary>
+    public int[] Family { get; private set; } = [];
+
+    /// <summary>House slot, or -1 when homeless; checked against <see cref="HomeGeneration"/>.</summary>
+    public int[] Home { get; private set; } = [];
+
+    public int[] HomeGeneration { get; private set; } = [];
+
+    // Needs (see NeedsConfig).
+    public int[] Fullness { get; private set; } = [];
+
+    public int[] Warmth { get; private set; } = [];
+
+    public int[] Health { get; private set; } = [];
 
     // Position and movement. A villager at rest has FromCell == ToCell.
     public int[] FromCell { get; private set; } = [];
@@ -126,6 +154,12 @@ public sealed class VillagerStore
         FirstName[slot] = firstName;
         FamilyName[slot] = familyName;
         Profession[slot] = Villagers.Profession.Laborer;
+        Family[slot] = -1;
+        Home[slot] = -1;
+        HomeGeneration[slot] = 0;
+        Fullness[slot] = 0;
+        Warmth[slot] = 0;
+        Health[slot] = 0;
         FromCell[slot] = cell;
         ToCell[slot] = cell;
         Progress[slot] = 0;
@@ -228,6 +262,12 @@ public sealed class VillagerStore
             writer.Write(FirstName[slot]);
             writer.Write(FamilyName[slot]);
             writer.Write((byte)Profession[slot]);
+            writer.Write(Family[slot]);
+            writer.Write(Home[slot]);
+            writer.Write(HomeGeneration[slot]);
+            writer.Write(Fullness[slot]);
+            writer.Write(Warmth[slot]);
+            writer.Write(Health[slot]);
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
             writer.Write(Progress[slot]);
@@ -270,6 +310,12 @@ public sealed class VillagerStore
             FirstName[slot] = reader.ReadInt32();
             FamilyName[slot] = reader.ReadInt32();
             Profession[slot] = (Profession)reader.ReadByte();
+            Family[slot] = reader.ReadInt32();
+            Home[slot] = reader.ReadInt32();
+            HomeGeneration[slot] = reader.ReadInt32();
+            Fullness[slot] = reader.ReadInt32();
+            Warmth[slot] = reader.ReadInt32();
+            Health[slot] = reader.ReadInt32();
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();
@@ -323,6 +369,12 @@ public sealed class VillagerStore
         hasher.Add<int>(FirstName.AsSpan(0, count));
         hasher.Add<int>(FamilyName.AsSpan(0, count));
         hasher.Add<Profession>(Profession.AsSpan(0, count));
+        hasher.Add<int>(Family.AsSpan(0, count));
+        hasher.Add<int>(Home.AsSpan(0, count));
+        hasher.Add<int>(HomeGeneration.AsSpan(0, count));
+        hasher.Add<int>(Fullness.AsSpan(0, count));
+        hasher.Add<int>(Warmth.AsSpan(0, count));
+        hasher.Add<int>(Health.AsSpan(0, count));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
         hasher.Add<int>(Progress.AsSpan(0, count));
@@ -356,6 +408,12 @@ public sealed class VillagerStore
         FirstName = Grow(FirstName, capacity);
         FamilyName = Grow(FamilyName, capacity);
         Profession = Grow(Profession, capacity);
+        Family = Grow(Family, capacity);
+        Home = Grow(Home, capacity);
+        HomeGeneration = Grow(HomeGeneration, capacity);
+        Fullness = Grow(Fullness, capacity);
+        Warmth = Grow(Warmth, capacity);
+        Health = Grow(Health, capacity);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);
         Progress = Grow(Progress, capacity);

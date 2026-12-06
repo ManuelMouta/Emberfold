@@ -112,6 +112,12 @@ public sealed record BuildingDef
 
     public int HousingCapacity { get; set; }
 
+    /// <summary>Weight a household keeps at home (food, firewood). Not general storage.</summary>
+    public int HomeStorageCapacity { get; set; }
+
+    [JsonIgnore]
+    public bool IsHouse => HousingCapacity > 0;
+
     /// <summary>Total storage, in weight units.</summary>
     public int StorageCapacity { get; set; }
 
@@ -308,8 +314,72 @@ public sealed record ConstructionConfig
     public int StartingBuilders { get; set; } = 2;
 }
 
+/// <summary>
+/// Hunger, cold and health. Times are in ticks; the original's documented
+/// numbers are noted in config.jsonc, the rest are estimates.
+/// </summary>
+public sealed record NeedsConfig
+{
+    /// <summary>Food units eaten per meal.</summary>
+    public int MealSize { get; set; } = 5;
+
+    /// <summary>How long one meal lasts (fullness added).</summary>
+    public int MealTicks { get; set; } = 1800;
+
+    /// <summary>Most fullness a villager can store.</summary>
+    public int MaxFullness { get; set; } = 3000;
+
+    /// <summary>
+    /// Below this a villager drops whatever it is doing and goes to eat. It
+    /// also goes earlier, when choosing what to do, if the food is far away.
+    /// </summary>
+    public int HungryAt { get; set; } = 1200;
+
+    /// <summary>Body warmth when fully warm.</summary>
+    public int MaxWarmth { get; set; } = 30000;
+
+    public int ColdAt { get; set; } = 21000;
+
+    public int FreezingAt { get; set; } = 4500;
+
+    /// <summary>Warmth regained per tick outdoors when it is not cold.</summary>
+    public int WarmthRecoveryPerTick { get; set; } = 10;
+
+    /// <summary>Below this outdoor temperature (Celsius) villagers lose warmth and houses burn fuel (original: 45 F).</summary>
+    public int ColdBelowC { get; set; } = 7;
+
+    /// <summary>Warmth regained per tick beside a fire.</summary>
+    public int WarmUpPerTick { get; set; } = 200;
+
+    public int MaxHealth { get; set; } = 1000;
+
+    /// <summary>Health lost per tick with no food at all.</summary>
+    public int StarvationDamage { get; set; } = 1;
+
+    /// <summary>Health lost per tick with no warmth left.</summary>
+    public int FreezingDamage { get; set; } = 2;
+
+    /// <summary>Health regained every <see cref="RecoveryEveryTicks"/> ticks when fed and warm.</summary>
+    public int RecoveryEveryTicks { get; set; } = 5;
+
+    /// <summary>Heat of one firewood, in degree-ticks below <see cref="ColdBelowC"/>.</summary>
+    public int FirewoodEnergy { get; set; } = 3600;
+
+    /// <summary>A household fetches food when it has less than this per resident...</summary>
+    public int HomeFoodLowPerResident { get; set; } = 10;
+
+    /// <summary>...and brings back up to this much per resident (one carry load per trip).</summary>
+    public int HomeFoodFetchPerResident { get; set; } = 25;
+
+    public int HomeFirewoodLow { get; set; } = 8;
+
+    public int HomeFirewoodFetch { get; set; } = 20;
+}
+
 public sealed record SimConfig
 {
+    public NeedsConfig Needs { get; set; } = new();
+
     public TimeConfig Time { get; set; } = new();
 
     public EcologyConfig Ecology { get; set; } = new();

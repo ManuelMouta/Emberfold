@@ -37,6 +37,45 @@
     "taskRadiusGrowthPerDay": 6,
     "candidatesToRank": 4
   },
+  "needs": {
+    // Original: about 100 food per person per year. 5 food per meal, one meal
+    // lasting 1800 ticks: 20 meals = 100 food a year.
+    // Villagers drop their work to eat with 12 days of fullness left: enough
+    // to cross a large village on foot (about 100 cells, 1000+ ticks in
+    // forest). Far from food they go earlier.
+    "mealSize": 5,
+    "mealTicks": 1800,
+    "maxFullness": 3000,
+    "hungryAt": 1200,
+    // Original: hypothermia below 45 F (7 C) away from a heated house.
+    // Outdoors a villager loses 1 warmth per tick per degree below 7 C. Our
+    // estimates: a homeless villager lasts about two months of a "fair" early
+    // spring (2 C) but only about 2 weeks of a winter at -15 C; a housed one
+    // goes home to warm up every few days in winter.
+    "coldBelowC": 7,
+    "maxWarmth": 30000,
+    "coldAt": 21000,
+    "freezingAt": 4500,
+    "warmUpPerTick": 200,
+    // Warmth regained per tick outdoors when it is not cold.
+    "warmthRecoveryPerTick": 10,
+    // Health 1000 = 5 hearts. With no food a villager dies in about 10 days,
+    // with no warmth in about 5 (our estimates).
+    "maxHealth": 1000,
+    "starvationDamage": 1,
+    "freezingDamage": 2,
+    // Fed and warm: +1 health every this many ticks (empty to full in 50 days).
+    "recoveryEveryTicks": 5,
+    // Original: a wooden house burns 25-30 firewood per winter. One firewood
+    // = 3600 degree-ticks below 7 C, about 27 in a "fair" winter.
+    "firewoodEnergy": 3600,
+    // Per resident: fetch food below 2 meals, up to 5 (several trips at once
+    // for a big household).
+    "homeFoodLowPerResident": 10,
+    "homeFoodFetchPerResident": 25,
+    "homeFirewoodLow": 8,
+    "homeFirewoodFetch": 20
+  },
   "construction": {
     // The original's costs are in "labour" units; one unit = 30 ticks (0.3 game
     // days) of one builder. A wooden house (10) takes one builder 3 days.

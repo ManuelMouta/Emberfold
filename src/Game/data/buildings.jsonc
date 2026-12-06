@@ -20,7 +20,8 @@
       "id": "wooden_house", "name": "Casa de madeira", "category": "Housing",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 16, "stone": 8 } },
-      "housingCapacity": 8, "inactive": true
+      // One family; keeps its own food and firewood (our estimate: 300 weight).
+      "housingCapacity": 8, "homeStorageCapacity": 300
     },
     {
       // Raw materials only, as in the original. Walkable and free; only needs clear ground.

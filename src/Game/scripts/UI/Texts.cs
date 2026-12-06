@@ -72,6 +72,10 @@ public static class Texts
         Sim.Villagers.Activity.FetchingMaterials => "A buscar materiais para uma obra",
         Sim.Villagers.Activity.DeliveringMaterials => "A levar materiais para uma obra",
         Sim.Villagers.Activity.Building => "A construir",
+        Sim.Villagers.Activity.GoingToEat => "A ir comer",
+        Sim.Villagers.Activity.Eating => "A comer",
+        Sim.Villagers.Activity.WarmingUp => "A aquecer-se em casa",
+        Sim.Villagers.Activity.StockingHome => "A abastecer a casa",
         _ => "Sem trabalho",
     };
 

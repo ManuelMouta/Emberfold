@@ -212,6 +212,9 @@ public enum SimEventType : ushort
     /// <summary>A: building slot (or -1 when it became a road), B: building definition index.</summary>
     BuildingCompleted = 6,
     BuildingRemoved = 7,
+
+    /// <summary>A: first name index &lt;&lt; 16 | family name index, B: <see cref="Villagers.DeathCause"/>.</summary>
+    VillagerDied = 8,
 }
 
 /// <summary>Something that happened in the simulation and that the interface may want to show.</summary>

@@ -9,11 +9,24 @@ namespace Banished2.Sim.Tests;
 /// <summary>Small hand-made worlds where every number can be predicted.</summary>
 internal static class Scenario
 {
-    public static Simulation Flat(int size = 64)
+    /// <summary>
+    /// A flat, mild world. Unless <paramref name="pantry"/> is false, a
+    /// settlers' cart full of berries stands in a corner so that villagers can
+    /// eat during long tests.
+    /// </summary>
+    public static Simulation Flat(int size = 64, bool pantry = true, string climate = "mild")
     {
         var grid = new WorldGrid(size, size);
         Array.Fill(grid.Fertility, (byte)50);
-        return Simulation.CreateEmpty(TestWorld.Data, grid);
+        Simulation simulation = Simulation.CreateEmpty(TestWorld.Data, grid, climate);
+        if (pantry)
+        {
+            BuildingDef cart = simulation.Data.Building(GameData.SettlersCartId);
+            int slot = simulation.Buildings.Add(cart, 1, size - cart.Height - 1, cart.Width, cart.Height).Slot;
+            simulation.Buildings.Deposit(slot, simulation.Data.Resource("berries").Index, 20_000);
+        }
+
+        return simulation;
     }
 
     public static void Tree(Simulation simulation, int x, int y, byte growth = 200) =>
@@ -182,7 +195,7 @@ public class LabourerTests
     [Fact]
     public void UnreachableTasksAreLeftOpenAndNotReserved()
     {
-        Simulation simulation = Scenario.Flat();
+        Simulation simulation = Scenario.Flat(pantry: false); // needs play no part here
         for (int y = 0; y < 64; y++)
         {
             simulation.Grid.Terrain[simulation.Grid.Index(40, y)] = (byte)TerrainType.Water;
@@ -193,7 +206,7 @@ public class LabourerTests
         Scenario.Tree(simulation, 50, 20);
         int villager = Scenario.Villager(simulation, 12, 12);
         simulation.Commands.Enqueue(new MarkGatherCommand(50, 20, 50, 20));
-        simulation.Run(2000);
+        simulation.Run(1000); // (well before the villager gets hungry)
 
         Assert.Equal(1, simulation.Tasks.Slots.Count);
         Assert.Equal(-1, simulation.Tasks.ReservedBy(0));
@@ -204,7 +217,7 @@ public class LabourerTests
     [Fact]
     public void FreshTasksFarAwayWaitUntilTheyAreOld()
     {
-        Simulation simulation = Scenario.Flat(128);
+        Simulation simulation = Scenario.Flat(128, pantry: false);
         Scenario.Stockpile(simulation, 2, 2);
         Scenario.Tree(simulation, 120, 120);
         int villager = Scenario.Villager(simulation, 4, 4);
@@ -281,7 +294,7 @@ public class BuildingTests
     [Fact]
     public void RejectedPlacementRaisesAnEvent()
     {
-        Simulation simulation = Scenario.Flat();
+        Simulation simulation = Scenario.Flat(pantry: false);
         simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, 62, 62, 4, 4));
         simulation.Tick();
 

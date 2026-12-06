@@ -1,6 +1,7 @@
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Data;
 using Banished2.Sim.Navigation;
+using Banished2.Sim.World;
 
 namespace Banished2.Sim;
 
@@ -11,10 +12,17 @@ namespace Banished2.Sim;
 /// </summary>
 public static class DevScenarios
 {
+    /// <summary>Food and firewood put in the settlers' cart for the crowd: two years' worth.</summary>
+    private const int CrowdFoodPerVillager = 220;
+    private const int CrowdFirewoodPerHouse = 70;
+    private const int CrowdBarns = 4;
+    private const int CrowdBarnOffset = 22;
+
     /// <summary>
-    /// Fills the settlement up to <paramref name="villagers"/> labourers, adds
-    /// stockpiles around the start and marks every feature within
-    /// <paramref name="radius"/> cells for gathering.
+    /// Fills the settlement up to <paramref name="villagers"/> labourers in
+    /// households of 8, with a finished house for each, two years of food and
+    /// firewood in the cart, stockpiles around the start, and every feature
+    /// within <paramref name="radius"/> cells marked for gathering.
     /// </summary>
     /// <returns>The number of stockpiles placed.</returns>
     public static int AddCrowd(Simulation simulation, int villagers = 300, int radius = 90, int stockpiles = 12)
@@ -46,7 +54,58 @@ public static class DevScenarios
             }
         }
 
+        int berries = simulation.Data.Resource("berries").Index;
+        int firewood = simulation.Data.Resource("firewood").Index;
+        int food = villagers * CrowdFoodPerVillager;
+
+        // Barns among the houses, so nobody walks to the middle to eat.
+        BuildingDef barn = simulation.Data.Building("storage_barn");
+        for (int i = 0; i < CrowdBarns; i++)
+        {
+            int bx = startX + (i % 2 == 0 ? -CrowdBarnOffset : CrowdBarnOffset);
+            int by = startY + (i < 2 ? -CrowdBarnOffset : CrowdBarnOffset);
+            int slot = PlaceCleared(simulation, barn, bx, by, start);
+            if (slot >= 0)
+            {
+                food -= simulation.Buildings.Deposit(slot, berries, food);
+            }
+        }
+
+        // A house for every household, packed around the start (the ground is cleared for them).
+        BuildingDef house = simulation.Data.Building("wooden_house");
+        int houses = 0;
+        int newcomers = Math.Max(0, villagers - simulation.Villagers.Store.Slots.Count);
+        int housesWanted = simulation.Villagers.FamilyCount + ((newcomers + house.HousingCapacity - 1) / house.HousingCapacity);
+        for (int r = 6; r < 60 && houses < housesWanted; r += 5)
+        {
+            for (int dy = -r; dy <= r && houses < housesWanted; dy += 5)
+            {
+                for (int dx = -r; dx <= r && houses < housesWanted; dx += 5)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) >= r - 4
+                        && TryPlaceCleared(simulation, house, startX + dx, startY + dy, start) is int slot and >= 0)
+                    {
+                        // Two meals per resident and some firewood, so the first day is not a stampede.
+                        simulation.Buildings.Deposit(slot, berries, house.HousingCapacity * 10);
+                        simulation.Buildings.Deposit(slot, firewood, 10);
+                        houses++;
+                    }
+                }
+            }
+        }
+
+        for (int slot = 0; slot < simulation.Buildings.Slots.HighWater; slot++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(slot) && simulation.Buildings.DefOf(slot).Id == GameData.SettlersCartId)
+            {
+                simulation.Buildings.Deposit(slot, berries, food);
+                simulation.Buildings.Deposit(slot, firewood, houses * CrowdFirewoodPerHouse);
+                break;
+            }
+        }
+
         int spawned = simulation.Villagers.Store.Slots.Count;
+        int family = simulation.Villagers.NewFamily();
         for (int r = 1; spawned < villagers && r < 80; r++)
         {
             for (int dy = -r; dy <= r && spawned < villagers; dy++)
@@ -63,7 +122,12 @@ public static class DevScenarios
                     int cell = simulation.Grid.Index(x, y);
                     if (nav.CostAt(cell) != NavMap.Blocked && nav.Reachable(start, cell))
                     {
-                        simulation.Villagers.Spawn(spawned % simulation.Data.Names.FamilyNames.Length, cell, simulation.Clock.Tick);
+                        if (spawned % house.HousingCapacity == 0)
+                        {
+                            family = simulation.Villagers.NewFamily();
+                        }
+
+                        simulation.Villagers.Spawn(spawned % simulation.Data.Names.FamilyNames.Length, cell, simulation.Clock.Tick, family);
                         spawned++;
                     }
                 }
@@ -116,6 +180,67 @@ public static class DevScenarios
         }
 
         return placed == 0 ? (startX, startY) : (sumX / placed, sumY / placed);
+    }
+
+    /// <summary>The first spot on rings around (x, y) where <see cref="TryPlaceCleared"/> works, or -1.</summary>
+    private static int PlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
+    {
+        for (int r = 0; r < 20; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r
+                        && TryPlaceCleared(simulation, def, x + dx, y + dy, reachableFrom) is int slot and >= 0)
+                    {
+                        return slot;
+                    }
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Places a finished building after clearing its cells and a one-cell
+    /// border (so it never walls anything in). Returns the slot, or -1 when
+    /// the spot is not allowed or not reachable.
+    /// </summary>
+    private static int TryPlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
+    {
+        WorldGrid grid = simulation.Grid;
+        if (simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height) != PlacementResult.Ok
+            || !grid.InBounds(x - 1, y - 1)
+            || !grid.InBounds(x + def.Width, y + def.Height)
+            || !simulation.Navigation.Reachable(reachableFrom, grid.Index(x - 1, y - 1)))
+        {
+            return -1;
+        }
+
+        for (int cy = y - 1; cy <= y + def.Height; cy++)
+        {
+            for (int cx = x - 1; cx <= x + def.Width; cx++)
+            {
+                int cell = grid.Index(cx, cy);
+                if (simulation.Buildings.BuildingAt(cell) >= 0
+                    || (simulation.Navigation.CostAt(cell) == NavMap.Blocked && grid.Feature[cell] == 0))
+                {
+                    return -1; // the border touches another building or water
+                }
+            }
+        }
+
+        for (int cy = y - 1; cy <= y + def.Height; cy++)
+        {
+            for (int cx = x - 1; cx <= x + def.Width; cx++)
+            {
+                grid.ClearFeature(cx, cy);
+            }
+        }
+
+        return simulation.Buildings.Add(def, x, y, def.Width, def.Height).Slot;
     }
 
     private static bool IsClear(Simulation simulation, int x, int y, int width, int height)

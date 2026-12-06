@@ -4,6 +4,7 @@ using Banished2.Sim;
 using Banished2.Sim.Core;
 using Banished2.Sim.Data;
 using Banished2.Sim.Navigation;
+using Banished2.Sim.Villagers;
 using Banished2.Sim.World;
 
 // Headless performance harness for the simulation core.
@@ -165,9 +166,23 @@ for (int i = 0; i < ticksPerYear; i++)
 
 double crowdMs = ElapsedMs(startTicks);
 long crowdAllocated = GC.GetAllocatedBytesForCurrentThread() - crowdAllocBefore;
+int starved = 0;
+int frozen = 0;
+long firstDeath = -1;
+foreach (SimEvent e in crowd.Events.Pending)
+{
+    if (e.Type == SimEventType.VillagerDied)
+    {
+        starved += e.B == (int)DeathCause.Starvation ? 1 : 0;
+        frozen += e.B == (int)DeathCause.Cold ? 1 : 0;
+        firstDeath = firstDeath < 0 ? e.Tick : firstDeath;
+    }
+}
+
 crowd.Events.Clear();
+Console.WriteLine($"300 aldeões, 1.º ano: {starved} mortos de fome, {frozen} de frio (primeiro no tick {firstDeath})");
 Console.WriteLine(
-    $"300 aldeões: {crowd.Villagers.Store.Slots.Count} vivos, {crowd.Buildings.TotalStock(log) - logsBefore} toros recolhidos num ano, "
+    $"300 aldeões: {crowd.Villagers.Store.Slots.Count} vivos, {crowd.Buildings.Slots.Count} edifícios, {crowd.Buildings.TotalStock(log) - logsBefore} toros recolhidos num ano, "
     + $"{crowd.Tasks.Slots.Count} tarefas por fazer, {crowd.Villagers.Paths.SearchCount} pesquisas de caminho");
 
 results.Add(new Measurement("300 aldeões: tick médio", crowdMs * 1000 / ticksPerYear, "us", 300));
@@ -180,6 +195,10 @@ crowdAllocBefore = GC.GetAllocatedBytesForCurrentThread();
 crowd.Run(ticksPerYear);
 crowd.Events.Clear();
 results.Add(new Measurement("300 aldeões: memória alocada, 2.º ano", (GC.GetAllocatedBytesForCurrentThread() - crowdAllocBefore) / 1024.0, "KB", 64));
+
+// With houses, food and firewood the crowd must live: otherwise the numbers
+// above would measure an empty village.
+results.Add(new Measurement("300 aldeões: mortos em 2 anos", 300 - crowd.Villagers.Store.Slots.Count, "", 6));
 
 startTicks = Stopwatch.GetTimestamp();
 SaveGame.Capture(crowd);

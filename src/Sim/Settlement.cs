@@ -45,9 +45,10 @@ internal static class Settlement
         for (int family = 0; family < difficulty.Families; family++)
         {
             int familyName = simulation.Villagers.PickFamilyName();
+            int household = simulation.Villagers.NewFamily();
             for (int adult = 0; adult < 2 && next < cells.Length; adult++)
             {
-                simulation.Villagers.Spawn(familyName, cells[next++], simulation.Clock.Tick);
+                simulation.Villagers.Spawn(familyName, cells[next++], simulation.Clock.Tick, household);
             }
         }
 

@@ -1,0 +1,601 @@
+using Banished2.Sim.Core;
+using Banished2.Sim.Data;
+using Banished2.Sim.Entities;
+
+namespace Banished2.Sim.Villagers;
+
+/// <summary>
+/// Hunger, cold, health and homes. Villagers eat at home (or, when the house
+/// is empty, at the nearest storage), warm up by their own fire, keep their
+/// house stocked with food and firewood, and die of starvation or cold.
+/// </summary>
+/// <remarks>
+/// Hunger: below the threshold (or earlier, when choosing what to do, if the
+/// food is far) a villager drops whatever it is doing, keeping what it
+/// carries, and goes to eat. Cold has two thresholds: below the first a
+/// villager warms up the next time it chooses what to do; below the second it
+/// drops its work. Houses burn firewood only when someone lives there and it
+/// is cold outside.
+/// </remarks>
+public sealed partial class VillagerSystem
+{
+    private int[] _residents = [];
+    private int[] _familyHome = [];
+    private int _nextFamily;
+    private int _coldDegrees;
+    private long _foodCheckTick = -1;
+    private bool _foodInStorage;
+
+    /// <summary>Set by the simulation once both exist.</summary>
+    internal EventBuffer Events { get; set; } = null!;
+
+    /// <summary>Whole degrees below the cold threshold right now (0 when it is not cold).</summary>
+    public int ColdDegrees => _coldDegrees;
+
+    private NeedsConfig Needs => _data.Config.Needs;
+
+    /// <summary>A new household id; members of a household share a house.</summary>
+    public int NewFamily() => _nextFamily++;
+
+    /// <summary>Households created so far (some may have died out).</summary>
+    public int FamilyCount => _nextFamily;
+
+    /// <summary>The villager's house slot if it still stands, or -1.</summary>
+    public int HomeOf(int slot)
+    {
+        int home = Store.Home[slot];
+        return home >= 0 && _buildings.Slots.IsAlive(new EntityId(home, Store.HomeGeneration[slot])) && _buildings.IsHouse(home)
+            ? home
+            : -1;
+    }
+
+    /// <summary>People living in a house.</summary>
+    public int ResidentsOf(int house)
+    {
+        int count = 0;
+        for (int slot = 0; slot < Store.Slots.HighWater; slot++)
+        {
+            count += Store.Slots.IsAlive(slot) && HomeOf(slot) == house ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private void InitNeeds(int slot)
+    {
+        NeedsConfig needs = Needs;
+
+        // Staggered so the first settlers do not all go to eat at once.
+        Store.Fullness[slot] = needs.MaxFullness - ((slot * 131) % Math.Max(1, (needs.MaxFullness - needs.HungryAt) / 2));
+        Store.Warmth[slot] = needs.MaxWarmth;
+        Store.Health[slot] = needs.MaxHealth;
+    }
+
+    private void SetWeather(float temperatureC) =>
+        _coldDegrees = Math.Max(0, Needs.ColdBelowC - (int)MathF.Floor(temperatureC));
+
+    // --- Body --------------------------------------------------------------------
+
+    /// <summary>Hunger, cold and health for one tick; false when the villager died.</summary>
+    private bool UpdateNeeds(int slot, long tick)
+    {
+        VillagerStore store = Store;
+        NeedsConfig needs = Needs;
+
+        if (store.Fullness[slot] > 0)
+        {
+            store.Fullness[slot]--;
+        }
+        else
+        {
+            store.Health[slot] -= needs.StarvationDamage;
+        }
+
+        if (_coldDegrees > 0)
+        {
+            if (store.FrontKind(slot) != ActionType.WarmUp)
+            {
+                if (store.Warmth[slot] > 0)
+                {
+                    store.Warmth[slot] = Math.Max(0, store.Warmth[slot] - _coldDegrees);
+                }
+                else
+                {
+                    store.Health[slot] -= needs.FreezingDamage;
+                }
+            }
+        }
+        else if (store.Warmth[slot] < needs.MaxWarmth)
+        {
+            store.Warmth[slot] = Math.Min(needs.MaxWarmth, store.Warmth[slot] + needs.WarmthRecoveryPerTick);
+        }
+
+        if (store.Health[slot] <= 0)
+        {
+            Kill(slot, tick, store.Fullness[slot] == 0 ? DeathCause.Starvation : DeathCause.Cold);
+            return false;
+        }
+
+        if (store.Fullness[slot] > 0
+            && store.Warmth[slot] > 0
+            && store.Health[slot] < needs.MaxHealth
+            && (tick + slot) % needs.RecoveryEveryTicks == 0)
+        {
+            store.Health[slot]++;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Time to eat: below the hunger threshold, or close enough to it that
+    /// the walk to the food (twice over, for a margin) would use up the rest.
+    /// Without the walk, villagers working far away starve on the way back.
+    /// </summary>
+    private bool IsHungry(int slot, int cell)
+    {
+        int fullness = Store.Fullness[slot];
+        NeedsConfig needs = Needs;
+        if (fullness < needs.HungryAt)
+        {
+            return true;
+        }
+
+        if (fullness >= needs.MaxFullness - (needs.MealTicks / 2))
+        {
+            return false; // most of a meal now would be wasted
+        }
+
+        int source = FoodSource(slot, cell);
+        int access = source < 0 ? -1 : _buildings.AccessCell(source, cell);
+        return access >= 0 && fullness < needs.HungryAt + (2 * WalkTicks(cell, access));
+    }
+
+    /// <summary>Where the villager would eat: home when it has food, else the nearest storage with food (or -1).</summary>
+    private int FoodSource(int slot, int cell)
+    {
+        int home = HomeOf(slot);
+        return home >= 0 && _buildings.AmountOfCategory(home, ResourceCategory.Food) > 0
+            ? home
+            : FindStockOfCategory(cell, ResourceCategory.Food);
+    }
+
+    /// <summary>Estimated ticks to walk between two cells.</summary>
+    private int WalkTicks(int from, int to)
+    {
+        int cost = _coarse.Estimate(from, to);
+        return cost == int.MaxValue ? 0 : (int)Math.Min(int.MaxValue / 4, (long)cost * _config.TicksPerCell / Speed);
+    }
+
+    /// <summary>A hungry villager carrying food (taking it home, say) eats some of it on the spot.</summary>
+    private void EatFromHand(int slot)
+    {
+        VillagerStore store = Store;
+        NeedsConfig needs = Needs;
+        int resource = store.CarryResource[slot];
+        if (store.Fullness[slot] >= needs.HungryAt
+            || store.CarryAmount[slot] == 0
+            || _data.Resources[resource].Category != ResourceCategory.Food)
+        {
+            return;
+        }
+
+        int eaten = Math.Min(needs.MealSize, store.CarryAmount[slot]);
+        store.CarryAmount[slot] -= eaten;
+        if (store.CarryAmount[slot] == 0)
+        {
+            store.CarryResource[slot] = -1;
+        }
+
+        store.Fullness[slot] = Math.Min(needs.MaxFullness, store.Fullness[slot] + (eaten * needs.MealTicks / needs.MealSize));
+    }
+
+    /// <summary>
+    /// Starving or freezing: drop the current plan, unless it already deals
+    /// with that need or nothing could be done about it anyway.
+    /// </summary>
+    private bool MustDropPlanForNeeds(int slot, long tick)
+    {
+        VillagerStore store = Store;
+        ActionType last = store.LastKind(slot);
+        if (last is ActionType.Eat or ActionType.WarmUp)
+        {
+            return false;
+        }
+
+        NeedsConfig needs = Needs;
+        if (store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick))
+        {
+            return true;
+        }
+
+        if (_coldDegrees == 0 || store.Warmth[slot] >= needs.FreezingAt)
+        {
+            return false;
+        }
+
+        // Freezing: go and warm up, or fetch firewood for a cold house (unless already doing so).
+        int home = HomeOf(slot);
+        return home >= 0 && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home);
+    }
+
+    /// <summary>Drops the plan where the villager stands (snapping to the nearer cell of its step).</summary>
+    private void DropPlanForNeeds(int slot, long tick)
+    {
+        VillagerStore store = Store;
+        if (store.FromCell[slot] != store.ToCell[slot] && store.Progress[slot] * 2 >= store.StepCost[slot])
+        {
+            store.FromCell[slot] = store.ToCell[slot];
+        }
+
+        store.ToCell[slot] = store.FromCell[slot];
+        store.Progress[slot] = 0;
+        Abandon(slot, tick);
+        store.NextDecisionTick[slot] = tick;
+    }
+
+    private bool FoodWithinReach(int slot, long tick)
+    {
+        int home = HomeOf(slot);
+        if (home >= 0 && _buildings.AmountOfCategory(home, ResourceCategory.Food) > 0)
+        {
+            return true;
+        }
+
+        // Same answer for everyone in a tick: worked out once, when first asked.
+        if (_foodCheckTick != tick)
+        {
+            _foodCheckTick = tick;
+            _foodInStorage = false;
+            for (int building = 0; building < _buildings.Slots.HighWater && !_foodInStorage; building++)
+            {
+                _foodInStorage = _buildings.Slots.IsAlive(building)
+                    && _buildings.IsComplete(building)
+                    && _buildings.DefOf(building).IsStorage
+                    && _buildings.AmountOfCategory(building, ResourceCategory.Food) > 0;
+            }
+        }
+
+        return _foodInStorage;
+    }
+
+    private bool CanWarmUpAtHome(int slot)
+    {
+        int home = HomeOf(slot);
+        return home >= 0 && (_buildings.HeatOf(home) > 0 || _buildings.AmountOfCategory(home, ResourceCategory.Fuel) > 0);
+    }
+
+    // --- Plans -------------------------------------------------------------------
+
+    /// <summary>A meal at home, or at the nearest storage when the house has no food.</summary>
+    private bool PlanEat(int slot, int cell)
+    {
+        int source = FoodSource(slot, cell);
+        if (source < 0)
+        {
+            return false;
+        }
+
+        int access = _buildings.AccessCell(source, cell);
+        if (access < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.Eat, source, _buildings.Slots.IdOf(source).Generation);
+        return true;
+    }
+
+    /// <summary>Warm up by the home fire; with no firewood at home, fetch some first.</summary>
+    private bool PlanWarmUp(int slot, int cell)
+    {
+        int home = HomeOf(slot);
+        if (home < 0)
+        {
+            return false;
+        }
+
+        if (!CanWarmUpAtHome(slot))
+        {
+            NeedsConfig needs = Needs;
+            return PlanRestock(slot, cell, home, ResourceCategory.Fuel, needs.HomeFirewoodLow, needs.HomeFirewoodFetch);
+        }
+
+        int access = _buildings.AccessCell(home, cell);
+        if (access < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.WarmUp, home, _buildings.Slots.IdOf(home).Generation);
+        return true;
+    }
+
+    /// <summary>Brings food or firewood home when the house runs low.</summary>
+    private bool PlanRestock(int slot, int cell)
+    {
+        int home = HomeOf(slot);
+        if (home < 0)
+        {
+            return false;
+        }
+
+        NeedsConfig needs = Needs;
+        int residents = Math.Max(1, _residents[home]);
+        return PlanRestock(slot, cell, home, ResourceCategory.Food, residents * needs.HomeFoodLowPerResident, residents * needs.HomeFoodFetchPerResident)
+            || PlanRestock(slot, cell, home, ResourceCategory.Fuel, needs.HomeFirewoodLow, needs.HomeFirewoodFetch);
+    }
+
+    private bool PlanRestock(int slot, int cell, int home, ResourceCategory category, int low, int fetch)
+    {
+        // What is on its way counts, so a household sends one person at a time.
+        int have = _buildings.AmountOfCategory(home, category) + _buildings.ReservedOfCategory(home, category);
+        if (have >= low)
+        {
+            return false;
+        }
+
+        int storage = FindStockOfCategory(cell, category);
+        if (storage < 0)
+        {
+            return false;
+        }
+
+        int resource = _buildings.MostPlentiful(storage, category);
+        int weight = _data.Resources[resource].Weight;
+        int amount = Math.Min(
+            Math.Min(fetch - have, _config.CarryCapacity / weight),
+            Math.Min(_buildings.AmountOf(storage, resource), _buildings.FreeWeight(home) / weight));
+        if (amount <= 0)
+        {
+            return false;
+        }
+
+        int storageAccess = _buildings.AccessCell(storage, cell);
+        int homeAccess = storageAccess < 0 ? -1 : _buildings.AccessCell(home, storageAccess);
+        if (homeAccess < 0)
+        {
+            return false;
+        }
+
+        VillagerStore store = Store;
+        int homeGeneration = _buildings.Slots.IdOf(home).Generation;
+        _buildings.Reserve(home, resource, amount);
+        store.SiteSlot[slot] = home;
+        store.SiteGeneration[slot] = homeGeneration;
+        store.SiteResource[slot] = resource;
+        store.SiteAmount[slot] = amount;
+
+        store.Enqueue(slot, ActionType.MoveTo, storageAccess, 0);
+        store.Enqueue(slot, ActionType.Withdraw, storage, _buildings.Slots.IdOf(storage).Generation, resource, amount);
+        store.Enqueue(slot, ActionType.MoveTo, homeAccess, 0);
+        store.Enqueue(slot, ActionType.Deposit, home, homeGeneration);
+        return true;
+    }
+
+    /// <summary>Closest finished storage (by estimated walk) holding something of a category.</summary>
+    private int FindStockOfCategory(int cell, ResourceCategory category)
+    {
+        int candidates = 0;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (_buildings.Slots.IsAlive(building)
+                && _buildings.IsComplete(building)
+                && _buildings.DefOf(building).IsStorage
+                && _buildings.AmountOfCategory(building, category) > 0)
+            {
+                AddBuildingCandidate(ref candidates, building, cell);
+            }
+        }
+
+        return ClosestByWalk(candidates, cell);
+    }
+
+    // --- Actions -----------------------------------------------------------------
+
+    private void Eat(int slot, int building, int generation)
+    {
+        if (!_buildings.Slots.IsAlive(new EntityId(building, generation)))
+        {
+            return;
+        }
+
+        NeedsConfig needs = Needs;
+        int eaten = 0;
+        while (eaten < needs.MealSize)
+        {
+            int resource = _buildings.MostPlentiful(building, ResourceCategory.Food);
+            if (resource < 0)
+            {
+                break;
+            }
+
+            eaten += _buildings.Withdraw(building, resource, needs.MealSize - eaten);
+        }
+
+        VillagerStore store = Store;
+        store.Fullness[slot] = Math.Min(needs.MaxFullness, store.Fullness[slot] + (eaten * needs.MealTicks / needs.MealSize));
+    }
+
+    /// <summary>One tick by the fire; true when done (warm, or the fire is out).</summary>
+    private bool WarmUp(int slot, int house, int generation)
+    {
+        if (!_buildings.Slots.IsAlive(new EntityId(house, generation)) || !_buildings.IsHouse(house))
+        {
+            return true;
+        }
+
+        if (_buildings.HeatOf(house) <= 0 && !BurnFuel(house))
+        {
+            return true;
+        }
+
+        NeedsConfig needs = Needs;
+        VillagerStore store = Store;
+        store.Warmth[slot] = Math.Min(needs.MaxWarmth, store.Warmth[slot] + needs.WarmUpPerTick);
+        return store.Warmth[slot] >= needs.MaxWarmth;
+    }
+
+    // --- Death -------------------------------------------------------------------
+
+    /// <summary>
+    /// Removes a villager and releases everything it held: its task, the
+    /// goods promised to a site or house, and what it carried (put into the
+    /// nearest storage with room, or lost).
+    /// </summary>
+    private void Kill(int slot, long tick, DeathCause cause)
+    {
+        VillagerStore store = Store;
+        Abandon(slot, tick);
+        if (store.CarryAmount[slot] > 0)
+        {
+            _buildings.DistributeToStorage(store.CarryResource[slot], store.CarryAmount[slot], store.FromCell[slot]);
+            store.CarryAmount[slot] = 0;
+            store.CarryResource[slot] = -1;
+        }
+
+        // The slot is reused, so the event carries the name, not the slot.
+        int name = (store.FirstName[slot] << 16) | store.FamilyName[slot];
+        Events.Add(new SimEvent(SimEventType.VillagerDied, tick, name, (int)cause));
+        store.Remove(slot);
+    }
+
+    // --- Houses ------------------------------------------------------------------
+
+    /// <summary>
+    /// Homeless households move into a house: first one where their family
+    /// already lives (if there is room), otherwise the first empty house in
+    /// slot order. Run once a day.
+    /// </summary>
+    private void AssignHomes()
+    {
+        VillagerStore store = Store;
+        if (_familyHome.Length < _nextFamily)
+        {
+            _familyHome = new int[Math.Max(_nextFamily, _familyHome.Length * 2)];
+        }
+
+        Array.Fill(_familyHome, -1, 0, _nextFamily);
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot))
+            {
+                int home = HomeOf(slot);
+                if (home >= 0)
+                {
+                    _familyHome[store.Family[slot]] = home;
+                }
+                else
+                {
+                    store.Home[slot] = -1;
+                }
+            }
+        }
+
+        int nextFree = 0;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (!store.Slots.IsAlive(slot) || store.Home[slot] >= 0)
+            {
+                continue;
+            }
+
+            int family = store.Family[slot];
+            int house = _familyHome[family];
+            if (house < 0 || _residents[house] >= _buildings.DefOf(house).HousingCapacity)
+            {
+                house = -1;
+                for (; nextFree < _buildings.Slots.HighWater; nextFree++)
+                {
+                    if (_buildings.Slots.IsAlive(nextFree) && _buildings.IsHouse(nextFree) && _residents[nextFree] == 0)
+                    {
+                        house = nextFree;
+                        break;
+                    }
+                }
+
+                if (house < 0)
+                {
+                    continue; // no empty house: stays homeless, but family members may still join theirs
+                }
+            }
+
+            store.Home[slot] = house;
+            store.HomeGeneration[slot] = _buildings.Slots.IdOf(house).Generation;
+            _residents[house]++;
+            _familyHome[family] = house;
+        }
+    }
+
+    /// <summary>
+    /// Residents per house, counted afresh at the start of every tick (never
+    /// carried over, so a loaded game sees exactly the same numbers).
+    /// </summary>
+    private void CountResidents()
+    {
+        if (_residents.Length < _buildings.Slots.HighWater)
+        {
+            _residents = new int[Math.Max(_buildings.Slots.HighWater, _residents.Length * 2)];
+        }
+
+        Array.Clear(_residents);
+        VillagerStore store = Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot))
+            {
+                int home = HomeOf(slot);
+                if (home >= 0)
+                {
+                    _residents[home]++;
+                }
+            }
+        }
+    }
+
+    /// <summary>Lived-in houses burn heat while it is cold, and firewood to keep the fire going.</summary>
+    private void HeatHouses()
+    {
+        if (_coldDegrees == 0)
+        {
+            return;
+        }
+
+        for (int house = 0; house < _buildings.Slots.HighWater; house++)
+        {
+            if (!_buildings.Slots.IsAlive(house) || _residents[house] == 0 || !_buildings.IsHouse(house))
+            {
+                continue;
+            }
+
+            int heat = _buildings.HeatOf(house) - _coldDegrees;
+            _buildings.SetHeat(house, Math.Max(0, heat));
+            if (heat <= 0)
+            {
+                BurnFuel(house);
+            }
+        }
+    }
+
+    /// <summary>Puts one piece of fuel on the fire; false when the house has none.</summary>
+    private bool BurnFuel(int house)
+    {
+        int fuel = _buildings.MostPlentiful(house, ResourceCategory.Fuel);
+        if (fuel < 0)
+        {
+            return false;
+        }
+
+        _buildings.Withdraw(house, fuel, 1);
+        _buildings.SetHeat(house, _buildings.HeatOf(house) + Needs.FirewoodEnergy);
+        return true;
+    }
+
+    private void WriteNeeds(BinaryWriter writer) => writer.Write(_nextFamily);
+
+    private void ReadNeeds(BinaryReader reader) => _nextFamily = reader.ReadInt32();
+
+    private void AddNeedsTo(ref StateHasher hasher) => hasher.Add(_nextFamily);
+}

@@ -51,6 +51,7 @@ public sealed class Simulation
         Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Villagers.Construction = Construction;
+        Villagers.Events = Events;
         Ecology.Occupancy = Buildings.Occupancy;
     }
 
@@ -217,7 +218,7 @@ public sealed class Simulation
         Timings.Record(SimSystem.Ecology, start);
 
         start = SimTimings.Now();
-        Villagers.Tick(Clock.Tick, Clock.IsStartOfDay);
+        Villagers.Tick(Clock.Tick, Clock.IsStartOfDay, Climate.TemperatureC);
         Construction.Tick(Clock.Tick);
         Timings.Record(SimSystem.Villagers, start);
 

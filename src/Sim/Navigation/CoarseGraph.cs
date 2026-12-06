@@ -62,7 +62,7 @@ public sealed class CoarseGraph
 
     /// <summary>
     /// Estimated cost of walking between two cells, in the same units as
-    /// <see cref="PathFinder"/> (10 per cell of open ground). Returns
+    /// <see cref="PathFinder"/> (<see cref="NavMap.BaseCost"/> per cell of open ground). Returns
     /// <see cref="int.MaxValue"/> when the cells are not connected.
     /// </summary>
     public int Estimate(int fromCell, int toCell)

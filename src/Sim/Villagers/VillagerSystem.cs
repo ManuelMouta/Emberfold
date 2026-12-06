@@ -19,6 +19,10 @@ public enum Activity
     FetchingMaterials,
     DeliveringMaterials,
     Building,
+    GoingToEat,
+    Eating,
+    WarmingUp,
+    StockingHome,
 }
 
 /// <summary>
@@ -41,7 +45,7 @@ public enum Activity
 /// ground takes exactly TicksPerCell ticks per cell.
 /// </para>
 /// </remarks>
-public sealed class VillagerSystem
+public sealed partial class VillagerSystem
 {
     private const int DiagonalNumerator = 181;
     private const int FixedShift = 7;
@@ -93,11 +97,16 @@ public sealed class VillagerSystem
 
     private int Speed => NavMap.BaseCost;
 
-    /// <summary>Creates a villager standing on a cell, with a name picked at random.</summary>
-    public EntityId Spawn(int familyName, int cell, long tick)
+    /// <summary>
+    /// Creates a villager standing on a cell, with a name picked at random, in
+    /// household <paramref name="family"/> (or a new one of its own when -1).
+    /// </summary>
+    public EntityId Spawn(int familyName, int cell, long tick, int family = -1)
     {
         int firstName = _rng.NextInt(_data.Names.FirstNames.Length);
         EntityId id = Store.Add(firstName, familyName, cell, tick);
+        Store.Family[id.Slot] = family >= 0 ? family : NewFamily();
+        InitNeeds(id.Slot);
         Store.NextDecisionTick[id.Slot] = tick + (id.Slot % _config.IdleRecheckTicks);
         (Store.PreviousX[id.Slot], Store.PreviousY[id.Slot]) = Position(id.Slot);
         return id;
@@ -179,7 +188,12 @@ public sealed class VillagerSystem
         {
             ActionType.None => Activity.Idle,
             ActionType.Construct => Activity.Building,
+            ActionType.Eat => Activity.Eating,
+            ActionType.WarmUp => Activity.WarmingUp,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
+            ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
+            ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
+            _ when last == ActionType.Deposit && Store.SiteSlot[slot] >= 0 => Activity.StockingHome,
             ActionType.MoveTo when last == ActionType.Construct => Activity.WalkingToWork,
             ActionType.MoveTo when last == ActionType.DeliverToSite =>
                 Store.NextKind(slot) == ActionType.Withdraw ? Activity.FetchingMaterials : Activity.DeliveringMaterials,
@@ -202,13 +216,22 @@ public sealed class VillagerSystem
         }
     }
 
-    public void Tick(long tick, bool startOfDay)
+    public void Tick(long tick, bool startOfDay, float temperatureC)
     {
         _paths.BeginTick();
+        SetWeather(temperatureC);
         if (startOfDay)
         {
             Rebalance();
         }
+
+        CountResidents();
+        if (startOfDay)
+        {
+            AssignHomes();
+        }
+
+        HeatHouses();
 
         VillagerStore store = Store;
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
@@ -219,6 +242,17 @@ public sealed class VillagerSystem
             }
 
             (store.PreviousX[slot], store.PreviousY[slot]) = Position(slot);
+
+            if (!UpdateNeeds(slot, tick))
+            {
+                continue; // died
+            }
+
+            EatFromHand(slot);
+            if (store.ActionCount[slot] > 0 && MustDropPlanForNeeds(slot, tick))
+            {
+                DropPlanForNeeds(slot, tick);
+            }
 
             if (store.ActionCount[slot] == 0)
             {
@@ -244,10 +278,26 @@ public sealed class VillagerSystem
     {
         VillagerStore store = Store;
         int cell = store.FromCell[slot];
+        NeedsConfig needs = Needs;
+
+        if (IsHungry(slot, cell) && PlanEat(slot, cell))
+        {
+            return;
+        }
+
+        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && PlanWarmUp(slot, cell))
+        {
+            return;
+        }
 
         if (store.CarryAmount[slot] > 0)
         {
             PlanDeposit(slot, cell, tick);
+            return;
+        }
+
+        if (PlanRestock(slot, cell))
+        {
             return;
         }
 
@@ -636,6 +686,19 @@ public sealed class VillagerSystem
                 Construct(slot, front, tick);
                 break;
 
+            case ActionType.Eat:
+                Eat(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
+                break;
+
+            case ActionType.WarmUp:
+                if (WarmUp(slot, store.ActionTarget[front], store.ActionArg[front]))
+                {
+                    store.PopFront(slot);
+                }
+
+                break;
+
             default:
                 store.ClearPlan(slot);
                 break;
@@ -801,6 +864,14 @@ public sealed class VillagerSystem
 
         int stored = _buildings.Deposit(building, store.CarryResource[slot], store.CarryAmount[slot]);
         store.CarryAmount[slot] -= stored;
+
+        // Goods promised to this house have arrived (what did not fit goes to storage).
+        if (store.SiteSlot[slot] == building && store.SiteGeneration[slot] == generation)
+        {
+            _buildings.Unreserve(building, store.SiteResource[slot], store.SiteAmount[slot]);
+            ClearSitePromise(slot);
+        }
+
         if (store.CarryAmount[slot] == 0)
         {
             store.CarryResource[slot] = -1;
@@ -909,6 +980,7 @@ public sealed class VillagerSystem
             writer.Write(target);
         }
 
+        WriteNeeds(writer);
         Store.Write(writer);
     }
 
@@ -920,6 +992,7 @@ public sealed class VillagerSystem
             _professionTargets[i] = reader.ReadInt32();
         }
 
+        ReadNeeds(reader);
         Store.Read(reader);
         SnapPreviousPositions();
     }
@@ -928,6 +1001,7 @@ public sealed class VillagerSystem
     {
         _rng.AddTo(ref hasher);
         hasher.Add<int>(_professionTargets);
+        AddNeedsTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }
