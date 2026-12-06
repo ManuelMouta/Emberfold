@@ -382,6 +382,7 @@
   "activity.ill": "Ill: going home to rest",
   "activity.inHospital": "In hospital",
   "activity.studying": "At school",
+  "activity.fightingFire": "Fighting a fire",
   "activity.none": "No work",
 
   // --- Building panel ---

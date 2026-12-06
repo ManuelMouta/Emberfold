@@ -261,6 +261,15 @@ public enum SimEventType : ushort
     /// <summary>Nomads were taken in. A: how many.</summary>
     NomadsJoined = 18,
 
+    /// <summary>A building caught fire (task 13.1). A: building slot, B: definition index.</summary>
+    FireStarted = 19,
+
+    /// <summary>A building burnt down. A: its former slot, B: definition index.</summary>
+    BuildingBurnt = 20,
+
+    /// <summary>A fire was put out. A: building slot, B: definition index.</summary>
+    FireOut = 21,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

@@ -382,6 +382,7 @@
   "activity.ill": "Doente: vai descansar para casa",
   "activity.inHospital": "Internado no hospital",
   "activity.studying": "Na escola",
+  "activity.fightingFire": "A combater um fogo",
   "activity.none": "Sem trabalho",
 
   // --- Painel do edifício ---

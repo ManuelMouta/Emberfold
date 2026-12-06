@@ -252,6 +252,23 @@
     "sizeMinPercent": 10, "sizeMaxPercent": 30, "afterRefusalPercent": 50,
     "skill": 20, "happiness": 90, "illnessPercent": 40
   },
+  "fire": {
+    // Task 13.1. Original: fire jumps between buildings up to about 4-5 tiles,
+    // more easily when surrounded; wood burns faster than stone; up to 50
+    // villagers fight one fire with water from wells or water near the fire.
+    // Times, chances and amounts of water: our estimates.
+    // A fully flammable building burns down in burnTicks (75 s at 1x); others
+    // take burnTicks x 100 / flammability. Every spreadEveryTicks a fire may jump
+    // to each building within spreadRadius (spreadPercent x its flammability,
+    // less for the water it has had), and to trees next to it. Each bucket of
+    // water sets the fire back waterSlowsTicks; waterToPutOut buckets put it out.
+    "burnTicks": 1500,
+    "spreadRadius": 5, "spreadEveryTicks": 50, "spreadPercent": 4,
+    "treeIgnitePercent": 10, "treeSpreadPercent": 6, "treeBurnTicks": 300, "maxTreesPerFire": 300,
+    "waterToPutOut": 20, "waterSlowsTicks": 40,
+    "fightRadius": 50, "maxFighters": 50, "waterRadius": 20,
+    "fetchTicks": 10, "douseTicks": 10, "runPercent": 200
+  },
   "education": {
     // Task 12.1 (our improvement: schooling speeds up learning, it is not a
     // switch). Pupils from 10 to 15; full schooling after 20 000 ticks of

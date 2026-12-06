@@ -355,6 +355,7 @@ public static partial class Texts
         Sim.Villagers.Activity.Ill => Lang.T("activity.ill"),
         Sim.Villagers.Activity.InHospital => Lang.T("activity.inHospital"),
         Sim.Villagers.Activity.Studying => Lang.T("activity.studying"),
+        Sim.Villagers.Activity.FightingFire => Lang.T("activity.fightingFire"),
         _ => Lang.T("activity.none"),
     };
 

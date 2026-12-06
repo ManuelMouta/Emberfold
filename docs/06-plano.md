@@ -355,13 +355,21 @@ Ordem de trabalho: 12.1, 12.2, 12.3, 12.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói uma escola; constrói a câmara e aceita pelo menos um grupo de nómadas, sem mortes de frio nem de fome (a câmara chega por volta dos anos 4 a 6, por isso teste próprio de 8 anos, em Difícil e Médio); a faixa de população dos 5 anos conta só o crescimento da aldeia, sem os nómadas aceites; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** escola e nómadas medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 13 — Desastres
-| # | Tarefa |
-|---|---|
-| 13.1 | **S** Fogo: propagação entre edifícios e floresta; combate com água dos poços |
-| 13.2 | **S** Tornado |
-| 13.3 | **S** Pragas nas culturas e pomares; doenças do gado |
-| 13.4 | **J** Efeitos visuais e alertas; opção de desligar desastres |
+### Fase 13 — Desastres (em curso)
+
+**Objetivo:** os desastres do original (fogo, tornado, pragas nas culturas e pomares, doença do gado), que se podem desligar ao começar o jogo.
+
+Ordem de trabalho: 13.1, 13.2, 13.3, 13.4.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 13.1 | **S** Opção de desastres no jogo novo (gravada; os jogos antigos abrem sem desastres). Fogo: começa ao acaso em casas, armazéns, mercado, alfaiate e ferreiro; arde até destruir o edifício (a madeira mais depressa do que a pedra); salta para edifícios até 5 células e para a floresta, e de árvore em árvore, com limite. Combate: os adultos saudáveis num raio vão a correr (até 50 por fogo), tiram água de poços ou da margem perto do fogo e despejam-na; a água atrasa o fogo, reduz a propagação e acaba por apagá-lo | Testes: sem desastres não há fogos; um fogo sem água destrói o edifício e quem lá morava fica sem casa; com um poço perto os aldeões apagam-no; o fogo salta para um vizinho próximo e não para um distante; a floresta arde e o fogo acaba; gravar a meio de um fogo e repetir dá o mesmo jogo |
+| 13.2 | **S** Tornado: raro; atravessa o mapa num percurso e destrói árvores, edifícios, aldeões e animais no caminho | Testes: um tornado forçado destrói o que está no caminho e nada fora dele; acaba ao sair do mapa; gravar a meio e repetir dá o mesmo jogo |
+| 13.3 | **S** Pragas: um campo ou pomar infestado perde a colheita desse ano; passa para campos vizinhos com a mesma cultura; repetir a cultura no mesmo campo aumenta o risco. Doença do gado: um pasto doente perde animais durante uns dias e passa a pastos vizinhos com o mesmo animal | Testes: a praga destrói a colheita e passa ao vizinho igual, não ao diferente; repetir a cultura aumenta o risco; o pasto doente perde animais e a doença acaba |
+| 13.4 | **J** Fogo, fumo, ruínas e combate no ecrã; tornado; campos e pastos doentes; avisos; opção no jogo novo | Capturas `--art`, `tools/bench-render.sh` com fogo e tornado, percurso de UI nas duas línguas |
+
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas; com os desastres desligados tudo fica como antes; as gravações das versões anteriores abrem.
+**Desempenho:** no `Sim.Bench`, um fogo num edifício com 50 a combatê-lo, o pior tick de um fogo na floresta e um tornado; tick médio com 300 aldeões abaixo de 0,3 ms e nenhum custo sem desastres ativos.
 
 ### Fase 14 — Mundo e polimento
 | # | Tarefa |

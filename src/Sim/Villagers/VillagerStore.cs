@@ -103,6 +103,12 @@ public enum ActionType : byte
 
     /// <summary>A lesson at the school in slot <c>Target</c> (generation <c>Arg</c>) for <c>Data1</c> ticks (task 12.1).</summary>
     Study = 31,
+
+    /// <summary>Fill a bucket at the water on cell <c>Target</c> for <c>Data1</c> ticks (task 13.1).</summary>
+    FetchWater = 32,
+
+    /// <summary>Throw the bucket on the burning building in slot <c>Target</c> (generation <c>Arg</c>) for <c>Data1</c> ticks.</summary>
+    Douse = 33,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -252,6 +258,9 @@ public sealed class VillagerStore
     /// <summary>Ticks of lessons had at school (task 12.1).</summary>
     public int[] SchoolTicks { get; private set; } = [];
 
+    /// <summary>The burning building this villager is fighting (task 13.1), or -1.</summary>
+    public int[] FireTarget { get; private set; } = [];
+
     public Sex[] Sex { get; private set; } = [];
 
     /// <summary>Tick of birth (negative for settlers born before the game began).</summary>
@@ -361,6 +370,7 @@ public sealed class VillagerStore
         ImmuneTo[slot] = 0;
         ImmuneUntil[slot] = 0;
         SchoolTicks[slot] = 0;
+        FireTarget[slot] = -1;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -496,6 +506,7 @@ public sealed class VillagerStore
             writer.Write(ImmuneTo[slot]);
             writer.Write(ImmuneUntil[slot]);
             writer.Write(SchoolTicks[slot]);
+            writer.Write(FireTarget[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -569,6 +580,7 @@ public sealed class VillagerStore
                 ? (reader.ReadByte(), reader.ReadInt64(), reader.ReadByte(), reader.ReadInt64())
                 : ((byte)0, 0L, (byte)0, 0L);
             SchoolTicks[slot] = SaveFormat.Version >= 24 ? reader.ReadInt32() : 0;
+            FireTarget[slot] = SaveFormat.Version >= 27 ? reader.ReadInt32() : -1;
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
@@ -657,6 +669,7 @@ public sealed class VillagerStore
         hasher.Add<byte>(ImmuneTo.AsSpan(0, count));
         hasher.Add<long>(ImmuneUntil.AsSpan(0, count));
         hasher.Add<int>(SchoolTicks.AsSpan(0, count));
+        hasher.Add<int>(FireTarget.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -720,6 +733,7 @@ public sealed class VillagerStore
         ImmuneTo = Grow(ImmuneTo, capacity);
         ImmuneUntil = Grow(ImmuneUntil, capacity);
         SchoolTicks = Grow(SchoolTicks, capacity);
+        FireTarget = Grow(FireTarget, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);

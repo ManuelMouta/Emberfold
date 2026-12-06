@@ -331,6 +331,15 @@ public sealed record BuildingDef
     /// <summary>The town hall (task 12.2): the village's records, and where nomads ask to join.</summary>
     public bool IsTownHall { get; set; }
 
+    /// <summary>Chance a fire starts here on a given day, per 100 000 (task 13.1).</summary>
+    public int FireChance { get; set; }
+
+    /// <summary>How fast it burns and how easily fire jumps to it, in percent (0: never burns).</summary>
+    public int Flammability { get; set; }
+
+    /// <summary>Villagers fetch water here to fight fires (wells).</summary>
+    public bool WaterSource { get; set; }
+
     /// <summary>Pupils a staffed school takes (task 12.1).</summary>
     public int Pupils { get; set; }
 
@@ -1299,6 +1308,53 @@ public sealed record TradeConfig
     public int IllnessPer10000 { get; set; } = 500;
 }
 
+/// <summary>Fire (task 13.1). See config.jsonc.</summary>
+public sealed record FireConfig
+{
+    /// <summary>Ticks a fully flammable building takes to burn down.</summary>
+    public int BurnTicks { get; set; } = 1500;
+
+    /// <summary>Fire may jump to buildings this many cells from the burning one.</summary>
+    public int SpreadRadius { get; set; } = 5;
+
+    public int SpreadEveryTicks { get; set; } = 50;
+
+    /// <summary>Chance of a jump per check, in percent, for a fully flammable neighbour.</summary>
+    public int SpreadPercent { get; set; } = 4;
+
+    /// <summary>Chance per check that a burning building sets a tree next to it alight, in percent.</summary>
+    public int TreeIgnitePercent { get; set; } = 10;
+
+    /// <summary>Chance per check that a burning tree sets each tree next to it alight, in percent.</summary>
+    public int TreeSpreadPercent { get; set; } = 6;
+
+    public int TreeBurnTicks { get; set; } = 300;
+
+    /// <summary>Most trees one fire burns before it dies out.</summary>
+    public int MaxTreesPerFire { get; set; } = 300;
+
+    /// <summary>Buckets of water that put a fire out.</summary>
+    public int WaterToPutOut { get; set; } = 20;
+
+    /// <summary>Each bucket sets the fire back this many ticks.</summary>
+    public int WaterSlowsTicks { get; set; } = 40;
+
+    /// <summary>Villagers within this many cells come to fight a fire.</summary>
+    public int FightRadius { get; set; } = 50;
+
+    public int MaxFighters { get; set; } = 50;
+
+    /// <summary>Water is looked for only this near the fire (wells, or the shore).</summary>
+    public int WaterRadius { get; set; } = 20;
+
+    public int FetchTicks { get; set; } = 10;
+
+    public int DouseTicks { get; set; } = 10;
+
+    /// <summary>Firefighters' speed, in percent of walking.</summary>
+    public int RunPercent { get; set; } = 200;
+}
+
 /// <summary>Nomads (task 12.3). See config.jsonc.</summary>
 public sealed record NomadConfig
 {
@@ -1366,6 +1422,8 @@ public sealed record SimConfig
     public EducationConfig Education { get; set; } = new();
 
     public NomadConfig Nomads { get; set; } = new();
+
+    public FireConfig Fire { get; set; } = new();
 
     public TradeConfig Trade { get; set; } = new();
 

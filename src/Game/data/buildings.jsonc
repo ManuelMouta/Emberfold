@@ -4,6 +4,11 @@
   // were not found in the sources and are our own choice.
   // Storage capacities are in weight units (a log weighs 11, a stone 15).
   // "inactive": true marks buildings whose function arrives in a later phase.
+  // Fire (task 13.1): "fireChance" is the chance a fire starts on a given day,
+  // per 100 000 (our estimate; the original only says fires start in houses,
+  // barns, markets, tailors and blacksmiths); "flammability" (percent) is how
+  // fast a building burns and how easily fire jumps to it (wood 100, stone
+  // less, 0 never burns). Wells are "waterSource" for fighting fires.
   "buildings": [
     {
       // What the settlers arrive with: holds the starting goods and only gives
@@ -18,6 +23,7 @@
     },
     {
       "id": "wooden_house", "name": "Casa de madeira", "nameEn": "Wooden house", "category": "Housing",
+      "fireChance": 6, "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 16, "stone": 8 } },
       // One family; keeps its own food and firewood (our estimate: 300 weight).
@@ -32,6 +38,7 @@
     },
     {
       "id": "storage_barn", "name": "Celeiro", "nameEn": "Storage barn", "category": "Storage",
+      "fireChance": 5, "flammability": 100,
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },
       "storageCapacity": 6000,
@@ -39,6 +46,7 @@
     },
     {
       "id": "gatherers_hut", "name": "Cabana de recolector", "nameEn": "Gatherer's hut", "category": "Food",
+      "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
       // Original: about 750 food per gatherer a year in a good spot.
@@ -46,6 +54,7 @@
     },
     {
       "id": "hunting_cabin", "name": "Cabana de caçador", "nameEn": "Hunting cabin", "category": "Food",
+      "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 54, "stone": 12 } },
       "workers": 3, "profession": "Hunter", "workDiameter": 67.5,
@@ -63,6 +72,7 @@
     },
     {
       "id": "wood_cutter", "name": "Cortador de lenha", "nameEn": "Wood cutter", "category": "Production",
+      "flammability": 100,
       "width": 4, "height": 3, // estimate
       "cost": { "labor": 45, "items": { "log": 24, "stone": 8 } },
       "workers": 1, "profession": "WoodCutter",
@@ -73,6 +83,7 @@
     },
     {
       "id": "forester_lodge", "name": "Cabana do florestador", "nameEn": "Forester's lodge", "category": "Production",
+      "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 32, "stone": 12 } },
       "workers": 4, "profession": "Forester", "workDiameter": 61,
@@ -81,6 +92,7 @@
     },
     {
       "id": "blacksmith", "name": "Ferreiro", "nameEn": "Blacksmith", "category": "Production",
+      "fireChance": 12, "flammability": 80,
       "width": 5, "height": 4, // estimate
       "cost": { "labor": 90, "items": { "log": 55, "stone": 32, "iron": 32 } },
       "workers": 1, "profession": "Blacksmith",
@@ -113,6 +125,7 @@
       // enough); the catch grows with the water in the circle; fish run out
       // where docks overlap. Size, circle and catch are our estimates.
       "id": "fishing_dock", "name": "Cais de pesca", "nameEn": "Fishing dock", "category": "Food",
+      "flammability": 100,
       "width": 4, "height": 3, "needsShore": true,
       "cost": { "labor": 45, "items": { "log": 30, "stone": 16 } },
       "workers": 4, "profession": "Fisher", "workDiameter": 40,
@@ -167,6 +180,7 @@
       // Original: 80 labour, 32 logs, 48 stone, 16 iron; 1 tailor; hide coat
       // (2 leather), wool coat (2 wool) or warm coat (2 leather + 2 wool).
       "id": "tailor", "name": "Alfaiate", "nameEn": "Tailor", "category": "Production",
+      "fireChance": 8, "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 80, "items": { "log": 32, "stone": 48, "iron": 16 } },
       "workers": 1, "profession": "Tailor",
@@ -181,6 +195,7 @@
       // Original: 10 labour, 24 logs, 40 stone, 10 iron; one family; stays warm
       // with about half the firewood (our figure: 55% of a wooden house's).
       "id": "stone_house", "name": "Casa de pedra", "nameEn": "Stone house", "category": "Housing",
+      "fireChance": 3, "flammability": 40,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 24, "stone": 40, "iron": 10 } },
       "housingCapacity": 8, "homeStorageCapacity": 300, "fuelUsePercent": 55
@@ -190,6 +205,7 @@
       // house of their own. No births there (our reading); families move out to
       // an empty house as soon as one exists. Size and room are our estimates.
       "id": "boarding_house", "name": "Pensão", "nameEn": "Boarding house", "category": "Housing",
+      "fireChance": 6, "flammability": 100,
       "width": 6, "height": 5,
       "cost": { "labor": 150, "items": { "log": 100, "stone": 45 } },
       "housingCapacity": 25, "households": 5, "homeStorageCapacity": 900
@@ -213,6 +229,7 @@
       // Phase 10. Original: 80 labour, 4 logs, 40 stone; no workers; people
       // stop by it, and it cheers the homes around. Size and reach: our estimates.
       "id": "well", "name": "Poço", "nameEn": "Well", "category": "Services",
+      "waterSource": true,
       "width": 2, "height": 2,
       "cost": { "labor": 80, "items": { "log": 4, "stone": 40 } },
       "happinessNearby": 5, "happinessRadius": 20
@@ -221,6 +238,7 @@
       // Original: 150 labour, 50 logs, 130 stone, 30 iron; 1 cleric; happiness
       // for up to 200 villagers. Size: our estimate.
       "id": "chapel", "name": "Capela", "nameEn": "Chapel", "category": "Services",
+      "flammability": 40,
       "width": 5, "height": 7,
       "cost": { "labor": 150, "items": { "log": 50, "stone": 130, "iron": 30 } },
       "workers": 1, "profession": "Cleric", "seats": 200
@@ -230,6 +248,7 @@
       // 100 wheat, 60 berries or 30 of an orchard fruit; cheers the homes around.
       // Brewing time (as long as a coat, so meals do not cut it short) and reach: our estimates.
       "id": "tavern", "name": "Taberna", "nameEn": "Tavern", "category": "Services",
+      "flammability": 100,
       "width": 5, "height": 5,
       "cost": { "labor": 90, "items": { "log": 52, "stone": 12, "iron": 20 } },
       "workers": 1, "profession": "Brewer",
@@ -259,6 +278,7 @@
       // herbs only under grown trees, more where the forest is dense. A herb
       // gives back half a heart (uneducated). Trip size and pace: our estimates.
       "id": "herbalist", "name": "Ervanário", "nameEn": "Herbalist", "category": "Services",
+      "flammability": 100,
       "width": 4, "height": 4,
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
       "workers": 2, "profession": "Herbalist", "workDiameter": 62,
@@ -269,6 +289,7 @@
       // Original: 150 labour, 52 logs, 78 stone, 32 iron; 1 physician; 30
       // patients; cures better with herbs; the sick inside do not spread it.
       "id": "hospital", "name": "Hospital", "nameEn": "Hospital", "category": "Services",
+      "flammability": 60,
       "width": 6, "height": 6,
       "cost": { "labor": 150, "items": { "log": 52, "stone": 78, "iron": 32 } },
       "workers": 1, "profession": "Physician", "beds": 30
@@ -279,6 +300,7 @@
       // it take what they consume there; counts as "shopping" for happiness.
       // Size and starting vendors (4): our estimates.
       "id": "market", "name": "Mercado", "nameEn": "Market", "category": "Storage",
+      "fireChance": 5, "flammability": 100,
       "width": 8, "height": 8,
       "cost": { "labor": 100, "items": { "log": 58, "stone": 62, "iron": 40 } },
       "workers": 25, "startingWorkers": 4, "profession": "Vendor", "workDiameter": 90,
@@ -291,6 +313,7 @@
       // carry goods there up to the targets set; 60 000 of room; counts as
       // "shopping" for happiness. Labour, size, traders and room: our estimates.
       "id": "trading_post", "name": "Posto de comércio", "nameEn": "Trading post", "category": "Storage",
+      "flammability": 100,
       "width": 6, "height": 6, "needsShore": true, "needsBigRiver": true,
       "cost": { "labor": 120, "items": { "log": 82, "stone": 80, "iron": 40 } },
       "workers": 3, "profession": "Trader", "isTradingPost": true,
@@ -301,6 +324,7 @@
       // Phase 12. Original: 80 labour, 50 logs, 16 stone, 16 iron; 1 teacher;
       // 20 pupils. Size: our estimate.
       "id": "school", "name": "Escola", "nameEn": "School", "category": "Services",
+      "flammability": 80,
       "width": 5, "height": 5,
       "cost": { "labor": 80, "items": { "log": 50, "stone": 16, "iron": 16 } },
       "workers": 1, "profession": "Teacher", "pupils": 20
@@ -309,6 +333,7 @@
       // Original: 160 labour, 63 logs, 124 stone, 48 iron; no workers; the
       // village's records, and nomads wait at its door. Size: our estimate.
       "id": "town_hall", "name": "Câmara municipal", "nameEn": "Town hall", "category": "Services",
+      "flammability": 40,
       "width": 7, "height": 6,
       "cost": { "labor": 160, "items": { "log": 63, "stone": 124, "iron": 48 } },
       "isTownHall": true

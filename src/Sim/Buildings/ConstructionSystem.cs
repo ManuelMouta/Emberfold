@@ -75,8 +75,20 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
     /// storage building's goods move to other storage. Returns are put straight
     /// into the nearest storage with room (nobody carries them).
     /// </summary>
-    public void Demolish(int slot, long tick)
+    public void Demolish(int slot, long tick) => Remove(slot, tick, keepGoods: true);
+
+    /// <summary>A building burnt down or blown away (Phase 13): everything in it is lost.</summary>
+    internal void Destroy(int slot, long tick) => Remove(slot, tick, keepGoods: false);
+
+    private void Remove(int slot, long tick, bool keepGoods)
     {
+        if (!keepGoods)
+        {
+            buildings.Remove(slot);
+            events.Add(new SimEvent(SimEventType.BuildingRemoved, tick, slot));
+            return;
+        }
+
         BuildingDef def = buildings.DefOf(slot);
         (int x, int y, _, _) = buildings.RectOf(slot);
         int near = grid.Index(x, y);

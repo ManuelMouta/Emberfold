@@ -37,6 +37,7 @@ public enum Activity
     Ill,
     InHospital,
     Studying,
+    FightingFire,
 }
 
 /// <summary>
@@ -253,6 +254,8 @@ public sealed partial class VillagerSystem
             ActionType.Extract => Activity.Digging,
             ActionType.Treat => Activity.InHospital,
             ActionType.Study => Activity.Studying,
+            ActionType.FetchWater or ActionType.Douse => Activity.FightingFire,
+            ActionType.MoveTo when last is ActionType.FetchWater or ActionType.Douse => Activity.FightingFire,
             ActionType.MoveTo when last == ActionType.Study => Activity.Studying,
             ActionType.Rest when Store.Disease[slot] != 0 => Activity.Ill,
             ActionType.MoveTo when last == ActionType.Treat || (last == ActionType.Rest && Store.Disease[slot] != 0) => Activity.Ill,
@@ -321,6 +324,7 @@ public sealed partial class VillagerSystem
         }
 
         HeatHouses();
+        RecruitFirefighters(tick);
 
         VillagerStore store = Store;
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
@@ -410,6 +414,12 @@ public sealed partial class VillagerSystem
             }
 
             store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            return;
+        }
+
+        // Healthy adults near a fire fight it (task 13.1): sickness, cold and hunger come first.
+        if (store.FireTarget[slot] >= 0 && store.Disease[slot] == 0 && PlanFightFire(slot, cell))
+        {
             return;
         }
 
@@ -974,6 +984,18 @@ public sealed partial class VillagerSystem
                 Study(slot, front);
                 break;
 
+            case ActionType.FetchWater:
+                if (--store.ActionData1[front] <= 0)
+                {
+                    store.PopFront(slot);
+                }
+
+                break;
+
+            case ActionType.Douse:
+                Douse(slot, front, tick);
+                break;
+
             case ActionType.Treat:
                 Treat(slot, front);
                 break;
@@ -1152,6 +1174,10 @@ public sealed partial class VillagerSystem
         }
 
         int stepCost = cost * _config.TicksPerCell * (100 + _snowSlowdown) / 100;
+        if (store.FireTarget[slot] >= 0)
+        {
+            stepCost = Math.Max(1, stepCost * 100 / _data.Config.Fire.RunPercent); // firefighters run
+        }
         bool diagonal = (next % _grid.Width) != (from % _grid.Width) && (next / _grid.Width) != (from / _grid.Width);
         if (diagonal)
         {

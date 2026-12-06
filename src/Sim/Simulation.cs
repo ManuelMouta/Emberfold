@@ -18,7 +18,8 @@ public sealed record NewGameParams(
     MapGenParams Map,
     string ClimateId = "fair",
     string DifficultyId = "medium",
-    string VillageName = "Nova Aldeia");
+    string VillageName = "Nova Aldeia",
+    bool Disasters = false);
 
 /// <summary>
 /// The whole game state plus the fixed-step update that advances it.
@@ -56,6 +57,9 @@ public sealed class Simulation
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
         Nomads = new Villagers.NomadSystem(data, Buildings, Villagers, parameters.Map.Seed);
+        Fire = new Disasters.FireSystem(data, grid, Buildings, Tasks, parameters.Disasters, parameters.Map.Seed);
+        Fire.Destroy = Construction.Destroy;
+        Villagers.Fire = Fire;
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
@@ -106,6 +110,9 @@ public sealed class Simulation
 
     /// <summary>Nomads asking to join (task 12.3).</summary>
     public Villagers.NomadSystem Nomads { get; }
+
+    /// <summary>Fires (task 13.1).</summary>
+    public Disasters.FireSystem Fire { get; }
 
     /// <summary>Trading posts and merchants (tasks 11.2 and 11.3).</summary>
     public Trade.TradeSystem Trade { get; }
@@ -172,9 +179,9 @@ public sealed class Simulation
     /// <summary>
     /// A simulation on a hand-made map with nobody on it, for exact scenario tests.
     /// </summary>
-    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild")
+    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false)
     {
-        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste");
+        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste", disasters);
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
         simulation.Ecology.SetCapacityFromMap(grid);
         simulation.Fish.Initialize(grid, fill: true);
@@ -251,7 +258,10 @@ public sealed class Simulation
             Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear);
             Trade.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Seeds, Events, Villagers.IllnessFromVisitors);
             Nomads.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Events);
+            Fire.UpdateDay(Clock.Tick, Events);
         }
+
+        Fire.Tick(Clock.Tick, Events);
 
         Timings.Record(SimSystem.Climate, start);
 
@@ -315,6 +325,7 @@ public sealed class Simulation
         Commands.AddPendingTo(ref hasher);
         Trade.AddTo(ref hasher);
         Nomads.AddTo(ref hasher);
+        Fire.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
 
         return hasher;
