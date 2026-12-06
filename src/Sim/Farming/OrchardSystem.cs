@@ -69,7 +69,7 @@ public static class OrchardSystem
         return (int)((long)tree.FruitPerTree * MaturityPercent(config, ageDays) * health * summerPercent / (100L * 100 * 100));
     }
 
-    public static void UpdateDay(BuildingStore buildings, SimConfig config, bool startOfYear, int temperatureC)
+    public static void UpdateDay(BuildingStore buildings, SimConfig config, SeedBank seeds, bool startOfYear, int temperatureC)
     {
         OrchardConfig orchard = config.Orchard;
         for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
@@ -80,6 +80,19 @@ public static class OrchardSystem
             }
 
             int planted = buildings.CropPlanted(slot);
+            if (planted == 0 && !seeds.KnowsTree(buildings.NextCropOf(slot)))
+            {
+                // Nothing planted and no saplings of the chosen tree: take the first tree the village has.
+                for (int kind = 0; kind < orchard.Trees.Length; kind++)
+                {
+                    if (seeds.KnowsTree(kind))
+                    {
+                        buildings.ChooseCrop(slot, kind);
+                        break;
+                    }
+                }
+            }
+
             int age = planted > 0 ? buildings.OrchardAgeDays(slot) + 1 : 0;
             if (age >= orchard.MaxAgeYears * DaysPerYear)
             {

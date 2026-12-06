@@ -58,7 +58,20 @@ public static class LivestockSystem
             int products = buildings.ProductsOf(pasture);
             if (animals == 0)
             {
-                // Empty: take the chosen kind, and its breeding pair if the village has that kind.
+                // Empty: take the chosen kind (or, if the village has none of it, the first kind it has),
+                // and its breeding pair.
+                if (!seeds.KnowsAnimal(buildings.NextCropOf(pasture)))
+                {
+                    for (int other = 0; other < livestock.Animals.Length; other++)
+                    {
+                        if (seeds.KnowsAnimal(other))
+                        {
+                            buildings.ChooseCrop(pasture, other);
+                            break;
+                        }
+                    }
+                }
+
                 buildings.StartCropYear(pasture);
                 int kind = buildings.CropOf(pasture);
                 animals = seeds.KnowsAnimal(kind) ? livestock.BreedingStock : 0;

@@ -80,6 +80,37 @@ public sealed partial class VillagerSystem
         }
     }
 
+    /// <summary>
+    /// Starving with food in hand (fetching it for home, carrying a harvest):
+    /// eat a meal of it on the spot. What is left still goes where it was going.
+    /// </summary>
+    private bool EatWhatIsCarried(int slot)
+    {
+        VillagerStore store = Store;
+        int resource = store.CarryResource[slot];
+        if (store.CarryAmount[slot] <= 0 || resource < 0 || _data.Resources[resource].Category != ResourceCategory.Food)
+        {
+            return false;
+        }
+
+        NeedsConfig needs = Needs;
+        int eaten = Math.Min(needs.MealSize, store.CarryAmount[slot]);
+        store.CarryAmount[slot] -= eaten;
+        store.Fullness[slot] = Math.Min(needs.MaxFullness, eaten * needs.MealTicks / needs.MealSize);
+        FoodGroup group = _data.Resources[resource].Group;
+        if (group != FoodGroup.None)
+        {
+            store.LastAte[(slot * VillagerStore.FoodGroups) + (int)group - 1] = Day(_now);
+        }
+
+        if (store.CarryAmount[slot] == 0)
+        {
+            store.CarryResource[slot] = -1;
+        }
+
+        return true;
+    }
+
     // --- Diet (task 8.6) ---------------------------------------------------------
 
     /// <summary>Set when loading a save from before the diet: everyone counts as having eaten everything today.</summary>
@@ -214,7 +245,7 @@ public sealed partial class VillagerSystem
         {
             store.Fullness[slot]--;
         }
-        else
+        else if (!EatWhatIsCarried(slot))
         {
             store.Health[slot] -= needs.StarvationDamage;
         }
@@ -381,7 +412,8 @@ public sealed partial class VillagerSystem
         // doing so). This comes before hunger, even on the way to a meal:
         // the cold kills faster.
         NeedsConfig needs = Needs;
-        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt)
+        bool starving = store.Fullness[slot] < needs.HungryAt / 4 && store.Warmth[slot] > needs.FreezingAt;
+        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving)
         {
             int home = HomeOf(slot);
             if (home >= 0

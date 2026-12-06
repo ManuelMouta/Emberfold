@@ -119,6 +119,42 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement("Peixe: memória por pescaria", (GC.GetAllocatedBytesForCurrentThread() - fishAlloc) / (double)Trips, "B", 0.5));
 }
 
+// --- Orchards and pastures (Phase 8): their daily update over a village with 20 of each ---
+{
+    Simulation farm = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed), "fair", "easy"));
+    int placed = 0;
+    foreach (string id in (ReadOnlySpan<string>)["orchard", "pasture"])
+    {
+        BuildingDef def = data.Building(id);
+        for (int y = 8; y < farm.Grid.Height - 20 && placed < (id == "orchard" ? 20 : 40); y += 13)
+        {
+            for (int x = 8; x < farm.Grid.Width - 20 && placed < (id == "orchard" ? 20 : 40); x += 13)
+            {
+                if (farm.Buildings.CheckPlacement(def, x, y, 12, 12) == Banished2.Sim.Buildings.PlacementResult.Ok)
+                {
+                    int slot = farm.Buildings.Add(def, x, y, 12, 12).Slot;
+                    farm.Buildings.SetCrop(slot, Banished2.Sim.Buildings.CropStage.Growing, 0, 24, 0, 100);
+                    farm.Buildings.SetOrchardAge(slot, 8 * 360);
+                    placed++;
+                }
+            }
+        }
+    }
+
+    const int FarmDays = 3600;
+    long farmAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int day = 0; day < FarmDays; day++)
+    {
+        Banished2.Sim.Farming.OrchardSystem.UpdateDay(farm.Buildings, data.Config, farm.Seeds, day % 360 == 0, 15);
+        Banished2.Sim.Farming.LivestockSystem.UpdateDay(farm.Buildings, farm.Grid, data.Config, farm.Seeds, day % 360 == 0);
+    }
+
+    Console.WriteLine($"Pomares e pastos medidos: {placed}");
+    results.Add(new Measurement("Pomares e pastos (40): um dia", ElapsedMs(startTicks) * 1000 / FarmDays, "us", 50));
+    results.Add(new Measurement("Pomares e pastos: memória por dia", (GC.GetAllocatedBytesForCurrentThread() - farmAlloc) / (double)FarmDays, "B", 0.5));
+}
+
 // --- Hash, save, load ---------------------------------------------------
 startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();

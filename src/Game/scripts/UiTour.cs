@@ -379,6 +379,27 @@ public partial class UiTour : Node
         Expect(hut >= 0, "a gatherer's hut could be placed");
         await ShowBuildingPanel(session, hut, "raio-de-trabalho", distance: 90f);
 
+        // Phase 8: the panels of an orchard and a pasture.
+        foreach ((string id, string shot) in new[] { ("orchard", "painel-pomar"), ("pasture", "painel-pasto") })
+        {
+            Sim.Data.BuildingDef def = sim.Data.Building(id);
+            int placed = -1;
+            for (int dx = -20; dx <= 20 && placed < 0; dx += 3)
+            {
+                for (int dy = 8; dy <= 30 && placed < 0; dy += 3)
+                {
+                    if (sim.Buildings.CheckPlacement(def, hx + dx, hy + dy, 8, 8) == Sim.Buildings.PlacementResult.Ok)
+                    {
+                        placed = sim.Buildings.Add(def, hx + dx, hy + dy, 8, 8).Slot;
+                    }
+                }
+            }
+
+            Expect(placed >= 0, $"a {id} could be placed");
+            sim.Run(sim.Data.Config.Time.TicksPerDay * 3);
+            await ShowBuildingPanel(session, placed, shot, distance: 35f);
+        }
+
         // Need icons: an empty house and a hungry villager (forced here, to look at them).
         foreach (Sim.Data.ResourceDef resource in sim.Data.Resources)
         {

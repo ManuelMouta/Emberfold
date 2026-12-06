@@ -112,10 +112,25 @@ public class ReferenceBotTests
         var bot = new ReferenceBot();
         int deaths = 0;
         int births = 0;
+        int otherProtein = 0;
+        string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
         for (int i = 0; i <= 5 * TicksPerYear; i++)
         {
             bot.Update(simulation);
             simulation.Tick();
+            if (i % 3000 == 0)
+            {
+                // Phase 8: protein besides venison, anywhere in the village at some point.
+                foreach (string protein in proteins)
+                {
+                    int resource = simulation.Data.Resource(protein).Index;
+                    for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+                    {
+                        otherProtein += simulation.Buildings.Slots.IsAlive(b) ? simulation.Buildings.AmountOf(b, resource) : 0;
+                    }
+                }
+            }
+
             foreach (SimEvent e in simulation.Events.Pending)
             {
                 deaths += e.Type == SimEventType.VillagerDied && e.B != (int)DeathCause.OldAge ? 1 : 0;
@@ -128,6 +143,21 @@ public class ReferenceBotTests
         Assert.Equal(0, deaths);
         Assert.True(births > 15, $"births: {births}");
         Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
+
+        // Phase 8 ready criterion: at least two crops in the fields and a second source of protein.
+        var crops = new HashSet<int>();
+        var fields = new List<string>();
+        for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.DefOf(b).IsField)
+            {
+                crops.Add(simulation.Buildings.CropOf(b));
+                fields.Add($"{simulation.Buildings.CropOf(b)}/{simulation.Buildings.NextCropOf(b)}/{simulation.Buildings.IsComplete(b)}");
+            }
+        }
+
+        Assert.True(crops.Count >= 2, $"crops grown: {crops.Count} (seeds known: {simulation.Seeds.Count}; fields {string.Join(", ", fields)})");
+        Assert.True(otherProtein > 0, "fish, livestock or nuts besides venison");
     }
 
     private static int HouseFirewood(Simulation simulation)

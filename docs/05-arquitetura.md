@@ -236,6 +236,18 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Ajuda (F1)** com as teclas lidas do `InputMap` (acompanha a troca de teclas) e uma lista de primeiros passos que se marca sozinha pelo estado da aldeia; abre no início de cada jogo novo.
 - **Duração do ano:** 30 minutos a 1× (20 ticks por segundo). Muda só o ritmo do relógio; todas as taxas são por tick, por isso o equilíbrio não muda.
 
+### D22 — Variedade alimentar (Fase 8)
+
+- **Sementes, rebentos e gado conhecidos** ficam num só sítio (`Farming/SeedBank`): cada dificuldade traz os seus (Fácil tudo, Médio parte, Difícil só trigo); os recolectores encontram de vez em quando sementes e rebentos, e os caçadores podem trazer um animal perdido. Decisão do utilizador: na Fase 11 o comércio será outra fonte.
+- **Culturas** (`farming.crops` em `config.jsonc`): graus-dia, geada e rendimento por cultura. Cada campo guarda a cultura deste ano e a escolhida (comando `ChooseCrop`, número 10): muda logo se ainda nada foi semeado, senão no ano seguinte.
+- **Pesca** (`Fishing/FishSystem`): peixe por bloco do mapa (capacidade pela água), crescimento logístico diário; o cais apanha conforme a água no círculo e o peixe que lá resta, por isso cais sobrepostos esgotam-no. O cais tem de ficar em terra com água encostada a um lado.
+- **Dieta**: cada alimento tem um grupo (cereais, vegetais, fruta, proteína). Cada aldeão guarda o dia em que comeu cada grupo, escolhe o grupo comido há mais tempo e leva para casa o que lá falta. A saúde máxima é 60% mais 10% por grupo comido na última estação. Os recolectores trazem também raízes e cogumelos.
+- **Pomares** (`Farming/OrchardSystem`): árvores a cada 3 células na largura e 2 na altura, plantadas pelos agricultores; todas têm a idade do pomar (contada da primeira plantação): fruto a partir dos 4 anos, colheita plena aos 6, quebra a partir dos 18, morte aos 25 e replantação. São edifício e não elementos do mapa, por isso lenhadores e silvicultores nunca lhes tocam.
+- **Gado** (`Farming/LivestockSystem`): animais contados por pasto, não um a um. Reprodução e produtos acumulam sem dados aleatórios; o pastor abate o que passa da capacidade e recolhe ovos e lã. Um par reprodutor nunca é abatido. Mudar de animal num pasto faz o pastor abater o rebanho primeiro.
+- **Estrume**: no início de cada ano, os campos a menos de 12 células de um pasto com animais recuperam 10 de fertilidade em todas as células.
+- **Gravações v9 a v13**: cada versão acrescenta estado (peixe; culturas e sementes; dieta; pomares e rebentos; gado). O corpo da gravação passou a dizer quantos recursos e profissões tinha, para que recursos, edifícios e profissões novos se acrescentem sempre no fim das listas. As versões antigas migram ao carregar (sem novo estado, ou com o da dificuldade); o hash só é verificado na versão atual. Há gravação de referência de cada versão.
+- **Correção de prioridades**: quem está quase a morrer de fome e ainda não está a gelar come primeiro (antes, o frio mandava-o buscar lenha longe e morria de fome); quem tem comida nas mãos come dela.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -361,3 +373,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 6: idades, casais e nascimentos, crianças e idosos, competências pela prática, condições iniciais por dificuldade (D19), gravação v7. |
 | 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
 | 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
+| 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |

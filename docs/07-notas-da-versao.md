@@ -1,5 +1,17 @@
 # 07 — Notas da versão
 
+## Fase 8 — Variedade alimentar, dezembro de 2026
+
+- **Pesca:** cais de pesca na margem; a apanha depende da água no círculo e do peixe que lá resta, que se esgota com cais a mais e recupera com o tempo.
+- **Oito culturas:** trigo, milho, feijão, couve, batata, abóbora-menina, abóbora e pimento, cada uma com o seu tempo de crescimento e resistência à geada. Escolhe-se a cultura de cada campo no painel.
+- **Pomares:** maçã, cereja, pera, ameixa, pêssego, castanha, noz-pecã e noz. As árvores dão fruto ao fim de 4 anos, envelhecem e são replantadas.
+- **Gado:** pastos de vacas, ovelhas ou galinhas; carne, ovos, lã e couro. O estrume aduba os campos à volta.
+- **Dieta:** quatro grupos (cereais, vegetais, fruta, proteína); comer de todos mantém a saúde no máximo. Os recolectores trazem também raízes e cogumelos.
+- **Sementes e animais:** cada dificuldade traz os seus; os recolectores encontram sementes e rebentos e os caçadores animais perdidos.
+- **Correção:** os aldeões já não morrem de fome a caminho de buscar lenha, nem com comida nas mãos.
+- As gravações das versões anteriores continuam a abrir.
+
+
 ## MVP (Fase 7), dezembro de 2026
 
 Primeira versão jogável do início ao fim: começar com algumas famílias, atravessar os invernos e fazer crescer a aldeia, ou perdê-la à fome e ao frio.

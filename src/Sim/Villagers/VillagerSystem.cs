@@ -339,6 +339,13 @@ public sealed partial class VillagerSystem
             }
         }
 
+        // Nearly starved and not yet freezing: eat first, or a long walk for
+        // firewood (which the cold would choose) ends in death by hunger.
+        else if (store.Fullness[slot] < needs.HungryAt / 4 && store.Warmth[slot] > needs.FreezingAt && PlanEat(slot, cell))
+        {
+            return;
+        }
+
         // Cold first: it kills faster than hunger (and home has food too).
         else if ((IsCold(slot, cell) && PlanWarmUp(slot, cell)) || (IsHungry(slot, cell) && PlanEat(slot, cell)))
         {

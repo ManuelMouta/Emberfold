@@ -37,6 +37,12 @@ public sealed class ReferenceBot
     private const int PeoplePerField = 10;
     private const int PeoplePerExtraGatherer = 12;
 
+    // Phase 8: food variety, once the village has grown a little.
+    private const int DockFromPeople = 12;
+    private const int OrchardFromPeople = 16;
+    private const int PastureFromPeople = 20;
+    private const int DockReach = 45;
+
     private readonly List<(int Slot, int Generation)> _houses = [];
     private int _stage;
     private int _hut = -1;
@@ -140,6 +146,139 @@ public sealed class ReferenceBot
             if (buildings.WorkerLimit(_hut) != gatherers)
             {
                 simulation.Commands.Enqueue(new SetWorkersCommand(_hut, buildings.Slots.IdOf(_hut).Generation, gatherers));
+            }
+        }
+
+        if (_stage >= 4) // the barn is up (a hunting cabin may never come: no herd within reach)
+        {
+            AddVariety(simulation, people);
+        }
+    }
+
+    /// <summary>
+    /// Phase 8: a different crop on each field (of those the village has seeds
+    /// for), then a fishing dock, an orchard and a pasture as the village grows,
+    /// each with few workers so the labourers are not drained.
+    /// </summary>
+    private static void AddVariety(Simulation simulation, int people)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        Farming.SeedBank seeds = simulation.Seeds;
+        int fieldNumber = 0;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (!buildings.Slots.IsAlive(slot) || !buildings.IsComplete(slot))
+            {
+                continue;
+            }
+
+            BuildingDef def = buildings.DefOf(slot);
+            int generation = buildings.Slots.IdOf(slot).Generation;
+            int wanted = -1;
+            if (def.IsField)
+            {
+                wanted = NthKnown(simulation.Data.Config.Farming.Crops.Length, seeds.Knows, fieldNumber++);
+            }
+            else if (def.IsOrchard)
+            {
+                wanted = NthKnown(simulation.Data.Config.Orchard.Trees.Length, seeds.KnowsTree, 0);
+            }
+            else if (def.IsPasture)
+            {
+                wanted = NthKnown(simulation.Data.Config.Livestock.Animals.Length, seeds.KnowsAnimal, 0);
+            }
+
+            if (wanted >= 0 && buildings.NextCropOf(slot) != wanted)
+            {
+                simulation.Commands.Enqueue(new ChooseCropCommand(slot, generation, wanted));
+            }
+
+            int staff = def.Id switch
+            {
+                "fishing_dock" => 2,
+                "orchard" or "pasture" => 1,
+                _ => -1,
+            };
+            if (staff >= 0 && buildings.WorkerLimit(slot) != Math.Min(staff, buildings.MaxWorkers(slot)))
+            {
+                simulation.Commands.Enqueue(new SetWorkersCommand(slot, generation, staff));
+            }
+        }
+
+        if (people >= DockFromPeople && Count(simulation, b => b.Fishing is not null, finishedOnly: false) == 0)
+        {
+            PlaceDock(simulation);
+        }
+
+        if (people >= OrchardFromPeople && seeds.TreeCount > 0 && Count(simulation, b => b.IsOrchard, finishedOnly: false) == 0)
+        {
+            Place(simulation, "orchard", 9, 8, 8, 30, []);
+        }
+
+        if (people >= PastureFromPeople && seeds.AnimalCount > 0 && Count(simulation, b => b.IsPasture, finishedOnly: false) == 0)
+        {
+            Place(simulation, "pasture", 10, 10, 8, 30, []);
+        }
+    }
+
+    /// <summary>The <paramref name="n"/>-th known kind (wrapping round), or -1 when none is known.</summary>
+    private static int NthKnown(int kinds, Func<int, bool> known, int n)
+    {
+        int count = 0;
+        for (int kind = 0; kind < kinds; kind++)
+        {
+            count += known(kind) ? 1 : 0;
+        }
+
+        if (count == 0)
+        {
+            return -1;
+        }
+
+        int pick = n % count;
+        for (int kind = 0; kind < kinds; kind++)
+        {
+            if (known(kind) && pick-- == 0)
+            {
+                return kind;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>A fishing dock on the closest reachable shore with water along a whole side.</summary>
+    private static void PlaceDock(Simulation simulation)
+    {
+        BuildingDef dock = simulation.Data.Building("fishing_dock");
+        WorldGrid grid = simulation.Grid;
+        int center = simulation.SettlementCell;
+        int cx = center % grid.Width;
+        int cy = center / grid.Width;
+        for (int r = 4; r <= DockReach; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
+                    {
+                        continue;
+                    }
+
+                    foreach ((int w, int h) in (ReadOnlySpan<(int, int)>)[(dock.Width, dock.Height), (dock.Height, dock.Width)])
+                    {
+                        int x = cx + dx;
+                        int y = cy + dy;
+                        if (simulation.Buildings.CheckPlacement(dock, x, y, w, h) == PlacementResult.Ok
+                            && simulation.Buildings.WaterAlongside(x, y, w, h) >= Math.Max(w, h)
+                            && simulation.Navigation.Reachable(center, grid.Index(x, y)))
+                        {
+                            simulation.Commands.Enqueue(new PlaceBuildingCommand("fishing_dock", x, y, w, h));
+                            return;
+                        }
+                    }
+                }
             }
         }
     }
