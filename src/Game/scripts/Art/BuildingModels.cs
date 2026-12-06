@@ -1,0 +1,702 @@
+using Godot;
+
+namespace Banished2.Game.Art;
+
+/// <summary>
+/// The buildings' models, built from textured parts: stone footings, log,
+/// plank or plastered walls with timber frames, thatched or shingled roofs
+/// with eaves, doors, shuttered windows, chimneys, porches and the clutter of
+/// each trade around them.
+/// </summary>
+/// <remarks>
+/// Models cover the unrotated footprint (x from 0 to width, z from 0 to
+/// height, in cells) with the entrance on the +Z side, and stay inside it.
+/// A person is about 1 unit tall. Each building has a few variants so that a
+/// street of houses does not look stamped.
+/// </remarks>
+public static class BuildingModels
+{
+    public const int Variants = 3;
+
+    private static readonly Dictionary<(string Id, int Width, int Height, int Variant), ArrayMesh?> Cache = [];
+    private static readonly Dictionary<(string Id, int Variant), Vector3[]> Chimneys = [];
+
+    private static readonly Color DarkStain = new(0.72f, 0.66f, 0.6f);
+    private static readonly Color Iron = new(0.20f, 0.20f, 0.22f);
+    private static readonly Color Glass = new(0.10f, 0.11f, 0.13f);
+    private static readonly Color CutWood = new(0.78f, 0.62f, 0.40f);
+    private static readonly Color Hay = new(1.0f, 0.95f, 0.75f);
+
+    /// <summary>The model of a building, or null for those drawn another way (stockpiles, fields, roads).</summary>
+    public static ArrayMesh? Get(string id, int width, int height, int variant)
+    {
+        variant = ((variant % Variants) + Variants) % Variants;
+        if (!Cache.TryGetValue((id, width, height, variant), out ArrayMesh? mesh))
+        {
+            var b = new ModelBuilder();
+            var smoke = new List<Vector3>();
+            bool known = Build(b, id, width, height, variant, smoke);
+            mesh = known ? b.ToMesh() : null;
+            Cache[(id, width, height, variant)] = mesh;
+            Chimneys[(id, variant)] = [.. smoke];
+        }
+
+        return mesh;
+    }
+
+    /// <summary>Where smoke rises from (chimney tops), in the model's space.</summary>
+    public static Vector3[] SmokePoints(string id, int variant) =>
+        Chimneys.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Vector3[]? points) ? points : [];
+
+    private static bool Build(ModelBuilder b, string id, int w, int h, int variant, List<Vector3> smoke)
+    {
+        switch (id)
+        {
+            case "wooden_house":
+                WoodenHouse(b, w, h, variant, smoke);
+                return true;
+            case "storage_barn":
+                Barn(b, w, h);
+                return true;
+            case "gatherers_hut":
+                GatherersHut(b, w, h, smoke);
+                return true;
+            case "hunting_cabin":
+                HuntingCabin(b, w, h, smoke);
+                return true;
+            case "wood_cutter":
+                WoodCutter(b, w, h);
+                return true;
+            case "forester_lodge":
+                ForesterLodge(b, w, h, smoke);
+                return true;
+            case "blacksmith":
+                Blacksmith(b, w, h, smoke);
+                return true;
+            case "settlers_cart":
+                Cart(b);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // --- Buildings ------------------------------------------------------------------
+
+    private static void WoodenHouse(ModelBuilder b, int w, int h, int variant, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.7f, z1 = h - 0.75f;
+        Surface walls = variant == 1 ? Surface.Plaster : variant == 2 ? Surface.Planks : Surface.Logs;
+        Surface roof = variant == 2 ? Surface.Shingles : Surface.Thatch;
+        Footing(b, x0, z0, x1, z1, 0.22f);
+        Hall(b, x0, z0, x1, z1, 0.2f, 1.75f, 1.25f, ridgeAlongX: true, walls, roof, eave: 0.32f, gable: 0.26f, frame: true, braces: variant == 1);
+
+        float doorX = variant == 0 ? 1.45f : w - 1.45f;
+        float windowX = w - doorX;
+        b.At(new Vector3(doorX, 0.2f, z1), () => Door(b, 0.62f, 1.22f));
+        b.At(new Vector3(windowX, 1.0f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
+        b.At(new Vector3(1.3f, 1.0f, z0), 180f, () => Window(b, 0.5f, 0.5f, shutters: true));
+        b.At(new Vector3(w - 1.3f, 1.0f, z0), 180f, () => Window(b, 0.5f, 0.5f, shutters: true));
+        b.At(new Vector3(x1, 2.15f, (z0 + z1) * 0.5f), 90f, () => Window(b, 0.36f, 0.4f, shutters: false));
+
+        // Porch over the door.
+        b.Slab(
+            new Vector3(doorX - 0.6f, 1.72f, z1), new Vector3(doorX + 0.6f, 1.72f, z1),
+            new Vector3(doorX + 0.6f, 1.42f, z1 + 0.62f), new Vector3(doorX - 0.6f, 1.42f, z1 + 0.62f), 0.08f, roof);
+        Post(b, doorX - 0.52f, z1 + 0.55f, 0.02f, 1.4f, 0.09f);
+        Post(b, doorX + 0.52f, z1 + 0.55f, 0.02f, 1.4f, 0.09f);
+        b.Box(new Vector3(doorX - 0.5f, 0f, z1), new Vector3(doorX + 0.5f, 0.1f, z1 + 0.6f), Surface.Stone);
+
+        // Chimney on the far gable, firewood and a barrel by the wall.
+        smoke.Add(Chimney(b, x0 - 0.3f, (z0 + z1) * 0.5f - 0.25f, 0.42f, 0.5f, 3.55f));
+        b.At(new Vector3(x1 + 0.08f, 0f, z0 + 0.3f), () => FirewoodStack(b, 0.36f, z1 - z0 - 1.0f, 0.75f));
+        b.At(new Vector3(windowX + 0.55f, 0f, z1 + 0.3f), () => Barrel(b));
+        if (variant != 1)
+        {
+            b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
+        }
+    }
+
+    private static void Barn(ModelBuilder b, int w, int h)
+    {
+        float x0 = 0.45f, x1 = w - 0.45f, z0 = 0.5f, z1 = h - 0.6f;
+        Footing(b, x0, z0, x1, z1, 0.3f);
+        Hall(b, x0, z0, x1, z1, 0.28f, 2.5f, 1.7f, ridgeAlongX: false, Surface.Planks, Surface.Shingles, eave: 0.3f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(0.95f, 0.78f, 0.7f));
+
+        // Double doors with cross braces, and a hay door in the gable above.
+        float mid = w * 0.5f;
+        b.At(new Vector3(mid, 0.28f, z1), () =>
+        {
+            b.Box(new Vector3(-0.95f, 0f, 0f), new Vector3(0.95f, 1.75f, 0.05f), Surface.Planks, DarkStain);
+            foreach (float side in (ReadOnlySpan<float>)[-0.48f, 0.48f])
+            {
+                b.Beam(new Vector3(side - 0.42f, 0.1f, 0.07f), new Vector3(side + 0.42f, 1.65f, 0.07f), 0.09f, 0.04f, Surface.Timber);
+                b.Beam(new Vector3(side + 0.42f, 0.1f, 0.07f), new Vector3(side - 0.42f, 1.65f, 0.07f), 0.09f, 0.04f, Surface.Timber);
+            }
+
+            Frame(b, 1.9f, 1.75f, 0.12f);
+            b.Beam(new Vector3(0f, 0f, 0.06f), new Vector3(0f, 1.75f, 0.06f), 0.05f, 0.04f, Surface.Timber);
+        });
+        b.At(new Vector3(mid, 2.75f, z1), () =>
+        {
+            b.Box(new Vector3(-0.35f, 0f, 0f), new Vector3(0.35f, 0.7f, 0.04f), Surface.Planks, DarkStain);
+            Frame(b, 0.7f, 0.7f, 0.08f);
+        });
+        b.Beam(new Vector3(mid, 3.95f, z1 + 0.05f), new Vector3(mid, 3.95f, z1 + 0.7f), 0.1f, 0.1f, Surface.Timber); // hoist beam
+        b.Box(new Vector3(mid - 1.1f, 0f, z1), new Vector3(mid + 1.1f, 0.14f, z1 + 0.55f), Surface.Planks, DarkStain); // ramp
+
+        // A lean-to along one side, open at the front, with stores under it.
+        float lx0 = 0.02f, lx1 = x0;
+        _ = lx0;
+        b.At(new Vector3(x1 + 0.12f, 0f, z0 + 0.6f), () => Crate(b, 0.5f));
+        b.At(new Vector3(x1 + 0.1f, 0f, z0 + 1.25f), 20f, () => Crate(b, 0.42f));
+        b.At(new Vector3(x1 + 0.2f, 0.5f, z0 + 0.62f), 35f, () => Crate(b, 0.34f));
+        b.At(new Vector3(x1 + 0.22f, 0f, z0 + 2.1f), () => Sack(b));
+        b.At(new Vector3(x1 + 0.2f, 0f, z0 + 2.55f), 70f, () => Sack(b));
+        b.At(new Vector3(lx1 - 0.22f, 0f, z1 - 0.5f), () => Barrel(b));
+        b.At(new Vector3(lx1 - 0.22f, 0f, z1 - 1.0f), () => Barrel(b));
+        b.At(new Vector3(lx1 - 0.2f, 0f, z0 + 1.2f), () => HayBale(b));
+        for (int i = 0; i < 4; i++)
+        {
+            b.At(new Vector3(x0 + 0.9f + (i * ((x1 - x0 - 1.8f) / 3f)), 1.5f, z0), 180f, () => Window(b, 0.3f, 0.36f, shutters: false));
+        }
+    }
+
+    private static void GatherersHut(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.45f, x1 = w - 1.3f, z0 = 0.6f, z1 = h - 1.0f;
+        Footing(b, x0, z0, x1, z1, 0.18f);
+        Hall(b, x0, z0, x1, z1, 0.16f, 1.45f, 1.15f, ridgeAlongX: false, Surface.Planks, Surface.Thatch, eave: 0.34f, gable: 0.28f, frame: true, braces: false);
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid, 0.16f, z1), () => Door(b, 0.58f, 1.15f));
+        b.At(new Vector3(x1, 0.95f, (z0 + z1) * 0.5f), 90f, () => Window(b, 0.45f, 0.45f, shutters: true));
+        smoke.Add(Chimney(b, x0 + 0.5f, z0 + 0.5f, 0.36f, 0.36f, 3.0f));
+
+        // An awning with a table of produce, baskets and a drying rack.
+        float ax0 = x1 + 0.1f, ax1 = w - 0.15f;
+        b.Slab(new Vector3(x1, 1.5f, z0 + 0.3f), new Vector3(x1, 1.5f, z1 - 0.1f), new Vector3(ax1, 1.2f, z1 - 0.1f), new Vector3(ax1, 1.2f, z0 + 0.3f), 0.07f, Surface.Thatch);
+        Post(b, ax1 - 0.08f, z0 + 0.4f, 0f, 1.18f, 0.08f);
+        Post(b, ax1 - 0.08f, z1 - 0.2f, 0f, 1.18f, 0.08f);
+        b.At(new Vector3((ax0 + ax1) * 0.5f, 0f, (z0 + z1) * 0.5f), () =>
+        {
+            Table(b, 0.6f, 1.3f, 0.5f);
+            b.At(new Vector3(0f, 0.5f, -0.35f), () => Basket(b, new Color(0.62f, 0.14f, 0.2f)));
+            b.At(new Vector3(0.02f, 0.5f, 0.05f), () => Basket(b, new Color(0.75f, 0.62f, 0.3f)));
+            b.At(new Vector3(-0.03f, 0.5f, 0.42f), () => Basket(b, new Color(0.35f, 0.48f, 0.2f)));
+        });
+        b.At(new Vector3(0.9f, 0f, h - 0.5f), () => DryingRack(b, 1.5f, herbs: true));
+        b.At(new Vector3(x1 - 0.3f, 0f, h - 0.55f), () => Basket(b, new Color(0.62f, 0.14f, 0.2f)));
+        b.At(new Vector3(x1 + 0.2f, 0f, h - 0.5f), () => Sack(b));
+    }
+
+    private static void HuntingCabin(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 1.2f, z0 = 0.6f, z1 = h - 0.95f;
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        Hall(b, x0, z0, x1, z1, 0.18f, 1.5f, 1.2f, ridgeAlongX: true, Surface.Logs, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, wallTint: new Color(0.85f, 0.8f, 0.75f));
+        float doorX = x0 + 0.95f;
+        b.At(new Vector3(doorX, 0.18f, z1), () => Door(b, 0.6f, 1.15f));
+        b.At(new Vector3(x1 - 0.75f, 0.95f, z1), () => Window(b, 0.42f, 0.42f, shutters: true));
+        b.At(new Vector3(doorX, 1.5f, z1 + 0.06f), () => Antlers(b));
+        smoke.Add(Chimney(b, x1 - 0.55f, z0 + 0.35f, 0.4f, 0.4f, 3.15f));
+
+        // Hides stretched on frames, and game hanging from a rack.
+        b.At(new Vector3(w - 0.55f, 0f, 1.3f), 90f, () => HideFrame(b));
+        b.At(new Vector3(w - 0.55f, 0f, 2.6f), 90f, () => HideFrame(b));
+        b.At(new Vector3(1.6f, 0f, h - 0.4f), () => DryingRack(b, 1.6f, herbs: false));
+        b.At(new Vector3(x1 - 0.2f, 0f, h - 0.5f), () => ChoppingBlock(b));
+        b.At(new Vector3(x0 - 0.2f, 0f, z1 - 0.4f), () => Barrel(b));
+    }
+
+    private static void WoodCutter(ModelBuilder b, int w, int h)
+    {
+        // An open shed on posts: a work floor with a chopping block, firewood stacked under the roof.
+        float x0 = 0.4f, x1 = w - 1.5f, z0 = 0.45f, z1 = h - 0.55f;
+        b.Box(new Vector3(x0 - 0.1f, 0f, z0 - 0.1f), new Vector3(x1 + 0.1f, 0.06f, z1 + 0.1f), Surface.Dirt);
+        float eaveY = 1.55f, ridgeY = 2.35f, zm = (z0 + z1) * 0.5f;
+        foreach (float x in (ReadOnlySpan<float>)[x0, (x0 + x1) * 0.5f, x1])
+        {
+            Post(b, x, z0, 0f, eaveY, 0.12f);
+            Post(b, x, z1, 0f, eaveY, 0.12f);
+            b.Beam(new Vector3(x, eaveY, z0), new Vector3(x, ridgeY - 0.08f, zm), 0.08f, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x, eaveY, z1), new Vector3(x, ridgeY - 0.08f, zm), 0.08f, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x, eaveY, z0), new Vector3(x, eaveY, z1), 0.08f, 0.1f, Surface.Timber);
+        }
+
+        b.Beam(new Vector3(x0, eaveY, z0), new Vector3(x1, eaveY, z0), 0.1f, 0.1f, Surface.Timber);
+        b.Beam(new Vector3(x0, eaveY, z1), new Vector3(x1, eaveY, z1), 0.1f, 0.1f, Surface.Timber);
+        Roof(b, x0, z0, x1, z1, eaveY, ridgeY - eaveY, ridgeAlongX: true, Surface.Shingles, eave: 0.3f, gable: 0.25f, thickness: 0.1f);
+        b.Box(new Vector3(x0, 0.06f, z0 - 0.04f), new Vector3(x1, 1.1f, z0 + 0.03f), Surface.Planks, DarkStain); // back wall
+        b.At(new Vector3(x0 + 0.15f, 0.06f, z0 + 0.15f), () => FirewoodStack(b, x1 - x0 - 0.3f, 0.4f, 0.95f, alongX: true));
+        b.At(new Vector3(x0 + 0.1f, 0.06f, z0 + 0.7f), () => FirewoodStack(b, 0.4f, 0.9f, 0.7f));
+        b.At(new Vector3((x0 + x1) * 0.5f + 0.3f, 0.06f, z1 - 0.55f), () => ChoppingBlock(b));
+
+        // Logs waiting to be split, and a saw horse.
+        b.At(new Vector3(w - 1.0f, 0f, 0.5f), () => LogPile(b, h - 1.0f, 3));
+        b.At(new Vector3(x1 - 0.5f, 0f, z1 + 0.25f), () => Barrel(b));
+    }
+
+    private static void ForesterLodge(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 0.9f, z0 = 0.55f, z1 = h - 1.2f;
+        Footing(b, x0, z0, x1, z1, 0.25f);
+        Hall(b, x0, z0, x1, z1, 0.23f, 1.6f, 1.35f, ridgeAlongX: true, Surface.Logs, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, roofTint: new Color(0.8f, 0.9f, 0.75f));
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid, 0.23f, z1), () => Door(b, 0.62f, 1.2f));
+        b.At(new Vector3(mid - 0.95f, 1.0f, z1), () => Window(b, 0.44f, 0.46f, shutters: true));
+        b.At(new Vector3(mid + 0.95f, 1.0f, z1), () => Window(b, 0.44f, 0.46f, shutters: true));
+        smoke.Add(Chimney(b, x0 - 0.28f, (z0 + z1) * 0.5f - 0.22f, 0.4f, 0.44f, 3.5f));
+
+        // A full-width porch with a plank floor and rail.
+        float pz = z1 + 0.75f;
+        b.Box(new Vector3(x0, 0f, z1), new Vector3(x1, 0.2f, pz), Surface.Planks);
+        b.Slab(new Vector3(x0 - 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.42f, pz + 0.12f), new Vector3(x0 - 0.1f, 1.42f, pz + 0.12f), 0.08f, Surface.Shingles, new Color(0.8f, 0.9f, 0.75f));
+        foreach (float x in (ReadOnlySpan<float>)[x0 + 0.06f, mid - 0.45f, mid + 0.45f, x1 - 0.06f])
+        {
+            Post(b, x, pz - 0.06f, 0.2f, 1.42f, 0.09f);
+        }
+
+        b.Beam(new Vector3(x0 + 0.06f, 0.65f, pz - 0.06f), new Vector3(mid - 0.45f, 0.65f, pz - 0.06f), 0.05f, 0.06f, Surface.Timber);
+        b.Beam(new Vector3(mid + 0.45f, 0.65f, pz - 0.06f), new Vector3(x1 - 0.06f, 0.65f, pz - 0.06f), 0.05f, 0.06f, Surface.Timber);
+
+        // Saplings in tubs and tools by the wall.
+        for (int i = 0; i < 3; i++)
+        {
+            b.At(new Vector3(w - 0.45f, 0f, 0.9f + (i * 0.75f)), () => SaplingTub(b));
+        }
+
+        b.At(new Vector3(x1 + 0.1f, 0f, z1 - 0.3f), () => LogPile(b, 0.9f, 2));
+        b.At(new Vector3(x0 + 0.4f, 0.2f, z1 + 0.25f), () => Barrel(b));
+    }
+
+    private static void Blacksmith(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 1.9f, z0 = 0.55f, z1 = h - 0.7f;
+        Footing(b, x0, z0, x1, z1, 0.25f);
+        Hall(b, x0, z0, x1, z1, 0.23f, 1.9f, 1.3f, ridgeAlongX: false, Surface.Stone, Surface.Shingles, eave: 0.28f, gable: 0.28f, frame: false, braces: false, roofTint: new Color(0.8f, 0.8f, 0.85f));
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid, 0.23f, z1), () => Door(b, 0.66f, 1.25f));
+        b.At(new Vector3(x0, 1.1f, (z0 + z1) * 0.5f), -90f, () => Window(b, 0.45f, 0.5f, shutters: true));
+        b.At(new Vector3(mid, 2.4f, z1), () => Window(b, 0.34f, 0.36f, shutters: false));
+
+        // The forge under a lean-to: a stone hearth with a tall chimney, anvil, quench barrel, coal.
+        float fx0 = x1, fx1 = w - 0.25f;
+        b.Slab(new Vector3(fx0, 2.0f, z0 + 0.2f), new Vector3(fx0, 2.0f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z0 + 0.2f), 0.1f, Surface.Shingles, new Color(0.8f, 0.8f, 0.85f));
+        Post(b, fx1, z0 + 0.3f, 0f, 1.55f, 0.12f);
+        Post(b, fx1, z1 - 0.2f, 0f, 1.55f, 0.12f);
+        b.Beam(new Vector3(fx1, 1.5f, z0 + 0.3f), new Vector3(fx1, 1.5f, z1 - 0.2f), 0.1f, 0.1f, Surface.Timber);
+        b.Box(new Vector3(fx0, 0f, z0 + 0.2f), new Vector3(fx1 + 0.1f, 0.05f, z1 - 0.1f), Surface.Dirt, new Color(0.7f, 0.7f, 0.7f));
+        b.Box(new Vector3(fx0 + 0.05f, 0f, z0 + 0.25f), new Vector3(fx0 + 0.95f, 0.7f, z0 + 1.05f), Surface.Stone); // hearth
+        b.Box(new Vector3(fx0 + 0.2f, 0.7f, z0 + 0.4f), new Vector3(fx0 + 0.8f, 0.76f, z0 + 0.9f), Surface.Plain, new Color(0.95f, 0.35f, 0.08f)); // embers
+        smoke.Add(Chimney(b, fx0 + 0.25f, z0 + 0.05f, 0.5f, 0.5f, 3.9f, baseY: 0.7f));
+        b.At(new Vector3(fx0 + 0.85f, 0f, z0 + 1.75f), () => Anvil(b));
+        b.At(new Vector3(fx1 - 0.3f, 0f, z1 - 0.55f), () => Barrel(b));
+        b.At(new Vector3(fx0 + 0.3f, 0f, z1 - 0.6f), () =>
+        {
+            b.Blob(new Vector3(0f, 0.12f, 0f), new Vector3(0.38f, 0.22f, 0.32f), 3, 6, Surface.Plain, new Color(0.12f, 0.12f, 0.13f), 5, 0.25f); // coal
+        });
+        b.At(new Vector3(fx1 - 0.15f, 0f, z0 + 0.9f), 90f, () => Bench(b, 0.9f));
+    }
+
+    private static void Cart(ModelBuilder b)
+    {
+        // 3 x 2 cells: a covered wagon with spoked wheels, a draw bar and its load.
+        var wood = new Color(0.9f, 0.82f, 0.72f);
+        float y = 0.5f;
+        b.Box(new Vector3(0.55f, y, 0.55f), new Vector3(2.65f, y + 0.08f, 1.45f), Surface.Planks, wood, bottom: true);
+        b.Box(new Vector3(0.55f, y, 0.52f), new Vector3(2.65f, y + 0.42f, 0.57f), Surface.Planks, wood, bottom: true);
+        b.Box(new Vector3(0.55f, y, 1.43f), new Vector3(2.65f, y + 0.42f, 1.48f), Surface.Planks, wood, bottom: true);
+        b.Box(new Vector3(0.52f, y, 0.55f), new Vector3(0.57f, y + 0.42f, 1.45f), Surface.Planks, wood, bottom: true);
+        b.Box(new Vector3(2.63f, y, 0.55f), new Vector3(2.68f, y + 0.3f, 1.45f), Surface.Planks, wood, bottom: true);
+
+        // Canvas tilt over hoops.
+        const int Arcs = 7;
+        for (int i = 0; i < Arcs; i++)
+        {
+            float a0 = Mathf.Pi * i / Arcs;
+            float a1 = Mathf.Pi * (i + 1) / Arcs;
+            Vector3 p0 = new(0f, y + 0.42f + (Mathf.Sin(a0) * 0.62f), 1.0f - (Mathf.Cos(a0) * 0.47f));
+            Vector3 p1 = new(0f, y + 0.42f + (Mathf.Sin(a1) * 0.62f), 1.0f - (Mathf.Cos(a1) * 0.47f));
+            Vector3 outward = new(0f, Mathf.Sin((a0 + a1) * 0.5f), -Mathf.Cos((a0 + a1) * 0.5f));
+            b.Quad(p0 + new Vector3(0.6f, 0f, 0f), p0 + new Vector3(2.45f, 0f, 0f), p1 + new Vector3(2.45f, 0f, 0f), p1 + new Vector3(0.6f, 0f, 0f), outward, Surface.Canvas);
+            b.Quad(p0 + new Vector3(0.6f, 0f, 0f), p0 + new Vector3(2.45f, 0f, 0f), p1 + new Vector3(2.45f, 0f, 0f), p1 + new Vector3(0.6f, 0f, 0f), -outward, Surface.Canvas, new Color(0.6f, 0.58f, 0.5f));
+        }
+
+        foreach (float x in (ReadOnlySpan<float>)[1.0f, 2.25f])
+        {
+            foreach (float z in (ReadOnlySpan<float>)[0.42f, 1.58f])
+            {
+                b.At(new Vector3(x, 0.36f, z), () => Wheel(b, 0.36f));
+            }
+
+            b.Cylinder(new Vector3(x, 0.36f, 0.42f), new Vector3(x, 0.36f, 1.58f), 0.04f, 0.04f, 5, Surface.Timber);
+        }
+
+        b.Beam(new Vector3(0.55f, y - 0.02f, 1.0f), new Vector3(-0.55f, 0.3f, 1.0f), 0.07f, 0.07f, Surface.Timber);
+        b.Beam(new Vector3(-0.5f, 0.3f, 0.6f), new Vector3(-0.5f, 0.3f, 1.4f), 0.06f, 0.06f, Surface.Timber);
+        b.At(new Vector3(2.9f, 0f, 0.5f), () => Crate(b, 0.45f));
+        b.At(new Vector3(2.85f, 0f, 1.2f), 25f, () => Barrel(b));
+        b.At(new Vector3(2.2f, 0f, 1.85f), 80f, () => Sack(b));
+    }
+
+    // --- Structure ------------------------------------------------------------------
+
+    private static void Footing(ModelBuilder b, float x0, float z0, float x1, float z1, float height) =>
+        b.Box(new Vector3(x0 - 0.07f, 0f, z0 - 0.07f), new Vector3(x1 + 0.07f, height, z1 + 0.07f), Surface.Stone);
+
+    private static void Post(ModelBuilder b, float x, float z, float y0, float y1, float size) =>
+        b.Beam(new Vector3(x, y0, z), new Vector3(x, y1, z), size, size, Surface.Timber);
+
+    /// <summary>
+    /// A walled hall with a gable roof: four walls, the two gable ends, a roof
+    /// with eaves, and optionally a timber frame (corner posts, plates, braces).
+    /// </summary>
+    private static void Hall(
+        ModelBuilder b, float x0, float z0, float x1, float z1, float baseY, float wallTop, float rise, bool ridgeAlongX,
+        Surface walls, Surface roof, float eave, float gable, bool frame, bool braces, Color? wallTint = null, Color? roofTint = null)
+    {
+        b.Quad(new Vector3(x0, baseY, z0), new Vector3(x1, baseY, z0), new Vector3(x1, wallTop, z0), new Vector3(x0, wallTop, z0), Vector3.Forward, walls, wallTint);
+        b.Quad(new Vector3(x0, baseY, z1), new Vector3(x1, baseY, z1), new Vector3(x1, wallTop, z1), new Vector3(x0, wallTop, z1), Vector3.Back, walls, wallTint);
+        b.Quad(new Vector3(x0, baseY, z0), new Vector3(x0, baseY, z1), new Vector3(x0, wallTop, z1), new Vector3(x0, wallTop, z0), Vector3.Left, walls, wallTint);
+        b.Quad(new Vector3(x1, baseY, z0), new Vector3(x1, baseY, z1), new Vector3(x1, wallTop, z1), new Vector3(x1, wallTop, z0), Vector3.Right, walls, wallTint);
+
+        float ridgeY = wallTop + rise;
+        Surface gableWall = walls == Surface.Stone || walls == Surface.Logs ? Surface.Planks : walls;
+        if (ridgeAlongX)
+        {
+            float zm = (z0 + z1) * 0.5f;
+            b.Triangle(new Vector3(x0, wallTop, z0), new Vector3(x0, wallTop, z1), new Vector3(x0, ridgeY, zm), Vector3.Left, gableWall, wallTint);
+            b.Triangle(new Vector3(x1, wallTop, z0), new Vector3(x1, wallTop, z1), new Vector3(x1, ridgeY, zm), Vector3.Right, gableWall, wallTint);
+        }
+        else
+        {
+            float xm = (x0 + x1) * 0.5f;
+            b.Triangle(new Vector3(x0, wallTop, z0), new Vector3(x1, wallTop, z0), new Vector3(xm, ridgeY, z0), Vector3.Forward, gableWall, wallTint);
+            b.Triangle(new Vector3(x0, wallTop, z1), new Vector3(x1, wallTop, z1), new Vector3(xm, ridgeY, z1), Vector3.Back, gableWall, wallTint);
+        }
+
+        Roof(b, x0, z0, x1, z1, wallTop, rise, ridgeAlongX, roof, eave, gable, roof == Surface.Thatch ? 0.2f : 0.1f, roofTint);
+
+        if (frame)
+        {
+            const float P = 0.13f;
+            foreach ((float x, float z) in (ReadOnlySpan<(float, float)>)[(x0, z0), (x1, z0), (x0, z1), (x1, z1)])
+            {
+                Post(b, x, z, baseY, wallTop, P);
+            }
+
+            b.Beam(new Vector3(x0, wallTop - 0.05f, z0), new Vector3(x1, wallTop - 0.05f, z0), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x0, wallTop - 0.05f, z1), new Vector3(x1, wallTop - 0.05f, z1), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x0, wallTop - 0.05f, z0), new Vector3(x0, wallTop - 0.05f, z1), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x1, wallTop - 0.05f, z0), new Vector3(x1, wallTop - 0.05f, z1), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x0, baseY + 0.05f, z0), new Vector3(x1, baseY + 0.05f, z0), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x0, baseY + 0.05f, z1), new Vector3(x1, baseY + 0.05f, z1), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x0, baseY + 0.05f, z0), new Vector3(x0, baseY + 0.05f, z1), P, 0.1f, Surface.Timber);
+            b.Beam(new Vector3(x1, baseY + 0.05f, z0), new Vector3(x1, baseY + 0.05f, z1), P, 0.1f, Surface.Timber);
+        }
+
+        if (braces)
+        {
+            // Half-timbering: studs and diagonal braces over the plaster.
+            float mid = (baseY + wallTop) * 0.5f;
+            foreach (float z in (ReadOnlySpan<float>)[z0, z1])
+            {
+                b.Beam(new Vector3(x0, mid, z), new Vector3(x1, mid, z), 0.1f, 0.09f, Surface.Timber);
+                b.Beam(new Vector3(x0, baseY, z), new Vector3(x0 + 0.6f, mid, z), 0.09f, 0.09f, Surface.Timber);
+                b.Beam(new Vector3(x1, baseY, z), new Vector3(x1 - 0.6f, mid, z), 0.09f, 0.09f, Surface.Timber);
+            }
+
+            foreach (float x in (ReadOnlySpan<float>)[x0, x1])
+            {
+                b.Beam(new Vector3(x, mid, z0), new Vector3(x, mid, z1), 0.1f, 0.09f, Surface.Timber);
+                b.Beam(new Vector3(x, baseY, (z0 + z1) * 0.5f), new Vector3(x, wallTop + (ridgeAlongX ? 0.9f : 0f), (z0 + z1) * 0.5f), 0.1f, 0.09f, Surface.Timber);
+            }
+        }
+    }
+
+    /// <summary>A gable roof of two thick slabs with eaves, barge boards at the gables and a ridge cap.</summary>
+    private static void Roof(ModelBuilder b, float x0, float z0, float x1, float z1, float wallTop, float rise, bool ridgeAlongX, Surface surface, float eave, float gable, float thickness, Color? tint = null)
+    {
+        const float Lift = 0.04f;
+        if (ridgeAlongX)
+        {
+            float zm = (z0 + z1) * 0.5f;
+            float slope = rise / (zm - z0);
+            float eaveY = wallTop - (eave * slope) + Lift + thickness;
+            float ridgeY = wallTop + rise + Lift + thickness;
+            b.Slab(new Vector3(x0 - gable, eaveY, z0 - eave), new Vector3(x1 + gable, eaveY, z0 - eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
+            b.Slab(new Vector3(x0 - gable, eaveY, z1 + eave), new Vector3(x1 + gable, eaveY, z1 + eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
+            b.Beam(new Vector3(x0 - gable - 0.02f, ridgeY + 0.02f, zm), new Vector3(x1 + gable + 0.02f, ridgeY + 0.02f, zm), 0.2f, 0.1f, surface == Surface.Thatch ? Surface.Thatch : Surface.Timber, tint);
+            foreach (float x in (ReadOnlySpan<float>)[x0 - gable + 0.03f, x1 + gable - 0.03f])
+            {
+                b.Beam(new Vector3(x, eaveY - thickness, z0 - eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x, eaveY - thickness, z1 + eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
+            }
+        }
+        else
+        {
+            float xm = (x0 + x1) * 0.5f;
+            float slope = rise / (xm - x0);
+            float eaveY = wallTop - (eave * slope) + Lift + thickness;
+            float ridgeY = wallTop + rise + Lift + thickness;
+            b.Slab(new Vector3(x0 - eave, eaveY, z0 - gable), new Vector3(x0 - eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
+            b.Slab(new Vector3(x1 + eave, eaveY, z0 - gable), new Vector3(x1 + eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
+            b.Beam(new Vector3(xm, ridgeY + 0.02f, z0 - gable - 0.02f), new Vector3(xm, ridgeY + 0.02f, z1 + gable + 0.02f), 0.2f, 0.1f, surface == Surface.Thatch ? Surface.Thatch : Surface.Timber, tint);
+            foreach (float z in (ReadOnlySpan<float>)[z0 - gable + 0.03f, z1 + gable - 0.03f])
+            {
+                b.Beam(new Vector3(x0 - eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x1 + eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
+            }
+        }
+    }
+
+    /// <summary>A stone stack with a cap; returns the point smoke rises from.</summary>
+    private static Vector3 Chimney(ModelBuilder b, float x, float z, float width, float depth, float top, float baseY = 0f)
+    {
+        b.Box(new Vector3(x, baseY, z), new Vector3(x + width, top, z + depth), Surface.Stone, new Color(0.9f, 0.88f, 0.85f));
+        b.Box(new Vector3(x - 0.05f, top, z - 0.05f), new Vector3(x + width + 0.05f, top + 0.1f, z + depth + 0.05f), Surface.Stone, new Color(0.75f, 0.73f, 0.7f), bottom: true);
+        b.Box(new Vector3(x + 0.08f, top + 0.1f, z + 0.08f), new Vector3(x + width - 0.08f, top + 0.12f, z + depth - 0.08f), Surface.Plain, new Color(0.05f, 0.05f, 0.05f));
+        return new Vector3(x + (width * 0.5f), top + 0.15f, z + (depth * 0.5f));
+    }
+
+    // Openings are modelled on the plane z = 0 facing +Z, centred on x = 0.
+
+    private static void Door(ModelBuilder b, float width, float height)
+    {
+        b.Box(new Vector3(-width * 0.5f, 0f, 0f), new Vector3(width * 0.5f, height, 0.045f), Surface.Planks, DarkStain);
+        b.Box(new Vector3(-width * 0.5f, height * 0.22f, 0.045f), new Vector3(width * 0.5f, (height * 0.22f) + 0.06f, 0.06f), Surface.Plain, Iron);
+        b.Box(new Vector3(-width * 0.5f, height * 0.72f, 0.045f), new Vector3(width * 0.5f, (height * 0.72f) + 0.06f, 0.06f), Surface.Plain, Iron);
+        b.Box(new Vector3((width * 0.5f) - 0.14f, height * 0.47f, 0.045f), new Vector3((width * 0.5f) - 0.07f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
+        Frame(b, width, height, 0.1f);
+    }
+
+    /// <summary>A timber surround for an opening whose bottom centre is the origin.</summary>
+    private static void Frame(ModelBuilder b, float width, float height, float size)
+    {
+        float hw = (width * 0.5f) + (size * 0.5f);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(-hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
+        b.Beam(new Vector3(hw, 0f, 0.03f), new Vector3(hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
+        b.Beam(new Vector3(-hw - (size * 0.5f), height + (size * 0.5f), 0.04f), new Vector3(hw + (size * 0.5f), height + (size * 0.5f), 0.04f), 0.11f, size, Surface.Timber);
+    }
+
+    /// <summary>A window whose centre is the origin: dark panes, a frame with a cross bar, a sill and shutters.</summary>
+    private static void Window(ModelBuilder b, float width, float height, bool shutters)
+    {
+        float hw = width * 0.5f, hh = height * 0.5f;
+        b.Box(new Vector3(-hw, -hh, 0f), new Vector3(hw, hh, 0.02f), Surface.Plain, Glass);
+        const float S = 0.06f;
+        b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
+        b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
+        b.Beam(new Vector3(-hw - S, hh + (S * 0.5f), 0.03f), new Vector3(hw + S, hh + (S * 0.5f), 0.03f), 0.07f, S, Surface.Timber);
+        b.Beam(new Vector3(-hw - S - 0.03f, -hh - (S * 0.5f), 0.05f), new Vector3(hw + S + 0.03f, -hh - (S * 0.5f), 0.05f), 0.12f, S, Surface.Timber);
+        b.Beam(new Vector3(0f, -hh, 0.03f), new Vector3(0f, hh, 0.03f), 0.03f, 0.03f, Surface.Timber);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(hw, 0f, 0.03f), 0.03f, 0.03f, Surface.Timber);
+        if (shutters)
+        {
+            float sw = width * 0.48f;
+            b.Box(new Vector3(-hw - S - sw, -hh, 0.01f), new Vector3(-hw - S, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
+            b.Box(new Vector3(hw + S, -hh, 0.01f), new Vector3(hw + S + sw, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
+        }
+    }
+
+    // --- Props (modelled at the origin, standing on y = 0) ----------------------------
+
+    private static void Barrel(ModelBuilder b)
+    {
+        b.Cylinder(new Vector3(0f, 0f, 0f), new Vector3(0f, 0.25f, 0f), 0.17f, 0.21f, 9, Surface.Planks, new Color(0.9f, 0.8f, 0.7f));
+        b.Cylinder(new Vector3(0f, 0.25f, 0f), new Vector3(0f, 0.5f, 0f), 0.21f, 0.17f, 9, Surface.Planks, new Color(0.9f, 0.8f, 0.7f), caps: Surface.Planks, capTint: new Color(0.7f, 0.6f, 0.5f));
+        b.Cylinder(new Vector3(0f, 0.1f, 0f), new Vector3(0f, 0.14f, 0f), 0.195f, 0.205f, 9, Surface.Plain, Iron);
+        b.Cylinder(new Vector3(0f, 0.36f, 0f), new Vector3(0f, 0.4f, 0f), 0.205f, 0.195f, 9, Surface.Plain, Iron);
+    }
+
+    private static void Crate(ModelBuilder b, float size)
+    {
+        float s = size * 0.5f;
+        b.Box(new Vector3(-s, 0f, -s), new Vector3(s, size, s), Surface.Planks, new Color(1f, 0.92f, 0.8f));
+        const float E = 0.035f;
+        foreach ((float x, float z) in (ReadOnlySpan<(float, float)>)[(-s, -s), (s, -s), (-s, s), (s, s)])
+        {
+            b.Beam(new Vector3(x, 0f, z), new Vector3(x, size, z), E * 2f, E * 2f, Surface.Timber);
+        }
+
+        b.Beam(new Vector3(-s, size, -s), new Vector3(s, size, -s), E * 2f, E * 2f, Surface.Timber);
+        b.Beam(new Vector3(-s, size, s), new Vector3(s, size, s), E * 2f, E * 2f, Surface.Timber);
+        b.Beam(new Vector3(-s, size, -s), new Vector3(-s, size, s), E * 2f, E * 2f, Surface.Timber);
+        b.Beam(new Vector3(s, size, -s), new Vector3(s, size, s), E * 2f, E * 2f, Surface.Timber);
+    }
+
+    private static void Sack(ModelBuilder b)
+    {
+        b.Blob(new Vector3(0f, 0.2f, 0f), new Vector3(0.2f, 0.22f, 0.16f), 4, 7, Surface.Canvas, new Color(0.85f, 0.75f, 0.58f), 3, 0.08f);
+        b.Blob(new Vector3(0f, 0.43f, 0f), new Vector3(0.07f, 0.06f, 0.07f), 2, 5, Surface.Canvas, new Color(0.75f, 0.65f, 0.5f));
+    }
+
+    private static void HayBale(ModelBuilder b)
+    {
+        b.Cylinder(new Vector3(0f, 0.3f, -0.3f), new Vector3(0f, 0.3f, 0.3f), 0.3f, 0.3f, 10, Surface.Thatch, Hay, caps: Surface.Thatch, capTint: Hay);
+    }
+
+    private static void Bench(ModelBuilder b, float length)
+    {
+        float hl = length * 0.5f;
+        b.Box(new Vector3(-hl, 0.26f, -0.11f), new Vector3(hl, 0.31f, 0.11f), Surface.Planks, bottom: true);
+        b.Box(new Vector3(-hl + 0.06f, 0f, -0.09f), new Vector3(-hl + 0.12f, 0.26f, 0.09f), Surface.Timber);
+        b.Box(new Vector3(hl - 0.12f, 0f, -0.09f), new Vector3(hl - 0.06f, 0.26f, 0.09f), Surface.Timber);
+    }
+
+    private static void Table(ModelBuilder b, float width, float length, float height)
+    {
+        float hw = width * 0.5f, hl = length * 0.5f;
+        b.Box(new Vector3(-hw, height - 0.05f, -hl), new Vector3(hw, height, hl), Surface.Planks, bottom: true);
+        foreach ((float x, float z) in (ReadOnlySpan<(float, float)>)[(-hw + 0.05f, -hl + 0.05f), (hw - 0.05f, -hl + 0.05f), (-hw + 0.05f, hl - 0.05f), (hw - 0.05f, hl - 0.05f)])
+        {
+            Post(b, x, z, 0f, height - 0.05f, 0.06f);
+        }
+    }
+
+    /// <summary>A wicker basket heaped with something of the given colour.</summary>
+    private static void Basket(ModelBuilder b, Color contents)
+    {
+        b.Cylinder(new Vector3(0f, 0f, 0f), new Vector3(0f, 0.16f, 0f), 0.11f, 0.15f, 8, Surface.Thatch, new Color(0.8f, 0.7f, 0.55f));
+        b.Blob(new Vector3(0f, 0.16f, 0f), new Vector3(0.14f, 0.07f, 0.14f), 3, 7, Surface.Plain, contents, 9, 0.15f);
+    }
+
+    /// <summary>Two posts and a rail with things hanging from it (bunches of herbs, or game).</summary>
+    private static void DryingRack(ModelBuilder b, float length, bool herbs)
+    {
+        float hl = length * 0.5f;
+        Post(b, -hl, 0f, 0f, 1.0f, 0.07f);
+        Post(b, hl, 0f, 0f, 1.0f, 0.07f);
+        b.Beam(new Vector3(-hl - 0.08f, 0.97f, 0f), new Vector3(hl + 0.08f, 0.97f, 0f), 0.05f, 0.05f, Surface.Timber);
+        int count = (int)(length / 0.28f);
+        for (int i = 0; i < count; i++)
+        {
+            float x = -hl + 0.2f + (i * ((length - 0.4f) / Math.Max(1, count - 1)));
+            if (herbs)
+            {
+                var green = new Color(0.35f + ((i % 3) * 0.08f), 0.45f, 0.2f);
+                b.Cylinder(new Vector3(x, 0.95f, 0f), new Vector3(x, 0.6f, 0f), 0.02f, 0.08f, 5, Surface.Plain, green, caps: Surface.Plain);
+            }
+            else
+            {
+                var meat = new Color(0.5f, 0.2f + ((i % 2) * 0.06f), 0.16f);
+                b.Blob(new Vector3(x, 0.72f, 0f), new Vector3(0.07f, 0.2f, 0.05f), 3, 5, Surface.Plain, meat, (uint)i + 2, 0.12f);
+            }
+        }
+    }
+
+    /// <summary>A hide laced into a square frame of poles, leaning back a little.</summary>
+    private static void HideFrame(ModelBuilder b)
+    {
+        b.At(new Transform3D(new Basis(Vector3.Right, Mathf.DegToRad(-12f)), Vector3.Zero), () =>
+        {
+            b.Beam(new Vector3(-0.45f, 0f, 0f), new Vector3(-0.45f, 1.15f, 0f), 0.05f, 0.05f, Surface.Timber);
+            b.Beam(new Vector3(0.45f, 0f, 0f), new Vector3(0.45f, 1.15f, 0f), 0.05f, 0.05f, Surface.Timber);
+            b.Beam(new Vector3(-0.5f, 1.1f, 0f), new Vector3(0.5f, 1.1f, 0f), 0.05f, 0.05f, Surface.Timber);
+            b.Beam(new Vector3(-0.5f, 0.2f, 0f), new Vector3(0.5f, 0.2f, 0f), 0.05f, 0.05f, Surface.Timber);
+            var hide = new Color(0.62f, 0.46f, 0.3f);
+            Vector3[] p = [new(-0.36f, 0.3f, 0.01f), new(-0.3f, 1.0f, 0.01f), new(0.3f, 1.02f, 0.01f), new(0.37f, 0.28f, 0.01f), new(0f, 0.36f, 0.01f)];
+            b.Quad(p[0], p[1], p[2], p[3], Vector3.Back, Surface.Canvas, hide);
+            b.Quad(p[0], p[1], p[2], p[3], Vector3.Forward, Surface.Canvas, hide * 0.8f);
+        });
+    }
+
+    private static void Antlers(ModelBuilder b)
+    {
+        var bone = new Color(0.85f, 0.8f, 0.68f);
+        foreach (float s in (ReadOnlySpan<float>)[-1f, 1f])
+        {
+            b.Beam(new Vector3(0.03f * s, 0f, 0f), new Vector3(0.2f * s, 0.2f, 0.05f), 0.03f, 0.03f, Surface.Plain, bone);
+            b.Beam(new Vector3(0.2f * s, 0.2f, 0.05f), new Vector3(0.26f * s, 0.38f, 0.02f), 0.025f, 0.025f, Surface.Plain, bone);
+            b.Beam(new Vector3(0.12f * s, 0.12f, 0.03f), new Vector3(0.1f * s, 0.3f, 0.08f), 0.02f, 0.02f, Surface.Plain, bone);
+        }
+    }
+
+    private static void ChoppingBlock(ModelBuilder b)
+    {
+        b.Cylinder(new Vector3(0f, 0f, 0f), new Vector3(0f, 0.3f, 0f), 0.22f, 0.2f, 9, Surface.Bark, caps: Surface.Plain, capTint: CutWood);
+        b.Beam(new Vector3(0.05f, 0.3f, 0f), new Vector3(0.3f, 0.62f, 0.05f), 0.03f, 0.03f, Surface.Timber); // axe haft
+        b.Box(new Vector3(0f, 0.3f, -0.02f), new Vector3(0.12f, 0.42f, 0.02f), Surface.Plain, Iron, bottom: true);
+        b.At(new Vector3(0.4f, 0f, 0.25f), 30f, () => b.Cylinder(new Vector3(0f, 0.05f, -0.15f), new Vector3(0f, 0.05f, 0.15f), 0.05f, 0.05f, 5, Surface.Bark, caps: Surface.Plain, capTint: CutWood));
+        b.At(new Vector3(-0.35f, 0f, 0.3f), -50f, () => b.Cylinder(new Vector3(0f, 0.05f, -0.15f), new Vector3(0f, 0.05f, 0.15f), 0.05f, 0.05f, 5, Surface.Bark, caps: Surface.Plain, capTint: CutWood));
+    }
+
+    private static void Anvil(ModelBuilder b)
+    {
+        b.Cylinder(new Vector3(0f, 0f, 0f), new Vector3(0f, 0.3f, 0f), 0.2f, 0.18f, 8, Surface.Bark, caps: Surface.Plain, capTint: CutWood);
+        b.Box(new Vector3(-0.1f, 0.3f, -0.07f), new Vector3(0.1f, 0.38f, 0.07f), Surface.Plain, Iron);
+        b.Box(new Vector3(-0.2f, 0.38f, -0.08f), new Vector3(0.22f, 0.48f, 0.08f), Surface.Plain, Iron, bottom: true);
+    }
+
+    /// <summary>Split firewood stacked between end posts, cut ends showing. Fills (0..width, 0..length).</summary>
+    private static void FirewoodStack(ModelBuilder b, float width, float length, float height, bool alongX = false)
+    {
+        if (alongX)
+        {
+            // Pieces lie along z; the stack runs along x.
+            (width, length) = (length, width);
+            b.At(new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(90f)), new Vector3(0f, 0f, width)), () => FirewoodStack(b, width, length, height));
+            return;
+        }
+
+        const float R = 0.065f;
+        int rows = Math.Max(1, (int)(height / (R * 1.8f)));
+        int columns = Math.Max(1, (int)(length / (R * 2f)));
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                float z = R + (column * (length - (2f * R)) / Math.Max(1, columns - 1)) + (row % 2 == 0 ? 0f : R * 0.5f);
+                float y = R + (row * R * 1.8f);
+                float tone = 0.8f + (((row * 7) + (column * 13)) % 5 * 0.05f);
+                b.Cylinder(new Vector3(0.02f, y, z), new Vector3(width, y, z), R, R, 5, Surface.Bark, caps: Surface.Plain, capTint: CutWood * tone);
+            }
+        }
+
+        Post(b, width * 0.5f, -0.02f, 0f, height + 0.1f, 0.06f);
+        Post(b, width * 0.5f, length + 0.02f, 0f, height + 0.1f, 0.06f);
+    }
+
+    /// <summary>A pyramid of whole logs lying along z from the origin.</summary>
+    private static void LogPile(ModelBuilder b, float length, int baseCount)
+    {
+        const float R = 0.14f;
+        for (int row = 0; row < baseCount; row++)
+        {
+            for (int i = 0; i < baseCount - row; i++)
+            {
+                float x = (i * R * 2f) + (row * R) + R;
+                float y = R + (row * R * 1.72f);
+                float shift = ((row + i) % 3) * 0.06f;
+                b.Cylinder(new Vector3(x, y, shift), new Vector3(x, y, length + shift), R, R * 0.92f, 7, Surface.Bark, caps: Surface.Plain, capTint: CutWood);
+            }
+        }
+    }
+
+    private static void SaplingTub(ModelBuilder b)
+    {
+        b.Cylinder(new Vector3(0f, 0f, 0f), new Vector3(0f, 0.2f, 0f), 0.14f, 0.17f, 7, Surface.Planks, caps: Surface.Dirt);
+        b.Cylinder(new Vector3(0f, 0.2f, 0f), new Vector3(0f, 0.6f, 0f), 0.02f, 0.012f, 4, Surface.Bark);
+        b.Blob(new Vector3(0f, 0.68f, 0f), new Vector3(0.16f, 0.2f, 0.16f), 3, 6, Surface.Plain, new Color(0.22f, 0.42f, 0.2f), 4, 0.2f);
+    }
+
+    /// <summary>A spoked wheel in the XY plane, centred on the origin.</summary>
+    private static void Wheel(ModelBuilder b, float radius)
+    {
+        const int Segments = 10;
+        for (int i = 0; i < Segments; i++)
+        {
+            float a0 = Mathf.Tau * i / Segments;
+            float a1 = Mathf.Tau * (i + 1) / Segments;
+            var p0 = new Vector3(Mathf.Cos(a0) * radius, Mathf.Sin(a0) * radius, 0f);
+            var p1 = new Vector3(Mathf.Cos(a1) * radius, Mathf.Sin(a1) * radius, 0f);
+            b.Beam(p0, p1, 0.07f, 0.06f, Surface.Timber);
+            if (i % 2 == 0)
+            {
+                b.Beam(Vector3.Zero, p0, 0.035f, 0.035f, Surface.Timber);
+            }
+        }
+
+        b.Cylinder(new Vector3(0f, 0f, -0.05f), new Vector3(0f, 0f, 0.05f), 0.07f, 0.07f, 6, Surface.Timber, caps: Surface.Timber);
+    }
+}

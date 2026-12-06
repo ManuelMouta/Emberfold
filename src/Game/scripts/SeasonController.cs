@@ -55,6 +55,7 @@ public sealed class SeasonController(Simulation simulation, ShaderMaterial terra
         features.SetShaderParameter(LeafAmount, leaves);
         features.SetShaderParameter(SnowAmount, _snow);
         water.SetShaderParameter(IceAmount, _ice);
+        Art.ArtMaterials.Model.SetShaderParameter(SnowAmount, _snow);
 
         Current = (leaves, autumn, winter, _snow, _ice);
     }

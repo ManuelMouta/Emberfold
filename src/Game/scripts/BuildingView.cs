@@ -33,7 +33,7 @@ public partial class BuildingView : Node3D
     {
         _simulation = simulation;
         _picker = picker;
-        _cart = MeshLibrary.Cart();
+        _cart = Art.BuildingModels.Get(GameData.SettlersCartId, 3, 2, 0)!;
         _stackMesh = MeshLibrary.GoodsStack();
         _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
         _platformMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.43f, 0.28f), Roughness = 1f };
@@ -142,11 +142,11 @@ public partial class BuildingView : Node3D
         }
         else if (def.Id == GameData.SettlersCartId)
         {
-            root.AddChild(new MeshInstance3D { Mesh = _cart, MaterialOverride = _material });
+            root.AddChild(new MeshInstance3D { Mesh = _cart, MaterialOverride = Art.ArtMaterials.Model });
         }
-        else if (MeshLibrary.Building(def.Id, modelWidth, modelHeight) is { } mesh)
+        else if (Art.BuildingModels.Get(def.Id, modelWidth, modelHeight, slot) is { } mesh)
         {
-            var instance = new MeshInstance3D { Mesh = mesh, MaterialOverride = _material, Position = origin };
+            var instance = new MeshInstance3D { Mesh = mesh, MaterialOverride = Art.ArtMaterials.Model, Position = origin };
             pivot.AddChild(instance);
             model = instance;
             if (state == BuildState.Building)

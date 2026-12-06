@@ -158,6 +158,64 @@ public static class DevScenarios
         return placed;
     }
 
+    /// <summary>
+    /// A tidy hamlet on a cleared meadow south of the start, to photograph the
+    /// models: a row of houses and a row of workplaces, a stockpile with goods
+    /// and a ripening field. Returns the middle of the meadow.
+    /// </summary>
+    public static (int X, int Y) AddArtVillage(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        WorldGrid grid = simulation.Grid;
+        int cx = simulation.StartX;
+        int cy = simulation.StartY + 22;
+        for (int y = cy - 16; y <= cy + 16; y++)
+        {
+            for (int x = cx - 24; x <= cx + 24; x++)
+            {
+                if (grid.InBounds(x, y))
+                {
+                    grid.ClearFeature(x, y);
+                }
+            }
+        }
+
+        void Put(string id, int x, int y, int width = 0, int height = 0)
+        {
+            BuildingDef def = simulation.Data.Building(id);
+            width = width > 0 ? width : def.Width;
+            height = height > 0 ? height : def.Height;
+            if (simulation.Buildings.CheckPlacement(def, x, y, width, height) == PlacementResult.Ok)
+            {
+                int slot = simulation.Buildings.Add(def, x, y, width, height).Slot;
+                if (def.IsField)
+                {
+                    ShowCrop(simulation, slot, Buildings.CropStage.Ripe, 100, 12);
+                }
+
+                if (def.Id == GameData.StockpileId)
+                {
+                    simulation.Buildings.Deposit(slot, simulation.Data.Resource("log").Index, 60);
+                    simulation.Buildings.Deposit(slot, simulation.Data.Resource("stone").Index, 40);
+                    simulation.Buildings.Deposit(slot, simulation.Data.Resource("firewood").Index, 80);
+                }
+            }
+        }
+
+        Put("wooden_house", cx - 13, cy - 7);
+        Put("wooden_house", cx - 8, cy - 7);
+        Put("wooden_house", cx - 3, cy - 7);
+        Put("forester_lodge", cx + 3, cy - 7);
+        Put("hunting_cabin", cx + 9, cy - 7);
+        Put("storage_barn", cx - 13, cy + 1);
+        Put("blacksmith", cx - 6, cy + 2);
+        Put("wood_cutter", cx + 1, cy + 3);
+        Put("gatherers_hut", cx + 7, cy + 2);
+        Put(GameData.StockpileId, cx + 13, cy + 1, 5, 5);
+        Put("crop_field", cx - 12, cy + 9, 8, 6);
+        return (cx, cy);
+    }
+
     /// <summary>Puts a finished field's whole crop at a stage, to look at it (benchmarks and the interface tour).</summary>
     public static void ShowCrop(Simulation simulation, int field, Buildings.CropStage stage, int growthPercent, int harvested)
     {

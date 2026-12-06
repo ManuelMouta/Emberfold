@@ -268,6 +268,9 @@ public partial class GameSession : Node3D
         }
     }
 
+    /// <summary>Hides the interface (for photographs of the world alone).</summary>
+    public void SetHudVisible(bool visible) => _ui.Visible = visible;
+
     public void SetOverlay(OverlayMode mode)
     {
         Overlay = mode;
