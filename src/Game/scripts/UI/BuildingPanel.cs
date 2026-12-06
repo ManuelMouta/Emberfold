@@ -124,7 +124,12 @@ public sealed class BuildingPanel
                 }
                 else if (def.IsWorkplace)
                 {
+                    AppendService(text, slot, def);
                     AppendWorkplace(text, slot, def);
+                }
+                else if (def.IsCemetery || def.HappinessNearby != 0)
+                {
+                    AppendService(text, slot, def);
                 }
                 else if (def.IsStorage)
                 {
@@ -342,6 +347,38 @@ public sealed class BuildingPanel
         if (_simulation.Buildings.Slots.IsAlive(_shown))
         {
             _simulation.Commands.Enqueue(new SetFallowCommand(_shown.Slot, _shown.Generation, !_simulation.Buildings.IsFallow(_shown.Slot)));
+        }
+    }
+
+    /// <summary>What a well, chapel, tavern or cemetery does for the village (task 10.4).</summary>
+    private void AppendService(StringBuilder text, int slot, BuildingDef def)
+    {
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        bool staffed = def.Workers == 0 || villagers.IsStaffed(slot);
+        if (def.Seats > 0)
+        {
+            text.Append(staffed
+                ? Texts.ChapelServes(def.Seats, villagers.Store.Slots.Count, _simulation.Data.Config.Happiness.Chapel)
+                : Texts.ChapelNeedsCleric).Append('\n');
+        }
+
+        if (def.HappinessNearby != 0)
+        {
+            text.Append(staffed ? Texts.CheersNearby(def.HappinessNearby, def.HappinessRadius) : Texts.CheersWhenStaffed).Append('\n');
+        }
+
+        if (def.IsCemetery)
+        {
+            (int _, int _, int width, int height) = _simulation.Buildings.RectOf(slot);
+            int plots = Math.Max(0, width - 2) * Math.Max(0, height - 2);
+            int used = 0;
+            Sim.Villagers.GraveStore graves = villagers.Graves;
+            for (int grave = 0; grave < graves.Slots.HighWater; grave++)
+            {
+                used += graves.Slots.IsAlive(grave) && graves.CemeteryOf(grave) == slot ? 1 : 0;
+            }
+
+            text.Append(Texts.CemeteryPlots(used, plots)).Append('\n');
         }
     }
 

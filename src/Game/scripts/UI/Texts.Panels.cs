@@ -149,6 +149,22 @@ public static partial class Texts
     public static string BoardingHouseNote(int households) =>
         $"Até {households} famílias à espera de casa própria. Mudam-se quando houver uma casa vazia; aqui não nascem crianças.";
 
+    public static string ChapelServes(int seats, int people, int happiness) =>
+        people <= seats
+            ? $"O clérigo serve a aldeia toda ({people} de {seats} lugares): +{happiness} de felicidade para todos."
+            : $"O clérigo só chega a {seats} de {people} pessoas: a felicidade divide-se. Construa outra capela.";
+
+    public const string ChapelNeedsCleric = "Sem clérigo: a capela não alegra ninguém.";
+
+    public static string CheersNearby(int happiness, int radius) => $"+{happiness} de felicidade para as casas a até {radius} células.";
+
+    public const string CheersWhenStaffed = "Sem trabalhador: não alegra ninguém.";
+
+    public static string CemeteryPlots(int used, int plots) =>
+        used < plots
+            ? $"Campas: {used} de {plots}. Enterrar os mortos encurta o luto da família; as lápides desfazem-se em 4 a 6 anos."
+            : $"Cheio: {used} de {plots} campas. Sem lugar, o luto das famílias dura o dobro.";
+
     public static string HouseFuelUse(int percent) => $"Gasta {percent}% da lenha de uma casa de madeira.";
 
     public static string HouseResidents(int residents, int capacity) => $"Moradores ({residents} de {capacity}):";

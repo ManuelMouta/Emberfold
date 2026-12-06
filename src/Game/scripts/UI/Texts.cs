@@ -273,6 +273,7 @@ public static partial class Texts
         Sim.Villagers.Activity.Herding => "A tratar dos animais",
         Sim.Villagers.Activity.Digging => "A escavar",
         Sim.Villagers.Activity.Resting => "Parado, sem vontade",
+        Sim.Villagers.Activity.Drinking => "Vai beber uma cerveja",
         _ => "Sem trabalho",
     };
 
@@ -290,6 +291,10 @@ public static partial class Texts
         Sim.Villagers.Profession.Miner => "Mineiro",
         Sim.Villagers.Profession.Stonecutter => "Canteiro",
         Sim.Villagers.Profession.Tailor => "Alfaiate",
+        Sim.Villagers.Profession.Cleric => "Clérigo",
+        Sim.Villagers.Profession.Brewer => "Cervejeiro",
+        Sim.Villagers.Profession.Herbalist => "Ervanário",
+        Sim.Villagers.Profession.Physician => "Médico",
         _ => "Trabalhador",
     };
 

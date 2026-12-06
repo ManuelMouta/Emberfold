@@ -4,6 +4,22 @@ namespace Banished2.Sim.Tests;
 
 public class GameDataTests
 {
+    /// <summary>
+    /// Every kind of good can be stored somewhere a player can build: in Phase 9
+    /// finished coats had nowhere to go and the tailor stopped.
+    /// </summary>
+    [Fact]
+    public void EveryCategoryOfGoodsHasAStorage()
+    {
+        GameData data = TestWorld.Data;
+        foreach (ResourceDef resource in data.Resources)
+        {
+            Assert.True(
+                data.Buildings.Any(b => b.Buildable && b.IsStorage && b.AcceptsCategory(resource.Category)),
+                $"nowhere to store {resource.Id} ({resource.Category})");
+        }
+    }
+
     [Fact]
     public void RealDataFilesLoadAndAreConsistent()
     {

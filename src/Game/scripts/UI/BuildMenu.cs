@@ -19,6 +19,7 @@ public sealed class BuildMenu
         (BuildingCategory.Food, "Comida"),
         (BuildingCategory.Production, "Produção"),
         (BuildingCategory.Infrastructure, "Estradas"),
+        (BuildingCategory.Services, "Serviços"),
     ];
 
     private readonly Simulation _simulation;

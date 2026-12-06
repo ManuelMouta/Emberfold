@@ -31,6 +31,7 @@ public enum Activity
     Herding,
     Digging,
     Resting,
+    Drinking,
 }
 
 /// <summary>
@@ -231,6 +232,8 @@ public sealed partial class VillagerSystem
             ActionType.Slaughter => Activity.Herding,
             ActionType.Extract => Activity.Digging,
             ActionType.Rest => Activity.Resting,
+            ActionType.Drink => Activity.Drinking,
+            ActionType.MoveTo when last == ActionType.Drink => Activity.Drinking,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
@@ -277,6 +280,7 @@ public sealed partial class VillagerSystem
         {
             // Boarders to an empty house, homeless families, then new couples, then single people.
             MoveOutOfBoardingHouses();
+            Graves.Crumble(tick, _buildings.Slots);
             AssignHomes(singles: false);
             FormCouples();
             AssignHomes(singles: true);
@@ -390,6 +394,12 @@ public sealed partial class VillagerSystem
         }
 
         if (store.Coat[slot] < 0 && PlanTakeCoat(slot, cell))
+        {
+            return;
+        }
+
+        // Adults have a drink of ale now and then, when there is any (task 10.4).
+        if (age >= population.AdultAge && PlanDrink(slot, cell, tick))
         {
             return;
         }
@@ -903,6 +913,15 @@ public sealed partial class VillagerSystem
                 Rest(slot, front);
                 break;
 
+            case ActionType.Serve:
+                Serve(slot, front);
+                break;
+
+            case ActionType.Drink:
+                Drink(slot, store.ActionTarget[front], store.ActionArg[front], tick);
+                store.PopFront(slot);
+                break;
+
             case ActionType.Eat:
                 Eat(slot, store.ActionTarget[front], store.ActionArg[front]);
                 store.PopFront(slot);
@@ -1274,6 +1293,7 @@ public sealed partial class VillagerSystem
         WriteNeeds(writer);
         WritePopulation(writer);
         WriteMood(writer);
+        WriteServices(writer);
         Store.Write(writer);
     }
 
@@ -1288,6 +1308,7 @@ public sealed partial class VillagerSystem
         ReadNeeds(reader);
         ReadPopulation(reader);
         ReadMood(reader);
+        ReadServices(reader);
         Store.Read(reader);
         SnapPreviousPositions();
         _dietPending = SaveFormat.Version < 11;
@@ -1300,6 +1321,7 @@ public sealed partial class VillagerSystem
         AddNeedsTo(ref hasher);
         AddPopulationTo(ref hasher);
         AddMoodTo(ref hasher);
+        AddServicesTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }

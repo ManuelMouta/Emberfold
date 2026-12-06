@@ -126,6 +126,10 @@ public partial class GameSession : Node3D
         AddChild(buildings);
         buildings.Setup(simulation, _picker);
 
+        var graves = new GraveView { Name = "Graves" };
+        AddChild(graves);
+        graves.Setup(simulation, _picker);
+
         var roads = new RoadView { Name = "Roads" };
         AddChild(roads);
         roads.Setup(grid, _picker);

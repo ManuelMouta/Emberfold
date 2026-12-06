@@ -17,6 +17,12 @@ public enum ResourceCategory
     Tool,
     Food,
     Clothing,
+
+    /// <summary>Ale (Phase 10): drunk for happiness.</summary>
+    Drink,
+
+    /// <summary>Herbs (Phase 10): taken for health.</summary>
+    Medicine,
 }
 
 public enum BuildingCategory
@@ -26,6 +32,9 @@ public enum BuildingCategory
     Food,
     Production,
     Infrastructure,
+
+    /// <summary>Well, chapel, tavern, cemetery, herbalist, hospital (Phase 10).</summary>
+    Services,
 }
 
 /// <summary>The four food groups of the original (doc 01, section 8.1); a varied diet keeps people healthier.</summary>
@@ -279,6 +288,20 @@ public sealed record BuildingDef
 
     /// <summary>When removed, leaves a pit that can never be used again (quarry, mine).</summary>
     public bool LeavesPit { get; set; }
+
+    /// <summary>
+    /// Happiness for homes within <see cref="HappinessRadius"/> cells (well,
+    /// tavern, cemetery; Phase 10). A building with workers gives it only while staffed.
+    /// </summary>
+    public int HappinessNearby { get; set; }
+
+    public int HappinessRadius { get; set; }
+
+    /// <summary>Villagers a staffed chapel serves (Phase 10).</summary>
+    public int Seats { get; set; }
+
+    /// <summary>The dead are buried here, one per cell (Phase 10).</summary>
+    public bool IsCemetery { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -1040,6 +1063,22 @@ public sealed record HappinessConfig
     public int Eyesore { get; set; } = -10;
 
     public int EyesoreRadius { get; set; } = 15;
+
+    /// <summary>For everyone when the staffed chapels have seats for the whole village (a share otherwise).</summary>
+    public int Chapel { get; set; } = 15;
+
+    /// <summary>After a drink of ale, for <see cref="AleDays"/>; a villager drinks again when it wears off.</summary>
+    public int Ale { get; set; } = 10;
+
+    public int AleDays { get; set; } = 90;
+
+    /// <summary>Grief lasts this share of <see cref="GriefDays"/> when the dead could be buried in a cemetery.</summary>
+    public int BuriedGriefPercent { get; set; } = 50;
+
+    /// <summary>Gravestones crumble after this many years (from Min to Max).</summary>
+    public int GraveYearsMin { get; set; } = 4;
+
+    public int GraveYearsMax { get; set; } = 6;
 
     /// <summary>Most points happiness moves towards its target in a day.</summary>
     public int StepPerDay { get; set; } = 4;

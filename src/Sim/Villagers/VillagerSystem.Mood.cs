@@ -53,15 +53,12 @@ public sealed partial class VillagerSystem
         target += store.Coat[slot] >= 0 ? mood.Coat : 0;
         target += DietGroupsOf(slot) * mood.PerDietGroup;
 
+        target += tick < store.AleUntil[slot] ? mood.Ale : 0;
+        target += ChapelHappiness();
+
         int home = HomeOf(slot);
-        if (home < 0)
-        {
-            target += AgeOf(slot) >= Population.ChildWorkAge ? mood.Homeless : 0;
-        }
-        else if (EyesoreNear(home))
-        {
-            target += mood.Eyesore;
-        }
+        target += home >= 0 ? AroundHome(home)
+            : AgeOf(slot) >= Population.ChildWorkAge ? mood.Homeless : 0;
 
         return Math.Clamp(target, 0, 100);
     }
@@ -134,8 +131,12 @@ public sealed partial class VillagerSystem
     /// <summary>A wedding or birth: everyone in the family is cheered for a while.</summary>
     private void Rejoice(int family, long tick) => MarkFamily(family, -1, tick + ((long)Mood.JoyDays * _data.Config.Time.TicksPerDay), joy: true);
 
-    /// <summary>A death: the rest of the family grieves for a while.</summary>
-    private void Grieve(int family, int dead, long tick) => MarkFamily(family, dead, tick + ((long)Mood.GriefDays * _data.Config.Time.TicksPerDay), joy: false);
+    /// <summary>A death: the rest of the family grieves for a while (less when the dead could be buried).</summary>
+    private void Grieve(int family, int dead, long tick, bool buried)
+    {
+        long days = (long)Mood.GriefDays * (buried ? Mood.BuriedGriefPercent : 100) / 100;
+        MarkFamily(family, dead, tick + (days * _data.Config.Time.TicksPerDay), joy: false);
+    }
 
     private void MarkFamily(int family, int except, long until, bool joy)
     {

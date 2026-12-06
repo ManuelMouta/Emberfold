@@ -52,6 +52,9 @@
     // of the cold and lasts about two winters out of doors, a warm coat 40%.
     { "id": "hide_coat", "name": "Casacos de couro", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
     { "id": "wool_coat", "name": "Casacos de lã", "category": "Clothing", "weight": 10, "coatColdPercent": 65, "coatDurabilityTicks": 12000 },
-    { "id": "warm_coat", "name": "Casacos quentes", "category": "Clothing", "weight": 10, "coatColdPercent": 40, "coatDurabilityTicks": 15000 }
+    { "id": "warm_coat", "name": "Casacos quentes", "category": "Clothing", "weight": 10, "coatColdPercent": 40, "coatDurabilityTicks": 15000 },
+    // Phase 10. Ale from the tavern (original: 10 a batch), drunk for happiness.
+    // Weight 5 (our figure): a full load is two batches, so it leaves the tavern often.
+    { "id": "ale", "name": "Cerveja", "category": "Drink", "weight": 5 }
   ]
 }

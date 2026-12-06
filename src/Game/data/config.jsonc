@@ -230,6 +230,11 @@
     "coat": 5, "perDietGroup": 3,
     // A quarry or mine near home is an eyesore.
     "eyesore": -10, "eyesoreRadius": 15,
+    // Phase 10 buildings: a staffed chapel's seats (shared out when too few),
+    // a drink of ale (one each 90 days), and burial (halves the grief);
+    // gravestones crumble in 4 to 6 years (original). Nearby wells, taverns
+    // and cemeteries: see buildings.jsonc.
+    "chapel": 15, "ale": 10, "aleDays": 90, "buriedGriefPercent": 50, "graveYearsMin": 4, "graveYearsMax": 6,
     "stepPerDay": 4,
     // Original: half a star costs under 10% of work. Here villagers from 50
     // up are content (full work); below, work slows to 80% at 0 and a

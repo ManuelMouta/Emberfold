@@ -293,6 +293,21 @@ public static class DevScenarios
         PutNear(simulation, "stone_house", cx + 24, cy + 2);
         PutNear(simulation, "boarding_house", cx + 9, cy + 8);
 
+        // Phase 10: a well in the square, a chapel, a tavern, and a cemetery with graves.
+        PutNear(simulation, "well", cx + 2, cy - 5);
+        PutNear(simulation, "chapel", cx - 22, cy + 10);
+        PutNear(simulation, "tavern", cx - 14, cy + 12);
+        int cemetery = PutNear(simulation, "cemetery", cx - 22, cy + 18, 9, 8);
+        if (cemetery >= 0)
+        {
+            (int gx, int gy, int gw, int gh) = simulation.Buildings.RectOf(cemetery);
+            for (int i = 0; i < 14; i++)
+            {
+                int cell = grid.Index(gx + 1 + (i % (gw - 2)), gy + 1 + (i / (gw - 2) * 2));
+                simulation.Villagers.Graves.Add(cell, simulation.Clock.TicksPerYear * 5L, simulation.Buildings.Slots.IdOf(cemetery));
+            }
+        }
+
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])
@@ -303,21 +318,36 @@ public static class DevScenarios
         return (cx, cy);
     }
 
-    /// <summary>A finished building at the first free spot searched from (x, y).</summary>
-    private static void PutNear(Simulation simulation, string id, int x, int y)
+    /// <summary>A finished building at the first free spot searched from (x, y); its slot, or -1.</summary>
+    private static int PutNear(Simulation simulation, string id, int x, int y, int width = 0, int height = 0)
     {
         BuildingDef def = simulation.Data.Building(id);
-        for (int dy = 0; dy < 14; dy += 2)
+        width = width > 0 ? width : def.Width;
+        height = height > 0 ? height : def.Height;
+        for (int dy = 0; dy < 20; dy += 2)
         {
-            for (int dx = 0; dx < 10; dx += 2)
+            for (int dx = 0; dx < 20; dx += 2)
             {
-                if (simulation.Buildings.CheckPlacement(def, x + dx, y + dy, def.Width, def.Height) == PlacementResult.Ok)
+                if (simulation.Buildings.CheckPlacement(def, x + dx, y + dy, width, height) is PlacementResult.Ok or PlacementResult.FeatureInTheWay)
                 {
-                    simulation.Buildings.Add(def, x + dx, y + dy, def.Width, def.Height);
-                    return;
+                    // Clear the trees around it, as builders would have.
+                    for (int cy = y + dy - 1; cy <= y + dy + height; cy++)
+                    {
+                        for (int cx = x + dx - 1; cx <= x + dx + width; cx++)
+                        {
+                            if (simulation.Grid.InBounds(cx, cy))
+                            {
+                                simulation.Grid.ClearFeature(cx, cy);
+                            }
+                        }
+                    }
+
+                    return simulation.Buildings.Add(def, x + dx, y + dy, width, height).Slot;
                 }
             }
         }
+
+        return -1;
     }
 
     /// <summary>

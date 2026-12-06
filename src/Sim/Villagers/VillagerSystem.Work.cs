@@ -268,6 +268,11 @@ public sealed partial class VillagerSystem
             return true;
         }
 
+        if (def.Seats > 0)
+        {
+            return PlanServe(slot, cell, workplace);
+        }
+
         if (_buildings.RecipeOf(workplace) is { } recipe)
         {
             return PlanCraft(slot, cell, workplace, recipe);

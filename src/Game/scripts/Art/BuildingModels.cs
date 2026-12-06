@@ -278,6 +278,18 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "well":
+                Well(b, w, h);
+                return true;
+            case "chapel":
+                Chapel(b, w, h);
+                return true;
+            case "tavern":
+                Tavern(b, w, h, smoke);
+                return true;
+            case "cemetery":
+                CemeteryWall(b, w, h);
+                return true;
             case "stone_house":
                 StoneHouse(b, w, h, variant, smoke);
                 return true;
@@ -334,6 +346,129 @@ public static class BuildingModels
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
         }
+    }
+
+    /// <summary>A well: a round stone ring, a little shingle roof on two posts, a windlass and a bucket.</summary>
+    private static void Well(ModelBuilder b, int w, int h)
+    {
+        var c = new Vector3(w * 0.5f, 0f, h * 0.5f);
+        var stone = new Color(0.86f, 0.83f, 0.76f);
+        b.Cylinder(c, c + new Vector3(0f, 0.7f, 0f), 0.62f, 0.6f, 12, Surface.Stone, stone, caps: Surface.Stone, capTint: new Color(0.1f, 0.12f, 0.14f));
+        b.Cylinder(c + new Vector3(0f, 0.7f, 0f), c + new Vector3(0f, 0.78f, 0f), 0.66f, 0.66f, 12, Surface.Stone, stone * 1.05f);
+        foreach (float side in (ReadOnlySpan<float>)[-0.55f, 0.55f])
+        {
+            Post(b, c.X + side, c.Z, 0.7f, 1.95f, 0.09f);
+        }
+
+        b.Cylinder(c + new Vector3(-0.55f, 1.35f, 0f), c + new Vector3(0.55f, 1.35f, 0f), 0.08f, 0.08f, 8, Surface.Timber, caps: Surface.Timber);
+        b.Beam(c + new Vector3(0f, 1.32f, 0f), c + new Vector3(0f, 0.95f, 0f), 0.015f, 0.015f, Surface.Plain, new Color(0.45f, 0.38f, 0.28f));
+        b.Cylinder(c + new Vector3(0f, 0.8f, 0f), c + new Vector3(0f, 0.98f, 0f), 0.1f, 0.12f, 8, Surface.Planks, DarkStain, caps: Surface.Planks, capTint: DarkStain);
+        b.Slab(
+            c + new Vector3(-0.75f, 2.25f, 0f), c + new Vector3(0.75f, 2.25f, 0f),
+            c + new Vector3(0.75f, 1.85f, 0.7f), c + new Vector3(-0.75f, 1.85f, 0.7f), 0.06f, Surface.Shingles);
+        b.Slab(
+            c + new Vector3(0.75f, 2.25f, 0f), c + new Vector3(-0.75f, 2.25f, 0f),
+            c + new Vector3(-0.75f, 1.85f, -0.7f), c + new Vector3(0.75f, 1.85f, -0.7f), 0.06f, Surface.Shingles);
+        b.At(new Vector3(c.X + 0.75f, 0f, c.Z + 0.55f), () => Barrel(b));
+    }
+
+    /// <summary>A chapel: a long stone nave under a steep roof, a square bell tower with a spire over the door.</summary>
+    private static void Chapel(ModelBuilder b, int w, int h)
+    {
+        float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.4f, z1 = h - 1.9f;
+        var stone = new Color(0.9f, 0.87f, 0.8f);
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        Hall(b, x0, z0, x1, z1, 0.2f, 2.6f, 2.2f, ridgeAlongX: false, Surface.Stone, Surface.Shingles, eave: 0.3f, gable: 0.28f, frame: false, braces: false, wallTint: stone, roofTint: new Color(0.7f, 0.72f, 0.78f));
+
+        // Tall narrow windows along both sides.
+        for (float z = z0 + 0.9f; z < z1 - 0.5f; z += 1.2f)
+        {
+            b.At(new Vector3(x0, 1.2f, z), -90f, () => Window(b, 0.3f, 0.9f, shutters: false));
+            b.At(new Vector3(x1, 1.2f, z), 90f, () => Window(b, 0.3f, 0.9f, shutters: false));
+        }
+
+        // Bell tower in front of the nave, with the door and a spire.
+        float mid = w * 0.5f, t0 = z1, t1 = z1 + 1.5f;
+        b.Box(new Vector3(mid - 0.85f, 0f, t0 - 0.1f), new Vector3(mid + 0.85f, 4.6f, t1), Surface.Stone, stone);
+        b.At(new Vector3(mid, 0.05f, t1), () => Door(b, 0.75f, 1.55f));
+        b.Box(new Vector3(mid - 0.5f, 1.6f, t1), new Vector3(mid + 0.5f, 1.78f, t1 + 0.1f), Surface.Stone, stone * 1.06f);
+        foreach (float side in (ReadOnlySpan<float>)[-1f, 1f])
+        {
+            b.At(new Vector3(mid + (side * 0.86f), 3.6f, (t0 + t1) * 0.5f), side * 90f, () => Window(b, 0.4f, 0.6f, shutters: true));
+        }
+
+        b.At(new Vector3(mid, 3.6f, t1), () => Window(b, 0.4f, 0.6f, shutters: true));
+        var spire = new Color(0.55f, 0.58f, 0.66f);
+        float top = 7.2f;
+        Vector3 apex = new(mid, top, (t0 + t1) * 0.5f);
+        Vector3 a = new(mid - 0.95f, 4.6f, t0 - 0.2f), bb = new(mid + 0.95f, 4.6f, t0 - 0.2f), cc = new(mid + 0.95f, 4.6f, t1 + 0.1f), d = new(mid - 0.95f, 4.6f, t1 + 0.1f);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, spire);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, spire);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, spire);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, spire);
+        b.Beam(apex, apex + new Vector3(0f, 0.5f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
+        b.Beam(apex + new Vector3(-0.18f, 0.36f, 0f), apex + new Vector3(0.18f, 0.36f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
+    }
+
+    /// <summary>A tavern: a two-storey timber house with a hanging sign, barrels by the door, a table and benches outside.</summary>
+    private static void Tavern(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.45f, x1 = w - 0.45f, z0 = 0.5f, z1 = h - 1.4f;
+        Footing(b, x0, z0, x1, z1, 0.2f);
+        b.Box(new Vector3(x0, 0.2f, z0), new Vector3(x1, 1.5f, z1), Surface.Stone, new Color(0.84f, 0.8f, 0.72f));
+        Hall(b, x0 - 0.06f, z0 - 0.06f, x1 + 0.06f, z1 + 0.06f, 1.5f, 2.8f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Thatch, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.98f, 0.9f, 0.76f));
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid - 0.6f, 0.2f, z1), () => Door(b, 0.7f, 1.2f));
+        b.At(new Vector3(mid + 0.7f, 0.85f, z1), () => Window(b, 0.55f, 0.45f, shutters: true));
+        b.At(new Vector3(mid - 0.6f, 2.1f, z1 + 0.06f), () => Window(b, 0.45f, 0.45f, shutters: true));
+        b.At(new Vector3(mid + 0.7f, 2.1f, z1 + 0.06f), () => Window(b, 0.45f, 0.45f, shutters: true));
+        smoke.Add(Chimney(b, x1 - 0.5f, z0 + 0.2f, 0.42f, 0.42f, 4.6f));
+
+        // The sign on a bracket over the door.
+        b.Beam(new Vector3(mid - 1.2f, 1.7f, z1 + 0.06f), new Vector3(mid - 1.2f, 1.7f, z1 + 0.7f), 0.06f, 0.06f, Surface.Timber, DarkStain);
+        b.Box(new Vector3(mid - 1.23f, 1.15f, z1 + 0.35f), new Vector3(mid - 1.17f, 1.62f, z1 + 0.68f), Surface.Planks, new Color(0.62f, 0.32f, 0.16f));
+
+        for (int i = 0; i < 3; i++)
+        {
+            b.At(new Vector3(x0 + 0.35f + (i * 0.5f), 0f, z1 + 0.3f), () => Barrel(b));
+        }
+
+        b.At(new Vector3(x1 - 1.0f, 0f, h - 0.55f), () => Table(b, 1.0f, 0.55f, 0.48f));
+        b.At(new Vector3(x1 - 1.0f, 0f, h - 0.15f), () => Bench(b, 1.0f));
+        b.At(new Vector3(x1 - 1.0f, 0f, h - 0.95f), () => Bench(b, 1.0f));
+    }
+
+    /// <summary>A cemetery: a low dry-stone wall with a lych gate in the middle of the south side.</summary>
+    private static void CemeteryWall(ModelBuilder b, int w, int h)
+    {
+        var stone = new Color(0.72f, 0.7f, 0.66f);
+        const float In = 0.15f, Thick = 0.32f, High = 0.55f;
+        float gate0 = (w * 0.5f) - 0.7f, gate1 = (w * 0.5f) + 0.7f;
+        b.Box(new Vector3(In, 0f, In), new Vector3(w - In, High, In + Thick), Surface.Stone, stone);
+        b.Box(new Vector3(In, 0f, In), new Vector3(In + Thick, High, h - In), Surface.Stone, stone);
+        b.Box(new Vector3(w - In - Thick, 0f, In), new Vector3(w - In, High, h - In), Surface.Stone, stone);
+        b.Box(new Vector3(In, 0f, h - In - Thick), new Vector3(gate0, High, h - In), Surface.Stone, stone);
+        b.Box(new Vector3(gate1, 0f, h - In - Thick), new Vector3(w - In, High, h - In), Surface.Stone, stone);
+
+        // Lych gate: two posts and a small roof.
+        foreach (float x in (ReadOnlySpan<float>)[gate0, gate1])
+        {
+            Post(b, x, h - In - (Thick * 0.5f), 0f, 1.7f, 0.1f);
+        }
+
+        float zc = h - In - (Thick * 0.5f);
+        b.Slab(new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 1.65f, zc + 0.5f), new Vector3(gate0 - 0.2f, 1.65f, zc + 0.5f), 0.06f, Surface.Shingles);
+        b.Slab(new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 1.65f, zc - 0.5f), new Vector3(gate1 + 0.2f, 1.65f, zc - 0.5f), 0.06f, Surface.Shingles);
+    }
+
+    /// <summary>A gravestone on its mound, for one cemetery cell (drawn per grave).</summary>
+    public static ArrayMesh Gravestone()
+    {
+        var b = new ModelBuilder();
+        b.Blob(new Vector3(0f, 0f, 0.08f), new Vector3(0.28f, 0.08f, 0.42f), 4, 8, Surface.Dirt, new Color(0.55f, 0.5f, 0.42f));
+        b.Box(new Vector3(-0.17f, 0f, -0.36f), new Vector3(0.17f, 0.5f, -0.27f), Surface.Stone, new Color(0.78f, 0.77f, 0.74f));
+        b.Cylinder(new Vector3(0f, 0.5f, -0.36f), new Vector3(0f, 0.5f, -0.27f), 0.17f, 0.17f, 8, Surface.Stone, new Color(0.78f, 0.77f, 0.74f), caps: Surface.Stone, capTint: new Color(0.78f, 0.77f, 0.74f));
+        return b.ToMesh();
     }
 
     /// <summary>A stone cottage: thick fieldstone walls, a shingle roof, a chimney at each gable.</summary>

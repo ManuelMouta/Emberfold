@@ -85,6 +85,12 @@ public enum ActionType : byte
 
     /// <summary>Stand about for <c>Data1</c> ticks (an unhappy villager's pause, Phase 10).</summary>
     Rest = 25,
+
+    /// <summary>Keep the chapel in slot <c>Target</c> (generation <c>Arg</c>) for <c>Data1</c> ticks (cleric).</summary>
+    Serve = 26,
+
+    /// <summary>Drink one ale from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
+    Drink = 27,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -123,6 +129,12 @@ public enum Profession : byte
     Miner = 10,
     Stonecutter = 11,
     Tailor = 12,
+
+    // Phase 10.
+    Cleric = 13,
+    Brewer = 14,
+    Herbalist = 15,
+    Physician = 16,
 }
 
 /// <summary>
@@ -136,7 +148,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 13;
+    public const int ProfessionKinds = 17;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;
@@ -197,6 +209,9 @@ public sealed class VillagerStore
 
     /// <summary>Tick until which a wedding or birth in the family cheers the villager.</summary>
     public long[] JoyUntil { get; private set; } = [];
+
+    /// <summary>Tick until which the last ale cheers the villager.</summary>
+    public long[] AleUntil { get; private set; } = [];
 
     public Sex[] Sex { get; private set; } = [];
 
@@ -300,6 +315,7 @@ public sealed class VillagerStore
         Happiness[slot] = 0;
         GriefUntil[slot] = 0;
         JoyUntil[slot] = 0;
+        AleUntil[slot] = 0;
         Sex[slot] = Villagers.Sex.Female;
         BirthTick[slot] = 0;
         Spouse[slot] = -1;
@@ -428,6 +444,7 @@ public sealed class VillagerStore
             writer.Write(Happiness[slot]);
             writer.Write(GriefUntil[slot]);
             writer.Write(JoyUntil[slot]);
+            writer.Write(AleUntil[slot]);
             writer.Write((byte)Sex[slot]);
             writer.Write(BirthTick[slot]);
             writer.Write(Spouse[slot]);
@@ -495,6 +512,7 @@ public sealed class VillagerStore
             (Happiness[slot], GriefUntil[slot], JoyUntil[slot]) = SaveFormat.Version >= 17
                 ? (reader.ReadInt32(), reader.ReadInt64(), reader.ReadInt64())
                 : (MigratedHappiness, 0L, 0L);
+            AleUntil[slot] = SaveFormat.Version >= 18 ? reader.ReadInt64() : 0L;
             Sex[slot] = (Sex)reader.ReadByte();
             BirthTick[slot] = reader.ReadInt64();
             Spouse[slot] = reader.ReadInt32();
@@ -575,6 +593,7 @@ public sealed class VillagerStore
         hasher.Add<int>(Happiness.AsSpan(0, count));
         hasher.Add<long>(GriefUntil.AsSpan(0, count));
         hasher.Add<long>(JoyUntil.AsSpan(0, count));
+        hasher.Add<long>(AleUntil.AsSpan(0, count));
         hasher.Add<Sex>(Sex.AsSpan(0, count));
         hasher.Add<long>(BirthTick.AsSpan(0, count));
         hasher.Add<int>(Spouse.AsSpan(0, count));
@@ -631,6 +650,7 @@ public sealed class VillagerStore
         Happiness = Grow(Happiness, capacity);
         GriefUntil = Grow(GriefUntil, capacity);
         JoyUntil = Grow(JoyUntil, capacity);
+        AleUntil = Grow(AleUntil, capacity);
         Sex = Grow(Sex, capacity);
         BirthTick = Grow(BirthTick, capacity);
         Spouse = Grow(Spouse, capacity);
