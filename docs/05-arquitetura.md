@@ -29,9 +29,8 @@ Banished 2/
 ├── Directory.Build.props    Regras de compilação comuns (avisos são erros)
 ├── global.json              Versão do .NET SDK
 ├── CLAUDE.md                Instruções para sessões de desenvolvimento com IA
-├── data/                    Conteúdo do jogo em JSON (recursos, edifícios, climas…)
 ├── docs/                    Documentação (este ficheiro, plano, pesquisa)
-├── tools/                   Scripts: test.sh, run.sh, bench-render.sh, editor.sh
+├── tools/                   Scripts: test.sh, run.sh, bench-render.sh, ui-tour.sh, editor.sh
 └── src/
     ├── Sim/                 Simulação (sem dependências)
     │   ├── Core/            Rng, hashing, ruído
@@ -40,16 +39,21 @@ Banished 2/
     │   ├── Climate/         Tempo atmosférico
     │   ├── Ecology/         Florestas e arbustos
     │   ├── Navigation/      Conectividade e A*
-    │   ├── Data/            Definições e carregamento dos JSON
-    │   ├── Simulation.cs    Estado completo e passo de simulação
-    │   ├── Commands.cs      Comandos do jogador e eventos
-    │   └── SaveGame.cs      Gravar e carregar
+    │   ├── Data/            Definições e carregamento dos dados
+    │   ├── Diagnostics/     Tempos por sistema (só diagnóstico)
+    │   ├── Simulation.cs    Estado completo, passo de simulação, repetição
+    │   ├── Commands.cs      Comandos do jogador, registo de comandos, eventos
+    │   ├── SaveGame.cs      Formato de gravação, cópia rápida + escrita em segundo plano
+    │   └── SaveStore.cs     Pasta de gravações (escrita atómica, listagem)
     ├── Sim.Tests/           Testes automáticos (xUnit)
     ├── Sim.Bench/           Medições de desempenho com orçamentos
     └── Game/                Projeto Godot
         ├── project.godot
         ├── Main.tscn        Única cena; o resto é criado em código
-        └── scripts/         Main, SimRunner, TerrainView, FeatureView, CameraRig, Hud…
+        ├── data/            Conteúdo do jogo em .jsonc (vai dentro da app exportada)
+        ├── shaders/         terrain, features, water e funções comuns
+        └── scripts/         Main (aplicação), GameSession (um jogo), vistas, câmara…
+            └── UI/          Tema, fábrica de elementos, ecrãs e painéis
 ```
 
 ## 3. Decisões de arquitetura
@@ -63,6 +67,7 @@ Banished 2/
   - cada sistema tem o seu próprio gerador aleatório (`Rng.ForStream`), para que mexer num sistema não altere os outros;
   - nunca iterar sobre `Dictionary` ou `HashSet` quando a ordem influencia o resultado;
   - os sistemas correm numa ordem fixa, escrita em `Simulation.Tick()`.
+- **Única exceção ao relógio real:** `SimTimings` mede o tempo de cada sistema para o painel de depuração. É só diagnóstico: o valor nunca volta a entrar no jogo, no hash nem na gravação.
 
 ### D2 — Comandos para dentro, estado e eventos para fora
 - A interface só altera o jogo através de `Simulation.Commands` (por exemplo `ClearFeaturesCommand`). Os comandos são aplicados no início do tick seguinte.
@@ -86,7 +91,9 @@ Banished 2/
 - **Porquê:** o custo por tick fica constante e pequeno, seja qual for o tamanho do mapa. Medido: 4,6 µs por tick com o mundo sem aldeões.
 
 ### D6 — Conteúdo em dados, validado ao arrancar
-- Recursos, edifícios, climas, dificuldades e constantes de equilíbrio vivem em `data/*.json`.
+- Recursos, edifícios, climas, dificuldades e constantes de equilíbrio vivem em `src/Game/data/*.jsonc` (JSON com comentários).
+- Ficam dentro do projeto Godot para irem na app exportada. O jogo lê-os pelo sistema de ficheiros do Godot (`GodotDataSource`, `res://data`); os testes e as medições leem-nos do disco (`DataLocator`).
+- A extensão é `.jsonc` porque o Godot trataria `.json` como recurso JSON estrito e rejeitaria os comentários que documentam os valores.
 - `GameData.Load` verifica todas as referências cruzadas e rejeita campos mal escritos. Um erro nos dados falha ao arrancar, com uma mensagem que lista todos os problemas.
 - **Porquê:** o autor do Banished arrependeu-se de ter tipos de recurso e profissões no código (ver doc 02, secção 7). Aqui, acrescentar um recurso ou edifício não deve exigir C#.
 - **Nota técnica:** nos registos de dados, só os campos `required` usam `init`. Os opcionais usam `set`, porque o gerador de código do `System.Text.Json` perde os valores por omissão dos campos `init`. Há um teste que protege isto.
@@ -97,9 +104,14 @@ Banished 2/
 - **Por fazer (Fase 2):** grafo grosseiro por chunks para estimar distâncias a pé nas decisões dos aldeões, e orçamento de pesquisas por tick.
 
 ### D8 — Gravação binária versionada com verificação
-- Cabeçalho (assinatura, versão, hash do estado) seguido do corpo comprimido com zlib.
+- Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
-- Ao carregar, o hash é recalculado. Se não coincidir, o ficheiro é rejeitado.
+- Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
+- **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Banished2/saves`.
+- **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
+- **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
+- Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
 
 ### D9 — Apresentação criada em código
 - Existe uma única cena (`Main.tscn`). Terreno, árvores, câmara, luz e interface são criados em C#.
@@ -111,6 +123,24 @@ Banished 2/
 - Variação visual (rotação, escala, tom) derivada de um hash da célula. Não é guardada.
 - **Detalhe à distância:** como a câmara olha sempre para baixo, tudo no ecrã está a uma distância parecida. Um único interruptor global troca as árvores por modelos simplificados acima de 120 m de distância da câmara. Reduziu o pior caso de 2,7 para 0,9 milhões de triângulos.
 - **Sombras:** o alcance das sombras acompanha o zoom (de 60 a 420 m).
+- **Reconstruir sem lixo:** cada tipo de elemento tem um buffer reutilizável do tamanho de um chunk, enviado com `RenderingServer.MultimeshSetBuffer` a partir de um `ReadOnlySpan`. Cada `MultiMesh` tem limites (AABB) definidos à mão, para o motor não os recalcular.
+
+### D13 — Estações e sobreposições nos shaders
+- Há três materiais partilhados: `terrain.gdshader` (todo o terreno), `features.gdshader` (todas as árvores, arbustos e pedras) e `water.gdshader`.
+- `SeasonController` transforma o calendário e o clima em poucos números (folhas, outono, inverno, neve, gelo) e passa-os aos materiais em cada fotograma. Mudar de estação não reconstrói nada no mapa.
+- Os valores são funções suaves da posição no ano, não do nome da estação, para que a mudança seja gradual.
+- Nos modelos, o alfa da cor de vértice indica a parte: 1 = folhagem caduca (muda de cor e cai), 0,5 = folhagem perene, 0 = tronco, pedra, bagas. Ao cair, a copa encolhe para o seu centro no shader de vértices; os ramos ficam à vista.
+- Os shaders recebem cores sRGB e convertem-nas para linear; a neve usa um albedo moderado (0,6) para não ficar queimada com o tonemapping.
+- **Textura de dados do mapa** (`MapDataTexture`), 512×512 RGBA8, um texel por célula, lida pelo shader do terreno: R = fertilidade, G = facilidade de passagem, B reservado para estradas (3.13), A reservado para campos (5.10). Atualiza-se pelas versões dos chunks e envia-se ao GPU no máximo 4 vezes por segundo.
+- A grelha e o contorno da célula sob o cursor e da selecionada são desenhados no shader do terreno, sem malhas extra.
+
+### D14 — Aplicação, sessões e interface
+- `Main` é a aplicação: carrega os dados, mostra os menus e cria ou destrói sessões. `GameSession` é um jogo: tem a simulação e todos os nós que a mostram, e é libertada inteira quando o jogador sai.
+- A interface usa um tema único (`GameTheme`) e uma pequena fábrica (`Ui`). Os ecrãs nunca definem cores ou tamanhos à mão. Textos em `Texts`, num só sítio.
+- A escala da interface acompanha a resolução (`stretch mode = canvas_items`, base 1600×900).
+- **Entrada por ações:** o código só pergunta por ações (`InputActions`), nunca por teclas, para o ecrã de teclas da tarefa 7.4. O botão esquerdo fica livre para ferramentas; o direito arrasta o mapa; no trackpad, dois dedos movem e o gesto de pinça faz zoom; o scroll faz zoom para o cursor.
+- **Seleção sem física:** `TerrainPicker` encontra a célula sob o rato avançando ao longo do raio da câmara contra a altura do terreno e refinando por bisseção.
+- **Regra de desempenho:** passar um `string` onde o Godot espera um `StringName` (parâmetros de shader, ações) cria um objeto novo em cada chamada. Nos caminhos críticos usam-se `StringName` em cache. Assim a alocação em jogo desceu de cerca de 80 KB/s para 4 KB/s.
 
 ### D11 — Câmara como no original
 - Olha sempre para um ponto do chão e nunca mostra o horizonte. A inclinação vai de 38° (perto) a 66° (longe).
@@ -137,7 +167,8 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Um ano de jogo (36 000 ticks) | 166 ms | 800 ms |
 | Memória alocada por ano de jogo | 1 KB | 64 KB |
 | Hash do estado | 1,5 ms | 10 ms |
-| Gravar jogo | 24 ms (1,1 MB) | 100 ms (2 MB) |
+| Gravar: cópia no fio do jogo | 0,1 ms | 2 ms |
+| Gravar: escrita em segundo plano | 24 ms (1,1 MB) | 100 ms (2 MB) |
 | Carregar jogo | 3,8 ms | 100 ms |
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
@@ -145,15 +176,21 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 
 ### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
 
-| Vista | FPS | Triângulos | Chamadas de desenho |
-|---|---|---|---|
-| Perto | 120 | 0,33 M | 77 |
-| Médio | 120 | 0,80 M | 186 |
-| Longe | 120 | 0,71 M | 493 |
-| Zoom máximo | 120 | 0,92 M | 681 |
-| Zoom máximo a 10× | 120 | 0,92 M | 681 |
+Medido no fim da Fase 1, com os shaders de estações, água animada e ramos nas árvores.
 
-Os 120 FPS são o limite do ecrã (sincronização vertical). O tempo de CPU gasto a preparar o desenho ficou entre 0,7 e 1,3 ms por fotograma.
+| Vista | FPS | FPS a 2× a resolução (5120×2880) | Triângulos | Chamadas de desenho |
+|---|---|---|---|---|
+| Perto | 120 | 57 | 0,45 M | 82 |
+| Médio | 120 | 51 | 1,08 M | 211 |
+| Longe | 120 | 49 | 0,91 M | 568 |
+| Zoom máximo | 113 | 45 | 1,18 M | 790 |
+| Zoom máximo a 10× | 114 | — | 1,18 M | 790 |
+
+- Os 120 FPS são o limite do ecrã (sincronização vertical). Para ver a margem real, `tools/bench-render.sh 2560x1440 --render-scale=2` desenha o 3D com o dobro da resolução. Isso põe o GPU como limite: a 1440p o GPU gasta cerca de 4,5 a 5,5 ms por fotograma.
+- O zoom máximo desceu de 120 para cerca de 113 FPS na Fase 1 (mais triângulos dos ramos e shaders novos). Fica para a passagem de desempenho (7.11).
+- Tempo de CPU a preparar o desenho: 0,1 a 1,1 ms por fotograma.
+- Memória alocada em regime normal: 0 a 8 KB/s.
+- Construir as vistas de um mapa novo: terreno 90 ms, árvores 30 a 40 ms, textura de dados 5 ms.
 
 ### Metas para o MVP completo
 
@@ -171,21 +208,23 @@ Os 120 FPS são o limite do ecrã (sincronização vertical). O tempo de CPU gas
 | Tarefa | Comando |
 |---|---|
 | Verificar tudo (compilar, testes, orçamentos) | `tools/test.sh` |
-| Jogar | `tools/run.sh` (opções: `--seed=42 --climate=harsh --style=mountains`) |
-| Medir a renderização | `tools/bench-render.sh` (opcional: `3024x1964`) |
+| Jogar | `tools/run.sh` (abre o menu; `--play` salta-o; opções: `--seed=42 --climate=harsh --style=mountains --difficulty=hard`) |
+| Medir a renderização e fotografar as estações | `tools/bench-render.sh` (opcional: `3024x1964`, `--render-scale=2`) |
+| Testar a interface (menus, gravar, carregar) | `tools/ui-tour.sh` (termina com `TOUR ok`; capturas em `out/`) |
 | Abrir o editor do Godot | `tools/editor.sh` |
 | Só os testes | `dotnet test src/Sim.Tests -c Release` |
 | Só as medições | `dotnet run -c Release --project src/Sim.Bench` |
 
-Controlos no jogo: WASD ou setas para mover, Q/E para rodar, scroll ou gesto de pinça para zoom, Espaço para pausa, 1 a 4 para a velocidade.
+Controlos no jogo: WASD ou setas para mover, botão direito para arrastar o mapa, Q/E ou botão do meio para rodar, scroll ou pinça para zoom, Espaço para pausa, 1 a 4 para a velocidade, clique esquerdo para ver uma célula, O para mudar a sobreposição, G para a grelha, F3 para o painel de depuração, F5/F9 para gravar e carregar, Esc para o menu.
 
 ### Definição de "feito"
 Uma tarefa só está concluída quando:
 1. `tools/test.sh` passa (compilação sem avisos, testes, orçamentos);
 2. o que é novo na Sim tem testes, incluindo um de determinismo se houver estado novo;
 3. o estado novo entra em `ComputeStateHash` e em `SaveGame` (com a versão do formato incrementada);
-4. se mexeu na renderização, `tools/bench-render.sh` foi corrido e os números registados;
-5. a documentação afetada foi atualizada.
+4. se mexeu na renderização, `tools/bench-render.sh` foi corrido, as capturas revistas e os números registados;
+5. se mexeu na interface, `tools/ui-tour.sh` termina com `TOUR ok`;
+6. a documentação afetada foi atualizada.
 
 ## 6. Ferramentas instaladas
 
@@ -195,8 +234,8 @@ Uma tarefa só está concluída quando:
 
 ## 7. Limitações conhecidas e registo de alterações
 
-- **Documentação do Godot não consultada pelo Context7:** a quota mensal do serviço esgotou-se. As chamadas à API do Godot foram validadas pela compilação e por execução real, não pela documentação.
-- **Dados em desenvolvimento:** o jogo lê `data/` da raiz do repositório. Para exportar uma `.app` é preciso empacotar estes ficheiros (tarefa 1.10 do plano).
+- **Documentação do Godot:** a quota do Context7 esgotou-se. A referência das classes do Godot 4.7.2 está localmente em `GodotSharp.xml` (dentro da app) e pode ser gerada com `Godot --doctool`. As chamadas são confirmadas por compilação e execução.
+- **Exportação real por testar:** os dados já são lidos por `res://`, mas exportar a `.app` exige os modelos de exportação do Godot (download grande, por instalar). A verificação passou para a tarefa 7.12.
 - **Rio sem travessia:** o rio divide o mapa em duas regiões e as pontes estão fora do MVP. Ver questão em aberto no plano.
 - **Florestas a crescer:** no mapa de teste, as árvores aumentam cerca de 17% em 3 anos. Aceitável por agora; será afinado quando houver lenhadores.
 - **Tempo de GPU:** o Metal não devolve o tempo de GPU pela API de medição do Godot. Usamos FPS, tempo de CPU e triângulos.
@@ -204,3 +243,4 @@ Uma tarefa só está concluída quando:
 | Data | Alteração |
 |---|---|
 | 2026-12-06 | Versão inicial: fundações implementadas. |
+| 2026-12-06 | Fase 1: dados em `src/Game/data`, gravação v2 com registo de comandos e escrita em segundo plano, decisões D13 (shaders) e D14 (aplicação e interface), novos números de desempenho. |

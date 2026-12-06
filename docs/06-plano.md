@@ -14,8 +14,8 @@
 | Fase | Resultado | Estado |
 |---|---|---|
 | 0 | Fundações | **Concluída** |
-| 1 | Mundo interativo | Seguinte |
-| 2 | Primeiro aldeão | |
+| 1 | Mundo interativo | **Concluída** (exportação real adiada para 7.12) |
+| 2 | Primeiro aldeão | Seguinte |
 | 3 | Construção | |
 | 4 | Necessidades e sobrevivência | |
 | 5 | Estações, agricultura e solo | |
@@ -72,6 +72,13 @@
 
 **Pronto quando:** se começa um jogo pelo menu, se percorre o mapa durante um ano de jogo com as estações a mudar, e se grava e carrega sem diferenças.
 **Desempenho:** 120 FPS a 1440p em todas as vistas, com os shaders novos.
+
+**Resultado (6 de dezembro de 2026):**
+- Todas as tarefas feitas e verificadas por `tools/test.sh` (42 testes), `tools/bench-render.sh` (fotografias das quatro estações e das sobreposições) e `tools/ui-tour.sh` (menus, gravar, carregar).
+- **Desvios:**
+  - 1.10: os dados vão dentro do projeto e são lidos por `res://`. A exportação de uma `.app` real ficou para 7.12, porque exige os modelos de exportação do Godot.
+  - Desempenho: 113 FPS no zoom máximo (meta 120). O GPU tem margem (ver doc 05); fica para 7.11.
+- **Extra:** teste automático da interface (`tools/ui-tour.sh`), medição de alocações no benchmark e modo de stress do GPU (`--render-scale=2`).
 
 ---
 
@@ -133,7 +140,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 4.1 | **S** Necessidades por aldeão: fome, calor, saúde; constantes em `config.json` | Testes |
+| 4.1 | **S** Necessidades por aldeão: fome, calor, saúde; constantes em `config.jsonc` | Testes |
 | 4.2 | **S** Casas: atribuição de moradores, inventário da casa (comida e lenha) | Testes |
 | 4.3 | **S** Decisão por pesos de utilidade: comer, aquecer-se, abastecer a casa, trabalhar, descansar | Teste: um aldeão com fome interrompe o trabalho |
 | 4.4 | **S** Comer: da casa; se vazia, do celeiro mais próximo; refeição de emergência em caminhadas longas | Cenário |
@@ -223,7 +230,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades |
 | 7.10 | **S** Decidir a duração do ano (hoje 60 minutos a 1×) com base em jogo real | Decisão registada |
 | 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas |
-| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal | A app abre com duplo clique |
+| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
 | 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste |
 | 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão |
 
@@ -324,7 +331,7 @@ Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode 
 - Commits pequenos, um por tarefa do plano, com o identificador da tarefa na mensagem.
 
 ### Dados
-- Todo o valor de equilíbrio novo entra em `data/` e não no código.
+- Todo o valor de equilíbrio novo entra em `src/Game/data/` e não no código.
 - Valores vindos do original citam a secção do doc 01. Valores nossos são marcados como estimativa.
 
 ---

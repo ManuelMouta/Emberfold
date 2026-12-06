@@ -1,109 +1,168 @@
 using System.Diagnostics;
 using System.Globalization;
-using Banished2.Sim;
+using Banished2.Game.UI;
 using Godot;
 
 namespace Banished2.Game;
 
 /// <summary>
 /// Automated rendering benchmark, started with <c>tools/bench-render.sh</c>.
-/// It parks the camera at a few fixed views, measures frame times with
-/// vertical sync off, prints one line per view and quits. Running it after
-/// rendering changes shows immediately whether performance regressed.
 /// </summary>
+/// <remarks>
+/// <para>
+/// It parks the camera at fixed views, measures frame times with vertical
+/// sync off, prints one line per view and saves a screenshot of each. Then it
+/// fast-forwards the game to autumn and winter and photographs them, and
+/// photographs both overlays: the only way to check seasonal visuals headless.
+/// </para>
+/// <para>
+/// The display caps frames per second at its refresh rate, which hides
+/// regressions. <c>--render-scale=2</c> renders the 3D view at twice the
+/// resolution to push the GPU off the cap.
+/// </para>
+/// </remarks>
 public partial class BenchmarkRunner : Node
 {
     private const int SettleFrames = 40;
     private const int MeasureFrames = 240;
+    private const int PhotoSettleFrames = 30;
 
-    private readonly List<View> _views = [];
+    private readonly List<Step> _steps = [];
     private readonly List<double> _frameMs = [];
 
-    private CameraRig _camera = null!;
-    private SimRunner _runner = null!;
-    private Simulation _simulation = null!;
+    private GameSession _session = null!;
     private string? _outputDirectory;
-    private int _viewIndex = -1;
+    private int _stepIndex = -1;
     private int _frame;
     private long _lastTimestamp;
     private double _simMsTotal;
     private int _simTicksTotal;
     private double _renderCpuMs;
     private Rid _viewport;
+    private long _allocatedAtStart;
+    private long _measureStart;
 
-    public void Setup(CameraRig camera, SimRunner runner, Simulation simulation, string? outputDirectory, Vector2I windowSize)
+    public void Setup(GameSession session, IReadOnlyDictionary<string, string> options)
     {
-        // The display caps the frame rate (vertical sync), so frames per second
-        // alone cannot show headroom. The CPU render time and the triangle
-        // count can. (Metal does not report GPU time through this API.)
+        _session = session;
+        _outputDirectory = options.GetValueOrDefault("out");
+        string[] size = options.GetValueOrDefault("size", "2560x1440").Split('x');
+        var windowSize = new Vector2I(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture));
+        float renderScale = float.Parse(options.GetValueOrDefault("render-scale", "1"), CultureInfo.InvariantCulture);
+
         _viewport = GetViewport().GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(_viewport, true);
+        GetViewport().Scaling3DScale = renderScale;
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetSize(windowSize);
-
-        _camera = camera;
-        _runner = runner;
-        _simulation = simulation;
-        _outputDirectory = outputDirectory;
-
-        float startX = simulation.StartX;
-        float startZ = simulation.StartY;
-        float centreX = simulation.Grid.Width * 0.5f;
-        float centreZ = simulation.Grid.Height * 0.5f;
-
-        _views.Add(new View("perto", startX, startZ, 25f, 20f, 1));
-        _views.Add(new View("medio", startX, startZ, 80f, 20f, 1));
-        _views.Add(new View("longe", centreX, centreZ, 160f, 35f, 1));
-        _views.Add(new View("maximo", centreX, centreZ, CameraRig.MaxDistance, 35f, 1));
-        _views.Add(new View("maximo-10x", centreX, centreZ, CameraRig.MaxDistance, 35f, 4));
-
-        camera.InputEnabled = false;
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         Engine.MaxFps = 0;
+        session.Camera.InputEnabled = false;
 
-        GD.Print($"BENCH|info|driver={RenderingServer.GetCurrentRenderingDriverName()}|adapter={RenderingServer.GetVideoAdapterName()}|pixels={windowSize.X}x{windowSize.Y}|screen_scale={DisplayServer.ScreenGetScale()}");
-        NextView();
+        float startX = session.Simulation.StartX;
+        float startZ = session.Simulation.StartY;
+        float centreX = session.Simulation.Grid.Width * 0.5f;
+        float centreZ = session.Simulation.Grid.Height * 0.5f;
+
+        _steps.Add(Step.Measure("perto", startX, startZ, 25f, 1));
+        _steps.Add(Step.Measure("medio", startX, startZ, 80f, 1));
+        _steps.Add(Step.Measure("longe", centreX, centreZ, 160f, 1));
+        _steps.Add(Step.Measure("maximo", centreX, centreZ, CameraRig.MaxDistance, 1));
+        _steps.Add(Step.Measure("maximo-10x", centreX, centreZ, CameraRig.MaxDistance, 4));
+
+        int ticksPerMonth = session.Simulation.Clock.TicksPerYear / 12;
+        _steps.Add(Step.Photo("estacao-verao", startX, startZ, 70f, toMonth: 4.5f * ticksPerMonth, OverlayMode.None));
+        _steps.Add(Step.Photo("estacao-outono", startX, startZ, 70f, toMonth: 8.2f * ticksPerMonth, OverlayMode.None));
+        _steps.Add(Step.Photo("estacao-inverno", startX, startZ, 70f, toMonth: 10.8f * ticksPerMonth, OverlayMode.None));
+        _steps.Add(Step.Photo("estacao-inverno-longe", centreX, centreZ, 180f, toMonth: 10.8f * ticksPerMonth, OverlayMode.None));
+        _steps.Add(Step.Photo("estacao-primavera", startX, startZ, 70f, toMonth: 12.6f * ticksPerMonth, OverlayMode.None));
+        _steps.Add(Step.Photo("sobreposicao-fertilidade", startX, startZ, 120f, toMonth: 0, OverlayMode.Fertility));
+        _steps.Add(Step.Photo("sobreposicao-passagem", startX, startZ, 120f, toMonth: 0, OverlayMode.Walkability));
+
+        GD.Print(string.Create(
+            CultureInfo.InvariantCulture,
+            $"BENCH|info|driver={RenderingServer.GetCurrentRenderingDriverName()}|adapter={RenderingServer.GetVideoAdapterName()}|pixels={windowSize.X}x{windowSize.Y}|render_scale={renderScale}"));
+        (double terrain, double features, double data) = session.BuildTimes;
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"BENCH|build|terrain_ms={terrain:F0}|features_ms={features:F0}|map_data_ms={data:F0}"));
+        NextStep();
     }
 
     public override void _Process(double delta)
     {
-        if (_viewIndex < 0 || _viewIndex >= _views.Count)
+        if (_stepIndex < 0 || _stepIndex >= _steps.Count)
         {
             return;
         }
 
+        Step step = _steps[_stepIndex];
         long now = Stopwatch.GetTimestamp();
         _frame++;
+
+        if (step.IsPhoto)
+        {
+            if (_frame >= PhotoSettleFrames)
+            {
+                Screenshot(step.Name);
+                GD.Print($"BENCH|photo|{step.Name}");
+                NextStep();
+            }
+
+            return;
+        }
+
+        if (_frame == SettleFrames)
+        {
+            _allocatedAtStart = GC.GetTotalAllocatedBytes();
+            _measureStart = now;
+        }
+
         if (_frame > SettleFrames)
         {
             _frameMs.Add(Stopwatch.GetElapsedTime(_lastTimestamp, now).TotalMilliseconds);
-            _simMsTotal += _runner.LastFrameSimMs;
-            _simTicksTotal += _runner.LastFrameTicks;
+            _simMsTotal += _session.Runner.LastFrameSimMs;
+            _simTicksTotal += _session.Runner.LastFrameTicks;
             _renderCpuMs += RenderingServer.ViewportGetMeasuredRenderTimeCpu(_viewport) + RenderingServer.GetFrameSetupTimeCpu();
         }
 
         _lastTimestamp = now;
-
         if (_frame == SettleFrames + MeasureFrames)
         {
-            Report();
-            NextView();
+            Report(step);
+            Screenshot(step.Name);
+            NextStep();
         }
     }
 
-    private void NextView()
+    private void NextStep()
     {
-        _viewIndex++;
-        if (_viewIndex >= _views.Count)
+        _stepIndex++;
+        if (_stepIndex >= _steps.Count)
         {
             GD.Print("BENCH|done");
             GetTree().Quit();
             return;
         }
 
-        View view = _views[_viewIndex];
-        _camera.JumpTo(view.X, view.Z, view.Distance, view.Yaw);
-        _runner.SetSpeedIndex(view.SpeedIndex);
+        Step step = _steps[_stepIndex];
+        if (step.IsPhoto)
+        {
+            _session.Runner.SetSpeedIndex(0);
+            long target = (long)step.TargetTick;
+            if (_session.Simulation.Clock.Tick < target)
+            {
+                _session.Simulation.Run((int)(target - _session.Simulation.Clock.Tick));
+                _session.Simulation.Events.Clear();
+            }
+
+            _session.Seasons.Snap();
+            _session.SetOverlay(step.Overlay);
+        }
+        else
+        {
+            _session.Runner.SetSpeedIndex(step.SpeedIndex);
+        }
+
+        _session.Camera.JumpTo(step.X, step.Z, step.Distance, 20f);
         _frame = 0;
         _frameMs.Clear();
         _simMsTotal = 0;
@@ -112,26 +171,39 @@ public partial class BenchmarkRunner : Node
         _lastTimestamp = Stopwatch.GetTimestamp();
     }
 
-    private void Report()
+    private void Report(Step step)
     {
-        View view = _views[_viewIndex];
         _frameMs.Sort();
         double average = _frameMs.Average();
         double worst1Percent = _frameMs[(int)(_frameMs.Count * 0.99)];
         ulong drawCalls = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);
         ulong primitives = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalPrimitivesInFrame);
         double simPerTickUs = _simTicksTotal > 0 ? _simMsTotal * 1000 / _simTicksTotal : 0;
+        double seconds = Stopwatch.GetElapsedTime(_measureStart).TotalSeconds;
+        double allocKbPerSecond = (GC.GetTotalAllocatedBytes() - _allocatedAtStart) / 1024.0 / seconds;
 
         GD.Print(string.Create(
             CultureInfo.InvariantCulture,
-            $"BENCH|{view.Name}|fps={1000 / average:F0}|frame_ms={average:F2}|p99_ms={worst1Percent:F2}|render_cpu_ms={_renderCpuMs / _frameMs.Count:F2}|draws={drawCalls}|tris={primitives}|speed={SimRunner.Speeds[view.SpeedIndex]}x|sim_us_per_tick={simPerTickUs:F1}"));
-
-        if (_outputDirectory is not null)
-        {
-            DirAccess.MakeDirRecursiveAbsolute(_outputDirectory);
-            GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_outputDirectory, $"bench-{view.Name}.png"));
-        }
+            $"BENCH|{step.Name}|fps={1000 / average:F0}|frame_ms={average:F2}|p99_ms={worst1Percent:F2}|render_cpu_ms={_renderCpuMs / _frameMs.Count:F2}|draws={drawCalls}|tris={primitives}|speed={SimRunner.Speeds[step.SpeedIndex]}x|sim_us_per_tick={simPerTickUs:F1}|alloc_kb_s={allocKbPerSecond:F0}|rebuilds={_session.Features.RebuildCount}"));
     }
 
-    private sealed record View(string Name, float X, float Z, float Distance, float Yaw, int SpeedIndex);
+    private void Screenshot(string name)
+    {
+        if (_outputDirectory is null)
+        {
+            return;
+        }
+
+        DirAccess.MakeDirRecursiveAbsolute(_outputDirectory);
+        GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_outputDirectory, $"bench-{name}.png"));
+    }
+
+    private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay)
+    {
+        public static Step Measure(string name, float x, float z, float distance, int speedIndex) =>
+            new(name, x, z, distance, speedIndex, false, 0, OverlayMode.None);
+
+        public static Step Photo(string name, float x, float z, float distance, float toMonth, OverlayMode overlay) =>
+            new(name, x, z, distance, 0, true, toMonth, overlay);
+    }
 }

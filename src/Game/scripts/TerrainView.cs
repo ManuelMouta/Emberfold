@@ -21,19 +21,21 @@ public partial class TerrainView : Node3D
     private Color[] _cornerColor = [];
     private int _cornerStride;
 
-    public void Build(WorldGrid grid, uint visualSeed)
+    /// <summary>The material shared by every terrain chunk; seasons, overlays and the cursor drive it.</summary>
+    public ShaderMaterial Material { get; private set; } = null!;
+
+    public ShaderMaterial WaterMaterial { get; private set; } = null!;
+
+    public void Build(WorldGrid grid, uint visualSeed, Texture2D mapData)
     {
         _grid = grid;
         _cornerStride = grid.Width + 1;
         ComputeCorners(visualSeed);
 
-        var material = new StandardMaterial3D
-        {
-            VertexColorUseAsAlbedo = true,
-            VertexColorIsSrgb = true,
-            Roughness = 1f,
-            MetallicSpecular = 0.1f,
-        };
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/terrain.gdshader") };
+        Material.SetShaderParameter("map_data", mapData);
+        Material.SetShaderParameter("map_size", new Vector2(grid.Width, grid.Height));
+        ShaderMaterial material = Material;
 
         for (int chunkY = 0; chunkY < grid.ChunksY; chunkY++)
         {
@@ -209,19 +211,13 @@ public partial class TerrainView : Node3D
 
     private MeshInstance3D BuildWater()
     {
-        var material = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.13f, 0.33f, 0.47f, 0.80f),
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            Roughness = 0.12f,
-            Metallic = 0.25f,
-        };
+        WaterMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/water.gdshader") };
 
         return new MeshInstance3D
         {
             Name = "Water",
             Mesh = new PlaneMesh { Size = new Vector2(_grid.Width, _grid.Height) },
-            MaterialOverride = material,
+            MaterialOverride = WaterMaterial,
             Position = new Vector3(_grid.Width * 0.5f, WorldGrid.WaterLevel - 0.12f, _grid.Height * 0.5f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };

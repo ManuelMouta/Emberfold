@@ -1,4 +1,5 @@
 using System.Globalization;
+using Banished2.Game.UI;
 using Banished2.Sim;
 using Banished2.Sim.Data;
 using Banished2.Sim.World;
@@ -7,131 +8,189 @@ using Godot;
 namespace Banished2.Game;
 
 /// <summary>
-/// Entry point of the game. It creates the simulation and the nodes that show
-/// it. Scenes are built in code on purpose: everything stays in text files
-/// that are easy to review, diff and generate.
+/// Application root: loads the game data, shows the menus and starts, loads
+/// and ends game sessions. Scenes are built in code on purpose: everything
+/// stays in text files that are easy to review, diff and generate.
 /// </summary>
 /// <remarks>
 /// Command line options (after <c>--</c>):
-/// <c>--seed=N</c>, <c>--climate=mild|fair|harsh</c>, <c>--style=valleys|mountains</c>,
-/// <c>--bench</c> (run the rendering benchmark and quit), <c>--out=DIR</c> (benchmark screenshots),
-/// <c>--size=WIDTHxHEIGHT</c> (benchmark window size in pixels).
+/// <list type="bullet">
+/// <item><c>--play</c>: skip the menu and start a game at once.</item>
+/// <item><c>--seed=N</c>, <c>--climate=mild|fair|harsh</c>, <c>--style=valleys|mountains</c>, <c>--difficulty=easy|medium|hard</c>.</item>
+/// <item><c>--bench</c>: run the rendering benchmark and quit. Also <c>--out=DIR</c>
+/// (screenshots), <c>--size=WIDTHxHEIGHT</c> and <c>--render-scale=X</c> (stress the GPU).</item>
+/// </list>
 /// </remarks>
-public partial class Main : Node3D
+public partial class Main : Node3D, IMenuHost
 {
-    /// <summary>Camera distance beyond which trees use their simplified models.</summary>
-    private const float FarDetailDistance = 120f;
-
-    private Simulation _simulation = null!;
-    private SimRunner _runner = null!;
-    private FeatureView _features = null!;
-    private CameraRig _camera = null!;
-    private DirectionalLight3D _sun = null!;
+    private CanvasLayer _menuLayer = null!;
+    private Control? _screen;
+    private GameSession? _session;
+    private GameData? _data;
+    private SaveStore _store = null!;
+    private Dictionary<string, string> _options = [];
 
     public override void _Ready()
     {
-        Dictionary<string, string> options = ParseOptions(OS.GetCmdlineUserArgs());
+        InputActions.RegisterDefaults();
+        _options = ParseOptions(OS.GetCmdlineUserArgs());
+        _menuLayer = new CanvasLayer { Name = "Menus", Layer = 10 };
+        AddChild(_menuLayer);
+        _store = new SaveStore(ProjectSettings.GlobalizePath("user://saves"));
 
-        ulong seed = options.TryGetValue("seed", out string? seedText)
-            ? ulong.Parse(seedText, CultureInfo.InvariantCulture)
-            : 12345;
-        string climate = options.GetValueOrDefault("climate", "fair");
-        TerrainStyle style = options.GetValueOrDefault("style", "valleys") == "mountains"
-            ? TerrainStyle.Mountains
-            : TerrainStyle.Valleys;
-
-        // Development layout: the data folder lives at the repository root.
-        GameData data = GameData.LoadFromDirectory(DataLocator.FindDataDirectory(ProjectSettings.GlobalizePath("res://")));
-        _simulation = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed, Style: style), climate, "medium"));
-        _runner = new SimRunner(_simulation);
-
-        WorldGrid grid = _simulation.Grid;
-        uint visualSeed = (uint)seed;
-
-        AddChild(CreateEnvironment());
-        _sun = CreateSun();
-        AddChild(_sun);
-
-        var terrain = new TerrainView { Name = "Terrain" };
-        AddChild(terrain);
-        terrain.Build(grid, visualSeed);
-
-        var features = new FeatureView { Name = "Features" };
-        AddChild(features);
-        features.Build(grid, visualSeed);
-        _features = features;
-
-        var camera = new CameraRig { Name = "CameraRig" };
-        AddChild(camera);
-        camera.Setup(new Vector2(grid.Width, grid.Height), terrain.HeightAt);
-        camera.JumpTo(_simulation.StartX, _simulation.StartY, 60f, 20f);
-
-        var hud = new Hud { Name = "Hud" };
-        AddChild(hud);
-        hud.Setup(_simulation, _runner, features);
-
-        _camera = camera;
-
-        if (options.ContainsKey("bench"))
+        try
         {
-            string[] size = options.GetValueOrDefault("size", "2560x1440").Split('x');
-            var windowSize = new Vector2I(
-                int.Parse(size[0], CultureInfo.InvariantCulture),
-                int.Parse(size[1], CultureInfo.InvariantCulture));
+            _data = GameData.Load(new GodotDataSource());
+        }
+        catch (Exception e) when (e is GameDataException or FileNotFoundException)
+        {
+            GD.PushError(e.Message);
+            ShowScreen(MessageScreen.Create("Erro nos dados do jogo", e.Message, Quit));
+            return;
+        }
 
+        if (_options.ContainsKey("bench") || _options.ContainsKey("play"))
+        {
+            StartNewGame(ParamsFromOptions());
+        }
+        else
+        {
+            ShowMainMenu();
+        }
+
+        if (_options.ContainsKey("ui-tour"))
+        {
+            var tour = new UiTour { Name = "UiTour" };
+            AddChild(tour);
+            tour.Start(this, _options.GetValueOrDefault("out", ProjectSettings.GlobalizePath("user://tour")));
+        }
+    }
+
+    /// <summary>The game being played, if any.</summary>
+    public GameSession? Session => _session;
+
+    public SaveStore Store => _store;
+
+    public void ShowMainMenu()
+    {
+        EndSession();
+        ShowScreen(MainMenuScreen.Create(this, _store));
+    }
+
+    public void ShowNewGame() => ShowScreen(NewGameScreen.Create(this, _data!));
+
+    public void ShowLoadGame(bool fromGame)
+    {
+        Action back = fromGame ? CloseScreen : ShowMainMenu;
+        ShowScreen(LoadGameScreen.Create(this, _store, _data!, back));
+    }
+
+    public async void StartNewGame(NewGameParams parameters)
+    {
+        await ShowLoading("A gerar o mundo…");
+        try
+        {
+            StartSession(Simulation.CreateNew(_data!, parameters));
+        }
+        catch (Exception e) when (e is ArgumentException)
+        {
+            ShowScreen(MessageScreen.Create("Não foi possível criar o jogo", e.Message, ShowMainMenu));
+        }
+    }
+
+    public async void LoadGame(string saveName)
+    {
+        _session?.FinishPendingSave();
+        await ShowLoading("A carregar…");
+        try
+        {
+            StartSession(_store.Load(saveName, _data!));
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException)
+        {
+            EndSession();
+            ShowScreen(MessageScreen.Create("Não foi possível carregar o jogo", e.Message, ShowMainMenu));
+        }
+    }
+
+    public void Quit()
+    {
+        _session?.FinishPendingSave();
+        GetTree().Quit();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest)
+        {
+            _session?.FinishPendingSave();
+        }
+    }
+
+    private void StartSession(Simulation simulation)
+    {
+        EndSession();
+        _session = new GameSession { Name = "Session" };
+        AddChild(_session);
+        _session.Setup(this, simulation, _store);
+        CloseScreen();
+
+        if (_options.ContainsKey("bench"))
+        {
             var benchmark = new BenchmarkRunner { Name = "Benchmark" };
-            AddChild(benchmark);
-            benchmark.Setup(camera, _runner, _simulation, options.GetValueOrDefault("out"), windowSize);
+            _session.AddChild(benchmark);
+            benchmark.Setup(_session, _options);
         }
     }
 
-    public override void _Process(double delta)
+    private void EndSession()
     {
-        _runner.Advance(delta);
-
-        // Shadows only need to reach as far as the camera can see. A short
-        // range close up means sharper shadows and far fewer trees to draw.
-        _sun.DirectionalShadowMaxDistance = Math.Clamp((_camera.Distance * 2.2f) + 30f, 60f, 420f);
-
-        // Two thresholds (hysteresis) so the models do not flicker at the boundary.
-        if (_camera.Distance > FarDetailDistance)
-        {
-            _features.SetFarDetail(true);
-        }
-        else if (_camera.Distance < FarDetailDistance * 0.85f)
-        {
-            _features.SetFarDetail(false);
-        }
-
-        // Nothing consumes events yet; later the interface will read them here.
-        _simulation.Events.Clear();
-    }
-
-    public override void _UnhandledKeyInput(InputEvent @event)
-    {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (_session is null)
         {
             return;
         }
 
-        switch (key.PhysicalKeycode)
-        {
-            case Key.Space:
-                _runner.TogglePause();
-                break;
-            case Key.Key1:
-                _runner.SetSpeedIndex(1);
-                break;
-            case Key.Key2:
-                _runner.SetSpeedIndex(2);
-                break;
-            case Key.Key3:
-                _runner.SetSpeedIndex(3);
-                break;
-            case Key.Key4:
-                _runner.SetSpeedIndex(4);
-                break;
-        }
+        _session.FinishPendingSave();
+        _session.QueueFree();
+        _session = null;
+    }
+
+    private async Task ShowLoading(string message)
+    {
+        EndSession();
+        ShowScreen(MessageScreen.Create(message, "Um momento."));
+
+        // Let the loading screen reach the display before the heavy work.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private void ShowScreen(Control screen)
+    {
+        CloseScreen();
+        _screen = screen;
+        _menuLayer.AddChild(screen);
+    }
+
+    private void CloseScreen()
+    {
+        _screen?.QueueFree();
+        _screen = null;
+    }
+
+    private NewGameParams ParamsFromOptions()
+    {
+        ulong seed = _options.TryGetValue("seed", out string? seedText)
+            ? ulong.Parse(seedText, CultureInfo.InvariantCulture)
+            : 12345;
+        TerrainStyle style = _options.GetValueOrDefault("style", "valleys") == "mountains"
+            ? TerrainStyle.Mountains
+            : TerrainStyle.Valleys;
+        return new NewGameParams(
+            new MapGenParams(seed, Style: style),
+            _options.GetValueOrDefault("climate", "fair"),
+            _options.GetValueOrDefault("difficulty", "medium"),
+            "Aldeia de Teste");
     }
 
     private static Dictionary<string, string> ParseOptions(string[] arguments)
@@ -150,30 +209,4 @@ public partial class Main : Node3D
 
         return options;
     }
-
-    private static WorldEnvironment CreateEnvironment() => new()
-    {
-        Name = "Environment",
-        Environment = new Godot.Environment
-        {
-            BackgroundMode = Godot.Environment.BGMode.Color,
-            BackgroundColor = new Color(0.55f, 0.68f, 0.78f),
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.72f, 0.80f, 0.90f),
-            AmbientLightEnergy = 0.55f,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic,
-        },
-    };
-
-    private static DirectionalLight3D CreateSun() => new()
-    {
-        Name = "Sun",
-        RotationDegrees = new Vector3(-52f, -38f, 0f),
-        LightColor = new Color(1.0f, 0.96f, 0.88f),
-        LightEnergy = 1.25f,
-        ShadowEnabled = true,
-        DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
-        DirectionalShadowMaxDistance = 320f,
-        ShadowBias = 0.06f,
-    };
 }

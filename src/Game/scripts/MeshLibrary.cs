@@ -8,26 +8,43 @@ namespace Banished2.Game;
 /// files to run. Each model is flat shaded and coloured per vertex; they will
 /// be replaced by authored models without touching the simulation.
 /// </summary>
+/// <remarks>
+/// The vertex colour alpha marks each part for features.gdshader:
+/// 1 = deciduous foliage, 0.5 = evergreen foliage, 0 = everything else.
+/// Deciduous canopies must be centred near (0, 3, 0), the point the shader
+/// shrinks them towards when the leaves fall.
+/// </remarks>
 public static class MeshLibrary
 {
-    private static readonly Color Bark = new(0.36f, 0.26f, 0.17f);
+    public const float Deciduous = 1f;
+    public const float Evergreen = 0.5f;
+    public const float Solid = 0f;
+
+    private static readonly Color Bark = new(0.36f, 0.26f, 0.17f, Solid);
 
     public static ArrayMesh Conifer()
     {
         var builder = new Builder();
         builder.Cylinder(0f, 1.1f, 0.13f, 5, Bark);
-        builder.Cone(0.8f, 2.5f, 1.15f, 7, new Color(0.13f, 0.33f, 0.18f));
-        builder.Cone(1.9f, 3.4f, 0.90f, 7, new Color(0.15f, 0.37f, 0.20f));
-        builder.Cone(2.9f, 4.5f, 0.62f, 7, new Color(0.18f, 0.41f, 0.22f));
+        builder.Cone(0.8f, 2.5f, 1.15f, 7, new Color(0.13f, 0.33f, 0.18f, Evergreen));
+        builder.Cone(1.9f, 3.4f, 0.90f, 7, new Color(0.15f, 0.37f, 0.20f, Evergreen));
+        builder.Cone(2.9f, 4.5f, 0.62f, 7, new Color(0.18f, 0.41f, 0.22f, Evergreen));
         return builder.ToMesh();
     }
 
     public static ArrayMesh Broadleaf()
     {
         var builder = new Builder();
-        builder.Cylinder(0f, 1.9f, 0.16f, 5, Bark);
-        builder.Ellipsoid(new Vector3(0f, 3.0f, 0f), new Vector3(1.35f, 1.25f, 1.35f), 4, 7, new Color(0.26f, 0.46f, 0.17f), 11);
-        builder.Ellipsoid(new Vector3(0.5f, 3.7f, 0.3f), new Vector3(0.85f, 0.75f, 0.85f), 3, 6, new Color(0.31f, 0.52f, 0.19f), 12);
+        builder.Cylinder(0f, 2.3f, 0.16f, 5, Bark);
+
+        // Branches: hidden inside the canopy in summer, visible in winter.
+        builder.Tube(new Vector3(0f, 1.9f, 0f), new Vector3(0.9f, 3.4f, 0.2f), 0.07f, 4, Bark);
+        builder.Tube(new Vector3(0f, 2.0f, 0f), new Vector3(-0.7f, 3.6f, 0.5f), 0.07f, 4, Bark);
+        builder.Tube(new Vector3(0f, 2.1f, 0f), new Vector3(-0.2f, 3.5f, -0.9f), 0.06f, 4, Bark);
+        builder.Tube(new Vector3(0f, 2.2f, 0f), new Vector3(0.3f, 4.1f, 0.1f), 0.06f, 4, Bark);
+
+        builder.Ellipsoid(new Vector3(0f, 3.0f, 0f), new Vector3(1.35f, 1.25f, 1.35f), 4, 7, new Color(0.26f, 0.46f, 0.17f, Deciduous), 11);
+        builder.Ellipsoid(new Vector3(0.5f, 3.7f, 0.3f), new Vector3(0.85f, 0.75f, 0.85f), 3, 6, new Color(0.31f, 0.52f, 0.19f, Deciduous), 12);
         return builder.ToMesh();
     }
 
@@ -35,30 +52,32 @@ public static class MeshLibrary
     public static ArrayMesh ConiferFar()
     {
         var builder = new Builder();
-        builder.Cone(0.6f, 3.0f, 1.10f, 5, new Color(0.14f, 0.35f, 0.19f));
-        builder.Cone(2.2f, 4.5f, 0.75f, 5, new Color(0.17f, 0.40f, 0.21f));
+        builder.Cone(0.6f, 3.0f, 1.10f, 5, new Color(0.14f, 0.35f, 0.19f, Evergreen));
+        builder.Cone(2.2f, 4.5f, 0.75f, 5, new Color(0.17f, 0.40f, 0.21f, Evergreen));
         return builder.ToMesh();
     }
 
-    /// <summary>Simplified broadleaf for distant views: no trunk, one coarse canopy.</summary>
+    /// <summary>Simplified broadleaf for distant views: a stick of trunk and one coarse canopy.</summary>
     public static ArrayMesh BroadleafFar()
     {
         var builder = new Builder();
-        builder.Ellipsoid(new Vector3(0.1f, 3.0f, 0.05f), new Vector3(1.45f, 1.45f, 1.45f), 3, 5, new Color(0.28f, 0.48f, 0.18f), 11);
+        builder.Tube(new Vector3(0f, 0f, 0f), new Vector3(0f, 3.8f, 0f), 0.18f, 3, Bark);
+        builder.Ellipsoid(new Vector3(0.1f, 3.0f, 0.05f), new Vector3(1.45f, 1.45f, 1.45f), 3, 5, new Color(0.28f, 0.48f, 0.18f, Deciduous), 11);
         return builder.ToMesh();
     }
 
     public static ArrayMesh BerryBush()
     {
         var builder = new Builder();
-        builder.Ellipsoid(new Vector3(0f, 0.32f, 0f), new Vector3(0.48f, 0.36f, 0.48f), 3, 6, new Color(0.20f, 0.38f, 0.16f), 21);
-        builder.Ellipsoid(new Vector3(0.22f, 0.50f, 0.10f), new Vector3(0.10f, 0.10f, 0.10f), 2, 4, new Color(0.62f, 0.12f, 0.22f), 22);
-        builder.Ellipsoid(new Vector3(-0.20f, 0.46f, -0.16f), new Vector3(0.10f, 0.10f, 0.10f), 2, 4, new Color(0.62f, 0.12f, 0.22f), 23);
+        builder.Ellipsoid(new Vector3(0f, 0.32f, 0f), new Vector3(0.48f, 0.36f, 0.48f), 3, 6, new Color(0.20f, 0.38f, 0.16f, Solid), 21);
+        builder.Ellipsoid(new Vector3(0.22f, 0.50f, 0.10f), new Vector3(0.10f, 0.10f, 0.10f), 2, 4, new Color(0.62f, 0.12f, 0.22f, Solid), 22);
+        builder.Ellipsoid(new Vector3(-0.20f, 0.46f, -0.16f), new Vector3(0.10f, 0.10f, 0.10f), 2, 4, new Color(0.62f, 0.12f, 0.22f, Solid), 23);
         return builder.ToMesh();
     }
 
     public static ArrayMesh Rock(Color color, uint seed)
     {
+        color.A = Solid;
         var builder = new Builder();
         builder.Ellipsoid(new Vector3(0f, 0.22f, 0f), new Vector3(0.50f, 0.34f, 0.42f), 3, 6, color, seed, jitter: 0.22f);
         builder.Ellipsoid(new Vector3(0.30f, 0.13f, 0.22f), new Vector3(0.24f, 0.18f, 0.22f), 2, 5, color.Darkened(0.12f), seed + 1, jitter: 0.2f);
@@ -84,6 +103,24 @@ public static class MeshLibrary
                 Vector3 outward = new((a.X + b.X) * 0.5f, 0f, (a.Z + b.Z) * 0.5f);
                 Triangle(bottomA, topA, topB, color, outward);
                 Triangle(bottomA, topB, bottomB, color, outward);
+            }
+        }
+
+        /// <summary>A tapered tube between two arbitrary points (branches).</summary>
+        public void Tube(Vector3 from, Vector3 to, float radius, int sides, Color color)
+        {
+            Vector3 axis = (to - from).Normalized();
+            Vector3 side = Mathf.Abs(axis.Y) > 0.95f ? Vector3.Right : axis.Cross(Vector3.Up).Normalized();
+            Vector3 other = axis.Cross(side).Normalized();
+            for (int i = 0; i < sides; i++)
+            {
+                float a = Mathf.Tau * i / sides;
+                float b = Mathf.Tau * (i + 1) / sides;
+                Vector3 offsetA = ((side * Mathf.Cos(a)) + (other * Mathf.Sin(a))) * radius;
+                Vector3 offsetB = ((side * Mathf.Cos(b)) + (other * Mathf.Sin(b))) * radius;
+                Vector3 outward = (offsetA + offsetB) * 0.5f;
+                Triangle(from + offsetA, to + (offsetA * 0.5f), to + (offsetB * 0.5f), color, outward);
+                Triangle(from + offsetA, to + (offsetB * 0.5f), from + offsetB, color, outward);
             }
         }
 

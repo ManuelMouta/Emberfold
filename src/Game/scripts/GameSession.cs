@@ -1,0 +1,330 @@
+using System.Diagnostics;
+using System.Globalization;
+using Banished2.Game.UI;
+using Banished2.Sim;
+using Banished2.Sim.World;
+using Godot;
+
+namespace Banished2.Game;
+
+/// <summary>
+/// One game being played: owns the simulation and every node that shows it.
+/// Created by <see cref="Main"/> when a game starts or loads, and freed as a
+/// whole when the player leaves it, so nothing leaks between games.
+/// </summary>
+public partial class GameSession : Node3D
+{
+    /// <summary>Camera distance beyond which trees use their simplified models.</summary>
+    private const float FarDetailDistance = 120f;
+
+    private Main _app = null!;
+    private SaveStore _store = null!;
+    private TerrainView _terrain = null!;
+    private TerrainPicker _picker = null!;
+    private CameraRig _camera = null!;
+    private DirectionalLight3D _sun = null!;
+    private MapDataTexture _mapData = null!;
+    private GameUi _ui = null!;
+    private Task? _saveTask;
+    private string _saveMessage = string.Empty;
+    private bool _wasPausedBeforeMenu;
+    private bool _showGrid;
+    private Vector2I? _hoverCell;
+
+    public Simulation Simulation { get; private set; } = null!;
+
+    public SimRunner Runner { get; private set; } = null!;
+
+    public FeatureView Features { get; private set; } = null!;
+
+    public SeasonController Seasons { get; private set; } = null!;
+
+    public CameraRig Camera => _camera;
+
+    public OverlayMode Overlay { get; private set; }
+
+    public Vector2I? SelectedCell { get; private set; }
+
+    /// <summary>Time taken to build the views, for profiling.</summary>
+    public (double TerrainMs, double FeaturesMs, double DataMs) BuildTimes { get; private set; }
+
+    public void Setup(Main app, Simulation simulation, SaveStore store)
+    {
+        _app = app;
+        _store = store;
+        Simulation = simulation;
+        Runner = new SimRunner(simulation);
+        WorldGrid grid = simulation.Grid;
+        uint visualSeed = (uint)simulation.Params.Map.Seed;
+
+        AddChild(CreateEnvironment());
+        _sun = CreateSun();
+        AddChild(_sun);
+
+        long start = Stopwatch.GetTimestamp();
+        _mapData = new MapDataTexture(grid, simulation.Navigation);
+        double dataMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+        start = Stopwatch.GetTimestamp();
+        _terrain = new TerrainView { Name = "Terrain" };
+        AddChild(_terrain);
+        _terrain.Build(grid, visualSeed, _mapData.Texture);
+        double terrainMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+        start = Stopwatch.GetTimestamp();
+        Features = new FeatureView { Name = "Features" };
+        AddChild(Features);
+        Features.Build(grid, visualSeed);
+        double featuresMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        BuildTimes = (terrainMs, featuresMs, dataMs);
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"TIMING|build|terrain_ms={terrainMs:F0}|features_ms={featuresMs:F0}|map_data_ms={dataMs:F0}"));
+
+        Seasons = new SeasonController(simulation, _terrain.Material, Features.Material, _terrain.WaterMaterial);
+        Seasons.Snap();
+
+        _picker = new TerrainPicker(_terrain, grid.Width, grid.Height);
+        _camera = new CameraRig { Name = "CameraRig" };
+        AddChild(_camera);
+        _camera.Setup(new Vector2(grid.Width, grid.Height), _picker);
+        _camera.JumpTo(simulation.StartX, simulation.StartY, 60f, 20f);
+
+        _ui = new GameUi { Name = "GameUi" };
+        AddChild(_ui);
+        _ui.Setup(this);
+    }
+
+    public override void _Process(double delta)
+    {
+        Runner.Advance(delta);
+        HandleEvents();
+        PollSave();
+
+        Seasons.Update(delta);
+        _mapData.Update(delta);
+        UpdateHover();
+
+        // Shadows only need to reach as far as the camera can see. A short
+        // range close up means sharper shadows and far fewer trees to draw.
+        _sun.DirectionalShadowMaxDistance = Math.Clamp((_camera.Distance * 2.2f) + 30f, 60f, 420f);
+
+        // Two thresholds (hysteresis) so the models do not flicker at the boundary.
+        if (_camera.Distance > FarDetailDistance)
+        {
+            Features.SetFarDetail(true);
+        }
+        else if (_camera.Distance < FarDetailDistance * 0.85f)
+        {
+            Features.SetFarDetail(false);
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (_ui.PauseMenuOpen)
+        {
+            if (@event.IsActionPressed(InputActions.Menu))
+            {
+                ClosePauseMenu();
+                GetViewport().SetInputAsHandled();
+            }
+
+            return;
+        }
+
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } click)
+        {
+            SelectedCell = _picker.PickCell(_camera.Camera, click.Position);
+            _terrain.Material.SetShaderParameter("selected_cell", SelectedCell is { } c ? new Vector2(c.X, c.Y) : new Vector2(-1, -1));
+            return;
+        }
+
+        if (@event.IsActionPressed(InputActions.Menu))
+        {
+            if (SelectedCell is not null)
+            {
+                SelectedCell = null;
+                _terrain.Material.SetShaderParameter("selected_cell", new Vector2(-1, -1));
+            }
+            else
+            {
+                OpenPauseMenu();
+            }
+        }
+        else if (@event.IsActionPressed(InputActions.Pause))
+        {
+            Runner.TogglePause();
+        }
+        else if (@event.IsActionPressed(InputActions.Speed1))
+        {
+            Runner.SetSpeedIndex(1);
+        }
+        else if (@event.IsActionPressed(InputActions.Speed2))
+        {
+            Runner.SetSpeedIndex(2);
+        }
+        else if (@event.IsActionPressed(InputActions.Speed3))
+        {
+            Runner.SetSpeedIndex(3);
+        }
+        else if (@event.IsActionPressed(InputActions.Speed4))
+        {
+            Runner.SetSpeedIndex(4);
+        }
+        else if (@event.IsActionPressed(InputActions.CycleOverlay))
+        {
+            SetOverlay((OverlayMode)(((int)Overlay + 1) % 3));
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleGrid))
+        {
+            _showGrid = !_showGrid;
+            _terrain.Material.SetShaderParameter("show_grid", _showGrid);
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleDebug))
+        {
+            _ui.ToggleDebug();
+        }
+        else if (@event.IsActionPressed(InputActions.QuickSave))
+        {
+            Save(QuickSaveName);
+        }
+        else if (@event.IsActionPressed(InputActions.QuickLoad))
+        {
+            if (_store.Exists(QuickSaveName))
+            {
+                _app.LoadGame(QuickSaveName);
+            }
+            else
+            {
+                _ui.ShowToast("Ainda não há uma gravação desta aldeia.");
+            }
+        }
+    }
+
+    public void SetOverlay(OverlayMode mode)
+    {
+        Overlay = mode;
+        _terrain.Material.SetShaderParameter("overlay_mode", (int)mode);
+    }
+
+    /// <summary>
+    /// Saves without stopping the game: the state is copied now (about 0.1 ms)
+    /// and compressed and written on a background thread.
+    /// </summary>
+    public void Save(string name, bool quiet = false)
+    {
+        if (_saveTask is { IsCompleted: false })
+        {
+            return;
+        }
+
+        SaveGame.Snapshot snapshot = SaveGame.Capture(Simulation);
+        _saveMessage = quiet ? string.Empty : "Jogo gravado.";
+        _saveTask = Task.Run(() => _store.Write(snapshot, name));
+    }
+
+    /// <summary>Waits for a save in progress, so leaving the game never cuts one short.</summary>
+    public void FinishPendingSave() => _saveTask?.Wait();
+
+    private string QuickSaveName => SaveStore.Sanitize(Simulation.Params.VillageName);
+
+    private void HandleEvents()
+    {
+        foreach (SimEvent simEvent in Simulation.Events.Pending)
+        {
+            // Autosave at the start of every season.
+            if (simEvent.Type == SimEventType.MonthStarted && simEvent.A % 3 == 0)
+            {
+                Save(SaveStore.AutosaveName, quiet: true);
+            }
+        }
+
+        Simulation.Events.Clear();
+    }
+
+    private void PollSave()
+    {
+        if (_saveTask is not { IsCompleted: true } task)
+        {
+            return;
+        }
+
+        if (task.IsFaulted)
+        {
+            GD.PushError($"Save failed: {task.Exception}");
+            _ui.ShowToast("Não foi possível gravar o jogo.");
+        }
+        else if (_saveMessage.Length > 0)
+        {
+            _ui.ShowToast(_saveMessage);
+        }
+
+        _saveTask = null;
+    }
+
+    private void UpdateHover()
+    {
+        Vector2I? cell = _ui.PauseMenuOpen ? null : _picker.PickCell(_camera.Camera, GetViewport().GetMousePosition());
+        if (cell != _hoverCell)
+        {
+            _hoverCell = cell;
+            _terrain.Material.SetShaderParameter("hover_cell", cell is { } c ? new Vector2(c.X, c.Y) : new Vector2(-1, -1));
+        }
+    }
+
+    private void OpenPauseMenu()
+    {
+        _wasPausedBeforeMenu = Runner.Paused;
+        if (!Runner.Paused)
+        {
+            Runner.TogglePause();
+        }
+
+        _camera.InputEnabled = false;
+        _ui.OpenPauseMenu(
+            ClosePauseMenu,
+            () =>
+            {
+                Save(QuickSaveName);
+                ClosePauseMenu();
+            },
+            () => _app.ShowLoadGame(fromGame: true),
+            _app.ShowMainMenu,
+            _app.Quit);
+    }
+
+    private void ClosePauseMenu()
+    {
+        _ui.ClosePauseMenu();
+        _camera.InputEnabled = true;
+        if (!_wasPausedBeforeMenu && Runner.Paused)
+        {
+            Runner.TogglePause();
+        }
+    }
+
+    private static WorldEnvironment CreateEnvironment() => new()
+    {
+        Name = "Environment",
+        Environment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = new Color(0.55f, 0.68f, 0.78f),
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color(0.72f, 0.80f, 0.90f),
+            AmbientLightEnergy = 0.55f,
+            TonemapMode = Godot.Environment.ToneMapper.Filmic,
+        },
+    };
+
+    private static DirectionalLight3D CreateSun() => new()
+    {
+        Name = "Sun",
+        RotationDegrees = new Vector3(-52f, -38f, 0f),
+        LightColor = new Color(1.0f, 0.96f, 0.88f),
+        LightEnergy = 1.25f,
+        ShadowEnabled = true,
+        DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
+        DirectionalShadowMaxDistance = 320f,
+        ShadowBias = 0.06f,
+    };
+}

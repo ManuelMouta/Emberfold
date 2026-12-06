@@ -5,32 +5,71 @@ using Godot;
 namespace Banished2.Game;
 
 /// <summary>
-/// Draws trees, bushes and boulders. A map has around 100 000 of them, so
-/// they are never individual nodes: each chunk holds one MultiMesh per kind,
-/// which the GPU draws in a single call. A chunk is rebuilt only when the
-/// simulation bumps its feature version.
+/// Draws trees, bushes and boulders. A map has around 40 000 of them, so they
+/// are never individual nodes: each chunk holds one MultiMesh per kind, which
+/// the GPU draws in a single call. A chunk is rebuilt only when the simulation
+/// bumps its feature version, and rebuilding allocates no managed memory.
 /// </summary>
 public partial class FeatureView : Node3D
 {
     private const int KindCount = 6;
     private const int FloatsPerInstance = 16; // 3x4 transform + colour
     private const int MaxRebuildsPerFrame = 24;
+    private const float MaxModelHeight = 6f;
 
     private readonly int[] _counts = new int[KindCount];
     private readonly int[] _written = new int[KindCount];
-    private readonly float[]?[] _buffers = new float[KindCount][];
     private readonly Mesh?[] _meshes = new Mesh[KindCount];
+    private readonly Mesh?[] _nearMeshes = new Mesh[KindCount];
+    private readonly Mesh?[] _farMeshes = new Mesh[KindCount];
+
+    // One scratch buffer per kind, big enough for a full chunk; reused forever.
+    private readonly float[][] _scratch = new float[KindCount][];
 
     private WorldGrid _grid = null!;
     private MultiMeshInstance3D?[] _instances = [];
     private uint[] _seenVersion = [];
-    private StandardMaterial3D _material = null!;
     private uint _visualSeed;
     private int _scanCursor;
-
-    private readonly Mesh?[] _nearMeshes = new Mesh[KindCount];
-    private readonly Mesh?[] _farMeshes = new Mesh[KindCount];
     private bool _farDetail;
+
+    /// <summary>The material shared by every feature; SeasonController drives its parameters.</summary>
+    public ShaderMaterial Material { get; private set; } = null!;
+
+    /// <summary>Chunks rebuilt since the game started. Useful for profiling.</summary>
+    public long RebuildCount { get; private set; }
+
+    public int InstanceTotal { get; private set; }
+
+    public void Build(WorldGrid grid, uint visualSeed)
+    {
+        _grid = grid;
+        _visualSeed = visualSeed;
+        _instances = new MultiMeshInstance3D[grid.ChunkCount * KindCount];
+        _seenVersion = new uint[grid.ChunkCount];
+        for (int kind = 0; kind < KindCount; kind++)
+        {
+            _scratch[kind] = new float[WorldGrid.CellsPerChunk * FloatsPerInstance];
+        }
+
+        _nearMeshes[(int)FeatureKind.Conifer] = MeshLibrary.Conifer();
+        _nearMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.Broadleaf();
+        _nearMeshes[(int)FeatureKind.BerryBush] = MeshLibrary.BerryBush();
+        _nearMeshes[(int)FeatureKind.Stone] = MeshLibrary.Rock(new Color(0.55f, 0.55f, 0.53f), 101);
+        _nearMeshes[(int)FeatureKind.IronOre] = MeshLibrary.Rock(new Color(0.42f, 0.27f, 0.20f), 202);
+
+        Array.Copy(_nearMeshes, _farMeshes, KindCount);
+        _farMeshes[(int)FeatureKind.Conifer] = MeshLibrary.ConiferFar();
+        _farMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.BroadleafFar();
+        Array.Copy(_nearMeshes, _meshes, KindCount);
+
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/features.gdshader") };
+
+        for (int chunk = 0; chunk < grid.ChunkCount; chunk++)
+        {
+            RebuildChunk(chunk);
+        }
+    }
 
     /// <summary>
     /// Switches every tree to a simpler model when the camera is far away.
@@ -61,47 +100,10 @@ public partial class FeatureView : Node3D
         }
     }
 
-    /// <summary>Chunks rebuilt since the game started. Useful for profiling.</summary>
-    public long RebuildCount { get; private set; }
-
-    public int InstanceTotal { get; private set; }
-
-    public void Build(WorldGrid grid, uint visualSeed)
-    {
-        _grid = grid;
-        _visualSeed = visualSeed;
-        _instances = new MultiMeshInstance3D[grid.ChunkCount * KindCount];
-        _seenVersion = new uint[grid.ChunkCount];
-
-        _nearMeshes[(int)FeatureKind.Conifer] = MeshLibrary.Conifer();
-        _nearMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.Broadleaf();
-        _nearMeshes[(int)FeatureKind.BerryBush] = MeshLibrary.BerryBush();
-        _nearMeshes[(int)FeatureKind.Stone] = MeshLibrary.Rock(new Color(0.55f, 0.55f, 0.53f), 101);
-        _nearMeshes[(int)FeatureKind.IronOre] = MeshLibrary.Rock(new Color(0.42f, 0.27f, 0.20f), 202);
-
-        Array.Copy(_nearMeshes, _farMeshes, KindCount);
-        _farMeshes[(int)FeatureKind.Conifer] = MeshLibrary.ConiferFar();
-        _farMeshes[(int)FeatureKind.Broadleaf] = MeshLibrary.BroadleafFar();
-        Array.Copy(_nearMeshes, _meshes, KindCount);
-
-        _material = new StandardMaterial3D
-        {
-            VertexColorUseAsAlbedo = true,
-            VertexColorIsSrgb = true,
-            Roughness = 0.95f,
-            MetallicSpecular = 0.15f,
-        };
-
-        for (int chunk = 0; chunk < grid.ChunkCount; chunk++)
-        {
-            RebuildChunk(chunk);
-        }
-    }
-
     public override void _Process(double delta)
     {
         // Spread the version checks and rebuilds so a burst of changes
-        // (loading, a forest fire) never stalls a single frame.
+        // (loading, clearing a forest) never stalls a single frame.
         int rebuilt = 0;
         int chunkCount = _grid.ChunkCount;
         uint[] versions = _grid.FeatureVersion;
@@ -124,22 +126,9 @@ public partial class FeatureView : Node3D
         int originY = chunk / _grid.ChunksX * Size;
         byte[] features = _grid.Feature;
 
-        Array.Clear(_counts);
-        for (int cy = 0; cy < Size; cy++)
-        {
-            int row = (originY + cy) * _grid.Width;
-            for (int cx = 0; cx < Size; cx++)
-            {
-                _counts[features[row + originX + cx]]++;
-            }
-        }
-
-        for (int kind = 1; kind < KindCount; kind++)
-        {
-            _buffers[kind] = _counts[kind] > 0 ? new float[_counts[kind] * FloatsPerInstance] : null;
-            _written[kind] = 0;
-        }
-
+        Array.Clear(_written);
+        float minY = float.MaxValue;
+        float maxY = float.MinValue;
         for (int cy = 0; cy < Size; cy++)
         {
             int y = originY + cy;
@@ -151,14 +140,19 @@ public partial class FeatureView : Node3D
                 int kind = features[index];
                 if (kind != 0)
                 {
-                    WriteInstance(_buffers[kind]!, _written[kind]++, (FeatureKind)kind, x, y, cx, cy, index);
+                    WriteInstance(_scratch[kind], _written[kind]++, (FeatureKind)kind, x, y, cx, cy, index);
+                    float elevation = _grid.Elevation[index];
+                    minY = Math.Min(minY, elevation);
+                    maxY = Math.Max(maxY, elevation);
                 }
             }
         }
 
+        // Known bounds: saves the engine from computing them from every instance.
+        var bounds = new Aabb(new Vector3(-2f, minY - 1f, -2f), new Vector3(Size + 4f, maxY - minY + MaxModelHeight + 1f, Size + 4f));
         for (int kind = 1; kind < KindCount; kind++)
         {
-            ApplyBuffer(chunk, kind, originX, originY);
+            ApplyBuffer(chunk, kind, originX, originY, bounds);
         }
 
         _seenVersion[chunk] = _grid.FeatureVersion[chunk];
@@ -212,18 +206,18 @@ public partial class FeatureView : Node3D
         buffer[o + 12] = brightness;
         buffer[o + 13] = brightness;
         buffer[o + 14] = brightness * (0.92f + (0.16f * randomB));
-        buffer[o + 15] = 1f;
+        buffer[o + 15] = 1f; // multiplied with the vertex alpha, which marks the model part
     }
 
-    private void ApplyBuffer(int chunk, int kind, int originX, int originY)
+    private void ApplyBuffer(int chunk, int kind, int originX, int originY, Aabb bounds)
     {
         int slot = (chunk * KindCount) + kind;
         MultiMeshInstance3D? node = _instances[slot];
-        float[]? buffer = _buffers[kind];
+        int count = _written[kind];
 
-        if (buffer is null)
+        if (count == 0)
         {
-            if (node is not null)
+            if (node is not null && node.Multimesh.InstanceCount != 0)
             {
                 InstanceTotal -= node.Multimesh.InstanceCount;
                 node.Multimesh.InstanceCount = 0;
@@ -245,7 +239,7 @@ public partial class FeatureView : Node3D
                     UseColors = true,
                     Mesh = _meshes[kind],
                 },
-                MaterialOverride = _material,
+                MaterialOverride = Material,
                 Position = new Vector3(originX, 0f, originY),
                 CastShadow = tree ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
             };
@@ -253,10 +247,15 @@ public partial class FeatureView : Node3D
             AddChild(node);
         }
 
-        int count = buffer.Length / FloatsPerInstance;
-        InstanceTotal += count - node.Multimesh.InstanceCount;
-        node.Multimesh.InstanceCount = count;
-        node.Multimesh.Buffer = buffer;
+        MultiMesh multimesh = node.Multimesh;
+        InstanceTotal += count - multimesh.InstanceCount;
+        if (multimesh.InstanceCount != count)
+        {
+            multimesh.InstanceCount = count;
+        }
+
+        multimesh.CustomAabb = bounds;
+        RenderingServer.MultimeshSetBuffer(multimesh.GetRid(), new ReadOnlySpan<float>(_scratch[kind], 0, count * FloatsPerInstance));
         node.Visible = true;
     }
 }

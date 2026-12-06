@@ -13,12 +13,16 @@ config_version=5
 config/name="Banished 2"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Banished2"
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
 window/size/mode=2
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [dotnet]
 

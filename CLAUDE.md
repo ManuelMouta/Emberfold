@@ -14,7 +14,8 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 - `tools/test.sh`: compila (avisos são erros), corre os testes e verifica os orçamentos. Correr antes de dar algo por feito.
 - `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
-- `tools/bench-render.sh [LARGURAxALTURA]`: mede a renderização e grava capturas em `out/`.
+- `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
+- `tools/ui-tour.sh`: percorre menus, grava e carrega; tem de terminar com `TOUR ok`.
 - `tools/editor.sh`: abre o editor do Godot com o ambiente certo.
 
 ## Regras que não se quebram
@@ -23,14 +24,16 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 2. A simulação é determinística: sem `System.Random`, sem relógio real, sem iterar `Dictionary`/`HashSet` onde a ordem conte. Aleatoriedade só por `Rng.ForStream`.
 3. A interface altera o jogo apenas por `Simulation.Commands`.
 4. Estado novo entra em `ComputeStateHash` e em `SaveGame` (incrementar `SaveGame.Version`), com teste de determinismo.
-5. Valores de equilíbrio e conteúdo vão para `data/*.json`, não para o código.
-6. Caminhos críticos (por tick ou por fotograma): sem LINQ e sem alocações.
-7. Código e comentários em inglês; documentação e textos do jogo em português de Portugal.
-8. Nos registos de `Data/Definitions.cs`: campos `required` usam `init`, os opcionais usam `set` (o gerador de JSON perde os valores por omissão de campos `init`).
+5. Valores de equilíbrio e conteúdo vão para `src/Game/data/*.jsonc`, não para o código.
+6. Caminhos críticos (por tick ou por fotograma): sem LINQ e sem alocações. No Godot, usar `StringName` em cache (nunca `string`) para parâmetros de shader e ações.
+7. Comandos novos: número fixo em `CommandType`, com `WriteBody`/`ReadBody` e teste de repetição.
+8. Código e comentários em inglês; documentação e textos do jogo em português de Portugal (textos em `UI/Texts.cs`).
+9. Nos registos de `Data/Definitions.cs`: campos `required` usam `init`, os opcionais usam `set` (o gerador de JSON perde os valores por omissão de campos `init`).
 
 ## Notas práticas
 
 - O Godot corre sempre a build Debug do C#. O projeto do jogo ativa otimizações também em Debug.
 - Depois de mudar C# do jogo: `dotnet build src/Game/Banished2.csproj` (os scripts em `tools/` já o fazem).
-- Para ver o resultado sem interação: `tools/bench-render.sh` e ler `out/bench-*.png`.
+- Para ver o resultado sem interação: `tools/bench-render.sh` e `tools/ui-tour.sh`, e ler `out/*.png`.
+- Referência da API do Godot (sem internet): `/Applications/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.xml`.
 - Git: commits pequenos, um por tarefa do plano. Não fazer push sem pedido.
