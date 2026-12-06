@@ -6,6 +6,12 @@ namespace Banished2.Game.UI;
 /// <summary>Display texts in Portuguese. One place, so a translation later is easy.</summary>
 public static class Texts
 {
+    public const string ProfessionsTitle = "Profissões (J)";
+    public const string EventLogTitle = "Acontecimentos (L)";
+    public const string NoFirewood = "Há casas sem lenha e está frio!";
+    public const string NoFood = "Acabou a comida nos armazéns!";
+    public const string Homeless = "Há famílias sem casa.";
+
     private static readonly string[] MonthNames =
     [
         "Início da primavera", "Primavera", "Fim da primavera",
@@ -21,6 +27,25 @@ public static class Texts
     ];
 
     public static string Month(int month) => MonthNames[Math.Clamp(month, 0, 11)];
+
+    /// <summary>Short date for the event log: "Ano 2, Inverno".</summary>
+    public static string Date(int year, int month) => $"Ano {year}, {Month(month).ToLowerInvariant()}";
+
+    public static string MoreOf(Sim.Villagers.Profession profession) => $"Mais: {Profession(profession).ToLowerInvariant()}";
+
+    public static string FewerOf(Sim.Villagers.Profession profession) => $"Menos: {Profession(profession).ToLowerInvariant()}";
+
+    public static string Death(string name, Sim.Villagers.DeathCause cause) => cause switch
+    {
+        Sim.Villagers.DeathCause.Starvation => $"{name} morreu de fome.",
+        Sim.Villagers.DeathCause.Cold => $"{name} morreu de frio.",
+        _ => $"{name} morreu.",
+    };
+
+    public static string Completed(string building) => $"{building}: obra concluída.";
+
+    /// <summary>A 0-to-max value as a rounded percentage.</summary>
+    public static string Percent(int value, int max) => $"{(max <= 0 ? 0 : value * 100 / max)}%";
 
     public static string Winter(WinterSeverity winter) => winter switch
     {

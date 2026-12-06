@@ -48,32 +48,31 @@ public partial class GameUi : CanvasLayer
 
     private Label _resources = null!;
     private Label _toolHint = null!;
-    private Label _builders = null!;
     private BuildMenu _buildMenu = null!;
     private BuildingPanel _buildingPanel = null!;
+    private ProfessionPanel _professions = null!;
+    private EventLog _log = null!;
+    private int _warnedFirewood = -1;
+    private int _warnedFood = -1;
+    private int _warnedHomeless = -1;
 
     public bool PauseMenuOpen => _pauseMenu is not null;
 
     public bool DebugVisible => _debugPanel.Visible;
 
-    /// <summary>"Construtores 2 [−] [+]": the first profession control (task 4.17 adds the full panel).</summary>
-    private HBoxContainer BuilderControl()
-    {
-        _builders = Ui.Label(string.Empty, 15);
-        Button less = Ui.Button("−", () => ChangeBuilders(-1), 34);
-        Button more = Ui.Button("+", () => ChangeBuilders(1), 34);
-        less.FocusMode = Control.FocusModeEnum.None;
-        more.FocusMode = Control.FocusModeEnum.None;
-        less.TooltipText = "Menos construtores";
-        more.TooltipText = "Mais construtores";
-        return Ui.HBox(6, _builders, less, more);
-    }
+    public void ToggleProfessions() => _professions.Toggle();
 
-    private void ChangeBuilders(int delta)
+    public void ToggleEventLog() => _log.Toggle();
+
+    /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
+    public void Notify(string message, bool toast)
     {
         Simulation sim = _session.Simulation;
-        int target = Math.Clamp(sim.Villagers.ProfessionTarget(Sim.Villagers.Profession.Builder) + delta, 0, sim.Villagers.Store.Slots.Count);
-        sim.Commands.Enqueue(new SetProfessionCommand(Sim.Villagers.Profession.Builder, target));
+        _log.Add(Texts.Date(sim.Clock.Year, sim.Clock.Month), message);
+        if (toast)
+        {
+            ShowToast(message);
+        }
     }
 
     public void Setup(GameSession session)
@@ -83,13 +82,20 @@ public partial class GameUi : CanvasLayer
         AddChild(root);
 
         _status = Ui.Label(string.Empty, 17);
-        root.AddChild(Ui.Anchored(Ui.PassivePanel(_status), Control.LayoutPreset.TopLeft));
+        _professions = new ProfessionPanel(session.Simulation);
+        _log = new EventLog();
+        VBoxContainer left = Ui.VBox(8, Ui.PassivePanel(_status), _professions.Root, _log.Root);
+        left.MouseFilter = Control.MouseFilterEnum.Ignore;
+        root.AddChild(Ui.Anchored(left, Control.LayoutPreset.TopLeft));
 
         _resources = Ui.Label(string.Empty, 15);
+        _resources.MouseFilter = Control.MouseFilterEnum.Pass;
         _overlay = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent);
         _overlayPanel = Ui.PassivePanel(_overlay);
         _overlayPanel.Visible = false;
-        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), BuilderControl())), _overlayPanel);
+        Button professions = Ui.Button(Texts.ProfessionsTitle, ToggleProfessions);
+        professions.FocusMode = Control.FocusModeEnum.None;
+        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions)), _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(top, Control.LayoutPreset.CenterTop, 12));
 
@@ -105,7 +111,7 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
         Label help = Ui.Label(
-            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha\nP pilha · H casa · N estrada · T rodar · F seguir\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
+            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha\nP pilha · H casa · N estrada · T rodar · F seguir\nJ profissões · L acontecimentos\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
             12,
             GameTheme.TextDim);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(help), Control.LayoutPreset.BottomLeft));
@@ -210,16 +216,21 @@ public partial class GameUi : CanvasLayer
         };
         _overlayPanel.Visible = _overlay.Text.Length > 0;
 
-        // Totals in all storage, food grouped as in the original's resource bar.
+        // Totals in the village (storage, houses and workplaces), food grouped
+        // as in the original's resource bar; the tooltip breaks food down.
         GameData data = sim.Data;
         var text = new StringBuilder();
+        var foodDetail = new StringBuilder();
         int food = 0;
+        int storedFood = 0;
         foreach (ResourceDef resource in data.Resources)
         {
-            int amount = sim.Buildings.TotalStock(resource.Index);
+            int amount = VillageTotal(sim, resource.Index);
             if (resource.Category == ResourceCategory.Food)
             {
                 food += amount;
+                storedFood += sim.Buildings.TotalStock(resource.Index);
+                foodDetail.Append(CultureInfo.InvariantCulture, $"{resource.Name}: {amount}\n");
             }
             else
             {
@@ -229,12 +240,71 @@ public partial class GameUi : CanvasLayer
 
         text.Append(CultureInfo.InvariantCulture, $"Comida {food}   ·   {sim.Villagers.Store.Slots.Count} aldeões");
         _resources.Text = text.ToString();
-
-        int builders = sim.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder);
-        _builders.Text = $"Construtores {builders}";
+        _resources.TooltipText = foodDetail.ToString().TrimEnd();
+        _professions.Refresh();
+        Warn(sim, storedFood);
 
         _buildMenu.Refresh();
         _toolHint.Text = _buildMenu.Hint;
+    }
+
+    /// <summary>A resource in every finished building that holds goods (storage, houses, workplaces).</summary>
+    private static int VillageTotal(Simulation sim, int resource)
+    {
+        int total = 0;
+        Sim.Buildings.BuildingStore buildings = sim.Buildings;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot))
+            {
+                total += buildings.AmountOf(slot, resource);
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>Shortage warnings, at most once a month each.</summary>
+    private void Warn(Simulation sim, int storedFood)
+    {
+        int month = (sim.Clock.Year * 12) + sim.Clock.Month;
+        if (storedFood == 0 && sim.Villagers.Store.Slots.Count > 0 && _warnedFood != month)
+        {
+            _warnedFood = month;
+            Notify(Texts.NoFood, toast: true);
+        }
+
+        int homeless = 0;
+        int coldHouses = 0;
+        Sim.Villagers.VillagerStore store = sim.Villagers.Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            homeless += store.Slots.IsAlive(slot) && sim.Villagers.HomeOf(slot) < 0 ? 1 : 0;
+        }
+
+        if (sim.Villagers.ColdDegrees > 0)
+        {
+            Sim.Buildings.BuildingStore buildings = sim.Buildings;
+            for (int house = 0; house < buildings.Slots.HighWater; house++)
+            {
+                coldHouses += buildings.Slots.IsAlive(house) && buildings.IsHouse(house)
+                    && buildings.HeatOf(house) == 0 && buildings.AmountOfCategory(house, ResourceCategory.Fuel) == 0
+                    && sim.Villagers.ResidentsOf(house) > 0 ? 1 : 0;
+            }
+        }
+
+        if (coldHouses > 0 && _warnedFirewood != month)
+        {
+            _warnedFirewood = month;
+            Notify(Texts.NoFirewood, toast: true);
+        }
+
+        // Homelessness only matters once it gets cold (in spring settlers have no houses yet).
+        if (homeless > 0 && sim.Villagers.ColdDegrees > 0 && _warnedHomeless != month)
+        {
+            _warnedHomeless = month;
+            Notify(Texts.Homeless, toast: false);
+        }
     }
 
     private void RefreshCell()
@@ -318,7 +388,14 @@ public partial class GameUi : CanvasLayer
         string carrying = store.CarryAmount[slot] > 0
             ? $"\nLeva {store.CarryAmount[slot]} × {sim.Data.Resources[store.CarryResource[slot]].Name.ToLowerInvariant()}"
             : string.Empty;
-        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\n{Texts.Profession(store.Profession[slot])}\n{activity}{carrying}\n(F para seguir com a câmara)";
+        NeedsConfig needs = sim.Data.Config.Needs;
+        string home = sim.Villagers.HomeOf(slot) >= 0 ? "tem casa" : "sem casa";
+        string tool = store.ToolWear[slot] > 0
+            ? $"ferramenta {Texts.Percent(store.ToolWear[slot], sim.Data.Config.Villagers.ToolDurabilityTicks)}"
+            : "sem ferramenta";
+        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\n{Texts.Profession(store.Profession[slot])}\n{activity}{carrying}\n"
+            + $"Saciedade {Texts.Percent(store.Fullness[slot], needs.MaxFullness)} · calor {Texts.Percent(store.Warmth[slot], needs.MaxWarmth)} · saúde {Texts.Percent(store.Health[slot], needs.MaxHealth)}\n"
+            + $"{home} · {tool}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;
     }
 

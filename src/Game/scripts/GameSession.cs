@@ -121,6 +121,14 @@ public partial class GameSession : Node3D
         AddChild(VillagerView);
         VillagerView.Setup(simulation, Runner, _picker);
 
+        var deer = new DeerView { Name = "Deer" };
+        AddChild(deer);
+        deer.Setup(simulation, Runner, _picker);
+
+        var icons = new NeedIconView { Name = "NeedIcons" };
+        AddChild(icons);
+        icons.Setup(simulation, VillagerView, _picker);
+
         Interaction = new Interaction(simulation, _picker, _camera, VillagerView, _terrain.Material);
 
         _pathMesh = new ImmediateMesh();
@@ -228,6 +236,14 @@ public partial class GameSession : Node3D
         {
             _ui.ToggleDebug();
         }
+        else if (@event.IsActionPressed(InputActions.ToggleProfessions))
+        {
+            _ui.ToggleProfessions();
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleEventLog))
+        {
+            _ui.ToggleEventLog();
+        }
         else if (@event.IsActionPressed(InputActions.QuickSave))
         {
             Save(QuickSaveName);
@@ -307,6 +323,16 @@ public partial class GameSession : Node3D
                     break;
                 case SimEventType.GatherMarked when simEvent.A == 0:
                     _ui.ShowToast("Não há árvores, pedras ou ferro nessa área.");
+                    break;
+                case SimEventType.VillagerDied:
+                {
+                    string name = $"{Simulation.Data.Names.FirstNames[simEvent.A >> 16]} {Simulation.Data.Names.FamilyNames[simEvent.A & 0xFFFF]}";
+                    _ui.Notify(UI.Texts.Death(name, (Sim.Villagers.DeathCause)simEvent.B), toast: true);
+                    break;
+                }
+
+                case SimEventType.BuildingCompleted when simEvent.A >= 0:
+                    _ui.Notify(UI.Texts.Completed(Simulation.Data.Buildings[simEvent.B].Name), toast: false);
                     break;
             }
         }

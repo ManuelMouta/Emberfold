@@ -101,6 +101,28 @@ public static class MeshLibrary
         return builder.ToMesh();
     }
 
+    /// <summary>A deer, about 1.3 m long and facing +Z.</summary>
+    public static ArrayMesh Deer()
+    {
+        var builder = new Builder();
+        var hide = new Color(0.52f, 0.36f, 0.22f, Solid);
+        var dark = new Color(0.30f, 0.21f, 0.13f, Solid);
+        var belly = new Color(0.78f, 0.68f, 0.55f, Solid);
+        builder.Ellipsoid(new Vector3(0f, 0.78f, 0f), new Vector3(0.2f, 0.22f, 0.55f), 3, 7, hide, 91, 0.03f);
+        builder.Ellipsoid(new Vector3(0f, 0.66f, 0.05f), new Vector3(0.15f, 0.1f, 0.4f), 2, 6, belly, 92, 0.02f);
+        foreach (float x in new[] { -0.11f, 0.11f })
+        {
+            builder.Tube(new Vector3(x, 0.7f, 0.38f), new Vector3(x, 0f, 0.4f), 0.04f, 4, dark);
+            builder.Tube(new Vector3(x, 0.7f, -0.38f), new Vector3(x, 0f, -0.42f), 0.045f, 4, dark);
+        }
+
+        builder.Tube(new Vector3(0f, 0.88f, 0.45f), new Vector3(0f, 1.18f, 0.62f), 0.08f, 5, hide);
+        builder.Ellipsoid(new Vector3(0f, 1.22f, 0.72f), new Vector3(0.08f, 0.09f, 0.16f), 2, 6, hide, 93, 0.02f);
+        builder.Tube(new Vector3(-0.05f, 1.3f, 0.66f), new Vector3(-0.15f, 1.5f, 0.6f), 0.015f, 3, dark);
+        builder.Tube(new Vector3(0.05f, 1.3f, 0.66f), new Vector3(0.15f, 1.5f, 0.6f), 0.015f, 3, dark);
+        return builder.ToMesh();
+    }
+
     /// <summary>Goods carried on the shoulder, by resource category look.</summary>
     public static ArrayMesh CarriedLogs()
     {

@@ -35,6 +35,8 @@ public static class InputActions
     public const string ToolHouse = "tool_house";
     public const string ToolRoad = "tool_road";
     public const string Rotate = "tool_rotate";
+    public const string ToggleProfessions = "view_toggle_professions";
+    public const string ToggleEventLog = "view_toggle_event_log";
 
     /// <summary>Registers the default bindings. Safe to call more than once.</summary>
     public static void RegisterDefaults()
@@ -65,6 +67,8 @@ public static class InputActions
         Add(ToolHouse, Key.H);
         Add(ToolRoad, Key.N);
         Add(Rotate, Key.T);
+        Add(ToggleProfessions, Key.J);
+        Add(ToggleEventLog, Key.L);
     }
 
     private static void Add(string action, params Key[] keys)

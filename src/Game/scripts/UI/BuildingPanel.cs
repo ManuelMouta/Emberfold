@@ -18,6 +18,8 @@ public sealed class BuildingPanel
     private readonly Label _text;
     private readonly Button _pause;
     private readonly Button _demolish;
+    private readonly HBoxContainer _workersRow;
+    private readonly Label _workers;
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
@@ -29,7 +31,15 @@ public sealed class BuildingPanel
         _demolish = Ui.Button("Demolir", Demolish, 120);
         _pause.FocusMode = Control.FocusModeEnum.None;
         _demolish.FocusMode = Control.FocusModeEnum.None;
-        Root = Ui.Panel(Ui.VBox(8, _text, Ui.HBox(8, _pause, _demolish)));
+        _workers = Ui.Label(string.Empty, 14);
+        Button fewer = Ui.Button("−", () => ChangeWorkers(-1), 34);
+        Button more = Ui.Button("+", () => ChangeWorkers(1), 34);
+        fewer.FocusMode = Control.FocusModeEnum.None;
+        more.FocusMode = Control.FocusModeEnum.None;
+        fewer.TooltipText = "Menos trabalhadores";
+        more.TooltipText = "Mais trabalhadores";
+        _workersRow = Ui.HBox(8, _workers, fewer, more);
+        Root = Ui.Panel(Ui.VBox(8, _text, _workersRow, Ui.HBox(8, _pause, _demolish)));
         Root.Visible = false;
     }
 
@@ -82,7 +92,15 @@ public sealed class BuildingPanel
 
                 break;
             default:
-                if (def.IsStorage)
+                if (def.IsHouse)
+                {
+                    AppendHouse(text, slot);
+                }
+                else if (def.IsWorkplace)
+                {
+                    AppendWorkplace(text, slot, def);
+                }
+                else if (def.IsStorage)
                 {
                     text.Append($"Ocupado: {buildings.StoredWeight(slot)} de {buildings.Capacity(slot)}\n");
                     foreach (ResourceDef resource in _simulation.Data.Resources)
@@ -103,6 +121,12 @@ public sealed class BuildingPanel
         }
 
         _text.Text = text.ToString().TrimEnd();
+        _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
+        if (_workersRow.Visible)
+        {
+            _workers.Text = $"Trabalhadores: {_simulation.Villagers.WorkersAt(slot)} (quer {buildings.WorkerLimit(slot)} de {def.Workers})";
+        }
+
         _pause.Visible = buildings.StateOf(slot) != BuildState.Complete;
         _pause.Text = buildings.IsPaused(slot) ? "Retomar" : "Pausar";
         _demolish.Visible = def.Buildable;
@@ -117,6 +141,46 @@ public sealed class BuildingPanel
         Root.Visible = false;
         _shown = EntityId.None;
         _confirming = false;
+    }
+
+    private void AppendHouse(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        int residents = _simulation.Villagers.ResidentsOf(slot);
+        text.Append(residents == 0 ? "Vazia\n" : $"Moradores: {residents}\n");
+        text.Append($"Comida: {buildings.AmountOfCategory(slot, ResourceCategory.Food)} · lenha: {buildings.AmountOfCategory(slot, ResourceCategory.Fuel)}\n");
+        if (_simulation.Villagers.ColdDegrees > 0 && residents > 0)
+        {
+            text.Append(buildings.HeatOf(slot) > 0 ? "Lareira acesa" : "Lareira apagada!");
+        }
+    }
+
+    private void AppendWorkplace(StringBuilder text, int slot, BuildingDef def)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        if (def.Hunt is not null && buildings.ReadyAt(slot) > _simulation.Clock.Tick)
+        {
+            long days = (buildings.ReadyAt(slot) - _simulation.Clock.Tick) / _simulation.Data.Config.Time.TicksPerDay;
+            text.Append($"Próxima caça daqui a {days} dias\n");
+        }
+
+        foreach (ResourceDef resource in _simulation.Data.Resources)
+        {
+            int amount = buildings.AmountOf(slot, resource.Index);
+            if (amount > 0)
+            {
+                text.Append($"{resource.Name}: {amount}\n");
+            }
+        }
+    }
+
+    private void ChangeWorkers(int delta)
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            int count = Math.Clamp(_simulation.Buildings.WorkerLimit(_shown.Slot) + delta, 0, _simulation.Buildings.DefOf(_shown.Slot).Workers);
+            _simulation.Commands.Enqueue(new SetWorkersCommand(_shown.Slot, _shown.Generation, count));
+        }
     }
 
     private void AppendMaterials(StringBuilder text, int slot)
