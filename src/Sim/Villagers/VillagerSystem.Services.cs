@@ -172,11 +172,9 @@ public sealed partial class VillagerSystem
         }
 
         Store.Enqueue(slot, ActionType.MoveTo, access, 0);
-        Store.Enqueue(slot, ActionType.Serve, chapel, _buildings.Slots.IdOf(chapel).Generation, ServeTicks);
+        Store.Enqueue(slot, ActionType.Serve, chapel, _buildings.Slots.IdOf(chapel).Generation, _config.ServeTicks);
         return true;
     }
-
-    private const int ServeTicks = 600;
 
     private void Serve(int slot, int front)
     {

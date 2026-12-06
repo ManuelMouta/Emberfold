@@ -33,6 +33,8 @@
   "villagers": {
     // Weight carried per trip (original game: 100).
     "carryCapacity": 100,
+    // Phase 10: a cleric or physician stays this long at the building before deciding again.
+    "serveTicks": 600,
     // Ticks to cross one cell of open ground: 10 = 1 cell per second at 1x (original game).
     "ticksPerCell": 10,
     "idleRecheckTicks": 30,
@@ -243,7 +245,7 @@
     // (weak) a time; a year of immunity after. The hospital cuts deaths to a
     // third, a herb at the end halves them again.
     "outbreakPer10000": 250, "poorHealthExtraPer10000": 1500, "poorHealthBelowPercent": 50,
-    "sickDays": 20, "damageEveryTicks": 10,
+    "sickDays": 20, "damageEveryTicks": 10, "restTicks": 200,
     "catchPercentHealthy": 15, "catchPercentWeak": 60, "immuneDays": 360,
     "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
   },

@@ -253,11 +253,9 @@ public sealed partial class VillagerSystem
             store.Enqueue(slot, ActionType.MoveTo, door, 0);
         }
 
-        store.Enqueue(slot, ActionType.Rest, cell, 0, SickRestTicks);
+        store.Enqueue(slot, ActionType.Rest, cell, 0, Illness.RestTicks);
         return true;
     }
-
-    private const int SickRestTicks = 200;
 
     /// <summary>A tick in a hospital bed: stays until cured (the illness ends it), or leaves if the hospital is gone.</summary>
     private void Treat(int slot, int front)

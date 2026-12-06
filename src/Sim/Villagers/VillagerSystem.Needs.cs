@@ -340,7 +340,12 @@ public sealed partial class VillagerSystem
 
         if (store.Health[slot] <= 0)
         {
-            Kill(slot, tick, store.Disease[slot] != 0 ? DeathCause.Disease : store.Fullness[slot] == 0 ? DeathCause.Starvation : DeathCause.Cold);
+            // Hunger and cold first: an illness alone costs one heart, so a patient
+            // at no health was starving or freezing too (tests must see that).
+            Kill(slot, tick, store.Fullness[slot] == 0 ? DeathCause.Starvation
+                : store.Warmth[slot] == 0 ? DeathCause.Cold
+                : store.Disease[slot] != 0 ? DeathCause.Disease
+                : DeathCause.Cold);
             return false;
         }
 

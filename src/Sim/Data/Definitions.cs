@@ -550,6 +550,9 @@ public sealed record VillagerConfig
     /// <summary>Weight a villager carries in one trip.</summary>
     public int CarryCapacity { get; set; } = 100;
 
+    /// <summary>Ticks a cleric or physician keeps the building before deciding again (Phase 10).</summary>
+    public int ServeTicks { get; set; } = 600;
+
     /// <summary>Ticks to walk one cell of open ground (10 ticks = 1 s at 1x).</summary>
     public int TicksPerCell { get; set; } = 10;
 
@@ -1167,6 +1170,9 @@ public sealed record DiseaseConfig
     public int PoorHealthBelowPercent { get; set; } = 50;
 
     public int SickDays { get; set; } = 20;
+
+    /// <summary>Ticks a patient rests at home before deciding again.</summary>
+    public int RestTicks { get; set; } = 200;
 
     /// <summary>A patient outside the hospital loses one point of health every this many ticks.</summary>
     public int DamageEveryTicks { get; set; } = 10;
