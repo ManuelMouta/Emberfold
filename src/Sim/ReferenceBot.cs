@@ -1,0 +1,330 @@
+using Banished2.Sim.Buildings;
+using Banished2.Sim.Data;
+using Banished2.Sim.Villagers;
+using Banished2.Sim.World;
+
+namespace Banished2.Sim;
+
+/// <summary>
+/// A fixed opening that plays by itself, for tests and benchmarks: the
+/// reference for "a sensible player survives the first winter". It only
+/// reads the simulation and acts through <see cref="Simulation.Commands"/>,
+/// exactly like the interface.
+/// </summary>
+/// <remarks>
+/// The plan: mark stone around the start and lay a stockpile; build
+/// one house per family; once the houses stand, a wood cutter and a
+/// gatherer's hut (placed where the bushes are), with two gatherers, then a
+/// barn. Whenever wood or stone runs short it marks more of the closest.
+/// </remarks>
+public sealed class ReferenceBot
+{
+    private const int GatherRadius = 40;
+    private const int StockpileSize = 6;
+    private const int Gatherers = 2;
+    private const int MaterialsCheckTicks = 100;
+    private const int WantedLogs = 120;
+    private const int OpenTasksLow = 40;
+    private const int ForestPatch = 5;
+
+    private readonly List<(int Slot, int Generation)> _houses = [];
+    private int _stage;
+    private int _hut = -1;
+
+    /// <summary>Call before every tick; issues the next commands of the plan when their time comes.</summary>
+    public void Update(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        if (_stage > 0 && simulation.Clock.Tick % MaterialsCheckTicks == 0)
+        {
+            KeepMaterialsComing(simulation);
+        }
+
+        switch (_stage)
+        {
+            case 0:
+                Start(simulation);
+                _stage = 1;
+                break;
+
+            case 1:
+                CollectHouses(simulation);
+                if (_houses.Count > 0 && _houses.TrueForAll(h => simulation.Buildings.Slots.IsAlive(new Entities.EntityId(h.Slot, h.Generation)) && simulation.Buildings.IsComplete(h.Slot)))
+                {
+                    Expand(simulation);
+                    _stage = 2;
+                }
+
+                break;
+
+            case 2:
+                FindHut(simulation);
+                if (_hut >= 0 && simulation.Buildings.Slots.IsAlive(_hut) && simulation.Buildings.IsComplete(_hut))
+                {
+                    simulation.Commands.Enqueue(new SetWorkersCommand(_hut, simulation.Buildings.Slots.IdOf(_hut).Generation, Gatherers));
+                    Place(simulation, "storage_barn", 0, 0, 4, 20, []);
+                    _stage = 3;
+                }
+
+                break;
+        }
+    }
+
+    private void Start(Simulation simulation)
+    {
+        int center = simulation.SettlementCell;
+        int cx = center % simulation.Grid.Width;
+        int cy = center / simulation.Grid.Width;
+        // Stone around the start; trees are marked a patch at a time as wood is needed.
+        simulation.Commands.Enqueue(new MarkGatherCommand(cx - GatherRadius, cy - GatherRadius, cx + GatherRadius, cy + GatherRadius, GatherFilter.Stone));
+        KeepMaterialsComing(simulation);
+
+        var reserved = new List<(int X, int Y, int W, int H)>();
+        Place(simulation, GameData.StockpileId, StockpileSize, StockpileSize, 3, 12, reserved);
+        int families = simulation.Data.Difficulty(simulation.Params.DifficultyId).Families;
+        for (int i = 0; i < families; i++)
+        {
+            Place(simulation, "wooden_house", 0, 0, 4, 20, reserved);
+        }
+    }
+
+    /// <summary>
+    /// Like a player keeping an eye on materials: when few logs are stored or
+    /// few trees are marked, marks a patch of the closest reachable forest;
+    /// when a site waits for stone that no storage has and no rock is marked,
+    /// marks the closest reachable rocks.
+    /// </summary>
+    private static void KeepMaterialsComing(Simulation simulation)
+    {
+        int center = simulation.SettlementCell;
+        int log = simulation.Data.Resource("log").Index;
+        if (simulation.Buildings.TotalStock(log) < WantedLogs && ReachableTasks(simulation, center, stone: false) < OpenTasksLow)
+        {
+            MarkClosest(simulation, center, stone: false);
+        }
+
+        int stone = simulation.Data.Resource("stone").Index;
+        if (simulation.Buildings.TotalStock(stone) == 0 && SitesMissing(simulation, stone) && ReachableTasks(simulation, center, stone: true) == 0)
+        {
+            MarkClosest(simulation, center, stone: true);
+        }
+    }
+
+    private static bool SitesMissing(Simulation simulation, int resource)
+    {
+        for (int site = 0; site < simulation.Buildings.Slots.HighWater; site++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(site) && !simulation.Buildings.IsComplete(site) && simulation.Buildings.MissingAmount(site, resource) > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void MarkClosest(Simulation simulation, int center, bool stone)
+    {
+        WorldGrid grid = simulation.Grid;
+        int cx = center % grid.Width;
+        int cy = center / grid.Width;
+        for (int r = 1; r < Math.Max(grid.Width, grid.Height); r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = cx + dx;
+                    int y = cy + dy;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r || !grid.InBounds(x, y))
+                    {
+                        continue;
+                    }
+
+                    int cell = grid.Index(x, y);
+                    if (IsWanted((FeatureKind)grid.Feature[cell], stone)
+                        && !simulation.Tasks.IsMarked(cell)
+                        && simulation.Buildings.Occupancy[cell] == 0
+                        && simulation.Navigation.Reachable(center, cell))
+                    {
+                        simulation.Commands.Enqueue(new MarkGatherCommand(
+                            x - ForestPatch, y - ForestPatch, x + ForestPatch, y + ForestPatch, stone ? GatherFilter.Stone : GatherFilter.Trees));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool IsWanted(FeatureKind kind, bool stone) => stone ? kind == FeatureKind.Stone : Features.IsTree(kind);
+
+    private static int ReachableTasks(Simulation simulation, int center, bool stone)
+    {
+        int count = 0;
+        for (int task = 0; task < simulation.Tasks.Slots.HighWater; task++)
+        {
+            if (simulation.Tasks.Slots.IsAlive(task))
+            {
+                int cell = simulation.Tasks.CellOf(task);
+                count += IsWanted((FeatureKind)simulation.Grid.Feature[cell], stone) && simulation.Navigation.Reachable(center, cell) ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>Remembers the houses once their placement commands have been applied.</summary>
+    private void CollectHouses(Simulation simulation)
+    {
+        if (_houses.Count > 0)
+        {
+            return;
+        }
+
+        for (int slot = 0; slot < simulation.Buildings.Slots.HighWater; slot++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(slot) && simulation.Buildings.DefOf(slot).IsHouse)
+            {
+                _houses.Add((slot, simulation.Buildings.Slots.IdOf(slot).Generation));
+            }
+        }
+    }
+
+    private void Expand(Simulation simulation)
+    {
+        var reserved = new List<(int X, int Y, int W, int H)>();
+        Place(simulation, "wood_cutter", 0, 0, 4, 20, reserved);
+        (int x, int y) = BushiestSpot(simulation, simulation.Data.Building("gatherers_hut"), reserved);
+        if (x >= 0)
+        {
+            simulation.Commands.Enqueue(new PlaceBuildingCommand("gatherers_hut", x, y, 4, 4));
+            _hut = -2; // found once placed
+        }
+    }
+
+    /// <summary>
+    /// Places a building on the first free spot on rings around the settlement,
+    /// keeping a one-cell walkway around it and away from spots already chosen this tick.
+    /// </summary>
+    private static void Place(Simulation simulation, string id, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
+    {
+        BuildingDef def = simulation.Data.Building(id);
+        width = width > 0 ? width : def.Width;
+        height = height > 0 ? height : def.Height;
+        int center = simulation.SettlementCell;
+        int cx = center % simulation.Grid.Width;
+        int cy = center / simulation.Grid.Width;
+        for (int r = minRadius; r <= maxRadius + 20; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
+                    {
+                        continue;
+                    }
+
+                    int x = cx + dx;
+                    int y = cy + dy;
+                    if (Fits(simulation, def, x, y, width, height, reserved))
+                    {
+                        reserved.Add((x, y, width, height));
+                        simulation.Commands.Enqueue(new PlaceBuildingCommand(id, x, y, width, height));
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool Fits(Simulation simulation, BuildingDef def, int x, int y, int width, int height, List<(int X, int Y, int W, int H)> reserved)
+    {
+        if (simulation.Buildings.CheckPlacement(def, x, y, width, height) != PlacementResult.Ok)
+        {
+            return false;
+        }
+
+        WorldGrid grid = simulation.Grid;
+        for (int cy = y - 1; cy <= y + height; cy++)
+        {
+            for (int cx = x - 1; cx <= x + width; cx++)
+            {
+                if (!grid.InBounds(cx, cy)
+                    || simulation.Buildings.Occupancy[grid.Index(cx, cy)] != 0
+                    || grid.Terrain[grid.Index(cx, cy)] != (byte)TerrainType.Grass)
+                {
+                    return false;
+                }
+            }
+        }
+
+        foreach ((int rx, int ry, int rw, int rh) in reserved)
+        {
+            if (x - 1 < rx + rw && rx < x + width + 1 && y - 1 < ry + rh && ry < y + height + 1)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The spot within 40 cells of the start with the most berries in the hut's circle.</summary>
+    private static (int X, int Y) BushiestSpot(Simulation simulation, BuildingDef hut, List<(int X, int Y, int W, int H)> reserved)
+    {
+        WorldGrid grid = simulation.Grid;
+        int center = simulation.SettlementCell;
+        int cx = center % grid.Width;
+        int cy = center / grid.Width;
+        int radius = (int)(hut.WorkDiameter / 2);
+        (int X, int Y) best = (-1, -1);
+        int bestScore = -1;
+        for (int y = cy - 40; y <= cy + 40; y += 4)
+        {
+            for (int x = cx - 40; x <= cx + 40; x += 4)
+            {
+                if (!Fits(simulation, hut, x, y, hut.Width, hut.Height, reserved)
+                    || !simulation.Navigation.Reachable(center, grid.Index(x - 1, y - 1)))
+                {
+                    continue;
+                }
+
+                int score = 0;
+                for (int by = Math.Max(0, y - radius); by < Math.Min(grid.Height, y + radius); by += 2)
+                {
+                    for (int bx = Math.Max(0, x - radius); bx < Math.Min(grid.Width, x + radius); bx += 2)
+                    {
+                        score += grid.Feature[grid.Index(bx, by)] == (byte)FeatureKind.BerryBush ? 1 : 0;
+                    }
+                }
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = (x, y);
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The gatherer's hut, once its placement has been applied.</summary>
+    private void FindHut(Simulation simulation)
+    {
+        if (_hut != -2)
+        {
+            return;
+        }
+
+        for (int slot = 0; slot < simulation.Buildings.Slots.HighWater; slot++)
+        {
+            if (simulation.Buildings.Slots.IsAlive(slot) && simulation.Buildings.DefOf(slot).Profession == Profession.Gatherer)
+            {
+                _hut = slot;
+                return;
+            }
+        }
+    }
+}

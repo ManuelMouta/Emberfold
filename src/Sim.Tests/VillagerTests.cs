@@ -263,9 +263,9 @@ public class LabourerTests
     }
 
     [Fact]
-    public void GoodsWaitInHandWhenThereIsNoStorage()
+    public void GoodsWaitInHandWhenThereIsNoStorageAtAll()
     {
-        Simulation simulation = Scenario.Flat();
+        Simulation simulation = Scenario.Flat(pantry: false);
         Scenario.Tree(simulation, 20, 20);
         int villager = Scenario.Villager(simulation, 12, 12);
         simulation.Commands.Enqueue(new MarkGatherCommand(20, 20, 20, 20));
@@ -274,6 +274,25 @@ public class LabourerTests
 
         int pile = Scenario.Stockpile(simulation, 30, 30);
         Scenario.RunUntilIdle(simulation, 2000);
+        Assert.Equal(2, Scenario.Logs(simulation, pile));
+    }
+
+    [Fact]
+    public void TheCartTakesGoodsOnlyWhenNoStockpileCan()
+    {
+        Simulation simulation = Scenario.Flat();
+        int cart = simulation.Buildings.BuildingAt(simulation.Grid.Index(2, 61));
+        Scenario.Tree(simulation, 20, 50);
+        Scenario.Villager(simulation, 12, 50);
+        simulation.Commands.Enqueue(new MarkGatherCommand(20, 50, 20, 50));
+        Scenario.RunUntilIdle(simulation, 3000);
+        Assert.Equal(2, Scenario.Logs(simulation, cart));
+
+        int pile = Scenario.Stockpile(simulation, 30, 30);
+        Scenario.Tree(simulation, 21, 50);
+        simulation.Commands.Enqueue(new MarkGatherCommand(21, 50, 21, 50));
+        Scenario.RunUntilIdle(simulation, 3000);
+        Assert.Equal(2, Scenario.Logs(simulation, cart));
         Assert.Equal(2, Scenario.Logs(simulation, pile));
     }
 }
@@ -545,24 +564,26 @@ public class VillagerDeterminismTests
     }
 
     [Fact]
-    public void LogsGoToStockpilesNeverToTheCart()
+    public void LogsGoToTheCartOnlyUntilThereIsAStockpile()
     {
         Simulation simulation = Busy(83, withStockpile: false);
         int log = simulation.Data.Resource("log").Index;
         simulation.Run(1500);
 
-        // No stockpile yet: the labourers keep what they gathered in hand.
-        Assert.Equal(0, simulation.Buildings.AmountOf(0, log));
-        Assert.Contains(Enumerable.Range(0, 8), slot => simulation.Villagers.Store.CarryAmount[slot] > 0);
+        // No stockpile yet: the settlers' cart takes what is gathered.
+        int inCart = simulation.Buildings.AmountOf(0, log);
+        Assert.True(inCart > 0);
 
         BuildingDef pile = simulation.Data.Building(GameData.StockpileId);
         (int x, int y) = FindClear(simulation, pile);
         simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, x, y, 6, 6));
+        simulation.Run(200);
+        inCart = simulation.Buildings.AmountOf(0, log);
         simulation.Run(simulation.Clock.TicksPerYear / 6);
 
         int stockpile = simulation.Buildings.BuildingAt(simulation.Grid.Index(x, y));
         Assert.True(simulation.Buildings.AmountOf(stockpile, log) > 20);
-        Assert.Equal(0, simulation.Buildings.AmountOf(0, log));
+        Assert.True(simulation.Buildings.AmountOf(0, log) <= inCart, "no new logs go to the cart once there is a stockpile");
     }
 
     private static (int X, int Y) FindClear(Simulation simulation, BuildingDef def)

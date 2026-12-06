@@ -644,17 +644,15 @@ public sealed partial class VillagerSystem
 
     /// <summary>
     /// Closest finished storage (by estimated walk) that takes deliveries of
-    /// the resource and has room. Food with nowhere to go (berries from a
-    /// cleared bush before the first barn) goes to storage that normally only
-    /// gives goods out, the settlers' cart, where people can still eat it.
-    /// Other goods wait in hand for a stockpile.
+    /// the resource and has room. When none can, storage that normally only
+    /// gives goods out (the settlers' cart) takes them: otherwise everyone
+    /// could end up holding goods with empty hands needed to clear the site
+    /// of the first stockpile.
     /// </summary>
     private int FindStorage(int cell, int resource)
     {
         int storage = FindStorage(cell, resource, lastResort: false);
-        return storage < 0 && _data.Resources[resource].Category == ResourceCategory.Food
-            ? FindStorage(cell, resource, lastResort: true)
-            : storage;
+        return storage >= 0 ? storage : FindStorage(cell, resource, lastResort: true);
     }
 
     private int FindStorage(int cell, int resource, bool lastResort)
