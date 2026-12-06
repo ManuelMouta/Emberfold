@@ -134,6 +134,114 @@ public static class MeshLibrary
         return builder.ToMesh();
     }
 
+    private static readonly Color Wood = new(0.55f, 0.40f, 0.25f, Solid);
+    private static readonly Color DarkWood = new(0.36f, 0.25f, 0.16f, Solid);
+    private static readonly Color Thatch = new(0.62f, 0.50f, 0.30f, Solid);
+    private static readonly Color RoofTiles = new(0.42f, 0.24f, 0.18f, Solid);
+    private static readonly Color StoneWall = new(0.58f, 0.57f, 0.54f, Solid);
+
+    /// <summary>
+    /// Placeholder model for a building, laid out over its unrotated footprint
+    /// (x from 0 to width, z from 0 to height, in cells). Returns null for
+    /// buildings drawn another way (stockpiles, fields, roads, the cart).
+    /// </summary>
+    public static ArrayMesh? Building(string id, int width, int height)
+    {
+        var b = new Builder();
+        switch (id)
+        {
+            case "wooden_house":
+                House(b, width, height, 1.9f, Wood, Thatch);
+                b.Box(new Vector3(1.6f, 0f, height - 0.62f), new Vector3(2.4f, 1.2f, height - 0.55f), DarkWood); // door
+                break;
+            case "storage_barn":
+                House(b, width, height, 2.6f, new Color(0.55f, 0.28f, 0.2f, Solid), RoofTiles);
+                b.Box(new Vector3(1.5f, 0f, height - 0.42f), new Vector3(3.5f, 1.9f, height - 0.35f), DarkWood);
+                break;
+            case "gatherers_hut":
+                House(b, width - 1, height - 1, 1.6f, Wood, Thatch);
+                b.Box(new Vector3(width - 0.9f, 0f, 0.6f), new Vector3(width - 0.3f, 0.5f, 1.2f), new Color(0.6f, 0.2f, 0.25f, Solid));
+                b.Box(new Vector3(width - 0.9f, 0f, 1.6f), new Vector3(width - 0.3f, 0.5f, 2.2f), new Color(0.7f, 0.55f, 0.3f, Solid));
+                break;
+            case "hunting_cabin":
+                House(b, width - 1, height - 1, 1.6f, DarkWood, Thatch);
+                b.Tube(new Vector3(width - 0.6f, 0f, 0.6f), new Vector3(width - 0.6f, 1.4f, 0.6f), 0.05f, 4, DarkWood);
+                b.Tube(new Vector3(width - 0.6f, 0f, 2.6f), new Vector3(width - 0.6f, 1.4f, 2.6f), 0.05f, 4, DarkWood);
+                b.Box(new Vector3(width - 0.65f, 0.6f, 0.8f), new Vector3(width - 0.55f, 1.3f, 2.4f), new Color(0.6f, 0.45f, 0.3f, Solid));
+                break;
+            case "wood_cutter":
+                Shed(b, 0.3f, 0.3f, width - 1.2f, height - 0.3f, 1.8f);
+                for (int i = 0; i < 3; i++)
+                {
+                    b.Tube(new Vector3(width - 1f, 0.15f + (i * 0.22f), 0.5f), new Vector3(width - 1f, 0.15f + (i * 0.22f), height - 0.5f), 0.12f, 6, Bark);
+                }
+
+                break;
+            case "forester_lodge":
+                House(b, width - 1, height, 1.7f, Wood, new Color(0.3f, 0.42f, 0.25f, Solid));
+                b.Cone(0f, 0.9f, 0.3f, 5, new Color(0.18f, 0.4f, 0.2f, Evergreen));
+                break;
+            case "blacksmith":
+                House(b, width, height, 2.0f, StoneWall, RoofTiles);
+                b.Box(new Vector3(width - 1.2f, 0f, 0.6f), new Vector3(width - 0.6f, 3.4f, 1.2f), new Color(0.45f, 0.44f, 0.42f, Solid));
+                break;
+            default:
+                return null;
+        }
+
+        return b.ToMesh();
+    }
+
+    /// <summary>Walls with a gable roof, filling the footprint with a small margin.</summary>
+    private static void House(Builder b, int width, int height, float wallHeight, Color walls, Color roof)
+    {
+        const float Margin = 0.35f;
+        var min = new Vector3(Margin, 0f, Margin);
+        var max = new Vector3(width - Margin, wallHeight, height - Margin);
+        b.Box(min, max, walls);
+        b.Roof(min.X - 0.2f, max.X + 0.2f, min.Z - 0.2f, max.Z + 0.2f, wallHeight, wallHeight + (Math.Min(width, height) * 0.38f), roof);
+    }
+
+    /// <summary>An open shelter: four posts and a flat roof.</summary>
+    private static void Shed(Builder b, float x0, float z0, float x1, float z1, float h)
+    {
+        foreach ((float x, float z) in new[] { (x0, z0), (x1, z0), (x0, z1), (x1, z1) })
+        {
+            b.Tube(new Vector3(x, 0f, z), new Vector3(x, h, z), 0.07f, 4, DarkWood);
+        }
+
+        b.Box(new Vector3(x0 - 0.2f, h, z0 - 0.2f), new Vector3(x1 + 0.2f, h + 0.15f, z1 + 0.2f), Thatch);
+    }
+
+    /// <summary>Scaffolding around a construction site (unrotated footprint).</summary>
+    public static ArrayMesh Scaffold(int width, int height)
+    {
+        var b = new Builder();
+        var pole = new Color(0.6f, 0.47f, 0.3f, Solid);
+        for (float x = 0.2f; x <= width - 0.2f + 0.01f; x += Math.Max(1f, (width - 0.4f) / 3f))
+        {
+            b.Tube(new Vector3(x, 0f, 0.2f), new Vector3(x, 2.2f, 0.2f), 0.05f, 4, pole);
+            b.Tube(new Vector3(x, 0f, height - 0.2f), new Vector3(x, 2.2f, height - 0.2f), 0.05f, 4, pole);
+        }
+
+        b.Tube(new Vector3(0.2f, 1.2f, 0.2f), new Vector3(width - 0.2f, 1.2f, 0.2f), 0.04f, 4, pole);
+        b.Tube(new Vector3(0.2f, 1.2f, height - 0.2f), new Vector3(width - 0.2f, 1.2f, height - 0.2f), 0.04f, 4, pole);
+        b.Box(new Vector3(0.2f, 0f, 0.2f), new Vector3(width - 0.2f, 0.12f, height - 0.2f), StoneWall); // foundation
+        return b.ToMesh();
+    }
+
+    /// <summary>One cell of wooden bridge deck with side rails, centred on the cell.</summary>
+    public static ArrayMesh BridgeDeck()
+    {
+        var b = new Builder();
+        b.Box(new Vector3(-0.5f, -0.12f, -0.55f), new Vector3(0.5f, 0f, 0.55f), Wood);
+        b.Box(new Vector3(-0.5f, 0f, -0.55f), new Vector3(0.5f, 0.45f, -0.48f), DarkWood);
+        b.Box(new Vector3(-0.5f, 0f, 0.48f), new Vector3(0.5f, 0.45f, 0.55f), DarkWood);
+        b.Tube(new Vector3(0f, -1.6f, -0.45f), new Vector3(0f, -0.1f, -0.45f), 0.07f, 4, DarkWood);
+        b.Tube(new Vector3(0f, -1.6f, 0.45f), new Vector3(0f, -0.1f, 0.45f), 0.07f, 4, DarkWood);
+        return b.ToMesh();
+    }
+
     /// <summary>One cell of stockpile ground: a frame of planks (1 x 1 cell).</summary>
     public static ArrayMesh StockpileCell()
     {
@@ -172,6 +280,38 @@ public static class MeshLibrary
                 Triangle(bottomA, topA, topB, color, outward);
                 Triangle(bottomA, topB, bottomB, color, outward);
             }
+        }
+
+        /// <summary>A gable roof: ridge along the longer side of the rectangle.</summary>
+        public void Roof(float x0, float x1, float z0, float z1, float baseY, float ridgeY, Color color)
+        {
+            bool alongX = (x1 - x0) >= (z1 - z0);
+            if (alongX)
+            {
+                float zm = (z0 + z1) * 0.5f;
+                var r0 = new Vector3(x0, ridgeY, zm);
+                var r1 = new Vector3(x1, ridgeY, zm);
+                Quad(new Vector3(x0, baseY, z0), new Vector3(x1, baseY, z0), r1, r0, color, new Vector3(0f, 1f, -1f));
+                Quad(new Vector3(x0, baseY, z1), new Vector3(x1, baseY, z1), r1, r0, color, new Vector3(0f, 1f, 1f));
+                Triangle(new Vector3(x0, baseY, z0), new Vector3(x0, baseY, z1), r0, color.Darkened(0.15f), Vector3.Left);
+                Triangle(new Vector3(x1, baseY, z0), new Vector3(x1, baseY, z1), r1, color.Darkened(0.15f), Vector3.Right);
+            }
+            else
+            {
+                float xm = (x0 + x1) * 0.5f;
+                var r0 = new Vector3(xm, ridgeY, z0);
+                var r1 = new Vector3(xm, ridgeY, z1);
+                Quad(new Vector3(x0, baseY, z0), new Vector3(x0, baseY, z1), r1, r0, color, new Vector3(-1f, 1f, 0f));
+                Quad(new Vector3(x1, baseY, z0), new Vector3(x1, baseY, z1), r1, r0, color, new Vector3(1f, 1f, 0f));
+                Triangle(new Vector3(x0, baseY, z0), new Vector3(x1, baseY, z0), r0, color.Darkened(0.15f), Vector3.Forward);
+                Triangle(new Vector3(x0, baseY, z1), new Vector3(x1, baseY, z1), r1, color.Darkened(0.15f), Vector3.Back);
+            }
+        }
+
+        private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color, Vector3 outward)
+        {
+            Triangle(a, b, c, color, outward);
+            Triangle(a, c, d, color, outward);
         }
 
         /// <summary>An axis-aligned box between two corners.</summary>

@@ -69,7 +69,16 @@ public static class Texts
         Sim.Villagers.Activity.Working => "A trabalhar",
         Sim.Villagers.Activity.Carrying => "A levar para o armazém",
         Sim.Villagers.Activity.WaitingForPath => "A decidir o caminho",
+        Sim.Villagers.Activity.FetchingMaterials => "A buscar materiais para uma obra",
+        Sim.Villagers.Activity.DeliveringMaterials => "A levar materiais para uma obra",
+        Sim.Villagers.Activity.Building => "A construir",
         _ => "Sem trabalho",
+    };
+
+    public static string Profession(Sim.Villagers.Profession profession) => profession switch
+    {
+        Sim.Villagers.Profession.Builder => "Construtor",
+        _ => "Trabalhador",
     };
 
     public static string Style(TerrainStyle style) => style == TerrainStyle.Mountains ? "Montanhas" : "Vales";

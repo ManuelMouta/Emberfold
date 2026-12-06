@@ -114,6 +114,18 @@ Banished 2/
 - **Posição desenhada:** a simulação guarda a posição no fim do tick anterior; o desenho interpola com `SimRunner.Alpha`, para movimento suave a qualquer velocidade.
 - **Gravação v3:** inclui aldeões (com caminhos e planos), edifícios e inventários, tarefas e reservas, ocupação e a fila de comandos ainda por aplicar.
 
+### D16 — Construção, estradas e pontes
+- **Estados:** a limpar o terreno → em construção → concluído (`BuildState`). Ao colocar um edifício, as árvores e pedras no local tornam-se tarefas de recolha **urgentes** (feitas antes das normais); os arbustos são simplesmente removidos. Edifícios sem custo (pilhas, campos) concluem-se assim que o terreno fica limpo.
+- **Materiais:** os trabalhadores vão buscar o que falta a qualquer armazém (incluindo a carroça) e levam-no à obra. A quantidade é **prometida à obra** no momento da decisão (`ReservedAmount`), para que dois aldeões nunca tragam os mesmos toros; se a entrega falhar, a promessa é desfeita.
+- **Trabalho:** só os construtores trabalham nas obras; 1 unidade de trabalho do original = 30 ticks (`laborTicksPerUnit`). Sem obras, os construtores fazem trabalho de trabalhador, como no original.
+- **Profissões por número:** o jogador escolhe quantos construtores quer (`SetProfessionCommand`); a reatribuição faz-se pela ordem das posições, todos os dias e quando o número muda.
+- **Pausar, cancelar e demolir:** cancelar devolve tudo o que foi entregue; demolir um edifício concluído devolve 50% do custo. As devoluções vão diretamente para o armazém mais próximo com espaço (ninguém as carrega).
+- **Estradas e pontes** são obras em linha reta que, ao concluir, passam para a camada `Road` do mapa e a obra desaparece. Os custos de movimento passaram a relva 20 / estrada 17 (+17,6%, como os ~17% do original). A ponte de madeira (4 toros + 1 pedra por célula, pontas em terra, meio sobre água) liga as margens e muda a conectividade.
+- **Regras de colocação** numa função pura partilhada pela simulação e pela pré-visualização: água, montanha, ocupação, estradas, declive (1,5 m; o dobro para edifícios que se pisam), forma em linha e forma de ponte.
+- **Edifícios sólidos** só bloqueiam a passagem quando ficam concluídos; os aldeões que estejam lá dentro são postos na célula livre mais próxima.
+- **Desempenho:** a heurística do A* usa o custo da estrada só quando já existem estradas (`RoadCellCount`), senão os caminhos ficariam 2,5× mais lentos; a escolha de armazém pré-filtra os 3 mais próximos em linha reta; a procura de tarefas salta a passagem das urgentes quando não há nenhuma.
+- **Gravação v4:** estados de obra, materiais entregues e prometidos, rotação, profissões e metas, camada de estradas.
+
 ### D8 — Gravação binária versionada com verificação
 - Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
@@ -266,3 +278,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Versão inicial: fundações implementadas. |
 | 2026-12-06 | Fase 1: dados em `src/Game/data`, gravação v2 com registo de comandos e escrita em segundo plano, decisões D13 (shaders) e D14 (aplicação e interface), novos números de desempenho. |
 | 2026-12-06 | Fase 2: aldeões, edifícios, tarefas, `PathService` e `CoarseGraph` (D7, D15), gravação v3, medição com 300 aldeões. |
+| 2026-12-06 | Fase 3: construção, construtores, estradas e pontes (D16), custos de movimento 20/17, gravação v4. |

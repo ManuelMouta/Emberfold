@@ -64,6 +64,15 @@ void fragment() {
 
 	vec2 uv = (floor(world_pos.xz) + 0.5) / map_size;
 	vec4 data = texture(map_data, uv);
+
+	// Dirt roads: packed earth with soft, irregular edges; snow stays thinner on them.
+	if (data.b > 0.25 && data.b < 0.6) {
+		vec2 f = fract(world_pos.xz) - 0.5;
+		float ragged = fbm2(world_pos.xz * 3.1) * 0.25;
+		float inner = 1.0 - smoothstep(0.42 - ragged, 0.55, max(abs(f.x), abs(f.y)) * 0.6);
+		vec3 dirt = vec3(0.30, 0.22, 0.14) * (0.85 + 0.3 * fbm2(world_pos.xz * 1.7));
+		color = mix(color, dirt, clamp(0.85 * inner + 0.4, 0.0, 0.95) * (1.0 - cover * 0.6));
+	}
 	if (overlay_mode == 1) {
 		// Red (poor) through yellow to green (rich); grey where nothing can grow.
 		float fertility = data.r;

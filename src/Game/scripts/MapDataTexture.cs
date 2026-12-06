@@ -14,7 +14,7 @@ namespace Banished2.Game;
 /// <list type="bullet">
 /// <item>R: soil fertility, 0..255 (0 = not farmable).</item>
 /// <item>G: walkability, 0 = blocked, otherwise 255 for the cheapest ground and lower for slower ground.</item>
-/// <item>B: reserved for roads (task 3.13).</item>
+/// <item>B: road kind × 100 (100 dirt road, 200 wooden bridge).</item>
 /// <item>A: reserved for fields (task 5.10).</item>
 /// </list>
 /// </remarks>
@@ -85,7 +85,8 @@ public sealed class MapDataTexture
                 int cost = _nav.CostAt(index);
                 int p = index * 4;
                 _pixels[p] = (byte)(_grid.Fertility[index] * 255 / 100);
-                _pixels[p + 1] = cost == NavMap.Blocked ? (byte)0 : (byte)Math.Clamp(255 - ((cost - NavMap.BaseCost) * 20), 40, 255);
+                _pixels[p + 1] = cost == NavMap.Blocked ? (byte)0 : (byte)Math.Clamp(255 - ((cost - NavMap.BaseCost) * 10), 40, 255);
+                _pixels[p + 2] = (byte)(_grid.Road[index] * 100); // 100 dirt road, 200 bridge
             }
         }
 

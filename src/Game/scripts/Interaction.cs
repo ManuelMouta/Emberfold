@@ -11,18 +11,23 @@ public enum Tool
     None,
     Gather,
     CancelGather,
-    Stockpile,
+    Place,
 }
 
 /// <summary>
-/// What the left mouse button does: select villagers and cells, or drag the
-/// rectangle of the active tool (gather, cancel gather, stockpile). Every
-/// change to the game goes out as a command; the preview uses the same
-/// placement rules as the simulation.
+/// What the left mouse button does: select villagers, buildings and cells, or
+/// use the active tool (gather, cancel gather, place a building). Every change
+/// to the game goes out as a command; the preview uses the same placement
+/// rules as the simulation.
 /// </summary>
+/// <remarks>
+/// Placing: fixed-size buildings follow the cursor and are placed with a
+/// click (T rotates); resizable areas (stockpiles, fields) are dragged; roads
+/// and bridges are dragged as straight lines.
+/// </remarks>
 public sealed class Interaction(Simulation simulation, TerrainPicker picker, CameraRig camera, VillagerView villagers, ShaderMaterial terrain)
 {
-    private const int DefaultStockpileSize = 4;
+    private const int DefaultAreaSize = 4;
 
     private static readonly StringName ToolRectParam = "tool_rect";
     private static readonly StringName ToolColorParam = "tool_color";
@@ -35,14 +40,23 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
 
     private Vector2I? _dragStart;
     private Vector2I? _dragEnd;
+    private Vector2I? _hover;
 
     public Tool ActiveTool { get; private set; }
+
+    /// <summary>Building being placed when the tool is <see cref="Tool.Place"/>.</summary>
+    public BuildingDef? PlaceDef { get; private set; }
+
+    /// <summary>Quarter turns applied to the building being placed.</summary>
+    public int Rotation { get; private set; }
 
     public Vector2I? SelectedCell { get; private set; }
 
     public EntityId SelectedVillager { get; private set; } = EntityId.None;
 
-    /// <summary>Why the stockpile preview is red, or Ok.</summary>
+    public EntityId SelectedBuilding { get; private set; } = EntityId.None;
+
+    /// <summary>Why the placement preview is red, or Ok.</summary>
     public PlacementResult PlacementState { get; private set; } = PlacementResult.Ok;
 
     /// <summary>Raised with a message for the player (rejected placement...).</summary>
@@ -50,12 +64,36 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
 
     public bool HasVillagerSelected => simulation.Villagers.Store.Slots.IsAlive(SelectedVillager);
 
+    public bool HasBuildingSelected => simulation.Buildings.Slots.IsAlive(SelectedBuilding);
+
     public void SetTool(Tool tool)
     {
-        ActiveTool = ActiveTool == tool ? Tool.None : tool;
+        ActiveTool = ActiveTool == tool && tool != Tool.Place ? Tool.None : tool;
+        if (ActiveTool != Tool.Place)
+        {
+            PlaceDef = null;
+        }
+
         _dragStart = null;
         _dragEnd = null;
-        UpdatePreview(null);
+        UpdatePreview();
+    }
+
+    /// <summary>Starts placing a building; choosing the same one again stops.</summary>
+    public void SetPlacement(string buildingId)
+    {
+        BuildingDef def = simulation.Data.Building(buildingId);
+        if (ActiveTool == Tool.Place && PlaceDef == def)
+        {
+            SetTool(Tool.None);
+            return;
+        }
+
+        PlaceDef = def;
+        ActiveTool = Tool.Place;
+        _dragStart = null;
+        _dragEnd = null;
+        UpdatePreview();
     }
 
     /// <summary>Handles one input event; returns true when it was used.</summary>
@@ -72,7 +110,8 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
                 {
                     _dragStart = picker.PickCell(camera.Camera, press.Position);
                     _dragEnd = _dragStart;
-                    UpdatePreview(press.Position);
+                    _hover = _dragStart;
+                    UpdatePreview();
                 }
 
                 return true;
@@ -82,16 +121,21 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
                 Apply();
                 _dragStart = null;
                 _dragEnd = null;
-                UpdatePreview(release.Position);
+                UpdatePreview();
                 return true;
 
             case InputEventMouseMotion motion when ActiveTool != Tool.None:
+                Vector2I? cell = picker.PickCell(camera.Camera, motion.Position);
                 if (_dragStart is not null)
                 {
-                    _dragEnd = picker.PickCell(camera.Camera, motion.Position) ?? _dragEnd;
+                    _dragEnd = cell ?? _dragEnd;
+                }
+                else
+                {
+                    _hover = cell;
                 }
 
-                UpdatePreview(motion.Position);
+                UpdatePreview();
                 return false;
         }
 
@@ -109,7 +153,26 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
 
         if (@event.IsActionPressed(InputActions.ToolStockpile))
         {
-            SetTool(Tool.Stockpile);
+            SetPlacement(GameData.StockpileId);
+            return true;
+        }
+
+        if (@event.IsActionPressed(InputActions.ToolHouse))
+        {
+            SetPlacement("wooden_house");
+            return true;
+        }
+
+        if (@event.IsActionPressed(InputActions.ToolRoad))
+        {
+            SetPlacement("dirt_road");
+            return true;
+        }
+
+        if (@event.IsActionPressed(InputActions.Rotate) && ActiveTool == Tool.Place)
+        {
+            Rotation = (Rotation + 1) % 4;
+            UpdatePreview();
             return true;
         }
 
@@ -128,11 +191,11 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     {
         if (ActiveTool != Tool.None)
         {
-            SetTool(ActiveTool);
+            SetTool(Tool.None);
             return true;
         }
 
-        if (SelectedCell is not null || HasVillagerSelected)
+        if (SelectedCell is not null || HasVillagerSelected || HasBuildingSelected)
         {
             ClearSelection();
             return true;
@@ -145,25 +208,34 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     {
         SelectedCell = null;
         SelectedVillager = EntityId.None;
+        SelectedBuilding = EntityId.None;
         camera.Follow = null;
         terrain.SetShaderParameter(SelectedCellParam, NoCell);
     }
 
     private void Select(Vector2 screenPosition)
     {
+        ClearSelection();
         int villager = villagers.PickVillager(camera.Camera, screenPosition);
         if (villager >= 0)
         {
             SelectedVillager = simulation.Villagers.Store.Slots.IdOf(villager);
-            SelectedCell = null;
-            terrain.SetShaderParameter(SelectedCellParam, NoCell);
             return;
         }
 
-        SelectedVillager = EntityId.None;
-        camera.Follow = null;
         SelectedCell = picker.PickCell(camera.Camera, screenPosition);
-        terrain.SetShaderParameter(SelectedCellParam, SelectedCell is { } c ? new Vector2(c.X, c.Y) : NoCell);
+        if (SelectedCell is { } cell)
+        {
+            int building = simulation.Buildings.BuildingAt(simulation.Grid.Index(cell.X, cell.Y));
+            if (building >= 0)
+            {
+                SelectedBuilding = simulation.Buildings.Slots.IdOf(building);
+                SelectedCell = null;
+                return;
+            }
+
+            terrain.SetShaderParameter(SelectedCellParam, new Vector2(cell.X, cell.Y));
+        }
     }
 
     private void Apply()
@@ -182,10 +254,10 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
             case Tool.CancelGather:
                 simulation.Commands.Enqueue(new CancelGatherCommand(x0, y0, x1, y1));
                 break;
-            case Tool.Stockpile:
+            case Tool.Place when PlaceDef is { } def:
                 if (PlacementState == PlacementResult.Ok)
                 {
-                    simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, x0, y0, x1 - x0 + 1, y1 - y0 + 1));
+                    simulation.Commands.Enqueue(new PlaceBuildingCommand(def.Id, x0, y0, x1 - x0 + 1, y1 - y0 + 1, Rotation));
                 }
                 else
                 {
@@ -196,36 +268,63 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         }
     }
 
-    /// <summary>Cells covered by the current drag (inclusive), adjusted to the tool's size rules.</summary>
-    private (int X0, int Y0, int X1, int Y1)? CurrentRect(Vector2I? hover = null)
+    /// <summary>Cells covered by the current drag or hover (inclusive), adjusted to the tool's size rules.</summary>
+    private (int X0, int Y0, int X1, int Y1)? CurrentRect()
     {
-        Vector2I? start = _dragStart ?? hover;
-        Vector2I? end = _dragEnd ?? hover;
+        Vector2I? start = _dragStart ?? _hover;
+        Vector2I? end = _dragEnd ?? _hover;
         if (start is not { } a || end is not { } b)
         {
             return null;
         }
 
-        if (ActiveTool != Tool.Stockpile)
+        if (ActiveTool != Tool.Place || PlaceDef is not { } def)
         {
             return (Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y));
         }
 
-        // Stockpiles: a click gives the default size; a drag sets the size, clamped to the allowed range.
-        BuildingDef def = simulation.Data.Building(GameData.StockpileId);
-        int width = a == b ? DefaultStockpileSize : Math.Abs(b.X - a.X) + 1;
-        int height = a == b ? DefaultStockpileSize : Math.Abs(b.Y - a.Y) + 1;
-        width = Math.Clamp(width, def.MinSize, def.MaxSize);
-        height = Math.Clamp(height, def.MinSize, def.MaxSize);
-        int x0 = b.X >= a.X ? a.X : a.X - width + 1;
-        int y0 = b.Y >= a.Y ? a.Y : a.Y - height + 1;
-        return (x0, y0, x0 + width - 1, y0 + height - 1);
+        if (def.Shape != PlacementShape.Area)
+        {
+            // Straight line along the longer direction of the drag.
+            int dx = b.X - a.X;
+            int dy = b.Y - a.Y;
+            if (Math.Abs(dx) >= Math.Abs(dy))
+            {
+                int length = Math.Clamp(Math.Abs(dx) + 1, 1, def.MaxSize);
+                int x0 = dx >= 0 ? a.X : a.X - length + 1;
+                return (x0, a.Y, x0 + length - 1, a.Y);
+            }
+            else
+            {
+                int length = Math.Clamp(Math.Abs(dy) + 1, 1, def.MaxSize);
+                int y0 = dy >= 0 ? a.Y : a.Y - length + 1;
+                return (a.X, y0, a.X, y0 + length - 1);
+            }
+        }
+
+        if (def.Resizable)
+        {
+            // A click gives the default size; a drag sets the size, clamped to the allowed range.
+            int width = a == b ? DefaultAreaSize : Math.Abs(b.X - a.X) + 1;
+            int height = a == b ? DefaultAreaSize : Math.Abs(b.Y - a.Y) + 1;
+            width = Math.Clamp(width, def.MinSize, def.MaxSize);
+            height = Math.Clamp(height, def.MinSize, def.MaxSize);
+            int x0 = b.X >= a.X ? a.X : a.X - width + 1;
+            int y0 = b.Y >= a.Y ? a.Y : a.Y - height + 1;
+            return (x0, y0, x0 + width - 1, y0 + height - 1);
+        }
+
+        // Fixed size, centred on the cursor, turned by the current rotation.
+        int w = Rotation % 2 == 0 ? def.Width : def.Height;
+        int h = Rotation % 2 == 0 ? def.Height : def.Width;
+        int left = b.X - (w / 2);
+        int top = b.Y - (h / 2);
+        return (left, top, left + w - 1, top + h - 1);
     }
 
-    private void UpdatePreview(Vector2? mouse)
+    private void UpdatePreview()
     {
-        Vector2I? hover = mouse is { } position && _dragStart is null ? picker.PickCell(camera.Camera, position) : null;
-        if (ActiveTool == Tool.None || CurrentRect(hover) is not { } rect)
+        if (ActiveTool == Tool.None || CurrentRect() is not { } rect)
         {
             terrain.SetShaderParameter(ToolColorParam, new Color(0, 0, 0, 0));
             return;
@@ -239,9 +338,8 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
             _ => ValidColor,
         };
 
-        if (ActiveTool == Tool.Stockpile)
+        if (ActiveTool == Tool.Place && PlaceDef is { } def)
         {
-            BuildingDef def = simulation.Data.Building(GameData.StockpileId);
             PlacementState = simulation.Buildings.CheckPlacement(def, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
             color = PlacementState == PlacementResult.Ok ? ValidColor : InvalidColor;
         }
@@ -257,8 +355,12 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         PlacementResult.Water => "Não se pode construir na água.",
         PlacementResult.Mountain => "Não se pode construir na montanha.",
         PlacementResult.Occupied => "Já há uma construção aqui.",
-        PlacementResult.FeatureInTheWay => "Há árvores ou pedras no caminho: marque-as para recolha primeiro.",
+        PlacementResult.FeatureInTheWay => "Há árvores ou pedras no caminho.",
         PlacementResult.NotBuildable => "Isto não se pode construir.",
+        PlacementResult.TooSteep => "O terreno é demasiado inclinado.",
+        PlacementResult.Road => "Há uma estrada aqui.",
+        PlacementResult.NeedsWater => "A ponte tem de atravessar água.",
+        PlacementResult.NeedsLandAtEnds => "As duas pontas da ponte têm de ficar em terra.",
         _ => string.Empty,
     };
 }

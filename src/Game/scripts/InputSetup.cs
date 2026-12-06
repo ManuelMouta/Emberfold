@@ -32,6 +32,9 @@ public static class InputActions
     public const string ToolCancelGather = "tool_cancel_gather";
     public const string ToolStockpile = "tool_stockpile";
     public const string FollowSelected = "camera_follow_selected";
+    public const string ToolHouse = "tool_house";
+    public const string ToolRoad = "tool_road";
+    public const string Rotate = "tool_rotate";
 
     /// <summary>Registers the default bindings. Safe to call more than once.</summary>
     public static void RegisterDefaults()
@@ -59,6 +62,9 @@ public static class InputActions
         Add(ToolCancelGather, Key.X);
         Add(ToolStockpile, Key.P);
         Add(FollowSelected, Key.F);
+        Add(ToolHouse, Key.H);
+        Add(ToolRoad, Key.N);
+        Add(Rotate, Key.T);
     }
 
     private static void Add(string action, params Key[] keys)

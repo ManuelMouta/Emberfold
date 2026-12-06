@@ -1,0 +1,164 @@
+using System.Text;
+using Banished2.Sim;
+using Banished2.Sim.Buildings;
+using Banished2.Sim.Data;
+using Banished2.Sim.Entities;
+using Godot;
+
+namespace Banished2.Game.UI;
+
+/// <summary>
+/// Panel of the selected building: construction progress and missing
+/// materials, or the contents of a storage building; buttons to pause and
+/// resume a site and to demolish (with a second click to confirm).
+/// </summary>
+public sealed class BuildingPanel
+{
+    private readonly Simulation _simulation;
+    private readonly Label _text;
+    private readonly Button _pause;
+    private readonly Button _demolish;
+    private EntityId _shown = EntityId.None;
+    private bool _confirming;
+
+    public BuildingPanel(Simulation simulation)
+    {
+        _simulation = simulation;
+        _text = Ui.Label(string.Empty, 14);
+        _pause = Ui.Button("Pausar", TogglePause, 120);
+        _demolish = Ui.Button("Demolir", Demolish, 120);
+        _pause.FocusMode = Control.FocusModeEnum.None;
+        _demolish.FocusMode = Control.FocusModeEnum.None;
+        Root = Ui.Panel(Ui.VBox(8, _text, Ui.HBox(8, _pause, _demolish)));
+        Root.Visible = false;
+    }
+
+    public PanelContainer Root { get; }
+
+    public void Show(EntityId building)
+    {
+        if (building != _shown)
+        {
+            _confirming = false;
+            _shown = building;
+        }
+
+        BuildingStore buildings = _simulation.Buildings;
+        if (!buildings.Slots.IsAlive(building))
+        {
+            Hide();
+            return;
+        }
+
+        int slot = building.Slot;
+        BuildingDef def = buildings.DefOf(slot);
+        var text = new StringBuilder();
+        text.Append(def.Name);
+        if (def.Inactive)
+        {
+            text.Append(" (função na próxima fase)");
+        }
+
+        text.Append('\n');
+        switch (buildings.StateOf(slot))
+        {
+            case BuildState.Clearing:
+                text.Append("A limpar o terreno\n");
+                AppendMaterials(text, slot);
+                break;
+            case BuildState.Building:
+                text.Append($"Em construção · {buildings.Progress(slot) * 100:F0}%");
+                text.Append(buildings.IsPaused(slot) ? " · em pausa\n" : "\n");
+                AppendMaterials(text, slot);
+                int labor = buildings.LaborRequiredTicks(slot);
+                if (labor > 0)
+                {
+                    text.Append($"Trabalho: {buildings.LaborDone(slot) * 100 / labor}%");
+                    if (_simulation.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder) == 0)
+                    {
+                        text.Append(" · não há construtores!");
+                    }
+                }
+
+                break;
+            default:
+                if (def.IsStorage)
+                {
+                    text.Append($"Ocupado: {buildings.StoredWeight(slot)} de {buildings.Capacity(slot)}\n");
+                    foreach (ResourceDef resource in _simulation.Data.Resources)
+                    {
+                        int amount = buildings.AmountOf(slot, resource.Index);
+                        if (amount > 0)
+                        {
+                            text.Append($"{resource.Name}: {amount}\n");
+                        }
+                    }
+                }
+                else
+                {
+                    text.Append("Concluído");
+                }
+
+                break;
+        }
+
+        _text.Text = text.ToString().TrimEnd();
+        _pause.Visible = buildings.StateOf(slot) != BuildState.Complete;
+        _pause.Text = buildings.IsPaused(slot) ? "Retomar" : "Pausar";
+        _demolish.Visible = def.Buildable;
+        _demolish.Text = _confirming
+            ? "Confirmar?"
+            : buildings.IsComplete(slot) ? "Demolir" : "Cancelar obra";
+        Root.Visible = true;
+    }
+
+    public void Hide()
+    {
+        Root.Visible = false;
+        _shown = EntityId.None;
+        _confirming = false;
+    }
+
+    private void AppendMaterials(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        foreach (ResourceDef resource in _simulation.Data.Resources)
+        {
+            int required = buildings.RequiredAmount(slot, resource.Index);
+            if (required > 0)
+            {
+                text.Append($"{resource.Name}: {buildings.DeliveredAmount(slot, resource.Index)} de {required}");
+                if (_simulation.Buildings.TotalStock(resource.Index) == 0 && buildings.MissingAmount(slot, resource.Index) > 0)
+                {
+                    text.Append(" (não há em armazém)");
+                }
+
+                text.Append('\n');
+            }
+        }
+    }
+
+    private void TogglePause()
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _simulation.Commands.Enqueue(new SetPausedCommand(_shown.Slot, _shown.Generation, !_simulation.Buildings.IsPaused(_shown.Slot)));
+        }
+    }
+
+    private void Demolish()
+    {
+        if (!_confirming)
+        {
+            _confirming = true;
+            return;
+        }
+
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _simulation.Commands.Enqueue(new DemolishCommand(_shown.Slot, _shown.Generation));
+        }
+
+        _confirming = false;
+    }
+}

@@ -1,6 +1,7 @@
 using Banished2.Sim;
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Data;
+using Banished2.Sim.World;
 using Godot;
 
 namespace Banished2.Game;
@@ -22,6 +23,9 @@ public partial class BuildingView : Node3D
     private Mesh _stackMesh = null!;
     private StandardMaterial3D _material = null!;
     private StandardMaterial3D _platformMaterial = null!;
+    private StandardMaterial3D _fieldMaterial = null!;
+    private StandardMaterial3D _ghostMaterial = null!;
+    private StandardMaterial3D _roadSiteMaterial = null!;
     private Color[] _resourceColors = [];
     private int _seenVersion = -1;
     private double _sinceGoods = GoodsRefreshSeconds;
@@ -34,6 +38,19 @@ public partial class BuildingView : Node3D
         _stackMesh = MeshLibrary.GoodsStack();
         _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
         _platformMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.43f, 0.28f), Roughness = 1f };
+        _fieldMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.32f, 0.2f), Roughness = 1f };
+        _ghostMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.55f, 0.75f, 0.95f, 0.35f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
+        _roadSiteMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.85f, 0.7f, 0.4f, 0.5f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
 
         GameData data = simulation.Data;
         _resourceColors = new Color[data.Resources.Count];
@@ -77,7 +94,9 @@ public partial class BuildingView : Node3D
         BuildingStore buildings = _simulation.Buildings;
         foreach ((int slot, Entry entry) in _entries.ToArray())
         {
-            if (!buildings.Slots.IsAlive(slot) || buildings.Slots.IdOf(slot).Generation != entry.Generation)
+            if (!buildings.Slots.IsAlive(slot)
+                || buildings.Slots.IdOf(slot).Generation != entry.Generation
+                || buildings.StateOf(slot) != entry.State)
             {
                 entry.Root.QueueFree();
                 _entries.Remove(slot);
@@ -97,27 +116,61 @@ public partial class BuildingView : Node3D
     {
         BuildingStore buildings = _simulation.Buildings;
         BuildingDef def = buildings.DefOf(slot);
+        BuildState state = buildings.StateOf(slot);
         (int x, int y, int width, int height) = buildings.RectOf(slot);
         float ground = GroundHeight(x, y, width, height);
         var root = new Node3D { Name = $"{def.Id}_{slot}", Position = new Vector3(x, ground, y) };
         AddChild(root);
 
-        MultiMeshInstance3D? goods = null;
-        if (def.Id == GameData.SettlersCartId)
+        // Models are made for the unrotated footprint; a pivot at the centre turns them.
+        int rotation = buildings.RotationOf(slot);
+        var pivot = new Node3D { Position = new Vector3(width * 0.5f, 0f, height * 0.5f), RotationDegrees = new Vector3(0f, -90f * rotation, 0f) };
+        root.AddChild(pivot);
+        int modelWidth = rotation % 2 == 0 ? width : height;
+        int modelHeight = rotation % 2 == 0 ? height : width;
+        var origin = new Vector3(-modelWidth * 0.5f, 0f, -modelHeight * 0.5f);
+
+        Node3D? model = null;
+        if (state == BuildState.Clearing || def.BecomesRoad != RoadKind.None)
+        {
+            // Planned: a translucent footprint until the ground is clear (roads and bridges until finished).
+            root.AddChild(new MeshInstance3D
+            {
+                Mesh = new BoxMesh { Size = new Vector3(width - 0.1f, 0.05f, height - 0.1f) },
+                MaterialOverride = def.BecomesRoad != RoadKind.None ? _roadSiteMaterial : _ghostMaterial,
+                Position = new Vector3(width * 0.5f, def.Shape == PlacementShape.Bridge ? 0.3f : 0.06f, height * 0.5f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
+        else if (def.Id == GameData.SettlersCartId)
         {
             root.AddChild(new MeshInstance3D { Mesh = _cart, MaterialOverride = _material });
         }
+        else if (MeshLibrary.Building(def.Id, modelWidth, modelHeight) is { } mesh)
+        {
+            var instance = new MeshInstance3D { Mesh = mesh, MaterialOverride = _material, Position = origin };
+            pivot.AddChild(instance);
+            model = instance;
+            if (state == BuildState.Building)
+            {
+                pivot.AddChild(new MeshInstance3D { Mesh = MeshLibrary.Scaffold(modelWidth, modelHeight), MaterialOverride = _material, Position = origin });
+                instance.Scale = new Vector3(1f, Math.Max(0.04f, buildings.Progress(slot)), 1f);
+            }
+        }
         else
         {
+            // Flat buildings: stockpile planks, ploughed field.
+            bool field = def.Id == "crop_field";
             root.AddChild(new MeshInstance3D
             {
                 Mesh = new BoxMesh { Size = new Vector3(width - 0.1f, 0.06f, height - 0.1f) },
-                MaterialOverride = _platformMaterial,
+                MaterialOverride = field ? _fieldMaterial : _platformMaterial,
                 Position = new Vector3(width * 0.5f, 0.03f, height * 0.5f),
             });
         }
 
-        if (def.StorageCapacityPerCell > 0)
+        MultiMeshInstance3D? goods = null;
+        if (def.StorageCapacityPerCell > 0 && state == BuildState.Complete)
         {
             goods = new MultiMeshInstance3D
             {
@@ -134,7 +187,7 @@ public partial class BuildingView : Node3D
             root.AddChild(goods);
         }
 
-        var entry = new Entry(root, goods, buildings.Slots.IdOf(slot).Generation);
+        var entry = new Entry(root, goods, model, buildings.Slots.IdOf(slot).Generation, state);
         UpdateGoods(slot, entry);
         return entry;
     }
@@ -142,6 +195,12 @@ public partial class BuildingView : Node3D
     /// <summary>One stack per cell, filled in order; colour of the resource with most weight.</summary>
     private void UpdateGoods(int slot, Entry entry)
     {
+        // Buildings under construction rise as the work advances.
+        if (entry.State == BuildState.Building && entry.Model is { } model && _simulation.Buildings.Slots.IsAlive(slot))
+        {
+            model.Scale = new Vector3(1f, Math.Max(0.04f, _simulation.Buildings.Progress(slot)), 1f);
+        }
+
         if (entry.Goods is null)
         {
             return;
@@ -198,5 +257,5 @@ public partial class BuildingView : Node3D
         return sum / (width * height);
     }
 
-    private sealed record Entry(Node3D Root, MultiMeshInstance3D? Goods, int Generation);
+    private sealed record Entry(Node3D Root, MultiMeshInstance3D? Goods, Node3D? Model, int Generation, BuildState State);
 }

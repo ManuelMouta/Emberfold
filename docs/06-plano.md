@@ -16,8 +16,8 @@
 | 0 | Fundações | **Concluída** |
 | 1 | Mundo interativo | **Concluída** (exportação real adiada para 7.12) |
 | 2 | Primeiro aldeão | **Concluída** |
-| 3 | Construção | Seguinte |
-| 4 | Necessidades e sobrevivência | |
+| 3 | Construção | **Concluída** |
+| 4 | Necessidades e sobrevivência | Seguinte |
 | 5 | Estações, agricultura e solo | |
 | 6 | População e competências | |
 | 7 | MVP completo | |
@@ -144,6 +144,16 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 3.13 | **J** Desenhar estradas no terreno (pela textura de dados de 1.3) | Captura de ecrã |
 
 **Pronto quando:** se constrói uma casa, um celeiro e uma estrada a ligá-los, e a aldeia fica gravada e carregada corretamente.
+
+**Resultado (6 de dezembro de 2026):**
+- Todas as tarefas feitas. 80 testes, incluindo: casa construída com exatamente 16 toros e 8 pedras; terreno limpo antes de construir; pausar e retomar; cancelar devolve tudo; demolir devolve metade; aldeão dentro do edifício não fica preso; estrada 17,6% mais rápida; ponte liga as margens; gravar a meio de obras e continuar igual.
+- `tools/ui-tour.sh` coloca uma casa e uma estrada com as ferramentas reais, confirma a entrega de materiais e abre o painel do edifício.
+- **Decisões do utilizador:** ponte de madeira já nesta fase (Q1); todos os edifícios no menu, os que ainda não fazem nada marcados "função na próxima fase" (Q5).
+- **Diferenças face ao plano:**
+  - estradas e pontes são feitas pelos construtores (o original usa trabalhadores para estradas; a decidir no equilíbrio);
+  - as devoluções de demolições vão diretas para o armazém, sem transporte;
+  - o modo Difícil não traz pedra: a primeira casa espera pela recolha de pedras (como no original).
+- Desempenho mantido: 300 aldeões a 80 µs por tick; 115 FPS no zoom máximo.
 
 ---
 

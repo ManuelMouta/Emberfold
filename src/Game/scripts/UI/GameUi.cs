@@ -48,20 +48,32 @@ public partial class GameUi : CanvasLayer
 
     private Label _resources = null!;
     private Label _toolHint = null!;
-    private Button _gatherButton = null!;
-    private Button _cancelButton = null!;
-    private Button _stockpileButton = null!;
+    private Label _builders = null!;
+    private BuildMenu _buildMenu = null!;
+    private BuildingPanel _buildingPanel = null!;
 
     public bool PauseMenuOpen => _pauseMenu is not null;
 
     public bool DebugVisible => _debugPanel.Visible;
 
-    private Button ToolButton(string text, Tool tool)
+    /// <summary>"Construtores 2 [−] [+]": the first profession control (task 4.17 adds the full panel).</summary>
+    private HBoxContainer BuilderControl()
     {
-        Button button = Ui.Button(text, () => _session.Interaction.SetTool(tool));
-        button.ToggleMode = true;
-        button.FocusMode = Control.FocusModeEnum.None;
-        return button;
+        _builders = Ui.Label(string.Empty, 15);
+        Button less = Ui.Button("−", () => ChangeBuilders(-1), 34);
+        Button more = Ui.Button("+", () => ChangeBuilders(1), 34);
+        less.FocusMode = Control.FocusModeEnum.None;
+        more.FocusMode = Control.FocusModeEnum.None;
+        less.TooltipText = "Menos construtores";
+        more.TooltipText = "Mais construtores";
+        return Ui.HBox(6, _builders, less, more);
+    }
+
+    private void ChangeBuilders(int delta)
+    {
+        Simulation sim = _session.Simulation;
+        int target = Math.Clamp(sim.Villagers.ProfessionTarget(Sim.Villagers.Profession.Builder) + delta, 0, sim.Villagers.Store.Slots.Count);
+        sim.Commands.Enqueue(new SetProfessionCommand(Sim.Villagers.Profession.Builder, target));
     }
 
     public void Setup(GameSession session)
@@ -77,7 +89,7 @@ public partial class GameUi : CanvasLayer
         _overlay = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent);
         _overlayPanel = Ui.PassivePanel(_overlay);
         _overlayPanel.Visible = false;
-        VBoxContainer top = Ui.VBox(6, Ui.PassivePanel(_resources), _overlayPanel);
+        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), BuilderControl())), _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(top, Control.LayoutPreset.CenterTop, 12));
 
@@ -87,18 +99,13 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Anchored(_toastPanel, Control.LayoutPreset.CenterBottom, 120));
 
         _toolHint = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent, HorizontalAlignment.Center);
-        _gatherButton = ToolButton("Recolher (R)", Tool.Gather);
-        _cancelButton = ToolButton("Cancelar recolha (X)", Tool.CancelGather);
-        _stockpileButton = ToolButton("Pilha (P)", Tool.Stockpile);
-        VBoxContainer toolbar = Ui.VBox(
-            6,
-            _toolHint,
-            Ui.Panel(Ui.HBox(8, _gatherButton, _cancelButton, _stockpileButton)));
+        _buildMenu = new BuildMenu(session.Simulation, session.Interaction);
+        VBoxContainer toolbar = Ui.VBox(6, _toolHint, _buildMenu.Root);
         toolbar.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
         Label help = Ui.Label(
-            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha · F seguir\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
+            "WASD mover · botão direito arrastar · Q/E rodar · scroll zoom\nEspaço pausa · 1-4 velocidade · O sobreposição · G grelha\nP pilha · H casa · N estrada · T rodar · F seguir\nF3 depuração · F5/F9 gravar/carregar · Esc menu",
             12,
             GameTheme.TextDim);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(help), Control.LayoutPreset.BottomLeft));
@@ -106,7 +113,10 @@ public partial class GameUi : CanvasLayer
         _cellText = Ui.Label(string.Empty, 14);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
-        root.AddChild(Ui.Anchored(_cellPanel, Control.LayoutPreset.BottomRight));
+        _buildingPanel = new BuildingPanel(session.Simulation);
+        VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root);
+        right.MouseFilter = Control.MouseFilterEnum.Ignore;
+        root.AddChild(Ui.Anchored(right, Control.LayoutPreset.BottomRight));
 
         _debugText = Ui.Label(string.Empty, 12);
         _debugPanel = Ui.PassivePanel(_debugText);
@@ -220,23 +230,23 @@ public partial class GameUi : CanvasLayer
         text.Append(CultureInfo.InvariantCulture, $"Comida {food}   ·   {sim.Villagers.Store.Slots.Count} aldeões");
         _resources.Text = text.ToString();
 
-        Interaction interaction = _session.Interaction;
-        _gatherButton.SetPressedNoSignal(interaction.ActiveTool == Tool.Gather);
-        _cancelButton.SetPressedNoSignal(interaction.ActiveTool == Tool.CancelGather);
-        _stockpileButton.SetPressedNoSignal(interaction.ActiveTool == Tool.Stockpile);
-        _toolHint.Text = interaction.ActiveTool switch
-        {
-            Tool.Gather => "Arraste para marcar árvores, pedra e ferro para recolha. Esc termina.",
-            Tool.CancelGather => "Arraste para desmarcar. Esc termina.",
-            Tool.Stockpile => interaction.PlacementState == Sim.Buildings.PlacementResult.Ok
-                ? "Clique para uma pilha 4×4 ou arraste para escolher o tamanho (2 a 10). Esc termina."
-                : Interaction.PlacementText(interaction.PlacementState),
-            _ => string.Empty,
-        };
+        int builders = sim.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder);
+        _builders.Text = $"Construtores {builders}";
+
+        _buildMenu.Refresh();
+        _toolHint.Text = _buildMenu.Hint;
     }
 
     private void RefreshCell()
     {
+        if (_session.Interaction.HasBuildingSelected)
+        {
+            _cellPanel.Visible = false;
+            _buildingPanel.Show(_session.Interaction.SelectedBuilding);
+            return;
+        }
+
+        _buildingPanel.Hide();
         if (_session.Interaction.HasVillagerSelected)
         {
             RefreshVillager();
@@ -308,7 +318,7 @@ public partial class GameUi : CanvasLayer
         string carrying = store.CarryAmount[slot] > 0
             ? $"\nLeva {store.CarryAmount[slot]} × {sim.Data.Resources[store.CarryResource[slot]].Name.ToLowerInvariant()}"
             : string.Empty;
-        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\nTrabalhador\n{activity}{carrying}\n(F para seguir com a câmara)";
+        _cellText.Text = $"{sim.Villagers.NameOf(slot)}\n{Texts.Profession(store.Profession[slot])}\n{activity}{carrying}\n(F para seguir com a câmara)";
         _cellPanel.Visible = true;
     }
 

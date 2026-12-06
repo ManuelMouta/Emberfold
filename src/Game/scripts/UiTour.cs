@@ -39,6 +39,7 @@ public partial class UiTour : Node
             GameSession session = _app.Session ?? throw new InvalidOperationException("The game did not start.");
             await CheckCamera(session);
             await CheckVillagerWork(session);
+            await CheckConstruction(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -228,6 +229,76 @@ public partial class UiTour : Node
         Press(InputActions.ToggleDebug);
         session.Interaction.ClearSelection();
         GD.Print("TOUR|villagers|ok");
+    }
+
+    /// <summary>
+    /// Places a house and a road with the real placement tool, lets the
+    /// villagers work, and checks that materials reach the site and that
+    /// selecting it opens the building panel.
+    /// </summary>
+    private async Task CheckConstruction(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        CameraRig camera = session.Camera;
+        Sim.Data.BuildingDef house = sim.Data.Building("wooden_house");
+        (int hx, int hy) = (-1, -1);
+        for (int r = 5; r < 40 && hx < 0; r++)
+        {
+            for (int dy = -r; dy <= r && hx < 0; dy += 2)
+            {
+                for (int dx = -r; dx <= r && hx < 0; dx += 2)
+                {
+                    if (sim.Buildings.CheckPlacement(house, sim.StartX + dx - 2, sim.StartY + dy - 2, 4, 4) == Sim.Buildings.PlacementResult.Ok)
+                    {
+                        (hx, hy) = (sim.StartX + dx, sim.StartY + dy);
+                    }
+                }
+            }
+        }
+
+        Expect(hx >= 0, "a spot for a house exists");
+        camera.JumpTo(hx, hy, 40f, 20f);
+        await Frames(5);
+
+        int before = sim.Buildings.Slots.Count;
+        Press(InputActions.ToolHouse);
+        await Frames(2);
+        Vector2 spot = Screen(session, hx + 0.5f, hy + 0.5f);
+        session._UnhandledInput(new InputEventMouseMotion { Position = spot });
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = spot });
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = spot });
+        await Frames(5);
+        Expect(sim.Buildings.Slots.Count == before + 1, "the house tool placed a construction site");
+        int site = sim.Buildings.BuildingAt(sim.Grid.Index(hx, hy));
+        Expect(site >= 0 && !sim.Buildings.IsComplete(site), "the site is a construction site");
+
+        // A road beside it, dragged as a line.
+        Press(InputActions.ToolRoad);
+        await Frames(2);
+        Vector2 roadFrom = Screen(session, hx - 6.5f, hy + 3.5f);
+        Vector2 roadTo = Screen(session, hx + 6.5f, hy + 3.5f);
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = roadFrom });
+        session._UnhandledInput(new InputEventMouseMotion { Position = roadTo, ButtonMask = MouseButtonMask.Left });
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = roadTo });
+        Press(InputActions.Menu);
+        await Frames(5);
+
+        sim.Run(sim.Data.Config.Time.TicksPerDay * 10);
+        await Frames(30);
+        int logs = sim.Buildings.DeliveredAmount(site, sim.Data.Resource("log").Index);
+        GD.Print($"TOUR|construction|state={sim.Buildings.StateOf(site)}|logs_delivered={logs}|progress={sim.Buildings.Progress(site):F2}|road_cells={sim.Grid.RoadCellCount}");
+        Expect(logs > 0 || sim.Buildings.IsComplete(site), "materials reached the house site");
+
+        // Click the site: the building panel opens.
+        camera.JumpTo(hx, hy, 30f, 20f);
+        await Frames(5);
+        Vector2 onSite = Screen(session, hx + 0.5f, hy + 0.5f);
+        session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = onSite });
+        Expect(session.Interaction.HasBuildingSelected, "clicking a building selects it");
+        await Frames(20);
+        await Shot("construcao");
+        session.Interaction.ClearSelection();
+        GD.Print("TOUR|construction|ok");
     }
 
     private static Vector2 Screen(GameSession session, float x, float z) =>

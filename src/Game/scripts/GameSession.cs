@@ -113,6 +113,10 @@ public partial class GameSession : Node3D
         AddChild(buildings);
         buildings.Setup(simulation, _picker);
 
+        var roads = new RoadView { Name = "Roads" };
+        AddChild(roads);
+        roads.Setup(grid);
+
         VillagerView = new VillagerView { Name = "Villagers" };
         AddChild(VillagerView);
         VillagerView.Setup(simulation, Runner, _picker);

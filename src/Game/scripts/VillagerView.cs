@@ -129,7 +129,15 @@ public partial class VillagerView : Node3D
 
             float wx = px + (dx * alpha);
             float wz = pz + (dz * alpha);
-            var position = new Vector3(wx, _picker.HeightAt(wx, wz), wz);
+            float wy = _picker.HeightAt(wx, wz);
+            int cellX = Math.Clamp((int)wx, 0, _simulation.Grid.Width - 1);
+            int cellZ = Math.Clamp((int)wz, 0, _simulation.Grid.Height - 1);
+            if (_simulation.Grid.Road[_simulation.Grid.Index(cellX, cellZ)] == (byte)Sim.World.RoadKind.WoodenBridge)
+            {
+                wy = Math.Max(wy, Sim.World.WorldGrid.WaterLevel + RoadView.DeckHeight);
+            }
+
+            var position = new Vector3(wx, wy, wz);
             _positions[slot] = position;
 
             float cos = Mathf.Cos(_yaw[slot]);
