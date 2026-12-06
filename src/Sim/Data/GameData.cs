@@ -394,7 +394,13 @@ public sealed class GameData
                 }
             }
 
-            if (building.Recipe is { } recipe)
+            if (building.Recipe is { } single && building.Recipes.Length == 0)
+            {
+                building.Recipes = [single];
+            }
+
+            building.Recipe ??= building.Recipes.Length > 0 ? building.Recipes[0] : null;
+            foreach (RecipeDef recipe in building.Recipes)
             {
                 recipe.ResolvedInputs = ResolveItems(building, recipe.Inputs, "uses", resourceIndex, errors);
                 recipe.ResolvedOutputs = ResolveItems(building, recipe.Outputs, "makes", resourceIndex, errors);
@@ -402,6 +408,11 @@ public sealed class GameData
                 {
                     errors.Add($"{BuildingsFileName}: '{building.Id}' has a recipe without outputs, work time or work storage.");
                 }
+            }
+
+            if (building.Recipes.Length > 8)
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' has too many recipes.");
             }
         }
 

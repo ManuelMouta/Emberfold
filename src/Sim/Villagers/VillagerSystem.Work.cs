@@ -238,10 +238,23 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int tool = _buildings.MostPlentiful(storage, ResourceCategory.Tool);
+        // The longest-lasting tool in store (steel before iron, task 9.4).
+        int tool = -1;
+        int best = 0;
+        for (int r = 0; r < _data.Resources.Count; r++)
+        {
+            ResourceDef resource = _data.Resources[r];
+            int durability = resource.ToolDurabilityTicks > 0 ? resource.ToolDurabilityTicks : _config.ToolDurabilityTicks;
+            if (resource.Category == ResourceCategory.Tool && _buildings.AmountOf(storage, r) > 0 && durability > best)
+            {
+                tool = r;
+                best = durability;
+            }
+        }
+
         if (tool >= 0 && _buildings.Withdraw(storage, tool, 1) == 1)
         {
-            Store.ToolWear[slot] = _config.ToolDurabilityTicks;
+            Store.ToolWear[slot] = best;
         }
     }
 
@@ -255,7 +268,7 @@ public sealed partial class VillagerSystem
             return true;
         }
 
-        if (def.Recipe is { } recipe)
+        if (_buildings.RecipeOf(workplace) is { } recipe)
         {
             return PlanCraft(slot, cell, workplace, recipe);
         }
@@ -309,7 +322,7 @@ public sealed partial class VillagerSystem
         int count = CurrentGoods(workplace, def, current);
         for (int resource = 0; resource < _data.Resources.Count; resource++)
         {
-            if (_buildings.AmountOf(workplace, resource) <= 0 || current[..count].Contains(resource) || IsRecipeInput(def, resource))
+            if (_buildings.AmountOf(workplace, resource) <= 0 || current[..count].Contains(resource) || IsRecipeInput(_buildings.RecipeOf(workplace), resource))
             {
                 continue;
             }
@@ -327,7 +340,7 @@ public sealed partial class VillagerSystem
     private int CurrentGoods(int workplace, BuildingDef def, Span<int> goods)
     {
         int count = 0;
-        if (def.Recipe is { } recipe)
+        if (_buildings.RecipeOf(workplace) is { } recipe)
         {
             foreach (ResourceAmount output in recipe.ResolvedOutputs)
             {
@@ -368,9 +381,9 @@ public sealed partial class VillagerSystem
         return count;
     }
 
-    private static bool IsRecipeInput(BuildingDef def, int resource)
+    private static bool IsRecipeInput(RecipeDef? recipe, int resource)
     {
-        if (def.Recipe is not { } recipe)
+        if (recipe is null)
         {
             return false;
         }
@@ -927,7 +940,7 @@ public sealed partial class VillagerSystem
         }
 
         store.PopFront(slot);
-        RecipeDef recipe = _buildings.DefOf(workplace).Recipe!;
+        RecipeDef recipe = _buildings.RecipeOf(workplace)!;
         if (!HasInputs(workplace, recipe) || !HasRoomForOutputs(workplace, recipe))
         {
             return; // someone took the inputs meanwhile

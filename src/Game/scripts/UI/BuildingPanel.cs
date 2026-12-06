@@ -156,8 +156,14 @@ public sealed class BuildingPanel
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
         bool mine = def.Extraction is { Outputs.Length: > 1 };
-        _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture || mine) && buildings.IsComplete(slot));
-        if (mine && _cropRow.Visible)
+        bool recipes = def.Recipes.Length > 1;
+        _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture || mine || recipes) && buildings.IsComplete(slot));
+        if (recipes && _cropRow.Visible)
+        {
+            RecipeDef recipe = buildings.RecipeOf(slot)!;
+            _crop.Text = Texts.Makes(_simulation.Data.Resources[recipe.ResolvedOutputs[0].ResourceIndex].Name);
+        }
+        else if (mine && _cropRow.Visible)
         {
             _crop.Text = Texts.MineDigs(_simulation.Data.Resources[def.Extraction!.Outputs[buildings.CropOf(slot)].ResourceIndex].Name);
         }
@@ -256,9 +262,10 @@ public sealed class BuildingPanel
         BuildingDef def = _simulation.Buildings.DefOf(_shown.Slot);
         bool orchard = def.IsOrchard;
         bool pasture = def.IsPasture;
-        if (def.Extraction is { } extraction)
+        int options = def.Extraction?.Outputs.Length ?? def.Recipes.Length;
+        if (def.Extraction is not null || def.Recipes.Length > 1)
         {
-            int next = (_simulation.Buildings.CropOf(_shown.Slot) + step + extraction.Outputs.Length) % extraction.Outputs.Length;
+            int next = (_simulation.Buildings.CropOf(_shown.Slot) + step + options) % options;
             _simulation.Commands.Enqueue(new ChooseCropCommand(_shown.Slot, _shown.Generation, next));
             return;
         }
@@ -393,7 +400,7 @@ public sealed class BuildingPanel
     {
         GameData data = _simulation.Data;
         int ticksPerDay = data.Config.Time.TicksPerDay;
-        if (def.Recipe is { } recipe)
+        if (_shown.Slot >= 0 && _simulation.Buildings.RecipeOf(_shown.Slot) is { } recipe)
         {
             text.Append(Texts.Produces).Append(Amounts(data, recipe.ResolvedOutputs));
             if (recipe.ResolvedInputs.Length > 0)

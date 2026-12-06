@@ -86,7 +86,11 @@
       "workers": 1, "profession": "Blacksmith",
       // Original: iron tool = 1 iron + 1 log, one per cycle. Cycle time is our
       // estimate: about 50 tools a year.
-      "recipe": { "inputs": { "iron": 1, "log": 1 }, "outputs": { "tool": 1 }, "workTicks": 600 },
+      // Phase 9: or a steel tool, 1 iron + 1 log + 1 coal (original), chosen per smithy.
+      "recipes": [
+        { "inputs": { "iron": 1, "log": 1 }, "outputs": { "tool": 1 }, "workTicks": 600 },
+        { "inputs": { "iron": 1, "log": 1, "coal": 1 }, "outputs": { "steel_tool": 1 }, "workTicks": 600 }
+      ],
       "workStorageCapacity": 300
     },
     {

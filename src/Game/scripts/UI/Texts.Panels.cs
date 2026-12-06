@@ -166,6 +166,8 @@ public static partial class Texts
 
     public const string DepositSpent = "Jazigo esgotado: os trabalhadores já não têm o que tirar";
 
+    public static string Makes(string resource) => $"Faz: {resource.ToLowerInvariant()}";
+
     public static string MineDigs(string resource) => $"A mina tira: {resource.ToLowerInvariant()}";
 
     public static string ForestsInRadius(int radius) => $"Planta e abate árvores num raio de {radius} células";

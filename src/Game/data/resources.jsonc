@@ -44,6 +44,8 @@
     { "id": "wool", "name": "Lã", "category": "Material", "weight": 10 },
     { "id": "leather", "name": "Couro", "category": "Material", "weight": 10 },
     // Phase 9. Coal is also a household fuel (original), burnt only without firewood.
-    { "id": "coal", "name": "Carvão", "category": "Fuel", "weight": 15 }
+    { "id": "coal", "name": "Carvão", "category": "Fuel", "weight": 15, "burnOrder": 1 },
+    // Original: steel tools last twice as long as iron ones and work no faster.
+    { "id": "steel_tool", "name": "Ferramentas de aço", "category": "Tool", "weight": 10, "toolDurabilityTicks": 50000 }
   ]
 }

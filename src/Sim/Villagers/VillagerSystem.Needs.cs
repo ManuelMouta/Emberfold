@@ -565,7 +565,12 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        int resource = category == ResourceCategory.Food ? ChooseFoodToFetch(storage, home) : _buildings.MostPlentiful(storage, category);
+        int resource = category switch
+        {
+            ResourceCategory.Food => ChooseFoodToFetch(storage, home),
+            ResourceCategory.Fuel => _buildings.PreferredFuel(storage),
+            _ => _buildings.MostPlentiful(storage, category),
+        };
         int weight = _data.Resources[resource].Weight;
         int amount = Math.Min(
             Math.Min(fetch - have, CarryOf(slot) / weight),
@@ -822,7 +827,7 @@ public sealed partial class VillagerSystem
     /// <summary>Puts one piece of fuel on the fire; false when the house has none.</summary>
     private bool BurnFuel(int house)
     {
-        int fuel = _buildings.MostPlentiful(house, ResourceCategory.Fuel);
+        int fuel = _buildings.PreferredFuel(house); // firewood first, coal only when it runs out
         if (fuel < 0)
         {
             return false;

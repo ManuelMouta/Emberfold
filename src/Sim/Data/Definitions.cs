@@ -51,6 +51,12 @@ public sealed record ResourceDef
     /// <summary>For food: which of the four groups it belongs to.</summary>
     public FoodGroup Group { get; set; }
 
+    /// <summary>For fuel: houses burn the lowest order first (firewood 0, coal 1: coal only when firewood runs out).</summary>
+    public int BurnOrder { get; set; }
+
+    /// <summary>For tools: how long one lasts, in ticks of work (0: the villagers' default).</summary>
+    public int ToolDurabilityTicks { get; set; }
+
     /// <summary>Dense index assigned at load time, for array lookups in hot code.</summary>
     [JsonIgnore]
     public int Index { get; internal set; }
@@ -218,8 +224,15 @@ public sealed record BuildingDef
     /// <summary>Profession of the people who work here (Laborer when the building has no workers).</summary>
     public Villagers.Profession Profession { get; set; } = Villagers.Profession.Laborer;
 
-    /// <summary>What the workers make here, if anything (wood cutter, blacksmith).</summary>
+    /// <summary>What the workers make here, if anything (wood cutter).</summary>
     public RecipeDef? Recipe { get; set; }
+
+    /// <summary>
+    /// Several recipes to choose from (blacksmith: iron or steel tools; tailor).
+    /// After loading, a single <see cref="Recipe"/> is also listed here. Saves
+    /// store the chosen index, so new recipes go at the end.
+    /// </summary>
+    public RecipeDef[] Recipes { get; set; } = [];
 
     /// <summary>What the workers hunt, if anything (hunting cabin).</summary>
     public HuntDef? Hunt { get; set; }

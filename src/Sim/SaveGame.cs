@@ -28,7 +28,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// before 11 everyone counts as having eaten every food group on the day of loading,
 /// before 12 there are no orchards and the village has its difficulty's saplings,
 /// before 13 there are no pastures and the village has its difficulty's livestock,
-/// before 14 there are no quarries or mines (and no pits),
+/// before 14 there are no quarries or mines (and no pits), before 15 no steel tools,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); a damaged body is still caught by
@@ -43,7 +43,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 14;
+    public const int Version = 15;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;

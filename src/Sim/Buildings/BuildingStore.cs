@@ -286,6 +286,38 @@ public sealed class BuildingStore
         }
     }
 
+    /// <summary>The recipe a workplace makes now (the chosen one when it has several), or null.</summary>
+    public RecipeDef? RecipeOf(int slot)
+    {
+        RecipeDef[] recipes = DefOf(slot).Recipes;
+        return recipes.Length == 0 ? null : recipes[Math.Min(_crop[slot], recipes.Length - 1)];
+    }
+
+    /// <summary>
+    /// The fuel a house burns or fetches next: the lowest burn order present
+    /// (firewood before coal), then the most plentiful. -1 when there is none.
+    /// </summary>
+    public int PreferredFuel(int slot)
+    {
+        int best = -1;
+        int bestOrder = int.MaxValue;
+        int bestAmount = 0;
+        for (int r = 0; r < _resourceCount; r++)
+        {
+            ResourceDef resource = _data.Resources[r];
+            int amount = _inventory[(slot * _resourceCount) + r];
+            if (resource.Category == ResourceCategory.Fuel && amount > 0
+                && (resource.BurnOrder < bestOrder || (resource.BurnOrder == bestOrder && amount > bestAmount)))
+            {
+                best = r;
+                bestOrder = resource.BurnOrder;
+                bestAmount = amount;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>What is left of a quarry's or mine's deposit, in deposit units.</summary>
     public int ReserveOf(int slot) => _reserve[slot];
 
