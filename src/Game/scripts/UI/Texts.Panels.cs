@@ -118,7 +118,7 @@ public static partial class Texts
 
     public static string ProductsWaiting(int units, string product) => $"Por recolher: {units} de {product.ToLowerInvariant()}";
 
-    public const string Manure = "O estrume aduba os campos num raio de 12 células";
+    public static string Manure(int radius) => $"O estrume aduba os campos num raio de {radius} células";
 
     public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
 

@@ -250,6 +250,11 @@ public sealed partial class VillagerSystem
     private bool PlanWorkplace(int slot, int cell, int workplace, long tick)
     {
         BuildingDef def = _buildings.DefOf(workplace);
+        if (PlanHaulLeftovers(slot, cell, workplace, def))
+        {
+            return true;
+        }
+
         if (def.Recipe is { } recipe)
         {
             return PlanCraft(slot, cell, workplace, recipe);
@@ -286,6 +291,90 @@ public sealed partial class VillagerSystem
         }
 
         return def.Profession == Profession.Gatherer && PlanForage(slot, cell, workplace);
+    }
+
+    /// <summary>
+    /// Goods the workplace no longer makes or uses (last year's crop, the
+    /// meat of the old herd after a change of kind): carried off to storage,
+    /// even a part load, so they do not sit where nobody can eat or use them.
+    /// </summary>
+    private bool PlanHaulLeftovers(int slot, int cell, int workplace, BuildingDef def)
+    {
+        Span<int> current = stackalloc int[4];
+        int count = CurrentGoods(workplace, def, current);
+        for (int resource = 0; resource < _data.Resources.Count; resource++)
+        {
+            if (_buildings.AmountOf(workplace, resource) <= 0 || current[..count].Contains(resource) || IsRecipeInput(def, resource))
+            {
+                continue;
+            }
+
+            if (PlanHaulOut(slot, cell, workplace, resource, evenPartLoad: true))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>What the workplace makes now (its own plans carry these off at the right moment).</summary>
+    private int CurrentGoods(int workplace, BuildingDef def, Span<int> goods)
+    {
+        int count = 0;
+        if (def.Recipe is { } recipe)
+        {
+            foreach (ResourceAmount output in recipe.ResolvedOutputs)
+            {
+                if (count < goods.Length)
+                {
+                    goods[count++] = output.ResourceIndex;
+                }
+            }
+        }
+        else if (def.IsField)
+        {
+            goods[count++] = HarvestOf(workplace);
+        }
+        else if (def.IsOrchard && _data.Config.Orchard.Trees.Length > 0)
+        {
+            goods[count++] = _data.Config.Orchard.Trees[_buildings.CropOf(workplace)].ResourceIndex;
+        }
+        else if (def.IsPasture && _data.Config.Livestock.Animals.Length > 0)
+        {
+            AnimalDef animal = _data.Config.Livestock.Animals[_buildings.CropOf(workplace)];
+            goods[count++] = animal.MeatIndex;
+            goods[count++] = animal.HideIndex;
+            goods[count++] = animal.ProductIndex;
+        }
+        else if (def.Fishing is { } fishing)
+        {
+            goods[count++] = fishing.ResourceIndex;
+        }
+        else if (def.Hunt is { } hunt)
+        {
+            goods[count++] = hunt.ResourceIndex;
+        }
+
+        return count;
+    }
+
+    private static bool IsRecipeInput(BuildingDef def, int resource)
+    {
+        if (def.Recipe is not { } recipe)
+        {
+            return false;
+        }
+
+        foreach (ResourceAmount input in recipe.ResolvedInputs)
+        {
+            if (input.ResourceIndex == resource)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // --- Gathering ---------------------------------------------------------------

@@ -107,3 +107,37 @@ public class LivestockTests
         Assert.Equal(50, simulation.Grid.Fertility[simulation.Buildings.FieldCell(far, 12)]);
     }
 }
+
+public class LeftoverGoodsTests
+{
+    [Fact]
+    public void AfterSwitchingKindTheOldGoodsAreCarriedAway()
+    {
+        Simulation simulation = Scenario.Flat();
+        BuildingDef barn = simulation.Data.Building("storage_barn");
+        simulation.Buildings.Add(barn, 4, 4, barn.Width, barn.Height);
+        LivestockConfig config = simulation.Data.Config.Livestock;
+        BuildingDef def = simulation.Data.Building("pasture");
+        int pasture = simulation.Buildings.Add(def, 20, 20, 10, 10).Slot;
+        int hens = config.AnimalIndexOf("chicken");
+        int sheep = config.AnimalIndexOf("sheep");
+        simulation.Seeds.LearnAnimal(hens);
+        simulation.Seeds.LearnAnimal(sheep);
+        simulation.Buildings.ChooseCrop(pasture, hens);
+        simulation.Run(60 * simulation.Data.Config.Time.TicksPerDay); // a full henhouse, eggs laid
+        simulation.Commands.Enqueue(new ChooseCropCommand(pasture, simulation.Buildings.Slots.IdOf(pasture).Generation, sheep));
+        Scenario.Villager(simulation, 15, 15);
+        Scenario.Villager(simulation, 16, 15);
+        Scenario.NoBuilders(simulation);
+        simulation.Run(90 * simulation.Data.Config.Time.TicksPerDay);
+
+        Assert.Equal(sheep, simulation.Buildings.CropOf(pasture));
+
+        // Whatever of the old kind is still there (the last hen's meat, eggs) goes to storage too.
+        simulation.Buildings.Deposit(pasture, simulation.Data.Resource("chicken").Index, 40);
+        simulation.Buildings.Deposit(pasture, simulation.Data.Resource("eggs").Index, 30);
+        simulation.Run(20 * simulation.Data.Config.Time.TicksPerDay);
+        Assert.Equal(0, simulation.Buildings.AmountOf(pasture, simulation.Data.Resource("chicken").Index));
+        Assert.Equal(0, simulation.Buildings.AmountOf(pasture, simulation.Data.Resource("eggs").Index));
+    }
+}

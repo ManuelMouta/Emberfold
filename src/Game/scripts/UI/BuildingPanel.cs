@@ -275,12 +275,12 @@ public sealed class BuildingPanel
             : Texts.Herd(animals, Sim.Farming.LivestockSystem.Capacity(buildings, config, slot))).Append('\n');
         if (animal.ProductIndex >= 0)
         {
-            text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / Sim.Farming.LivestockSystem.DaysPerMonth, _simulation.Data.Resources[animal.ProductIndex].Name)).Append('\n');
+            text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / _simulation.Data.Config.Time.DaysPerMonth, _simulation.Data.Resources[animal.ProductIndex].Name)).Append('\n');
         }
 
         if (animals > 0)
         {
-            text.Append(Texts.Manure).Append('\n');
+            text.Append(Texts.Manure(config.ManureRadius)).Append('\n');
         }
 
         AppendWorkplace(text, slot, buildings.DefOf(slot));
@@ -294,8 +294,8 @@ public sealed class BuildingPanel
         int trees = Sim.Farming.OrchardSystem.TreeCount(config, width, height);
         int planted = buildings.CropPlanted(slot);
         int age = buildings.OrchardAgeDays(slot);
-        int years = age / Sim.Farming.OrchardSystem.DaysPerYear;
-        int maturity = Sim.Farming.OrchardSystem.MaturityPercent(config, age);
+        int years = age / Sim.Farming.OrchardSystem.DaysPerYear(_simulation.Data.Config);
+        int maturity = Sim.Farming.OrchardSystem.MaturityPercent(_simulation.Data.Config, age);
         text.Append(Texts.OrchardTrees(planted, trees)).Append('\n');
         if (planted > 0)
         {

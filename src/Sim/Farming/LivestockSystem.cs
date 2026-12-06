@@ -14,14 +14,13 @@ namespace Banished2.Sim.Farming;
 /// <remarks>
 /// Animals are counted per pasture, not simulated one by one. Breeding and
 /// products accumulate deterministically (no dice): a pasture of ten cows with
-/// a rate of 40 in ten thousand per animal and day gets a calf every 25 days.
+/// a rate of 40 in ten thousand per animal and day gets a calf every 25 days;
+/// products are kept in month-fractions (units × days per month).
 /// Holds no state: it lives in <see cref="BuildingStore"/> (count, breeding,
 /// products; the crop indices hold this year's and the chosen kind).
 /// </remarks>
 public static class LivestockSystem
 {
-    public const int DaysPerMonth = 30;
-
     /// <summary>Animals a pasture of this size holds.</summary>
     public static int Capacity(AnimalDef animal, int width, int height) => Math.Max(1, width * height / animal.CellsPerAnimal);
 

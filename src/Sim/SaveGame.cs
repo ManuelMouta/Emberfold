@@ -30,7 +30,8 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// before 13 there are no pastures and the village has its difficulty's livestock,
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
-/// the hashed state changes with the format); zlib still catches damage.
+/// the hashed state changes with the format); a damaged body is still caught by
+/// zlib or by the reader (tested on the v12 reference file).
 /// Every supported version has a reference file checked by the compatibility tests.
 /// </para>
 /// <para>

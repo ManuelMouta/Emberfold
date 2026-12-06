@@ -412,7 +412,7 @@ public sealed partial class VillagerSystem
         // doing so). This comes before hunger, even on the way to a meal:
         // the cold kills faster.
         NeedsConfig needs = Needs;
-        bool starving = store.Fullness[slot] < needs.HungryAt / 4 && store.Warmth[slot] > needs.FreezingAt;
+        bool starving = store.Fullness[slot] < needs.StarvingAt && store.Warmth[slot] > needs.FreezingAt;
         if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving)
         {
             int home = HomeOf(slot);

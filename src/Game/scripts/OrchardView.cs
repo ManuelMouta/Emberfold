@@ -108,9 +108,9 @@ public partial class OrchardView : Node3D
 
             int planted = buildings.CropPlanted(slot);
             int age = buildings.OrchardAgeDays(slot);
-            float grown = Math.Clamp((float)age / (config.YearsToFullYield * OrchardSystem.DaysPerYear), 0f, 1f);
+            float grown = Math.Clamp((float)age / (config.YearsToFullYield * OrchardSystem.DaysPerYear(_simulation.Data.Config)), 0f, 1f);
             float size = 0.22f + (0.38f * grown);
-            bool ripe = buildings.CropStageOf(slot) == CropStage.Ripe && OrchardSystem.MaturityPercent(config, age) > 0;
+            bool ripe = buildings.CropStageOf(slot) == CropStage.Ripe && OrchardSystem.MaturityPercent(_simulation.Data.Config, age) > 0;
             int harvested = buildings.CropHarvested(slot);
             Color colour = _colours[buildings.CropOf(slot)];
             EnsureCapacity(ref _treeBuffer, _trees.Multimesh, TreeFloats, trees + planted);

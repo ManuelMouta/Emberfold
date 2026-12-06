@@ -266,7 +266,7 @@ public static class DevScenarios
             Data.OrchardConfig orchardConfig = simulation.Data.Config.Orchard;
             simulation.Seeds.LearnTree(0);
             int trees = Farming.OrchardSystem.TreeCount(orchardConfig, 10, 6);
-            simulation.Buildings.SetOrchardAge(orchard, 8 * Farming.OrchardSystem.DaysPerYear);
+            simulation.Buildings.SetOrchardAge(orchard, 8 * Farming.OrchardSystem.DaysPerYear(simulation.Data.Config));
             simulation.Buildings.SetCrop(orchard, Buildings.CropStage.Ripe, orchardConfig.Trees[0].DegreeDaysToRipe, trees, 2, 100);
         }
 

@@ -11,6 +11,8 @@ public class OrchardTests
 {
     private static OrchardConfig Config => TestWorld.Data.Config.Orchard;
 
+    private static int Year => OrchardSystem.DaysPerYear(TestWorld.Data.Config);
+
     private static int Orchard(Simulation simulation, int x, int y, int width, int height, string tree = "apple")
     {
         BuildingDef def = simulation.Data.Building("orchard");
@@ -38,10 +40,10 @@ public class OrchardTests
     [Fact]
     public void TreesBearOnlyAfterSomeYearsAndLessWhenOld()
     {
-        Assert.Equal(0, OrchardSystem.MaturityPercent(Config, ((Config.YearsToFruit - 1) * OrchardSystem.DaysPerYear) + 300));
-        Assert.True(OrchardSystem.MaturityPercent(Config, Config.YearsToFruit * OrchardSystem.DaysPerYear) > 0);
-        Assert.Equal(100, OrchardSystem.MaturityPercent(Config, Config.YearsToFullYield * OrchardSystem.DaysPerYear));
-        Assert.True(OrchardSystem.MaturityPercent(Config, (Config.MaxAgeYears - 1) * OrchardSystem.DaysPerYear) < 100);
+        Assert.Equal(0, OrchardSystem.MaturityPercent(TestWorld.Data.Config, ((Config.YearsToFruit - 1) * Year) + 300));
+        Assert.True(OrchardSystem.MaturityPercent(TestWorld.Data.Config, Config.YearsToFruit * Year) > 0);
+        Assert.Equal(100, OrchardSystem.MaturityPercent(TestWorld.Data.Config, Config.YearsToFullYield * Year));
+        Assert.True(OrchardSystem.MaturityPercent(TestWorld.Data.Config, (Config.MaxAgeYears - 1) * Year) < 100);
     }
 
     [Theory]
@@ -55,7 +57,7 @@ public class OrchardTests
         int orchard = Orchard(simulation, 20, 20, 9, 6);
         int trees = OrchardSystem.TreeCount(Config, 9, 6);
         simulation.Buildings.SetCrop(orchard, CropStage.Waiting, 0, trees, 0, 100);
-        simulation.Buildings.SetOrchardAge(orchard, ageYears * OrchardSystem.DaysPerYear);
+        simulation.Buildings.SetOrchardAge(orchard, ageYears * Year);
         Scenario.Villager(simulation, 15, 15);
         Scenario.NoBuilders(simulation);
         simulation.Run(simulation.Clock.TicksPerYear - 100); // spring to late winter
@@ -72,7 +74,7 @@ public class OrchardTests
         int orchard = Orchard(simulation, 20, 20, 6, 4);
         int trees = OrchardSystem.TreeCount(Config, 6, 4);
         simulation.Buildings.SetCrop(orchard, CropStage.Waiting, 0, trees, 0, 100);
-        simulation.Buildings.SetOrchardAge(orchard, (Config.MaxAgeYears * OrchardSystem.DaysPerYear) - 2);
+        simulation.Buildings.SetOrchardAge(orchard, (Config.MaxAgeYears * Year) - 2);
         simulation.Run(3 * simulation.Data.Config.Time.TicksPerDay);
         Assert.Equal(0, simulation.Buildings.CropPlanted(orchard));
         Assert.Equal(0, simulation.Buildings.OrchardAgeDays(orchard));

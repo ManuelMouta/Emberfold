@@ -526,6 +526,9 @@ public sealed record NeedsConfig
 
     public int DietPercentPerGroup { get; set; } = 10;
 
+    /// <summary>Below this fullness (and not yet freezing) a villager eats before anything else, the cold included.</summary>
+    public int StarvingAt { get; set; } = 300;
+
     /// <summary>Heat of one firewood, in degree-ticks below <see cref="ColdBelowC"/>.</summary>
     public int FirewoodEnergy { get; set; } = 4800;
 
@@ -701,6 +704,9 @@ public sealed record LivestockConfig
 
     public int TendTicks { get; set; } = 60;
 
+    /// <summary>A herder goes to gather eggs or wool once this many units are waiting.</summary>
+    public int TendAtUnits { get; set; } = 10;
+
     public int SlaughterTicks { get; set; } = 80;
 
     /// <summary>Chance in a hundred that a hunter's kill also brings home a stray animal of a kind the village lacks.</summary>
@@ -754,6 +760,9 @@ public sealed record OrchardConfig
     public int OldYieldPercent { get; set; } = 40;
 
     public int PlantTicksPerTree { get; set; } = 60;
+
+    /// <summary>Trees are planted from spring until the end of this month (0-11).</summary>
+    public int PlantUntilMonth { get; set; } = 8;
 
     public int PickTicksPerTree { get; set; } = 40;
 

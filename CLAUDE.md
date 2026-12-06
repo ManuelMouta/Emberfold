@@ -16,7 +16,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 - `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
 - `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
-- `tools/build-models.sh`: refaz os modelos das pessoas e do veado com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
+- `tools/build-models.sh`: refaz os modelos das pessoas e dos animais (veado, vaca, ovelha, galinha) com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
 - `tools/ui-tour.sh`: percorre menus, opções, ajuda, painéis e estatísticas, grava e carrega; tem de terminar com `TOUR ok`.
 - `tools/editor.sh`: abre o editor do Godot com o ambiente certo.
 

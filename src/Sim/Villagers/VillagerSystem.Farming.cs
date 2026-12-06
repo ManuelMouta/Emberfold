@@ -192,7 +192,7 @@ public sealed partial class VillagerSystem
         (_, _, int width, int height) = _buildings.RectOf(orchard);
         int trees = OrchardSystem.TreeCount(config, width, height);
         int planting = _buildings.CropPlanted(orchard) + CoworkersAt(slot, orchard, ActionType.PlantFruitTree);
-        if (planting < trees && MonthOf(tick) <= 8 && _temperatureC >= Farming.PlantMinTemperatureC)
+        if (planting < trees && MonthOf(tick) <= config.PlantUntilMonth && _temperatureC >= Farming.PlantMinTemperatureC)
         {
             Store.Enqueue(slot, ActionType.MoveTo, OrchardSystem.TreeCell(_buildings, config, orchard, planting), 0);
             Store.Enqueue(slot, ActionType.PlantFruitTree, orchard, generation, config.PlantTicksPerTree);
@@ -276,7 +276,7 @@ public sealed partial class VillagerSystem
 
         OrchardConfig config = _data.Config.Orchard;
         FruitTreeDef tree = config.Trees[_buildings.CropOf(orchard)];
-        int fruit = OrchardSystem.TreeYield(config, tree, _buildings.OrchardAgeDays(orchard), _buildings.CropHealth(orchard), Climate?.Summer ?? SummerKind.Normal, Farming);
+        int fruit = OrchardSystem.TreeYield(_data.Config, tree, _buildings.OrchardAgeDays(orchard), _buildings.CropHealth(orchard), Climate?.Summer ?? SummerKind.Normal);
         int stored = _buildings.Deposit(orchard, tree.ResourceIndex, fruit);
         if (stored < fruit && store.CarryAmount[slot] == 0)
         {
@@ -325,8 +325,8 @@ public sealed partial class VillagerSystem
             return true;
         }
 
-        int ready = _buildings.ProductsOf(pasture) / LivestockSystem.DaysPerMonth;
-        if (animal.ProductIndex >= 0 && ready >= 10 && room >= _data.Resources[animal.ProductIndex].Weight && CoworkersAt(slot, pasture, ActionType.Tend) == 0)
+        int ready = _buildings.ProductsOf(pasture) / _data.Config.Time.DaysPerMonth;
+        if (animal.ProductIndex >= 0 && ready >= config.TendAtUnits && room >= _data.Resources[animal.ProductIndex].Weight && CoworkersAt(slot, pasture, ActionType.Tend) == 0)
         {
             Store.Enqueue(slot, ActionType.MoveTo, spot, 0);
             Store.Enqueue(slot, ActionType.Tend, pasture, generation, config.TendTicks);
@@ -362,9 +362,9 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = Math.Min(_buildings.ProductsOf(pasture) / LivestockSystem.DaysPerMonth, _buildings.FreeWeight(pasture) / _data.Resources[animal.ProductIndex].Weight);
+        int units = Math.Min(_buildings.ProductsOf(pasture) / _data.Config.Time.DaysPerMonth, _buildings.FreeWeight(pasture) / _data.Resources[animal.ProductIndex].Weight);
         int stored = _buildings.Deposit(pasture, animal.ProductIndex, units);
-        _buildings.SetLivestock(pasture, _buildings.AnimalsIn(pasture), _buildings.BreedingOf(pasture), _buildings.ProductsOf(pasture) - (stored * LivestockSystem.DaysPerMonth));
+        _buildings.SetLivestock(pasture, _buildings.AnimalsIn(pasture), _buildings.BreedingOf(pasture), _buildings.ProductsOf(pasture) - (stored * _data.Config.Time.DaysPerMonth));
     }
 
     private void Slaughter(int slot, int front)

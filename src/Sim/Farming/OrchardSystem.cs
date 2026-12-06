@@ -18,7 +18,8 @@ namespace Banished2.Sim.Farming;
 /// </remarks>
 public static class OrchardSystem
 {
-    public const int DaysPerYear = 360;
+    /// <summary>Days in a game year (from the calendar in the data).</summary>
+    public static int DaysPerYear(SimConfig config) => config.Time.DaysPerMonth * Time.SimClock.MonthsPerYear;
 
     /// <summary>Trees in an orchard of this size: one every SpacingX cells across, every SpacingY down.</summary>
     public static int TreeCount(OrchardConfig config, int width, int height) =>
@@ -34,9 +35,10 @@ public static class OrchardSystem
     }
 
     /// <summary>How much of a full crop trees of this age bear, in percent.</summary>
-    public static int MaturityPercent(OrchardConfig config, int ageDays)
+    public static int MaturityPercent(SimConfig simConfig, int ageDays)
     {
-        int years = ageDays / DaysPerYear;
+        OrchardConfig config = simConfig.Orchard;
+        int years = ageDays / DaysPerYear(simConfig);
         if (years < config.YearsToFruit)
         {
             return 0;
@@ -57,8 +59,9 @@ public static class OrchardSystem
     }
 
     /// <summary>Fruit one tree gives when picked now.</summary>
-    public static int TreeYield(OrchardConfig config, FruitTreeDef tree, int ageDays, int health, SummerKind summer, FarmingConfig farming)
+    public static int TreeYield(SimConfig config, FruitTreeDef tree, int ageDays, int health, SummerKind summer)
     {
+        FarmingConfig farming = config.Farming;
         int summerPercent = summer switch
         {
             SummerKind.Dry => farming.DrySummerYieldPercent,
@@ -94,7 +97,7 @@ public static class OrchardSystem
             }
 
             int age = planted > 0 ? buildings.OrchardAgeDays(slot) + 1 : 0;
-            if (age >= orchard.MaxAgeYears * DaysPerYear)
+            if (age >= orchard.MaxAgeYears * DaysPerYear(config))
             {
                 // The trees die of old age: the farmers plant them again (the chosen kind, if changed).
                 buildings.SetOrchardAge(slot, 0);
@@ -109,7 +112,7 @@ public static class OrchardSystem
             int growth = buildings.CropGrowth(slot);
             int harvested = buildings.CropHarvested(slot);
             int health = buildings.CropHealth(slot);
-            bool bearing = planted > 0 && MaturityPercent(orchard, age) > 0;
+            bool bearing = planted > 0 && MaturityPercent(config, age) > 0;
             if (startOfYear)
             {
                 // A new year: last year's fruit is gone; bearing trees start a new crop.

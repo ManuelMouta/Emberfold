@@ -169,6 +169,8 @@
     ],
     "breedingStock": 2,
     "tendTicks": 60,
+    // A herder goes to gather eggs or wool once ten are waiting.
+    "tendAtUnits": 10,
     "slaughterTicks": 80,
     // A hunter's kill brings home a stray of a missing kind about one time in seven.
     "strayPercentPerKill": 15,
@@ -201,6 +203,8 @@
     "oldYieldPercent": 40,
     "plantTicksPerTree": 60,
     "pickTicksPerTree": 40,
+    // Trees are planted from spring until the end of summer (month 8).
+    "plantUntilMonth": 8,
     // About one sapling in 125 trips of a gatherer.
     "saplingFindPer10000": 80
   },
@@ -250,6 +254,9 @@
     "dietWindowDays": 90,
     "dietBasePercent": 60,
     "dietPercentPerGroup": 10,
+    // Nearly starved (a quarter of hungryAt) and not yet freezing: eat before
+    // anything else, even fetching firewood (or the long walk kills by hunger).
+    "starvingAt": 300,
     // Original: a wooden house burns 25-30 firewood per winter. One firewood
     // = 4800 degree-ticks below 7 C: 31 over a "fair" autumn and winter (measured in a test).
     "firewoodEnergy": 4800,
