@@ -1371,6 +1371,34 @@ public sealed record TornadoConfig
     public int MaxTicks { get; set; } = 12000;
 }
 
+/// <summary>Crop blight and livestock sickness (task 13.3). See config.jsonc.</summary>
+public sealed record BlightConfig
+{
+    /// <summary>Chance a standing crop or orchard is infested on a given day, per 100 000.</summary>
+    public int ChancePerDay { get; set; } = 15;
+
+    /// <summary>Extra chance for each year in a row a field has grown the same crop, in percent.</summary>
+    public int RepeatPercent { get; set; } = 100;
+
+    /// <summary>Health an infested crop loses each day (it dies at 0).</summary>
+    public int DamagePerDay { get; set; } = 20;
+
+    /// <summary>Blight and sickness jump to fields or pastures of the same kind this many cells away.</summary>
+    public int SpreadRadius { get; set; } = 12;
+
+    /// <summary>Chance per day of jumping to each such neighbour, in percent.</summary>
+    public int SpreadPercent { get; set; } = 15;
+
+    /// <summary>Chance a pasture with animals falls sick on a given day, per 100 000.</summary>
+    public int SicknessChancePerDay { get; set; } = 15;
+
+    /// <summary>Days a pasture stays sick.</summary>
+    public int SickDays { get; set; } = 15;
+
+    /// <summary>Share of the animals a sick pasture loses each day, in percent (at least one).</summary>
+    public int SickLossPercent { get; set; } = 6;
+}
+
 /// <summary>Nomads (task 12.3). See config.jsonc.</summary>
 public sealed record NomadConfig
 {
@@ -1442,6 +1470,8 @@ public sealed record SimConfig
     public FireConfig Fire { get; set; } = new();
 
     public TornadoConfig Tornado { get; set; } = new();
+
+    public BlightConfig Blight { get; set; } = new();
 
     public TradeConfig Trade { get; set; } = new();
 

@@ -62,6 +62,7 @@ public sealed class Simulation
         Villagers.Fire = Fire;
         Tornado = new Disasters.TornadoSystem(data, grid, Buildings, Tasks, Villagers, Deer, parameters.Disasters, parameters.Map.Seed);
         Tornado.Destroy = Construction.Destroy;
+        Blight = new Disasters.BlightSystem(data, Buildings, parameters.Disasters, parameters.Map.Seed);
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
@@ -118,6 +119,9 @@ public sealed class Simulation
 
     /// <summary>Tornadoes (task 13.2).</summary>
     public Disasters.TornadoSystem Tornado { get; }
+
+    /// <summary>Crop blight and livestock sickness (task 13.3).</summary>
+    public Disasters.BlightSystem Blight { get; }
 
     /// <summary>Trading posts and merchants (tasks 11.2 and 11.3).</summary>
     public Trade.TradeSystem Trade { get; }
@@ -261,6 +265,7 @@ public sealed class Simulation
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.OrchardSystem.UpdateDay(Buildings, Data.Config, Seeds, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear);
+            Blight.UpdateDay(Clock.Tick, Clock.IsStartOfYear, Events);
             Trade.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Seeds, Events, Villagers.IllnessFromVisitors);
             Nomads.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Events);
             Fire.UpdateDay(Clock.Tick, Events);
@@ -334,6 +339,7 @@ public sealed class Simulation
         Nomads.AddTo(ref hasher);
         Fire.AddTo(ref hasher);
         Tornado.AddTo(ref hasher);
+        Blight.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
 
         return hasher;

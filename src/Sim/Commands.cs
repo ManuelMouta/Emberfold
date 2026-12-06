@@ -276,6 +276,12 @@ public enum SimEventType : ushort
     /// <summary>The tornado left the map or died away. A: buildings it destroyed, B: villagers it killed.</summary>
     TornadoEnded = 23,
 
+    /// <summary>A field or orchard is infested (task 13.3). A: building slot, B: crop or tree index.</summary>
+    Blight = 24,
+
+    /// <summary>The animals of a pasture fell sick. A: building slot, B: animal index.</summary>
+    LivestockSick = 25,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

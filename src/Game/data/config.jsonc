@@ -275,6 +275,17 @@
     // years; it crosses a 256 map in about 3200 ticks, under three minutes at 1x).
     "chancePerDay": 30, "cellsPer100Ticks": 8, "radius": 3, "maxTicks": 12000
   },
+  "blight": {
+    // Task 13.3. Original: an infestation destroys the whole crop of a field or
+    // orchard and spreads to neighbouring fields with the same crop; growing
+    // the same crop in the same place makes it much likelier. Livestock
+    // sickness: isolate the herd. Chances, damage and spread: our estimates
+    // (a field: about once in 30 years on its own, twice that after a year of
+    // the same crop; a crop dies in five days).
+    "chancePerDay": 15, "repeatPercent": 100, "damagePerDay": 20,
+    "spreadRadius": 12, "spreadPercent": 15,
+    "sicknessChancePerDay": 15, "sickDays": 15, "sickLossPercent": 6
+  },
   "education": {
     // Task 12.1 (our improvement: schooling speeds up learning, it is not a
     // switch). Pupils from 10 to 15; full schooling after 20 000 ticks of
