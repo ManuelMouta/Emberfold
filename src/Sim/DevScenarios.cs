@@ -214,6 +214,24 @@ public static class DevScenarios
         Put(GameData.StockpileId, cx + 13, cy + 1, 5, 5);
         Put("crop_field", cx - 12, cy + 9, 8, 6);
 
+        // A house half built (no materials come, so it stays that way).
+        BuildingDef site = simulation.Data.Building("wooden_house");
+        if (simulation.Buildings.CheckPlacement(site, cx + 15, cy - 7, site.Width, site.Height) == PlacementResult.Ok)
+        {
+            int slot = simulation.Buildings.Add(site, cx + 15, cy - 7, site.Width, site.Height, 0, complete: false).Slot;
+            simulation.Buildings.SetState(slot, Buildings.BuildState.Building);
+            simulation.Buildings.AddLabor(slot, simulation.Buildings.LaborRequiredTicks(slot) / 2);
+        }
+
+        // A dirt road through the square.
+        for (int x = cx - 14; x <= cx + 18; x++)
+        {
+            if (grid.InBounds(x, cy - 2) && simulation.Buildings.Occupancy[grid.Index(x, cy - 2)] == 0)
+            {
+                grid.SetRoad(x, cy - 2, RoadKind.Dirt);
+            }
+        }
+
         // People of every age standing in the square between the rows.
         (int Dx, Villagers.Sex Sex, int Age)[] people =
         [

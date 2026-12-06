@@ -75,7 +75,7 @@ void fragment() {
 	vec3 n = FRONT_FACING ? world_normal : -world_normal;
 	float up = smoothstep(0.35, 0.8, part > 0.25 ? abs(world_normal.y) : n.y);
 	float cover = up * smoothstep(0.1, 0.6, snow_amount);
-	color = mix(color, vec3(0.60, 0.63, 0.68), cover);
+	color = mix(color, vec3(0.30, 0.325, 0.37), cover);
 
 	// Marked for gathering: a warm highlight that pulses gently; grey when out of reach.
 	if (mark > 1.5) {

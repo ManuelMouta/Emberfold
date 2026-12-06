@@ -337,19 +337,23 @@ public static class TextureLibrary
     /// <summary>A conifer bough seen from above: needles fanning from a central twig (alpha cut-out).</summary>
     private static (Color, float) Needles(float u, float v)
     {
-        // The twig runs along v at u = 0.5; needles slant outwards and forwards.
+        // The twig runs along v at u = 0.5 (v = 0 at the trunk). The bough is a
+        // solid fan, widest a third of the way out and pointed at the tip, with
+        // a comb of needles along its edge and darker gaps between sprays.
         float side = MathF.Abs(u - 0.5f) * 2f;
-        float along = v + (side * 0.35f);
-        float needle = MathF.Abs(MathF.Sin(along * MathF.PI * 22f));
-        float ragged = Fbm(u, v, 24, 2, 34);
-        float reach = 0.55f + (ragged * 0.45f) - (v * 0.35f);
-        float alpha = side < reach ? Smooth(0.25f, 0.6f, needle + ((1f - side) * 0.5f)) : 0f;
-        alpha = MathF.Max(alpha, Smooth(0.07f, 0.03f, side));
+        float along = v + (side * 0.3f);
+        float comb = MathF.Abs(MathF.Sin(along * MathF.PI * 26f));
+        float shape = MathF.Min(Smooth(0.0f, 0.3f, v + 0.05f), Smooth(1.02f, 0.45f, v));
+        float ragged = Fbm(u, v, 20, 2, 34);
+        float reach = shape * (0.72f + (ragged * 0.2f) + (comb * 0.16f));
+        float alpha = side < reach ? 1f : 0f;
+        float spray = MathF.Abs(MathF.Sin(along * MathF.PI * 6.5f));
         float tone = Fbm(u, v, 12, 2, 35);
-        var green = Mix(new Color(0.10f, 0.25f, 0.13f), new Color(0.20f, 0.40f, 0.20f), tone);
-        Color c = Mix(new Color(0.25f, 0.18f, 0.11f), green, Smooth(0.03f, 0.08f, side)) * (1.05f - (side * 0.3f));
+        var green = Mix(new Color(0.06f, 0.17f, 0.09f), new Color(0.15f, 0.32f, 0.16f), (tone * 0.6f) + (comb * 0.4f));
+        Color c = green * (0.6f + (spray * 0.45f)) * (1.1f - (side * 0.35f));
+        c = Mix(new Color(0.22f, 0.16f, 0.10f), c, Smooth(0.02f, 0.07f, side));
         c.A = alpha;
-        return (c, alpha * (1f - (side * 0.6f)));
+        return (c, (spray * 0.5f) + ((1f - side) * 0.5f));
     }
 
     /// <summary>Natural rock: grainy, cracked, with lichen; nearly white so the tint sets the stone.</summary>

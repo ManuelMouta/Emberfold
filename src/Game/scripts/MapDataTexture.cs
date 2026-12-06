@@ -15,12 +15,13 @@ namespace Banished2.Game;
 /// <item>R: soil fertility, 0..255 (0 = not farmable).</item>
 /// <item>G: walkability, 0 = blocked, otherwise 255 for the cheapest ground and lower for slower ground.</item>
 /// <item>B: road kind × 100 (100 dirt road, 200 wooden bridge).</item>
-/// <item>A: worn ground, 255 under buildings and yards (the shader blends it into packed earth).</item>
+/// <item>A: worn ground, 255 under buildings and yards (the shader blends it into packed earth), 128 on crop fields (tilled soil).</item>
 /// </list>
 /// </remarks>
 public sealed class MapDataTexture
 {
     private const double MinUploadInterval = 0.25;
+    private const byte FieldGround = 128;
 
     private readonly WorldGrid _grid;
     private readonly NavMap _nav;
@@ -94,7 +95,13 @@ public sealed class MapDataTexture
                 _pixels[p + 1] = cost == NavMap.Blocked ? (byte)0 : (byte)Math.Clamp(255 - ((cost - NavMap.BaseCost) * 10), 40, 255);
                 _pixels[p + 2] = (byte)(_grid.Road[index] * 100); // 100 dirt road, 200 bridge
                 int building = _buildings.BuildingAt(index);
-                _pixels[p + 3] = building >= 0 && !_buildings.DefOf(building).IsField && _buildings.DefOf(building).BecomesRoad == RoadKind.None ? (byte)255 : (byte)0;
+                byte ground = 0;
+                if (building >= 0 && _buildings.DefOf(building).BecomesRoad == RoadKind.None)
+                {
+                    ground = _buildings.DefOf(building).IsField ? FieldGround : (byte)255;
+                }
+
+                _pixels[p + 3] = ground;
             }
         }
 

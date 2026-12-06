@@ -44,6 +44,157 @@ public static class BuildingModels
         return mesh;
     }
 
+    /// <summary>Kinds of goods pile drawn on stockpiles.</summary>
+    public enum Pile
+    {
+        Logs,
+        Stone,
+        Iron,
+        Firewood,
+        Other,
+    }
+
+    private static readonly ArrayMesh?[] Piles = new ArrayMesh?[5];
+
+    /// <summary>A full pile of goods filling one cell (0..1), to be squashed in y when part full.</summary>
+    public static ArrayMesh GoodsPile(Pile kind)
+    {
+        if (Piles[(int)kind] is { } cached)
+        {
+            return cached;
+        }
+
+        var b = new ModelBuilder();
+        switch (kind)
+        {
+            case Pile.Logs:
+                b.At(new Vector3(0.08f, 0f, 0.05f), () => LogPile(b, 0.86f, 3));
+                break;
+            case Pile.Firewood:
+                b.At(new Vector3(0.12f, 0f, 0.1f), () => FirewoodStack(b, 0.36f, 0.8f, 0.62f));
+                b.At(new Vector3(0.54f, 0f, 0.1f), () => FirewoodStack(b, 0.36f, 0.8f, 0.5f));
+                break;
+            case Pile.Stone:
+            case Pile.Iron:
+            {
+                Color tint = kind == Pile.Stone ? new Color(0.62f, 0.61f, 0.58f) : new Color(0.55f, 0.33f, 0.24f);
+                b.Scale = 1.2f;
+                (Vector3 P, Vector3 R)[] rocks =
+                [
+                    (new Vector3(0.3f, 0.14f, 0.3f), new Vector3(0.24f, 0.16f, 0.2f)), (new Vector3(0.7f, 0.13f, 0.32f), new Vector3(0.2f, 0.15f, 0.22f)),
+                    (new Vector3(0.32f, 0.13f, 0.7f), new Vector3(0.22f, 0.15f, 0.2f)), (new Vector3(0.7f, 0.14f, 0.7f), new Vector3(0.22f, 0.16f, 0.21f)),
+                    (new Vector3(0.5f, 0.36f, 0.5f), new Vector3(0.24f, 0.15f, 0.22f)), (new Vector3(0.52f, 0.14f, 0.5f), new Vector3(0.2f, 0.14f, 0.2f)),
+                    (new Vector3(0.38f, 0.34f, 0.3f), new Vector3(0.15f, 0.11f, 0.14f)), (new Vector3(0.66f, 0.33f, 0.68f), new Vector3(0.16f, 0.11f, 0.15f)),
+                ];
+                uint seed = 60;
+                foreach ((Vector3 p, Vector3 r) in rocks)
+                {
+                    float tone = 0.85f + ((seed % 4) * 0.07f);
+                    b.Blob(p, r, 3, 6, Surface.Rock, tint * tone, seed++, 0.25f);
+                }
+
+                break;
+            }
+
+            default:
+                b.At(new Vector3(0.3f, 0f, 0.32f), 10f, () => Crate(b, 0.46f));
+                b.At(new Vector3(0.72f, 0f, 0.3f), () => Barrel(b));
+                b.At(new Vector3(0.3f, 0f, 0.74f), 40f, () => Sack(b));
+                b.At(new Vector3(0.68f, 0f, 0.72f), 110f, () => Sack(b));
+                b.At(new Vector3(0.32f, 0.46f, 0.34f), 30f, () => Crate(b, 0.3f));
+                break;
+        }
+
+        return Piles[(int)kind] = b.ToMesh();
+    }
+
+    /// <summary>The edge of a stockpile: a kerb of logs around the yard, with corner stakes.</summary>
+    public static ArrayMesh StockpileYard(int width, int height)
+    {
+        var b = new ModelBuilder();
+        const float R = 0.07f;
+        var cut = CutWood;
+        b.Cylinder(new Vector3(0.05f, R, 0.05f), new Vector3(width - 0.05f, R, 0.05f), R, R, 6, Surface.Bark, caps: Surface.Plain, capTint: cut);
+        b.Cylinder(new Vector3(0.05f, R, height - 0.05f), new Vector3(width - 0.05f, R, height - 0.05f), R, R, 6, Surface.Bark, caps: Surface.Plain, capTint: cut);
+        b.Cylinder(new Vector3(0.05f, R, 0.12f), new Vector3(0.05f, R, height - 0.12f), R, R, 6, Surface.Bark, caps: Surface.Plain, capTint: cut);
+        b.Cylinder(new Vector3(width - 0.05f, R, 0.12f), new Vector3(width - 0.05f, R, height * 0.5f - 0.6f), R, R, 6, Surface.Bark, caps: Surface.Plain, capTint: cut);
+        b.Cylinder(new Vector3(width - 0.05f, R, height * 0.5f + 0.6f), new Vector3(width - 0.05f, R, height - 0.12f), R, R, 6, Surface.Bark, caps: Surface.Plain, capTint: cut);
+        foreach ((float x, float z) in (ReadOnlySpan<(float, float)>)[(0.05f, 0.05f), (width - 0.05f, 0.05f), (0.05f, height - 0.05f), (width - 0.05f, height - 0.05f)])
+        {
+            Post(b, x, z, 0f, 0.45f, 0.08f);
+        }
+
+        return b.ToMesh();
+    }
+
+    /// <summary>Scaffolding around a building site (unrotated footprint): poles, ledgers, braces, a walkway and a ladder.</summary>
+    public static ArrayMesh Scaffold(int width, int height)
+    {
+        var b = new ModelBuilder();
+        var pole = new Color(1.5f, 1.35f, 1.1f);
+        float x0 = 0.18f, x1 = width - 0.18f, z0 = 0.18f, z1 = height - 0.18f;
+        const float Top = 2.5f;
+        int spansX = Math.Max(1, (int)MathF.Round((x1 - x0) / 1.4f));
+        int spansZ = Math.Max(1, (int)MathF.Round((z1 - z0) / 1.4f));
+        for (int i = 0; i <= spansX; i++)
+        {
+            float x = Mathf.Lerp(x0, x1, (float)i / spansX);
+            b.Beam(new Vector3(x, 0f, z0), new Vector3(x, Top, z0), 0.07f, 0.07f, Surface.Timber, pole);
+            b.Beam(new Vector3(x, 0f, z1), new Vector3(x, Top, z1), 0.07f, 0.07f, Surface.Timber, pole);
+        }
+
+        for (int i = 1; i < spansZ; i++)
+        {
+            float z = Mathf.Lerp(z0, z1, (float)i / spansZ);
+            b.Beam(new Vector3(x0, 0f, z), new Vector3(x0, Top, z), 0.07f, 0.07f, Surface.Timber, pole);
+            b.Beam(new Vector3(x1, 0f, z), new Vector3(x1, Top, z), 0.07f, 0.07f, Surface.Timber, pole);
+        }
+
+        foreach (float y in (ReadOnlySpan<float>)[1.15f, 2.3f])
+        {
+            b.Beam(new Vector3(x0, y, z0), new Vector3(x1, y, z0), 0.05f, 0.06f, Surface.Timber, pole);
+            b.Beam(new Vector3(x0, y, z1), new Vector3(x1, y, z1), 0.05f, 0.06f, Surface.Timber, pole);
+            b.Beam(new Vector3(x0, y, z0), new Vector3(x0, y, z1), 0.05f, 0.06f, Surface.Timber, pole);
+            b.Beam(new Vector3(x1, y, z0), new Vector3(x1, y, z1), 0.05f, 0.06f, Surface.Timber, pole);
+        }
+
+        b.Beam(new Vector3(x0, 0f, z1), new Vector3(x0 + 1.3f, 1.15f, z1), 0.04f, 0.05f, Surface.Timber, pole);
+        b.Beam(new Vector3(x1, 0f, z0), new Vector3(x1 - 1.3f, 1.15f, z0), 0.04f, 0.05f, Surface.Timber, pole);
+        b.Box(new Vector3(x0, 1.18f, z1 - 0.02f), new Vector3(x1, 1.22f, z1 + 0.3f), Surface.Planks, bottom: true); // walkway
+        b.Beam(new Vector3(x1 - 0.5f, 0f, z1 + 0.55f), new Vector3(x1 - 0.5f, 1.3f, z1 + 0.3f), 0.04f, 0.04f, Surface.Timber, pole);
+        b.Beam(new Vector3(x1 - 0.2f, 0f, z1 + 0.55f), new Vector3(x1 - 0.2f, 1.3f, z1 + 0.3f), 0.04f, 0.04f, Surface.Timber, pole);
+        for (int i = 1; i <= 4; i++)
+        {
+            float t = i / 5f;
+            b.Beam(new Vector3(x1 - 0.5f, 1.3f * t, z1 + 0.55f - (0.25f * t)), new Vector3(x1 - 0.2f, 1.3f * t, z1 + 0.55f - (0.25f * t)), 0.03f, 0.03f, Surface.Timber, pole);
+        }
+
+        return b.ToMesh();
+    }
+
+    /// <summary>One cell of wooden bridge: deck planks across, rails on posts, and piles into the river bed. Centred on the cell, along x.</summary>
+    public static ArrayMesh BridgeDeck()
+    {
+        var b = new ModelBuilder { Scale = 1.2f };
+        for (int i = 0; i < 4; i++)
+        {
+            float x = -0.5f + (i * 0.25f);
+            float tone = 0.85f + ((i * 7 % 3) * 0.08f);
+            b.Box(new Vector3(x + 0.01f, -0.1f, -0.55f), new Vector3(x + 0.24f, 0f, 0.55f), Surface.Planks, new Color(tone, tone, tone), bottom: true);
+        }
+
+        foreach (float z in (ReadOnlySpan<float>)[-0.5f, 0.5f])
+        {
+            b.Beam(new Vector3(-0.5f, -0.16f, z), new Vector3(0.5f, -0.16f, z), 0.12f, 0.12f, Surface.Timber);
+            b.Beam(new Vector3(0f, -0.1f, z), new Vector3(0f, 0.5f, z), 0.08f, 0.08f, Surface.Timber);
+            b.Beam(new Vector3(-0.5f, 0.46f, z), new Vector3(0.5f, 0.46f, z), 0.06f, 0.07f, Surface.Timber);
+            b.Beam(new Vector3(-0.5f, 0.22f, z), new Vector3(0.5f, 0.22f, z), 0.04f, 0.05f, Surface.Timber);
+            b.Cylinder(new Vector3(0f, -1.8f, z * 0.9f), new Vector3(0f, -0.1f, z * 0.9f), 0.09f, 0.08f, 6, Surface.Bark);
+        }
+
+        return b.ToMesh();
+    }
+
     /// <summary>Where smoke rises from (chimney tops), in the model's space.</summary>
     public static Vector3[] SmokePoints(string id, int variant) =>
         Chimneys.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Vector3[]? points) ? points : [];

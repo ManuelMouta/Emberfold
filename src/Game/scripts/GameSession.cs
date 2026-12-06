@@ -28,6 +28,8 @@ public partial class GameSession : Node3D
     private TerrainPicker _picker = null!;
     private CameraRig _camera = null!;
     private DirectionalLight3D _sun = null!;
+    private const float BaseExposure = 1.05f;
+
     private WorldEnvironment _environment = null!;
     private MapDataTexture _mapData = null!;
     private GameUi _ui = null!;
@@ -191,6 +193,13 @@ public partial class GameSession : Node3D
         if (environment.SsaoEnabled ? _camera.Distance > 125f : _camera.Distance < 110f)
         {
             environment.SsaoEnabled = !environment.SsaoEnabled;
+        }
+
+        // Snow makes the whole scene bright: close the "iris" a little, as the eye would.
+        float exposure = BaseExposure * (1f - (0.45f * Mathf.Min(1f, Seasons.Current.Snow * 2f)));
+        if (Mathf.Abs(environment.TonemapExposure - exposure) > 0.004f)
+        {
+            environment.TonemapExposure = exposure;
         }
 
         // Two thresholds (hysteresis) so the models do not flicker at the boundary.
@@ -499,7 +508,7 @@ public partial class GameSession : Node3D
             AmbientLightColor = new Color(0.62f, 0.72f, 0.88f),
             AmbientLightEnergy = 0.5f,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
-            TonemapExposure = 1.05f,
+            TonemapExposure = BaseExposure,
 
             // Contact shadows where walls meet the ground, under eaves and between trees.
             SsaoEnabled = true,
@@ -516,7 +525,7 @@ public partial class GameSession : Node3D
             FogSkyAffect = 0f,
             AdjustmentEnabled = true,
             AdjustmentContrast = 1.08f,
-            AdjustmentSaturation = 1.06f,
+            AdjustmentSaturation = 0.96f,
         },
     };
 

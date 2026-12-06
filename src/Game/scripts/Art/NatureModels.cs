@@ -33,10 +33,10 @@ public static class NatureModels
         {
             float t = (float)tier / (tiers - 1);
             float y = Mathf.Lerp(0.95f, Height * 0.86f, t);
-            float reach = Mathf.Lerp(1.5f, 0.42f, Mathf.Pow(t, 0.85f));
-            float droop = Mathf.Lerp(0.55f, 0.2f, t) * reach;
-            float width = reach * (far ? 1.5f : 1.05f);
-            float shade = 0.78f + (0.3f * t);
+            float reach = Mathf.Lerp(1.65f, 0.5f, Mathf.Pow(t, 0.85f));
+            float droop = Mathf.Lerp(0.5f, 0.25f, t) * reach;
+            float width = reach * (far ? 1.7f : 1.25f);
+            float shade = 0.7f + (0.4f * t);
             var tint = new Color(shade, shade, shade);
             for (int i = 0; i < boughs; i++)
             {

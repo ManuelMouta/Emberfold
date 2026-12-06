@@ -63,10 +63,13 @@ void fragment() {
 	float tuft = n_near.b * 0.6 + n_near.g * 0.4;
 	vec3 lush = vec3(0.042, 0.092, 0.022);
 	vec3 dry = vec3(0.105, 0.112, 0.040);
-	vec3 meadow = mix(lush, dry, clamp(broad * 1.5 - 0.3 + (mottle - 0.5) * 0.7, 0.0, 1.0));
-	meadow = mix(meadow, base * 0.4, 0.2);
-	float clumps = smoothstep(0.35, 0.75, n_mid.b);
-	meadow *= (0.62 + 0.55 * tuft) * (0.86 + 0.22 * clumps);
+	vec3 meadow = mix(lush, dry, clamp(broad * 1.6 - 0.35 + (mottle - 0.5) * 1.1, 0.0, 1.0));
+	meadow = mix(meadow, base * 0.4, 0.15);
+	// Tussocks: darker clumps with lighter grass between, and a few bare specks.
+	float clumps = smoothstep(0.38, 0.62, n_mid.b);
+	float blades = texture(noise_tex, p * vec2(0.9, 0.35)).b;
+	meadow *= (0.46 + 0.62 * tuft) * (0.62 + 0.5 * clumps) * (0.8 + 0.36 * blades);
+	meadow = mix(meadow, vec3(0.16, 0.13, 0.07), smoothstep(0.70, 0.78, n_mid.g) * 0.35);
 	vec3 bare = base * (0.8 + 0.35 * n_mid.r + 0.12 * (n_near.b - 0.5));
 	base = mix(bare, meadow, grassiness);
 	vec3 autumn_tint = base * vec3(1.35, 1.0, 0.55);
@@ -77,10 +80,10 @@ void fragment() {
 	// Snow: patchy at first, then full cover; less on steep slopes and none on water.
 	float above_water = smoothstep(-0.05, 0.15, world_pos.y);
 	float flatness = smoothstep(0.55, 0.85, world_normal.y);
-	float patches = texture(noise_tex, world_pos.xz * 0.0155).r;
-	float cover = smoothstep(patches * 0.8, patches * 0.8 + 0.25, snow_amount * 1.15) * flatness * above_water;
+	float patches = texture(noise_tex, world_pos.xz * 0.0155).r * 0.8 + (n_mid.g - 0.5) * 0.22 + (n_near.b - 0.5) * 0.08;
+	float cover = smoothstep(patches, patches + 0.09, snow_amount * 1.15) * flatness * above_water;
 	// Linear albedo: brighter values blow out under the sun with filmic tonemapping.
-	vec3 snow = vec3(0.60, 0.63, 0.68);
+	vec3 snow = vec3(0.30, 0.325, 0.37) * (0.9 + 0.2 * n_mid.r) * (0.96 + 0.08 * n_near.b);
 	color = mix(color, snow, cover);
 
 	vec2 uv = (floor(world_pos.xz) + 0.5) / map_size;
@@ -96,6 +99,13 @@ void fragment() {
 	vec3 dirt = vec3(0.21, 0.155, 0.095) * (0.75 + 0.4 * n_mid.r + 0.25 * (n_near.b - 0.5));
 	dirt = mix(dirt, vec3(0.30, 0.27, 0.22), smoothstep(0.66, 0.74, n_near.g) * 0.5); // pebbles
 	color = mix(color, dirt, worn * (1.0 - cover * 0.6));
+
+	// Crop fields: tilled soil in three ridges per cell, running along X; snow fills the furrows first.
+	float field = step(0.4, data.a) * step(data.a, 0.6) * above_water;
+	float ridge = sin(p.y * 18.8496 - 1.5708 + (n_near.g - 0.5) * 1.4) * 0.5 + 0.5;
+	vec3 soil = vec3(0.115, 0.074, 0.043) * (0.55 + 0.5 * ridge) * (0.78 + 0.45 * n_mid.r) * (0.9 + 0.3 * n_near.b);
+	soil = mix(soil, snow, cover * (0.6 + 0.35 * (1.0 - ridge)));
+	color = mix(color, soil, field);
 	if (overlay_mode == 1) {
 		// Red (poor) through yellow to green (rich); grey where nothing can grow.
 		float fertility = data.r;

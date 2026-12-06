@@ -6,7 +6,7 @@ using Godot;
 namespace Banished2.Game;
 
 /// <summary>
-/// Draws the crops on every field: one tuft per sown cell, growing taller as
+/// Draws the crops on every field (the tilled soil is the terrain shader's): one clump per sown cell, growing taller as
 /// the crop gathers degree-days, green while it grows and golden when ripe,
 /// brown when frost killed it, and short stubble once reaped. Fields change
 /// slowly, so the whole MultiMesh is rebuilt a few times a second.
@@ -23,12 +23,8 @@ public partial class FieldView : Node3D
 
     private Simulation _simulation = null!;
     private TerrainPicker _picker = null!;
-    private static readonly Color Soil = new(0.45f, 0.33f, 0.22f);
-
     private MultiMeshInstance3D _node = null!;
-    private MultiMeshInstance3D _soil = null!;
     private float[] _buffer = [];
-    private float[] _soilBuffer = [];
     private double _sinceRebuild = RebuildSeconds;
 
     public void Setup(Simulation simulation, TerrainPicker picker)
@@ -42,28 +38,12 @@ public partial class FieldView : Node3D
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                 UseColors = true,
-                Mesh = MeshLibrary.CropTuft(),
+                Mesh = Art.CropModels.Cereal(),
                 CustomAabb = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height)),
             },
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.95f },
+            MaterialOverride = Art.ArtMaterials.Model,
         };
         AddChild(_node);
-
-        // Ploughed ground, one tile per cell so it follows the slope of the land.
-        _soil = new MultiMeshInstance3D
-        {
-            Name = "Soil",
-            Multimesh = new MultiMesh
-            {
-                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                UseColors = true,
-                Mesh = new BoxMesh { Size = new Vector3(1f, 0.06f, 1f) },
-                CustomAabb = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height)),
-            },
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-        AddChild(_soil);
     }
 
     public override void _Process(double delta)
@@ -83,7 +63,6 @@ public partial class FieldView : Node3D
         BuildingStore buildings = _simulation.Buildings;
         FarmingConfig farming = _simulation.Data.Config.Farming;
         int count = 0;
-        int tiles = 0;
         for (int field = 0; field < buildings.Slots.HighWater; field++)
         {
             if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.DefOf(field).IsField)
@@ -99,21 +78,11 @@ public partial class FieldView : Node3D
             Color crop = dead ? Dead : Young.Lerp(Ripe, Mathf.SmoothStep(0.6f, 1f, growth));
             float health = buildings.CropHealth(field) / 100f;
             crop = crop.Lerp(Dead, (1f - health) * 0.6f);
-            int area = buildings.Area(field);
             EnsureCapacity(count + planted);
-            EnsureSoilCapacity(tiles + area);
-            for (int number = 0; number < area; number++)
-            {
-                int tile = buildings.FieldCell(field, number);
-                float tx = (tile % _simulation.Grid.Width) + 0.5f;
-                float tz = (tile / _simulation.Grid.Width) + 0.5f;
-                WriteTo(_soilBuffer, tiles++, tx, _picker.HeightAt(tx, tz) + 0.01f, tz, 1f, Soil);
-            }
-
             for (int number = 0; number < planted; number++)
             {
                 bool reaped = number < harvested;
-                float height = reaped ? 0.08f : dead ? 0.25f : 0.08f + (0.62f * growth);
+                float height = reaped ? 0.10f : dead ? 0.28f : 0.10f + (0.75f * growth);
                 int cell = buildings.FieldCell(field, number);
                 float x = (cell % _simulation.Grid.Width) + 0.5f;
                 float z = (cell / _simulation.Grid.Width) + 0.5f;
@@ -122,7 +91,6 @@ public partial class FieldView : Node3D
         }
 
         Upload(_node.Multimesh, _buffer, count);
-        Upload(_soil.Multimesh, _soilBuffer, tiles);
     }
 
     private static void Upload(MultiMesh multimesh, float[] buffer, int count)
@@ -153,20 +121,6 @@ public partial class FieldView : Node3D
         buffer[o + 13] = color.G;
         buffer[o + 14] = color.B;
         buffer[o + 15] = 1f;
-    }
-
-    private void EnsureSoilCapacity(int capacity)
-    {
-        if (_soil.Multimesh.InstanceCount >= capacity)
-        {
-            return;
-        }
-
-        int size = Math.Max(capacity, Math.Max(256, _soil.Multimesh.InstanceCount * 2));
-        float[] buffer = new float[size * Floats];
-        Array.Copy(_soilBuffer, buffer, Math.Min(_soilBuffer.Length, buffer.Length));
-        _soilBuffer = buffer;
-        _soil.Multimesh.InstanceCount = size;
     }
 
     private void EnsureCapacity(int capacity)

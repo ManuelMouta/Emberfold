@@ -107,6 +107,8 @@ public partial class BenchmarkRunner : Node
             session.SetHudVisible(false);
             (int artX, int artZ) = Sim.DevScenarios.AddArtVillage(session.Simulation);
             _steps.Add(Step.Photo("arte-pessoas", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-obra", artX + 14, artZ - 2, 17f, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-campo", artX - 8, artZ + 11, 13f, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-aldeia", artX, artZ, 42f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-casas", artX - 6, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-celeiro", artX - 8, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));

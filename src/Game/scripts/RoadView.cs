@@ -25,9 +25,9 @@ public partial class RoadView : Node3D
             Multimesh = new MultiMesh
             {
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = MeshLibrary.BridgeDeck(),
+                Mesh = Art.BuildingModels.BridgeDeck(),
             },
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f },
+            MaterialOverride = Art.ArtMaterials.Model,
         };
         AddChild(_decks);
     }

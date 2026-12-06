@@ -14,18 +14,16 @@ namespace Banished2.Game;
 public partial class BuildingView : Node3D
 {
     private const double GoodsRefreshSeconds = 0.5;
-    private const float StackHeight = 0.7f;
 
     private readonly Dictionary<int, Entry> _entries = [];
     private Simulation _simulation = null!;
     private TerrainPicker _picker = null!;
     private Mesh _cart = null!;
-    private Mesh _stackMesh = null!;
-    private StandardMaterial3D _material = null!;
-    private StandardMaterial3D _platformMaterial = null!;
     private StandardMaterial3D _ghostMaterial = null!;
     private StandardMaterial3D _roadSiteMaterial = null!;
-    private Color[] _resourceColors = [];
+    private const int PileKinds = 5;
+    private static readonly StringName RevealHeight = "reveal_height";
+    private int[] _pileOfResource = [];
     private int _seenVersion = -1;
     private double _sinceGoods = GoodsRefreshSeconds;
 
@@ -34,9 +32,6 @@ public partial class BuildingView : Node3D
         _simulation = simulation;
         _picker = picker;
         _cart = Art.BuildingModels.Get(GameData.SettlersCartId, 3, 2, 0)!;
-        _stackMesh = MeshLibrary.GoodsStack();
-        _material = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f };
-        _platformMaterial = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.43f, 0.28f), Roughness = 1f };
         _ghostMaterial = new StandardMaterial3D
         {
             AlbedoColor = new Color(0.55f, 0.75f, 0.95f, 0.35f),
@@ -51,18 +46,17 @@ public partial class BuildingView : Node3D
         };
 
         GameData data = simulation.Data;
-        _resourceColors = new Color[data.Resources.Count];
-        for (int i = 0; i < _resourceColors.Length; i++)
+        _pileOfResource = new int[data.Resources.Count];
+        for (int i = 0; i < _pileOfResource.Length; i++)
         {
-            _resourceColors[i] = data.Resources[i].Id switch
+            _pileOfResource[i] = (int)(data.Resources[i].Id switch
             {
-                "log" => new Color(0.45f, 0.31f, 0.18f),
-                "stone" => new Color(0.62f, 0.62f, 0.6f),
-                "iron" => new Color(0.48f, 0.3f, 0.22f),
-                "firewood" => new Color(0.62f, 0.47f, 0.3f),
-                "tool" => new Color(0.5f, 0.52f, 0.55f),
-                _ => new Color(0.75f, 0.6f, 0.35f),
-            };
+                "log" => Art.BuildingModels.Pile.Logs,
+                "stone" => Art.BuildingModels.Pile.Stone,
+                "iron" => Art.BuildingModels.Pile.Iron,
+                "firewood" => Art.BuildingModels.Pile.Firewood,
+                _ => Art.BuildingModels.Pile.Other,
+            });
         }
     }
 
@@ -129,6 +123,7 @@ public partial class BuildingView : Node3D
         var origin = new Vector3(-modelWidth * 0.5f, 0f, -modelHeight * 0.5f);
 
         Node3D? model = null;
+        var smoke = new List<GpuParticles3D>();
         if (state == BuildState.Clearing || def.BecomesRoad != RoadKind.None)
         {
             // Planned: a translucent footprint until the ground is clear (roads and bridges until finished).
@@ -151,40 +146,49 @@ public partial class BuildingView : Node3D
             model = instance;
             if (state == BuildState.Building)
             {
-                pivot.AddChild(new MeshInstance3D { Mesh = MeshLibrary.Scaffold(modelWidth, modelHeight), MaterialOverride = _material, Position = origin });
-                instance.Scale = new Vector3(1f, Math.Max(0.04f, buildings.Progress(slot)), 1f);
+                // The building shows from the ground up as the work advances, inside its scaffolding.
+                pivot.AddChild(new MeshInstance3D { Mesh = Art.BuildingModels.Scaffold(modelWidth, modelHeight), MaterialOverride = Art.ArtMaterials.Model, Position = origin });
+                instance.SetInstanceShaderParameter(RevealHeight, RevealAt(buildings.Progress(slot)));
+            }
+            else
+            {
+                foreach (Vector3 point in Art.BuildingModels.SmokePoints(def.Id, slot))
+                {
+                    GpuParticles3D plume = Art.Smoke.Create();
+                    plume.Position = origin + point;
+                    pivot.AddChild(plume);
+                    smoke.Add(plume);
+                }
             }
         }
-        else if (!def.IsField)
+        else if (!def.IsField && state == BuildState.Complete)
         {
-            // Flat buildings: stockpile planks. (Fields draw their ploughed soil cell by cell in FieldView.)
-            root.AddChild(new MeshInstance3D
-            {
-                Mesh = new BoxMesh { Size = new Vector3(width - 0.1f, 0.06f, height - 0.1f) },
-                MaterialOverride = _platformMaterial,
-                Position = new Vector3(width * 0.5f, 0.03f, height * 0.5f),
-            });
+            // Stockpiles: the yard itself is packed earth (terrain shader); a kerb of logs marks its edge.
+            root.AddChild(new MeshInstance3D { Mesh = Art.BuildingModels.StockpileYard(width, height), MaterialOverride = Art.ArtMaterials.Model });
         }
 
-        MultiMeshInstance3D? goods = null;
+        MultiMeshInstance3D[]? goods = null;
         if (def.StorageCapacityPerCell > 0 && state == BuildState.Complete)
         {
-            goods = new MultiMeshInstance3D
+            goods = new MultiMeshInstance3D[PileKinds];
+            for (int kind = 0; kind < PileKinds; kind++)
             {
-                Multimesh = new MultiMesh
+                goods[kind] = new MultiMeshInstance3D
                 {
-                    TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                    UseColors = true,
-                    Mesh = _stackMesh,
-                    InstanceCount = width * height,
-                    VisibleInstanceCount = 0,
-                },
-                MaterialOverride = _material,
-            };
-            root.AddChild(goods);
+                    Multimesh = new MultiMesh
+                    {
+                        TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                        Mesh = Art.BuildingModels.GoodsPile((Art.BuildingModels.Pile)kind),
+                        InstanceCount = width * height,
+                        VisibleInstanceCount = 0,
+                    },
+                    MaterialOverride = Art.ArtMaterials.Model,
+                };
+                root.AddChild(goods[kind]);
+            }
         }
 
-        var entry = new Entry(root, goods, model, buildings.Slots.IdOf(slot).Generation, state);
+        var entry = new Entry(root, goods, model, [.. smoke], buildings.Slots.IdOf(slot).Generation, state);
         UpdateGoods(slot, entry);
         return entry;
     }
@@ -193,9 +197,20 @@ public partial class BuildingView : Node3D
     private void UpdateGoods(int slot, Entry entry)
     {
         // Buildings under construction rise as the work advances.
-        if (entry.State == BuildState.Building && entry.Model is { } model && _simulation.Buildings.Slots.IsAlive(slot))
+        if (entry.State == BuildState.Building && entry.Model is MeshInstance3D model && _simulation.Buildings.Slots.IsAlive(slot))
         {
-            model.Scale = new Vector3(1f, Math.Max(0.04f, _simulation.Buildings.Progress(slot)), 1f);
+            model.SetInstanceShaderParameter(RevealHeight, RevealAt(_simulation.Buildings.Progress(slot)));
+        }
+
+        // Chimneys smoke when the fire is lit (houses) or someone works there.
+        if (entry.Smoke.Length > 0 && _simulation.Buildings.Slots.IsAlive(slot))
+        {
+            BuildingStore store = _simulation.Buildings;
+            bool lit = store.DefOf(slot).IsHouse ? store.HeatOf(slot) > 0 : _simulation.Villagers.WorkersAt(slot) > 0;
+            foreach (GpuParticles3D plume in entry.Smoke)
+            {
+                plume.Emitting = lit;
+            }
         }
 
         if (entry.Goods is null)
@@ -216,29 +231,49 @@ public partial class BuildingView : Node3D
         float exactStacks = fill * cells;
         int stacks = Math.Min(cells, Mathf.CeilToInt(exactStacks));
 
-        int dominant = 0;
-        int dominantWeight = -1;
-        for (int r = 0; r < _resourceColors.Length; r++)
+        // Cells are shared between the kinds of goods by weight, in a fixed order.
+        Span<int> weights = stackalloc int[PileKinds];
+        int total = 0;
+        for (int r = 0; r < _pileOfResource.Length; r++)
         {
             int weight = buildings.AmountOf(slot, r) * _simulation.Data.Resources[r].Weight;
-            if (weight > dominantWeight)
-            {
-                dominantWeight = weight;
-                dominant = r;
-            }
+            weights[_pileOfResource[r]] += weight;
+            total += weight;
         }
 
-        MultiMesh multimesh = entry.Goods.Multimesh;
-        for (int i = 0; i < stacks; i++)
+        int cell = 0;
+        for (int kind = 0; kind < PileKinds; kind++)
         {
-            float heightScale = i == stacks - 1 ? Math.Max(0.2f, exactStacks - (stacks - 1)) : 1f;
-            var basis = Basis.Identity.Scaled(new Vector3(1f, StackHeight * heightScale, 1f));
-            multimesh.SetInstanceTransform(i, new Transform3D(basis, new Vector3(i % width, 0f, i / width)));
-            multimesh.SetInstanceColor(i, _resourceColors[dominant]);
+            MultiMesh multimesh = entry.Goods[kind].Multimesh;
+            int count = 0;
+            if (total > 0 && weights[kind] > 0)
+            {
+                int share = kind == LastKind(weights) ? stacks - cell : Math.Min(stacks - cell, Math.Max(1, (int)MathF.Round((float)weights[kind] / total * stacks)));
+                for (int i = 0; i < share; i++, cell++, count++)
+                {
+                    float heightScale = cell == stacks - 1 ? Math.Max(0.25f, exactStacks - (stacks - 1)) : 1f;
+                    var basis = Basis.Identity.Scaled(new Vector3(1f, heightScale, 1f));
+                    multimesh.SetInstanceTransform(count, new Transform3D(basis, new Vector3(cell % width, 0f, cell / width)));
+                }
+            }
+
+            multimesh.VisibleInstanceCount = count;
+        }
+    }
+
+    private static int LastKind(ReadOnlySpan<int> weights)
+    {
+        int last = 0;
+        for (int kind = 0; kind < weights.Length; kind++)
+        {
+            last = weights[kind] > 0 ? kind : last;
         }
 
-        multimesh.VisibleInstanceCount = stacks;
+        return last;
     }
+
+    /// <summary>Height (in the model's space) below which a building under construction shows.</summary>
+    private static float RevealAt(float progress) => 0.25f + (progress * 4.6f);
 
     private float GroundHeight(int x, int y, int width, int height)
     {
@@ -254,5 +289,5 @@ public partial class BuildingView : Node3D
         return sum / (width * height);
     }
 
-    private sealed record Entry(Node3D Root, MultiMeshInstance3D? Goods, Node3D? Model, int Generation, BuildState State);
+    private sealed record Entry(Node3D Root, MultiMeshInstance3D[]? Goods, Node3D? Model, GpuParticles3D[] Smoke, int Generation, BuildState State);
 }
