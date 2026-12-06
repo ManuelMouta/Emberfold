@@ -39,7 +39,7 @@ public class ReferenceBotTests
             houses += simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsHouse(b) ? 1 : 0;
         }
 
-        Assert.Equal(4, houses);
+        Assert.True(houses >= 4, $"houses: {houses}"); // one per family, and more for new couples
         Assert.True(gatherers > 0, "The gatherer's hut should be working.");
         int firewood = simulation.Data.Resource("firewood").Index;
         Assert.True(simulation.Buildings.TotalStock(firewood) + HouseFirewood(simulation) > 0, "Firewood ran out.");
@@ -90,6 +90,44 @@ public class ReferenceBotTests
         Assert.True(wheatIn > 600, $"wheat harvested: {wheatIn}");
         Assert.True(simulation.Villagers.Store.CountWith(Profession.Gatherer) > 0);
         Assert.True(venisonIn > 0, "The hunter should have brought in meat.");
+    }
+
+    /// <summary>
+    /// Phase 6 criterion: the reference plan grows a village for five years.
+    /// The original's hard start (4 families) reaches about 40; the easier
+    /// starts have more families and grow in proportion (about 10 people per
+    /// starting family), with nobody starving or freezing.
+    /// </summary>
+    [Theory]
+    [InlineData("hard", 2UL, 32, 48)]
+    [InlineData("hard", 4UL, 32, 48)]
+    [InlineData("hard", 10UL, 32, 48)]
+    [InlineData("medium", 2UL, 40, 60)]
+    [InlineData("medium", 4UL, 40, 60)]
+    [InlineData("easy", 2UL, 48, 72)]
+    [InlineData("easy", 5UL, 48, 72)]
+    public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most)
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));
+        var bot = new ReferenceBot();
+        int deaths = 0;
+        int births = 0;
+        for (int i = 0; i <= 5 * TicksPerYear; i++)
+        {
+            bot.Update(simulation);
+            simulation.Tick();
+            foreach (SimEvent e in simulation.Events.Pending)
+            {
+                deaths += e.Type == SimEventType.VillagerDied && e.B != (int)DeathCause.OldAge ? 1 : 0;
+                births += e.Type == SimEventType.VillagerBorn ? 1 : 0;
+            }
+
+            simulation.Events.Clear();
+        }
+
+        Assert.Equal(0, deaths);
+        Assert.True(births > 15, $"births: {births}");
+        Assert.InRange(simulation.Villagers.Store.Slots.Count, least, most);
     }
 
     private static int HouseFirewood(Simulation simulation)

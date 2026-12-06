@@ -90,6 +90,7 @@ public sealed partial class VillagerSystem
         Store.Family[slot] = family >= 0 ? family : NewFamily();
         Store.Sex[slot] = sex;
         Store.BirthTick[slot] = tick - (age * TicksPerYear / Population.AgesPerYear);
+        SetAllSkills(slot, age >= Population.AdultAge ? Skills.StartingSkill : 0);
         InitNeeds(slot);
         Store.NextDecisionTick[slot] = tick + (slot % _config.IdleRecheckTicks);
         (Store.PreviousX[slot], Store.PreviousY[slot]) = Position(slot);
@@ -136,6 +137,7 @@ public sealed partial class VillagerSystem
             int baby = SpawnPerson(store.FamilyName[mother], store.FromCell[mother], tick, store.Family[mother], sex, 0).Slot;
             store.Home[baby] = store.Home[mother];
             store.HomeGeneration[baby] = store.HomeGeneration[mother];
+            Inherit(baby, mother);
             Events.Add(new SimEvent(SimEventType.VillagerBorn, tick, (store.FirstName[baby] << 16) | store.FamilyName[baby], mother));
         }
     }

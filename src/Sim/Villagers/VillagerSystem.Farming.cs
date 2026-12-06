@@ -99,13 +99,14 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (!WorksThisTick(slot, tick))
+        int units = WorkUnits(slot);
+        if (units == 0)
         {
             return;
         }
 
-        WearTool(slot);
-        if (--store.ActionData1[front] > 0)
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
         {
             return;
         }
@@ -130,13 +131,14 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (!WorksThisTick(slot, tick))
+        int units = WorkUnits(slot);
+        if (units == 0)
         {
             return;
         }
 
-        WearTool(slot);
-        if (--store.ActionData1[front] > 0)
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
         {
             return;
         }
@@ -146,12 +148,12 @@ public sealed partial class VillagerSystem
         int harvested = _buildings.CropHarvested(field);
         int cell = _buildings.FieldCell(field, harvested);
         int fertility = _grid.Fertility[cell];
-        int units = FarmingSystem.CellYield(farming, fertility, _buildings.CropHealth(field), Climate?.Summer ?? SummerKind.Normal);
-        int stored = _buildings.Deposit(field, farming.CropIndex, units);
-        if (stored < units && store.CarryAmount[slot] == 0)
+        int crop = FarmingSystem.CellYield(farming, fertility, _buildings.CropHealth(field), Climate?.Summer ?? SummerKind.Normal);
+        int stored = _buildings.Deposit(field, farming.CropIndex, crop);
+        if (stored < crop && store.CarryAmount[slot] == 0)
         {
             store.CarryResource[slot] = farming.CropIndex;
-            store.CarryAmount[slot] = units - stored;
+            store.CarryAmount[slot] = crop - stored;
         }
 
         _grid.SetFertility(cell, Math.Max(farming.MinFertility, fertility - farming.HarvestFertilityCost));

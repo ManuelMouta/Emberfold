@@ -110,7 +110,8 @@ public sealed partial class VillagerSystem
     /// <summary>
     /// Matches workers to workplaces: drops workers of buildings that are
     /// gone or over their limit (latest first), then fills each workplace in
-    /// slot order with labourers in slot order. Run daily and after changes.
+    /// slot order with the free labourers most skilled in its profession.
+    /// Run daily and after changes.
     /// </summary>
     private void AssignWorkers()
     {
@@ -152,7 +153,6 @@ public sealed partial class VillagerSystem
             }
         }
 
-        int nextLaborer = 0;
         for (int building = 0; building < _buildings.Slots.HighWater; building++)
         {
             if (!_buildings.Slots.IsAlive(building) || !_buildings.IsWorkplace(building))
@@ -164,20 +164,15 @@ public sealed partial class VillagerSystem
             int generation = _buildings.Slots.IdOf(building).Generation;
             while (_assigned[building] < _buildings.WorkerLimit(building))
             {
-                while (nextLaborer < store.Slots.HighWater
-                    && !(store.Slots.IsAlive(nextLaborer) && store.Profession[nextLaborer] == Profession.Laborer && IsWorkingAdult(nextLaborer)))
-                {
-                    nextLaborer++;
-                }
-
-                if (nextLaborer >= store.Slots.HighWater)
+                int worker = MostSkilledLaborer(profession);
+                if (worker < 0)
                 {
                     return; // nobody left to assign
                 }
 
-                store.Profession[nextLaborer] = profession;
-                store.Workplace[nextLaborer] = building;
-                store.WorkplaceGeneration[nextLaborer] = generation;
+                store.Profession[worker] = profession;
+                store.Workplace[worker] = building;
+                store.WorkplaceGeneration[worker] = generation;
                 _assigned[building]++;
             }
         }
@@ -191,16 +186,34 @@ public sealed partial class VillagerSystem
 
     // --- Tools -------------------------------------------------------------------
 
-    /// <summary>With a tool every tick counts; without one, only some do.</summary>
-    private bool WorksThisTick(int slot, long tick) =>
-        Store.ToolWear[slot] > 0 || (tick + slot) % _config.NoToolWorkEvery == 0;
-
-    private void WearTool(int slot)
+    /// <summary>
+    /// Whole units of work done this tick (0, 1 or 2). Each tick adds the
+    /// villager's productivity (skill; halved without a tool) in hundredths of
+    /// a unit and carries the rest over, so 60% and 130% workers are exact
+    /// over time. The tool wears with every tick of work.
+    /// </summary>
+    private int WorkUnits(int slot)
     {
-        if (Store.ToolWear[slot] > 0)
+        VillagerStore store = Store;
+        int percent = ProductivityPercent(slot);
+        if (store.ToolWear[slot] > 0)
         {
-            Store.ToolWear[slot]--;
+            store.ToolWear[slot]--;
         }
+        else
+        {
+            percent /= _config.NoToolWorkEvery;
+        }
+
+        int credit = store.WorkCredit[slot] + percent;
+        store.WorkCredit[slot] = credit % 100;
+        int units = credit / 100;
+        if (units > 0)
+        {
+            Practise(slot, units);
+        }
+
+        return units;
     }
 
     private bool PlanTakeTool(int slot, int cell)
@@ -548,13 +561,14 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (!WorksThisTick(slot, tick))
+        int units = WorkUnits(slot);
+        if (units == 0)
         {
             return;
         }
 
-        WearTool(slot);
-        if (--store.ActionData1[front] > 0)
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
         {
             return;
         }
@@ -615,13 +629,14 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (!WorksThisTick(slot, tick))
+        int units = WorkUnits(slot);
+        if (units == 0)
         {
             return;
         }
 
-        WearTool(slot);
-        if (--store.ActionData1[front] > 0)
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
         {
             return;
         }

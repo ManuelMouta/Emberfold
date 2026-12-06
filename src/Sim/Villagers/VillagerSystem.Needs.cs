@@ -251,25 +251,42 @@ public sealed partial class VillagerSystem
     {
         VillagerStore store = Store;
         ActionType last = store.LastKind(slot);
-        if (last is ActionType.Eat or ActionType.WarmUp)
+        if (last == ActionType.WarmUp)
         {
             return false;
         }
 
+        // Freezing (counting the walk home, which in deep snow can take long):
+        // go and warm up, or fetch firewood for a cold house (unless already
+        // doing so). This comes before hunger, even on the way to a meal:
+        // the cold kills faster.
         NeedsConfig needs = Needs;
-        if (store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick))
+        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt)
         {
-            return true;
+            int home = HomeOf(slot);
+            if (home >= 0
+                && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees)
+                && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home))
+            {
+                return true;
+            }
         }
 
-        if (_coldDegrees == 0 || store.Warmth[slot] >= needs.FreezingAt)
-        {
-            return false;
-        }
+        return last != ActionType.Eat && store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick);
+    }
 
-        // Freezing: go and warm up, or fetch firewood for a cold house (unless already doing so).
-        int home = HomeOf(slot);
-        return home >= 0 && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home);
+    /// <summary>
+    /// A quick estimate of the walk home, for checks made every tick: the
+    /// straight distance to the house, with a third added for detours.
+    /// </summary>
+    private int WalkHomeTicks(int slot, int home)
+    {
+        (int x, int y, int width, int height) = _buildings.RectOf(home);
+        int cell = Store.FromCell[slot];
+        int cx = cell % _grid.Width;
+        int cy = cell / _grid.Width;
+        int cells = Math.Max(Math.Abs(Math.Clamp(cx, x, x + width - 1) - cx), Math.Abs(Math.Clamp(cy, y, y + height - 1) - cy));
+        return cells * _config.TicksPerCell * 4 / 3 * (100 + _snowSlowdown) / 100 * Speed / SpeedOf(slot);
     }
 
     /// <summary>Drops the plan where the villager stands (snapping to the nearer cell of its step).</summary>

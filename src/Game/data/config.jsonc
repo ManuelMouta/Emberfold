@@ -103,6 +103,18 @@
     "elderCarryPercent": 60,
     "elderSpeedPercent": 80
   },
+  "skills": {
+    // Our improvement on the original's education: skill grows with practice.
+    // A beginner works at 60%, a master at 130%. Settlers start at 57 (100%),
+    // so every rate above matches the original; villagers born here start
+    // at 0 plus 20% of their parents' skill and learn (about 35 points a year).
+    "minProductivityPercent": 60,
+    "maxProductivityPercent": 130,
+    "startingSkill": 57,
+    "workUnitsPerPoint": 400,
+    "decayEveryDays": 30,
+    "inheritedPercent": 20
+  },
   "farming": {
     // Original: plant from early spring, harvest from late summer, an early
     // autumn frost kills what is left; about 600 food per farmer a year on

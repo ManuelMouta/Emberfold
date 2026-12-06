@@ -164,6 +164,9 @@ public sealed class VillagerStore
     /// <summary>Skill 0-100 per profession, <see cref="ProfessionKinds"/> per villager.</summary>
     public byte[] Skills { get; private set; } = [];
 
+    /// <summary>Units of work done towards the next skill point.</summary>
+    public int[] Practice { get; private set; } = [];
+
     // Position and movement. A villager at rest has FromCell == ToCell.
     public int[] FromCell { get; private set; } = [];
 
@@ -242,6 +245,7 @@ public sealed class VillagerStore
         SpouseGeneration[slot] = 0;
         DueTick[slot] = 0;
         WorkCredit[slot] = 0;
+        Practice[slot] = 0;
         Array.Clear(Skills, slot * ProfessionKinds, ProfessionKinds);
         FromCell[slot] = cell;
         ToCell[slot] = cell;
@@ -363,6 +367,7 @@ public sealed class VillagerStore
             writer.Write(SpouseGeneration[slot]);
             writer.Write(DueTick[slot]);
             writer.Write(WorkCredit[slot]);
+            writer.Write(Practice[slot]);
             writer.Write(Skills, slot * ProfessionKinds, ProfessionKinds);
             writer.Write(FromCell[slot]);
             writer.Write(ToCell[slot]);
@@ -421,6 +426,7 @@ public sealed class VillagerStore
             SpouseGeneration[slot] = reader.ReadInt32();
             DueTick[slot] = reader.ReadInt64();
             WorkCredit[slot] = reader.ReadInt32();
+            Practice[slot] = reader.ReadInt32();
             reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, ProfessionKinds));
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
@@ -490,6 +496,7 @@ public sealed class VillagerStore
         hasher.Add<int>(SpouseGeneration.AsSpan(0, count));
         hasher.Add<long>(DueTick.AsSpan(0, count));
         hasher.Add<int>(WorkCredit.AsSpan(0, count));
+        hasher.Add<int>(Practice.AsSpan(0, count));
         hasher.Add<byte>(Skills.AsSpan(0, count * ProfessionKinds));
         hasher.Add<int>(FromCell.AsSpan(0, count));
         hasher.Add<int>(ToCell.AsSpan(0, count));
@@ -539,6 +546,7 @@ public sealed class VillagerStore
         SpouseGeneration = Grow(SpouseGeneration, capacity);
         DueTick = Grow(DueTick, capacity);
         WorkCredit = Grow(WorkCredit, capacity);
+        Practice = Grow(Practice, capacity);
         Skills = Grow(Skills, capacity * ProfessionKinds);
         FromCell = Grow(FromCell, capacity);
         ToCell = Grow(ToCell, capacity);

@@ -182,13 +182,11 @@ public sealed partial class VillagerSystem
                 }
             }
 
-            for (int slot = 0; slot < Store.Slots.HighWater && current < target; slot++)
+            // The most skilled free labourers take it up.
+            while (current < target && MostSkilledLaborer(profession) is int best and >= 0)
             {
-                if (Store.Slots.IsAlive(slot) && Store.Profession[slot] == Profession.Laborer && IsWorkingAdult(slot))
-                {
-                    Store.Profession[slot] = profession;
-                    current++;
-                }
+                Store.Profession[best] = profession;
+                current++;
             }
         }
     }
@@ -256,6 +254,7 @@ public sealed partial class VillagerSystem
         if (startOfDay)
         {
             Births(tick);
+            FadeSkills(tick);
             Rebalance();
             AssignWorkers();
         }
@@ -323,12 +322,13 @@ public sealed partial class VillagerSystem
         int cell = store.FromCell[slot];
         NeedsConfig needs = Needs;
 
-        if (IsHungry(slot, cell) && PlanEat(slot, cell))
+        // Cold first: it kills faster than hunger (and home has food too).
+        if (IsCold(slot, cell) && PlanWarmUp(slot, cell))
         {
             return;
         }
 
-        if (IsCold(slot, cell) && PlanWarmUp(slot, cell))
+        if (IsHungry(slot, cell) && PlanEat(slot, cell))
         {
             return;
         }
@@ -353,7 +353,11 @@ public sealed partial class VillagerSystem
         PopulationConfig population = Population;
         if (age < population.ChildWorkAge)
         {
-            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            if (!PlanGoHome(slot, cell))
+            {
+                store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            }
+
             return;
         }
 
@@ -369,7 +373,11 @@ public sealed partial class VillagerSystem
                 return;
             }
 
-            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            if (!PlanGoHome(slot, cell))
+            {
+                store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
+            }
+
             return;
         }
 
@@ -578,6 +586,20 @@ public sealed partial class VillagerSystem
         }
 
         return -1;
+    }
+
+    /// <summary>Those who do not work (babies, the retired) wait by their own door, not out in the cold.</summary>
+    private bool PlanGoHome(int slot, int cell)
+    {
+        int home = HomeOf(slot);
+        int door = home < 0 ? -1 : _buildings.AccessCell(home, cell);
+        if (door < 0 || door == cell)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, door, 0);
+        return true;
     }
 
     /// <summary>The cell a child's work is measured from: its home, or where it stands when homeless.</summary>
@@ -799,13 +821,10 @@ public sealed partial class VillagerSystem
                 break;
 
             case ActionType.Work:
-                if (WorksThisTick(slot, tick))
+                store.ActionArg[front] -= WorkUnits(slot);
+                if (store.ActionArg[front] <= 0)
                 {
-                    WearTool(slot);
-                    if (--store.ActionArg[front] <= 0)
-                    {
-                        store.PopFront(slot);
-                    }
+                    store.PopFront(slot);
                 }
 
                 break;
@@ -1128,10 +1147,10 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (WorksThisTick(slot, tick))
+        int units = Math.Min(WorkUnits(slot), _buildings.LaborRequiredTicks(site) - _buildings.LaborDone(site));
+        if (units > 0)
         {
-            WearTool(slot);
-            Construction.Work(site, 1, tick);
+            Construction.Work(site, units, tick);
         }
 
         if (--store.ActionData1[front] <= 0 || !_buildings.Slots.IsAlive(site) || _buildings.IsComplete(site))

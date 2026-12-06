@@ -641,9 +641,34 @@ public sealed record PopulationConfig
     public int ElderSpeedPercent { get; set; } = 80;
 }
 
+/// <summary>
+/// Skills learnt by practice (our improvement on the original's education):
+/// productivity goes from 60% for a beginner to 130% for a master.
+/// </summary>
+public sealed record SkillConfig
+{
+    public int MinProductivityPercent { get; set; } = 60;
+
+    public int MaxProductivityPercent { get; set; } = 130;
+
+    /// <summary>Settlers (and villagers made for tests) start here in every profession: exactly 100%.</summary>
+    public int StartingSkill { get; set; } = 57;
+
+    /// <summary>Units of work for one skill point.</summary>
+    public int WorkUnitsPerPoint { get; set; } = 400;
+
+    /// <summary>A skill not practised loses one point every this many days.</summary>
+    public int DecayEveryDays { get; set; } = 30;
+
+    /// <summary>A newborn starts with this share of each parent's skill in the parent's profession.</summary>
+    public int InheritedPercent { get; set; } = 20;
+}
+
 public sealed record SimConfig
 {
     public NeedsConfig Needs { get; set; } = new();
+
+    public SkillConfig Skills { get; set; } = new();
 
     public PopulationConfig Population { get; set; } = new();
 
