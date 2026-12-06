@@ -258,6 +258,18 @@ public static class DevScenarios
             }
         }
 
+        // An orchard of apples in its prime, ripe, west of the wheat field.
+        BuildingDef orchardDef = simulation.Data.Building("orchard");
+        if (simulation.Buildings.CheckPlacement(orchardDef, cx - 24, cy + 9, 10, 6) == PlacementResult.Ok)
+        {
+            int orchard = simulation.Buildings.Add(orchardDef, cx - 24, cy + 9, 10, 6).Slot;
+            Data.OrchardConfig orchardConfig = simulation.Data.Config.Orchard;
+            simulation.Seeds.LearnTree(0);
+            int trees = Farming.OrchardSystem.TreeCount(orchardConfig, 10, 6);
+            simulation.Buildings.SetOrchardAge(orchard, 8 * Farming.OrchardSystem.DaysPerYear);
+            simulation.Buildings.SetCrop(orchard, Buildings.CropStage.Ripe, orchardConfig.Trees[0].DegreeDaysToRipe, trees, 2, 100);
+        }
+
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])

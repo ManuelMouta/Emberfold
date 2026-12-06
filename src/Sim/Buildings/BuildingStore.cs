@@ -86,6 +86,7 @@ public sealed class BuildingStore
     private bool[] _fallow = [];
     private byte[] _crop = [];
     private byte[] _nextCrop = [];
+    private int[] _orchardAge = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -279,6 +280,11 @@ public sealed class BuildingStore
         }
     }
 
+    /// <summary>Days since an orchard's trees were first planted (0 while none are).</summary>
+    public int OrchardAgeDays(int slot) => _orchardAge[slot];
+
+    internal void SetOrchardAge(int slot, int days) => _orchardAge[slot] = days;
+
     /// <summary>The turn of the year: the chosen crop becomes this year's.</summary>
     internal void StartCropYear(int slot) => _crop[slot] = _nextCrop[slot];
 
@@ -296,6 +302,9 @@ public sealed class BuildingStore
         _grid.Index(_x[slot] + (number % _width[slot]), _y[slot] + (number / _width[slot]));
 
     public int Area(int slot) => _width[slot] * _height[slot];
+
+    /// <summary>Index of a map cell (for code that lays things out inside a footprint).</summary>
+    public int FieldCellAt(int x, int y) => _grid.Index(x, y);
 
     /// <summary>Tick from which the workplace may act again (hunting cabins after a kill).</summary>
     public long ReadyAt(int slot) => _readyAt[slot];
@@ -604,6 +613,7 @@ public sealed class BuildingStore
         _fallow[slot] = false;
         _crop[slot] = 0;
         _nextCrop[slot] = 0;
+        _orchardAge[slot] = 0;
         _storedWeight[slot] = 0;
         Array.Clear(_inventory, slot * _resourceCount, _resourceCount);
         Array.Clear(_reserved, slot * _resourceCount, _resourceCount);
@@ -749,6 +759,7 @@ public sealed class BuildingStore
             writer.Write(_fallow[slot]);
             writer.Write(_crop[slot]);
             writer.Write(_nextCrop[slot]);
+            writer.Write(_orchardAge[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -791,6 +802,7 @@ public sealed class BuildingStore
             _cropHealth[slot] = reader.ReadInt32();
             _fallow[slot] = reader.ReadBoolean();
             (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
+            _orchardAge[slot] = SaveFormat.Version >= 12 ? reader.ReadInt32() : 0;
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             // Older saves know fewer resources (new ones are appended): those stay at zero.
@@ -830,6 +842,7 @@ public sealed class BuildingStore
         hasher.Add<bool>(_fallow.AsSpan(0, count));
         hasher.Add<byte>(_crop.AsSpan(0, count));
         hasher.Add<byte>(_nextCrop.AsSpan(0, count));
+        hasher.Add<int>(_orchardAge.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -877,5 +890,6 @@ public sealed class BuildingStore
         Array.Resize(ref _fallow, capacity);
         Array.Resize(ref _crop, capacity);
         Array.Resize(ref _nextCrop, capacity);
+        Array.Resize(ref _orchardAge, capacity);
     }
 }

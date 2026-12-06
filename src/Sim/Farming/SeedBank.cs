@@ -11,6 +11,7 @@ namespace Banished2.Sim.Farming;
 public sealed class SeedBank
 {
     private ulong _crops = 1; // wheat, the first crop, is always known
+    private ulong _trees;
 
     public bool Knows(int crop) => (_crops & (1UL << crop)) != 0;
 
@@ -19,10 +20,41 @@ public sealed class SeedBank
 
     internal void Learn(int crop) => _crops |= 1UL << crop;
 
-    /// <summary>The seeds a difficulty starts with (wheat always).</summary>
-    internal void StartWith(FarmingConfig farming, DifficultyDef difficulty)
+    /// <summary>Whether the village has saplings of an orchard tree (task 8.2).</summary>
+    public bool KnowsTree(int tree) => (_trees & (1UL << tree)) != 0;
+
+    public int TreeCount => System.Numerics.BitOperations.PopCount(_trees);
+
+    internal void LearnTree(int tree) => _trees |= 1UL << tree;
+
+    /// <summary>A tree the village has no saplings of, chosen with <paramref name="roll"/>; -1 when it has all.</summary>
+    internal int UnknownTree(int treeCount, uint roll)
     {
+        int unknown = treeCount - TreeCount;
+        if (unknown <= 0)
+        {
+            return -1;
+        }
+
+        int pick = (int)(roll % (uint)unknown);
+        for (int tree = 0; tree < treeCount; tree++)
+        {
+            if (!KnowsTree(tree) && pick-- == 0)
+            {
+                return tree;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>The seeds a difficulty starts with (wheat always).</summary>
+    internal void StartWith(SimConfig config, DifficultyDef difficulty)
+    {
+        FarmingConfig farming = config.Farming;
         _crops = 1;
+        StartTreesWith(config, difficulty);
+
         foreach (string seed in difficulty.Seeds)
         {
             int crop = farming.CropIndexOf(seed);
@@ -57,9 +89,35 @@ public sealed class SeedBank
         return -1;
     }
 
-    internal void Write(BinaryWriter writer) => writer.Write(_crops);
+    /// <summary>The saplings a difficulty starts with (also for saves from before orchards).</summary>
+    internal void StartTreesWith(SimConfig config, DifficultyDef difficulty)
+    {
+        _trees = 0;
+        foreach (string sapling in difficulty.Saplings)
+        {
+            int tree = config.Orchard.TreeIndexOf(sapling);
+            if (tree >= 0)
+            {
+                LearnTree(tree);
+            }
+        }
+    }
 
-    internal void Read(BinaryReader reader) => _crops = reader.ReadUInt64() | 1;
+    internal void Write(BinaryWriter writer)
+    {
+        writer.Write(_crops);
+        writer.Write(_trees);
+    }
 
-    internal void AddTo(ref StateHasher hasher) => hasher.Add(_crops);
+    internal void Read(BinaryReader reader)
+    {
+        _crops = reader.ReadUInt64() | 1;
+        _trees = SaveFormat.Version >= 12 ? reader.ReadUInt64() : 0;
+    }
+
+    internal void AddTo(ref StateHasher hasher)
+    {
+        hasher.Add(_crops);
+        hasher.Add(_trees);
+    }
 }

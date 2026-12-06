@@ -24,6 +24,15 @@
     { "id": "peppers", "name": "Pimento", "category": "Food", "group": "Vegetable", "weight": 1 },
     // Gathered beside the berries (original: roots, onions, mushrooms).
     { "id": "roots", "name": "Raízes", "category": "Food", "group": "Vegetable", "weight": 1 },
-    { "id": "mushrooms", "name": "Cogumelos", "category": "Food", "group": "Vegetable", "weight": 1 }
+    { "id": "mushrooms", "name": "Cogumelos", "category": "Food", "group": "Vegetable", "weight": 1 },
+    // Orchards (task 8.2): fruit, and nuts that count as protein (original).
+    { "id": "apple", "name": "Maçã", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "cherry", "name": "Cereja", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "pear", "name": "Pera", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "plum", "name": "Ameixa", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "peach", "name": "Pêssego", "category": "Food", "group": "Fruit", "weight": 1 },
+    { "id": "chestnut", "name": "Castanha", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "pecan", "name": "Noz-pecã", "category": "Food", "group": "Protein", "weight": 1 },
+    { "id": "walnut", "name": "Noz", "category": "Food", "group": "Protein", "weight": 1 }
   ]
 }

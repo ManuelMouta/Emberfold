@@ -168,4 +168,124 @@ public sealed partial class VillagerSystem
         CropStage stage = harvested >= _buildings.CropPlanted(field) ? CropStage.Done : CropStage.Ripe;
         _buildings.SetCrop(field, stage, _buildings.CropGrowth(field), _buildings.CropPlanted(field), harvested, _buildings.CropHealth(field));
     }
+
+    // --- Orchards (task 8.2) ----------------------------------------------------------
+
+    private bool PlanOrchard(int slot, int cell, int orchard, long tick)
+    {
+        OrchardConfig config = _data.Config.Orchard;
+        if (config.Trees.Length == 0)
+        {
+            return false;
+        }
+
+        int fruit = config.Trees[_buildings.CropOf(orchard)].ResourceIndex;
+        CropStage stage = _buildings.CropStageOf(orchard);
+        int load = CarryOf(slot) / _data.Resources[fruit].Weight;
+        bool full = _buildings.FreeWeight(orchard) < load;
+        if (PlanHaulOut(slot, cell, orchard, fruit, evenPartLoad: stage != CropStage.Ripe || full))
+        {
+            return true;
+        }
+
+        int generation = _buildings.Slots.IdOf(orchard).Generation;
+        (_, _, int width, int height) = _buildings.RectOf(orchard);
+        int trees = OrchardSystem.TreeCount(config, width, height);
+        int planting = _buildings.CropPlanted(orchard) + CoworkersAt(slot, orchard, ActionType.PlantFruitTree);
+        if (planting < trees && MonthOf(tick) <= 8 && _temperatureC >= Farming.PlantMinTemperatureC)
+        {
+            Store.Enqueue(slot, ActionType.MoveTo, OrchardSystem.TreeCell(_buildings, config, orchard, planting), 0);
+            Store.Enqueue(slot, ActionType.PlantFruitTree, orchard, generation, config.PlantTicksPerTree);
+            return true;
+        }
+
+        if (stage == CropStage.Ripe && !full)
+        {
+            int picking = _buildings.CropHarvested(orchard) + CoworkersAt(slot, orchard, ActionType.PickFruit);
+            if (picking < _buildings.CropPlanted(orchard))
+            {
+                Store.Enqueue(slot, ActionType.MoveTo, OrchardSystem.TreeCell(_buildings, config, orchard, picking), 0);
+                Store.Enqueue(slot, ActionType.PickFruit, orchard, generation, config.PickTicksPerTree);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when the work of the front action is done (and it was popped); false while it goes on.</summary>
+    private bool WorkDone(int slot, int front)
+    {
+        int units = WorkUnits(slot);
+        if (units == 0)
+        {
+            return false;
+        }
+
+        Store.ActionData1[front] -= units;
+        if (Store.ActionData1[front] > 0)
+        {
+            return false;
+        }
+
+        Store.PopFront(slot);
+        return true;
+    }
+
+    private void PlantFruitTree(int slot, int front)
+    {
+        VillagerStore store = Store;
+        int orchard = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(orchard, store.ActionArg[front])) || WorkplaceOf(slot) != orchard)
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        (_, _, int width, int height) = _buildings.RectOf(orchard);
+        int planted = _buildings.CropPlanted(orchard);
+        if (planted >= OrchardSystem.TreeCount(_data.Config.Orchard, width, height))
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        if (WorkDone(slot, front))
+        {
+            _buildings.SetCrop(orchard, _buildings.CropStageOf(orchard), _buildings.CropGrowth(orchard), planted + 1, _buildings.CropHarvested(orchard), _buildings.CropHealth(orchard));
+        }
+    }
+
+    private void PickFruit(int slot, int front)
+    {
+        VillagerStore store = Store;
+        int orchard = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(orchard, store.ActionArg[front]))
+            || WorkplaceOf(slot) != orchard
+            || _buildings.CropStageOf(orchard) != CropStage.Ripe
+            || _buildings.CropHarvested(orchard) >= _buildings.CropPlanted(orchard))
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        if (!WorkDone(slot, front))
+        {
+            return;
+        }
+
+        OrchardConfig config = _data.Config.Orchard;
+        FruitTreeDef tree = config.Trees[_buildings.CropOf(orchard)];
+        int fruit = OrchardSystem.TreeYield(config, tree, _buildings.OrchardAgeDays(orchard), _buildings.CropHealth(orchard), Climate?.Summer ?? SummerKind.Normal, Farming);
+        int stored = _buildings.Deposit(orchard, tree.ResourceIndex, fruit);
+        if (stored < fruit && store.CarryAmount[slot] == 0)
+        {
+            store.CarryResource[slot] = tree.ResourceIndex;
+            store.CarryAmount[slot] = fruit - stored;
+        }
+
+        int harvested = _buildings.CropHarvested(orchard) + 1;
+        CropStage stage = harvested >= _buildings.CropPlanted(orchard) ? CropStage.Done : CropStage.Ripe;
+        _buildings.SetCrop(orchard, stage, _buildings.CropGrowth(orchard), _buildings.CropPlanted(orchard), harvested, _buildings.CropHealth(orchard));
+    }
 }

@@ -110,6 +110,10 @@ public sealed class BuildingPanel
                 {
                     AppendField(text, slot);
                 }
+                else if (def.IsOrchard)
+                {
+                    AppendOrchard(text, slot);
+                }
                 else if (def.IsHouse)
                 {
                     AppendHouse(text, slot);
@@ -147,8 +151,15 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
-        _cropRow.Visible = _fallow.Visible;
-        if (_cropRow.Visible)
+        _cropRow.Visible = _fallow.Visible || (def.IsOrchard && buildings.IsComplete(slot));
+        if (def.IsOrchard && _cropRow.Visible)
+        {
+            FruitTreeDef[] trees = _simulation.Data.Config.Orchard.Trees;
+            string now = _simulation.Data.Resources[trees[buildings.CropOf(slot)].ResourceIndex].Name;
+            string next = _simulation.Data.Resources[trees[buildings.NextCropOf(slot)].ResourceIndex].Name;
+            _crop.Text = Texts.PanelTree(now, next, _simulation.Seeds.TreeCount, trees.Length);
+        }
+        else if (_cropRow.Visible)
         {
             CropDef[] crops = _simulation.Data.Config.Farming.Crops;
             string now = _simulation.Data.Resources[crops[buildings.CropOf(slot)].ResourceIndex].Name;
@@ -228,17 +239,50 @@ public sealed class BuildingPanel
             return;
         }
 
-        int count = _simulation.Data.Config.Farming.Crops.Length;
+        bool orchard = _simulation.Buildings.DefOf(_shown.Slot).IsOrchard;
+        int count = orchard ? _simulation.Data.Config.Orchard.Trees.Length : _simulation.Data.Config.Farming.Crops.Length;
         int crop = _simulation.Buildings.NextCropOf(_shown.Slot);
         for (int i = 0; i < count; i++)
         {
             crop = (crop + step + count) % count;
-            if (_simulation.Seeds.Knows(crop))
+            if (orchard ? _simulation.Seeds.KnowsTree(crop) : _simulation.Seeds.Knows(crop))
             {
                 _simulation.Commands.Enqueue(new ChooseCropCommand(_shown.Slot, _shown.Generation, crop));
                 return;
             }
         }
+    }
+
+    private void AppendOrchard(StringBuilder text, int slot)
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        OrchardConfig config = _simulation.Data.Config.Orchard;
+        (_, _, int width, int height) = buildings.RectOf(slot);
+        int trees = Sim.Farming.OrchardSystem.TreeCount(config, width, height);
+        int planted = buildings.CropPlanted(slot);
+        int age = buildings.OrchardAgeDays(slot);
+        int years = age / Sim.Farming.OrchardSystem.DaysPerYear;
+        int maturity = Sim.Farming.OrchardSystem.MaturityPercent(config, age);
+        text.Append(Texts.OrchardTrees(planted, trees)).Append('\n');
+        if (planted > 0)
+        {
+            text.Append(maturity == 0 ? Texts.OrchardYoung(years, config.YearsToFruit - years) : Texts.OrchardBearing(years, maturity)).Append('\n');
+            int harvested = buildings.CropHarvested(slot);
+            string state = buildings.CropStageOf(slot) switch
+            {
+                CropStage.Growing => Texts.FruitGrowing(Math.Min(100, buildings.CropGrowth(slot) * 100 / config.Trees[buildings.CropOf(slot)].DegreeDaysToRipe)),
+                CropStage.Ripe => Texts.FruitRipe(harvested, planted),
+                CropStage.Done when harvested < planted => Texts.CropLost,
+                CropStage.Done => Texts.CropHarvested,
+                _ => string.Empty,
+            };
+            if (state.Length > 0)
+            {
+                text.Append(state).Append('\n');
+            }
+        }
+
+        AppendWorkplace(text, slot, buildings.DefOf(slot));
     }
 
     private void ToggleFallow()

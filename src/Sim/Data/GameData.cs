@@ -251,6 +251,25 @@ public sealed class GameData
             errors.Add($"{ConfigFile}: farming.crops must list between 1 and 64 crops.");
         }
 
+        foreach (FruitTreeDef tree in config.Orchard.Trees)
+        {
+            if (!resourceIndex.TryGetValue(tree.Resource, out int treeIndex) || tree.DegreeDaysToRipe <= 0 || tree.FruitPerTree <= 0)
+            {
+                errors.Add($"{ConfigFile}: orchard tree '{tree.Id}' is invalid (resource '{tree.Resource}').");
+            }
+            else
+            {
+                tree.ResourceIndex = treeIndex;
+            }
+        }
+
+        OrchardConfig orchard = config.Orchard;
+        if (orchard.Trees.Length > 64 || orchard.SpacingX <= 0 || orchard.SpacingY <= 0 || orchard.YearsToFruit <= 0
+            || orchard.YearsToFullYield < orchard.YearsToFruit || orchard.OldAgeYears < orchard.YearsToFullYield || orchard.MaxAgeYears <= orchard.OldAgeYears)
+        {
+            errors.Add($"{ConfigFile}: orchard values are out of range.");
+        }
+
         foreach (CropDef crop in farming.Crops)
         {
             if (!resourceIndex.TryGetValue(crop.Resource, out int cropIndex))
@@ -449,6 +468,14 @@ public sealed class GameData
                 if (!buildingIds.Contains(buildingId))
                 {
                     errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with unknown building '{buildingId}'.");
+                }
+            }
+
+            foreach (string sapling in difficulty.Saplings)
+            {
+                if (config.Orchard.TreeIndexOf(sapling) < 0)
+                {
+                    errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' starts with saplings of unknown tree '{sapling}'.");
                 }
             }
 

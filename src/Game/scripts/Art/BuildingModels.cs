@@ -230,6 +230,9 @@ public static class BuildingModels
             case "fishing_dock":
                 FishingDock(b, w, h, smoke);
                 return true;
+            case "orchard":
+                OrchardFence(b, w, h);
+                return true;
             default:
                 return false;
         }
@@ -396,6 +399,35 @@ public static class BuildingModels
         b.At(new Vector3(0.9f, deckY, h - 0.45f), () => NetFrame(b, 1.3f));
         b.At(new Vector3(pierX0 - 0.35f, deckY, h - 0.4f), () => Basket(b, new Color(0.62f, 0.66f, 0.7f)));
         b.At(new Vector3(x1 + 0.25f, deckY, z1 + 0.35f), () => Barrel(b));
+    }
+
+    /// <summary>A split-rail fence round the orchard with a gate gap in the middle of the +Z side (the trees are drawn by OrchardView).</summary>
+    private static void OrchardFence(ModelBuilder b, int w, int h)
+    {
+        const float Inset = 0.12f;
+        float x0 = Inset, x1 = w - Inset, z0 = Inset, z1 = h - Inset;
+        float gate0 = (w * 0.5f) - 0.6f, gate1 = (w * 0.5f) + 0.6f;
+        void Run(Vector3 from, Vector3 to)
+        {
+            float length = from.DistanceTo(to);
+            int posts = Math.Max(1, (int)MathF.Ceiling(length / 1.6f));
+            for (int i = 0; i <= posts; i++)
+            {
+                Vector3 at = from.Lerp(to, (float)i / posts);
+                Post(b, at.X, at.Z, 0f, 0.72f, 0.07f);
+            }
+
+            foreach (float y in (ReadOnlySpan<float>)[0.32f, 0.6f])
+            {
+                b.Beam(from + new Vector3(0f, y, 0f), to + new Vector3(0f, y, 0f), 0.045f, 0.06f, Surface.Timber, DarkStain);
+            }
+        }
+
+        Run(new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0));
+        Run(new Vector3(x0, 0f, z0), new Vector3(x0, 0f, z1));
+        Run(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1));
+        Run(new Vector3(x0, 0f, z1), new Vector3(gate0, 0f, z1));
+        Run(new Vector3(gate1, 0f, z1), new Vector3(x1, 0f, z1));
     }
 
     /// <summary>A small clinker rowing boat, about 2.2 long, bow towards +Z.</summary>

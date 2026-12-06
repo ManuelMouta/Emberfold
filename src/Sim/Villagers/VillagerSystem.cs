@@ -220,6 +220,8 @@ public sealed partial class VillagerSystem
             ActionType.Sow => Activity.Sowing,
             ActionType.Reap => Activity.Reaping,
             ActionType.Fish => Activity.Fishing,
+            ActionType.PlantFruitTree => Activity.Sowing,
+            ActionType.PickFruit => Activity.Reaping,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
@@ -887,6 +889,14 @@ public sealed partial class VillagerSystem
 
             case ActionType.Fish:
                 FishTrip(slot, front);
+                break;
+
+            case ActionType.PlantFruitTree:
+                PlantFruitTree(slot, front);
+                break;
+
+            case ActionType.PickFruit:
+                PickFruit(slot, front);
                 break;
 
             case ActionType.Fell:

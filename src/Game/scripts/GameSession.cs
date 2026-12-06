@@ -138,6 +138,10 @@ public partial class GameSession : Node3D
         AddChild(crops);
         crops.Setup(simulation, _picker);
 
+        var orchards = new OrchardView { Name = "Orchards" };
+        AddChild(orchards);
+        orchards.Setup(simulation, _picker, Features.Material);
+
         var deer = new DeerView { Name = "Deer" };
         AddChild(deer);
         deer.Setup(simulation, Runner, _picker);
@@ -441,6 +445,13 @@ public partial class GameSession : Node3D
                 {
                     int resource = Simulation.Data.Config.Farming.Crops[simEvent.A].ResourceIndex;
                     _ui.Notify(UI.Texts.SeedsFound(Simulation.Data.Resources[resource].Name), toast: true);
+                    break;
+                }
+
+                case SimEventType.SaplingsFound:
+                {
+                    int resource = Simulation.Data.Config.Orchard.Trees[simEvent.A].ResourceIndex;
+                    _ui.Notify(UI.Texts.SaplingsFound(Simulation.Data.Resources[resource].Name), toast: true);
                     break;
                 }
 

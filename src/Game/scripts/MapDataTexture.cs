@@ -98,7 +98,8 @@ public sealed class MapDataTexture
                 byte ground = 0;
                 if (building >= 0 && _buildings.DefOf(building).BecomesRoad == RoadKind.None)
                 {
-                    ground = _buildings.DefOf(building).IsField ? FieldGround : (byte)255;
+                    Sim.Data.BuildingDef def = _buildings.DefOf(building);
+                    ground = def.IsField ? FieldGround : def.IsOrchard ? (byte)0 : (byte)255; // orchards keep their grass
                 }
 
                 _pixels[p + 3] = ground;

@@ -260,6 +260,11 @@ public sealed partial class VillagerSystem
             return PlanFarm(slot, cell, workplace, tick);
         }
 
+        if (def.IsOrchard)
+        {
+            return PlanOrchard(slot, cell, workplace, tick);
+        }
+
         if (def.Forestry is { } forestry)
         {
             return PlanForestry(slot, cell, workplace, forestry, tick);
@@ -386,6 +391,17 @@ public sealed partial class VillagerSystem
             int extra = feature.AlsoYieldIndices[_rng.NextInt(feature.AlsoYieldIndices.Length)];
             store.CarryResource[slot] = extra;
             store.CarryAmount[slot] = Math.Min(taken, CarryOf(slot) / _data.Resources[extra].Weight);
+        }
+
+        // ...and saplings of fruit and nut trees for orchards (task 8.2).
+        if (store.Profession[slot] == Profession.Gatherer && Seeds is not null && _rng.NextInt(10000) < _data.Config.Orchard.SaplingFindPer10000)
+        {
+            int tree = Seeds.UnknownTree(_data.Config.Orchard.Trees.Length, _rng.NextUInt());
+            if (tree >= 0)
+            {
+                Seeds.LearnTree(tree);
+                Events?.Add(new SimEvent(SimEventType.SaplingsFound, tick, tree, slot));
+            }
         }
 
         // Now and then a gatherer turns up seeds of a crop the village does not know (task 8.1).

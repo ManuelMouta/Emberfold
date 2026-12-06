@@ -115,6 +115,13 @@
       // About 480 fish a year per fisher with plenty of water and fish.
       "fishing": { "resource": "fish", "catchPerTrip": 8, "workTicks": 600, "referenceWater": 300 },
       "workStorageCapacity": 300
+    },
+    {
+      // Original: up to 15x15, workers by area (about 1 per 75 cells), free to
+      // place (like fields); the farmers plant the trees.
+      "id": "orchard", "name": "Pomar", "category": "Food",
+      "resizable": true, "minSize": 4, "maxSize": 15, "walkable": true,
+      "isOrchard": true, "workers": 3, "profession": "Farmer", "cellsPerWorker": 75, "workStoragePerCell": 8
     }
   ]
 }

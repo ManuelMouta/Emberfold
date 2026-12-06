@@ -114,6 +114,7 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-veados", artX - 18.5f, artZ + 4, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-aldeia", artX, artZ, 42f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-casas", artX - 6, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-pomar", artX - 19, artZ + 12, 15f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-celeiro", artX - 8, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-oficinas", artX + 5, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-cabanas", artX + 7, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));

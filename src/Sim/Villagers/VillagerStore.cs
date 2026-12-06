@@ -64,6 +64,12 @@ public enum ActionType : byte
 
     /// <summary>One fishing trip from the dock in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks of work left.</summary>
     Fish = 18,
+
+    /// <summary>Plant the next tree of the orchard in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    PlantFruitTree = 19,
+
+    /// <summary>Pick the next tree of the orchard in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    PickFruit = 20,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>

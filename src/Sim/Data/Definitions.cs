@@ -203,6 +203,9 @@ public sealed record BuildingDef
     /// <summary>Must stand on land with water along one side (fishing dock).</summary>
     public bool NeedsShore { get; set; }
 
+    /// <summary>True for orchards (see <see cref="OrchardConfig"/>).</summary>
+    public bool IsOrchard { get; set; }
+
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
 
@@ -354,6 +357,9 @@ public sealed record DifficultyDef
 
     /// <summary>Ids of the crops the settlers can plant from day one.</summary>
     public string[] Seeds { get; set; } = [];
+
+    /// <summary>Fruit and nut trees the village can plant from the start.</summary>
+    public string[] Saplings { get; set; } = [];
 }
 
 public sealed record TimeConfig
@@ -621,6 +627,74 @@ public sealed record CropDef
     public int ResourceIndex { get; internal set; }
 }
 
+/// <summary>One kind of fruit or nut tree for orchards (task 8.2).</summary>
+public sealed record FruitTreeDef
+{
+    public required string Id { get; init; }
+
+    public required string Resource { get; init; }
+
+    /// <summary>Degree-days in the year until the fruit is ripe.</summary>
+    public int DegreeDaysToRipe { get; set; } = 1600;
+
+    /// <summary>A day at or below this (Celsius) is a frost for the ripe fruit.</summary>
+    public int FrostC { get; set; } = -1;
+
+    /// <summary>Fruit a tree in its prime gives in a year.</summary>
+    public int FruitPerTree { get; set; } = 40;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
+}
+
+/// <summary>Orchards (task 8.2): trees that take years to bear, then grow old and are replanted.</summary>
+public sealed record OrchardConfig
+{
+    /// <summary>The kinds of tree. Saves store the index, so new ones go at the end.</summary>
+    public FruitTreeDef[] Trees { get; set; } = [];
+
+    /// <summary>A tree stands every this many cells across (west to east)...</summary>
+    public int SpacingX { get; set; } = 3;
+
+    /// <summary>...and every this many cells down (north to south).</summary>
+    public int SpacingY { get; set; } = 2;
+
+    /// <summary>Years from planting until the first fruit.</summary>
+    public int YearsToFruit { get; set; } = 4;
+
+    /// <summary>Years from planting until the trees give their full crop.</summary>
+    public int YearsToFullYield { get; set; } = 6;
+
+    /// <summary>From this age the crop falls...</summary>
+    public int OldAgeYears { get; set; } = 18;
+
+    /// <summary>...and at this age the trees die and must be planted again.</summary>
+    public int MaxAgeYears { get; set; } = 25;
+
+    /// <summary>Crop of the oldest trees, in percent of the full crop.</summary>
+    public int OldYieldPercent { get; set; } = 40;
+
+    public int PlantTicksPerTree { get; set; } = 60;
+
+    public int PickTicksPerTree { get; set; } = 40;
+
+    /// <summary>Chance in ten thousand that a gatherer's trip turns up a sapling of a tree the village does not know.</summary>
+    public int SaplingFindPer10000 { get; set; } = 80;
+
+    public int TreeIndexOf(string id)
+    {
+        for (int i = 0; i < Trees.Length; i++)
+        {
+            if (Trees[i].Id == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+}
+
 public sealed record FarmingConfig
 {
     /// <summary>Every crop a field can grow. The first is the default (wheat); saves store the index, so new crops go at the end.</summary>
@@ -769,6 +843,8 @@ public sealed record SimConfig
     public FarmingConfig Farming { get; set; } = new();
 
     public FishConfig Fish { get; set; } = new();
+
+    public OrchardConfig Orchard { get; set; } = new();
 
     public DeerConfig Deer { get; set; } = new();
 

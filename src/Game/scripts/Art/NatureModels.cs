@@ -153,6 +153,36 @@ public static class NatureModels
         return b.ToMesh();
     }
 
+    /// <summary>
+    /// Fruit hanging on the crown of an orchard tree (the distant broadleaf's
+    /// three clumps): small white balls, coloured per instance by the kind of fruit.
+    /// </summary>
+    public static ArrayMesh FruitCluster()
+    {
+        var b = new ModelBuilder { Part = Solid };
+        (Vector3 Centre, float Size)[] clumps =
+        [
+            (new Vector3(0.75f, 3.0f, 0.45f), 1.2f),
+            (new Vector3(-0.75f, 3.0f, -0.3f), 1.2f),
+            (new Vector3(0.05f, 3.7f, 0.0f), 1.15f),
+        ];
+        int i = 0;
+        foreach ((Vector3 centre, float size) in clumps)
+        {
+            for (int k = 0; k < 7; k++, i++)
+            {
+                // Spread over the sides and top of the clump, never underneath.
+                float y = 0.75f - ((k + 0.5f) / 7f * 1.2f);
+                float ring = Mathf.Sqrt(Mathf.Max(0f, 1f - (y * y)));
+                float turn = (k * 2.39996f) + (i * 0.7f);
+                var at = new Vector3(Mathf.Cos(turn) * ring, y * 0.72f, Mathf.Sin(turn) * ring) * size * 0.92f;
+                b.Blob(centre + at, new Vector3(0.13f, 0.14f, 0.13f), 3, 6, Surface.Plain, new Color(1f, 1f, 1f), (uint)i + 3, 0.05f);
+            }
+        }
+
+        return b.ToMesh();
+    }
+
     public static ArrayMesh BerryBush()
     {
         var b = new ModelBuilder { Part = Solid, Scale = 1.1f };

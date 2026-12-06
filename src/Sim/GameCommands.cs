@@ -239,8 +239,10 @@ public sealed record SetFallowCommand(int Slot, int Generation, bool Fallow) : S
 }
 
 /// <summary>
-/// Chooses the crop a field sows (task 8.1). Only crops the village has seeds
-/// for; it takes effect at once while nothing is sown, otherwise next year.
+/// Chooses the crop a field sows (task 8.1), or the tree an orchard grows
+/// (task 8.2). Only what the village has seeds or saplings for; it takes effect
+/// at once while nothing is planted, otherwise next year (fields) or when the
+/// trees are replanted (orchards).
 /// </summary>
 public sealed record ChooseCropCommand(int Slot, int Generation, int Crop) : SimCommand
 {
@@ -248,10 +250,18 @@ public sealed record ChooseCropCommand(int Slot, int Generation, int Crop) : Sim
 
     internal override void Apply(Simulation simulation)
     {
-        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
-            && simulation.Buildings.DefOf(Slot).IsField
-            && Crop >= 0 && Crop < simulation.Data.Config.Farming.Crops.Length
-            && simulation.Seeds.Knows(Crop))
+        if (!simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation)) || Crop < 0)
+        {
+            return;
+        }
+
+        // Fields take a crop the village has seeds for; orchards a tree it has saplings of
+        // (for a planted orchard the new kind waits until the trees are replanted).
+        Data.BuildingDef def = simulation.Buildings.DefOf(Slot);
+        bool known = def.IsField
+            ? Crop < simulation.Data.Config.Farming.Crops.Length && simulation.Seeds.Knows(Crop)
+            : def.IsOrchard && Crop < simulation.Data.Config.Orchard.Trees.Length && simulation.Seeds.KnowsTree(Crop);
+        if (known)
         {
             simulation.Buildings.ChooseCrop(Slot, Crop);
         }

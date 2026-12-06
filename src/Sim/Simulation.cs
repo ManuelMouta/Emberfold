@@ -155,7 +155,7 @@ public sealed class Simulation
         Settlement.Arrive(simulation);
         simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
         simulation.Fish.Initialize(simulation.Grid, fill: true);
-        simulation.Seeds.StartWith(data.Config.Farming, data.Difficulty(parameters.DifficultyId));
+        simulation.Seeds.StartWith(data.Config, data.Difficulty(parameters.DifficultyId));
         simulation.RecordStatistics(); // month 0: what the settlers brought
         return simulation;
     }
@@ -238,6 +238,7 @@ public sealed class Simulation
             Climate.UpdateDay(Clock);
             Fish.UpdateDay();
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
+            Farming.OrchardSystem.UpdateDay(Buildings, Data.Config, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
         }
 
         Timings.Record(SimSystem.Climate, start);

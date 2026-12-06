@@ -158,6 +158,33 @@
     "fallowRecovery": 20,
     "minFertility": 5
   },
+  "orchard": {
+    // Original (doc 01, 6.2): eight trees, about 4 years until the first
+    // fruit, older trees give more, then die and are replanted; nuts count as
+    // protein. Spacing, ages and crops are our estimates: a 15x15 orchard
+    // holds 40 trees and gives about 1600 fruit a year in its prime.
+    "trees": [
+      { "id": "apple", "resource": "apple", "degreeDaysToRipe": 1500, "frostC": -2, "fruitPerTree": 40 },
+      { "id": "cherry", "resource": "cherry", "degreeDaysToRipe": 1100, "frostC": 0, "fruitPerTree": 35 },
+      { "id": "pear", "resource": "pear", "degreeDaysToRipe": 1600, "frostC": -2, "fruitPerTree": 40 },
+      { "id": "plum", "resource": "plum", "degreeDaysToRipe": 1300, "frostC": -1, "fruitPerTree": 38 },
+      { "id": "peach", "resource": "peach", "degreeDaysToRipe": 1700, "frostC": 0, "fruitPerTree": 42 },
+      { "id": "chestnut", "resource": "chestnut", "degreeDaysToRipe": 1800, "frostC": -3, "fruitPerTree": 30 },
+      { "id": "pecan", "resource": "pecan", "degreeDaysToRipe": 1900, "frostC": -1, "fruitPerTree": 28 },
+      { "id": "walnut", "resource": "walnut", "degreeDaysToRipe": 1700, "frostC": -2, "fruitPerTree": 30 }
+    ],
+    "spacingX": 3,
+    "spacingY": 2,
+    "yearsToFruit": 4,
+    "yearsToFullYield": 6,
+    "oldAgeYears": 18,
+    "maxAgeYears": 25,
+    "oldYieldPercent": 40,
+    "plantTicksPerTree": 60,
+    "pickTicksPerTree": 40,
+    // About one sapling in 125 trips of a gatherer.
+    "saplingFindPer10000": 80
+  },
   "fish": {
     // Original: fishing works all year; the catch grows with the water in the
     // circle and falls where docks overlap. Our estimates: 20 fish per water

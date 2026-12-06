@@ -83,6 +83,21 @@ public static partial class Texts
     public static string PanelCrop(string now, string next, int known, int all) =>
         now == next ? $"Cultura: {now} ({known} de {all} conhecidas)" : $"Cultura: {now} · no próximo ano: {next}";
 
+    public static string PanelTree(string now, string next, int known, int all) =>
+        now == next ? $"Árvores: {now} ({known} de {all} conhecidas)" : $"Árvores: {now} · ao replantar: {next}";
+
+    public static string SaplingsFound(string fruit) => $"Os recolectores trouxeram rebentos: já se pode plantar {fruit.ToLowerInvariant()} nos pomares.";
+
+    public static string OrchardTrees(int planted, int trees) => planted < trees ? $"Árvores plantadas: {planted} de {trees}" : $"{trees} árvores";
+
+    public static string OrchardYoung(int years, int left) => $"Árvores com {years} anos: dão fruto daqui a {left} {(left == 1 ? "ano" : "anos")}";
+
+    public static string OrchardBearing(int years, int percent) => $"Árvores com {years} anos: {percent}% da colheita plena";
+
+    public static string FruitGrowing(int percent) => $"Fruta a amadurecer: {percent}%";
+
+    public static string FruitRipe(int picked, int trees) => $"Fruta madura: {picked} de {trees} árvores colhidas";
+
     public static string SeedsFound(string crop) => $"Os recolectores encontraram sementes: já se pode semear {crop.ToLowerInvariant()}.";
 
     public static string CropSowing(int planted, int area) => $"Sementeira: {planted} de {area} células";
