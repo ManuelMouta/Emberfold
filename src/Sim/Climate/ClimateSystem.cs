@@ -50,7 +50,7 @@ public sealed class ClimateSystem
     public float TemperatureC { get; private set; }
 
     /// <summary>Snow on the ground, 0 (none) to 1 (deep).</summary>
-    public float SnowDepth { get; private set; }
+    public float SnowDepth { get; internal set; }
 
     public WinterSeverity Winter { get; private set; } = WinterSeverity.Normal;
 

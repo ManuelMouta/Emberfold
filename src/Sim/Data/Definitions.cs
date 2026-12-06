@@ -54,6 +54,16 @@ public sealed record BuildingCostDef
 
 public readonly record struct ResourceAmount(int ResourceIndex, int Amount);
 
+/// <summary>A forester's lodge: foresters plant saplings and fell grown trees in its circle.</summary>
+public sealed record ForestryDef
+{
+    /// <summary>Ticks to plant one sapling.</summary>
+    public int PlantTicks { get; set; } = 40;
+
+    /// <summary>Most trees the foresters keep in the circle: they stop planting above it.</summary>
+    public int TargetTrees { get; set; } = 400;
+}
+
 /// <summary>Hunting from a cabin: what a kill gives and how often the cabin may kill.</summary>
 public sealed record HuntDef
 {
@@ -153,6 +163,9 @@ public sealed record BuildingDef
 
     /// <summary>What the workers hunt, if anything (hunting cabin).</summary>
     public HuntDef? Hunt { get; set; }
+
+    /// <summary>Planting and felling trees in the work circle (forester's lodge).</summary>
+    public ForestryDef? Forestry { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -330,6 +343,12 @@ public sealed record EcologyConfig
     /// <summary>A sapling only takes root if it has fewer tree neighbours than this.</summary>
     public int MaxNeighbourTrees { get; set; } = 5;
 
+    /// <summary>A chunk holds at most its starting trees plus this many percent...</summary>
+    public int ChunkTreeHeadroomPercent { get; set; } = 20;
+
+    /// <summary>...and at least this many more.</summary>
+    public int ChunkTreeHeadroomMin { get; set; } = 16;
+
     public float OldTreeDeathChance { get; set; } = 0.01f;
 
     public float BushRegrowChance { get; set; } = 0.25f;
@@ -365,6 +384,12 @@ public sealed record VillagerConfig
 
     /// <summary>Without a tool a villager makes progress on only one tick in this many.</summary>
     public int NoToolWorkEvery { get; set; } = 2;
+
+    /// <summary>Walking is this many percent slower in the deepest snow (in proportion below that).</summary>
+    public int SnowSlowdownPercent { get; set; } = 20;
+
+    /// <summary>With snow at least this deep (percent), nobody can pick berries.</summary>
+    public int SnowStopsForagingPercent { get; set; } = 25;
 }
 
 public sealed record ConstructionConfig
@@ -434,7 +459,7 @@ public sealed record NeedsConfig
     public int RecoveryEveryTicks { get; set; } = 5;
 
     /// <summary>Heat of one firewood, in degree-ticks below <see cref="ColdBelowC"/>.</summary>
-    public int FirewoodEnergy { get; set; } = 3600;
+    public int FirewoodEnergy { get; set; } = 4800;
 
     /// <summary>A household fetches food when it has less than this per resident...</summary>
     public int HomeFoodLowPerResident { get; set; } = 10;
@@ -478,6 +503,24 @@ public sealed record DeerConfig
 
     /// <summary>Buildings within this many cells make a place unquiet.</summary>
     public int QuietRadius { get; set; } = 10;
+
+    /// <summary>Fawns are born at the start of this month (0 = early spring).</summary>
+    public int BirthMonth { get; set; } = 1;
+
+    /// <summary>Chance that a pair in a herd has a fawn.</summary>
+    public float BirthChance { get; set; } = 0.6f;
+
+    /// <summary>Chance a deer dies each month of old age, illness or wolves.</summary>
+    public float MonthlyDeathChance { get; set; } = 0.012f;
+
+    /// <summary>Chance a deer dies in each month of a harsh winter.</summary>
+    public float HarshWinterDeathChance { get; set; } = 0.12f;
+
+    /// <summary>No births once there is one deer per this many map cells.</summary>
+    public int CellsPerDeerAtMost { get; set; } = 600;
+
+    /// <summary>A herd larger than this splits in two.</summary>
+    public int MaxHerdSize { get; set; } = 8;
 }
 
 /// <summary>

@@ -814,6 +814,16 @@ public sealed partial class VillagerSystem
                 Hunt(slot, front, tick);
                 break;
 
+            case ActionType.Fell:
+                Fell(slot, store.ActionTarget[front], tick);
+                store.PopFront(slot);
+                break;
+
+            case ActionType.Plant:
+                PlantTree(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
+                break;
+
             case ActionType.Sow:
                 Sow(slot, front, tick);
                 break;
@@ -916,7 +926,7 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        int stepCost = cost * _config.TicksPerCell;
+        int stepCost = cost * _config.TicksPerCell * (100 + _snowSlowdown) / 100;
         bool diagonal = (next % _grid.Width) != (from % _grid.Width) && (next / _grid.Width) != (from / _grid.Width);
         if (diagonal)
         {

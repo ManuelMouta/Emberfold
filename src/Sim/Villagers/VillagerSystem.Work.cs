@@ -245,6 +245,11 @@ public sealed partial class VillagerSystem
             return PlanFarm(slot, cell, workplace, tick);
         }
 
+        if (def.Forestry is { } forestry)
+        {
+            return PlanForestry(slot, cell, workplace, forestry, tick);
+        }
+
         if (def.Hunt is { } hunt)
         {
             return PlanHunt(slot, cell, workplace, hunt, tick);
@@ -263,7 +268,7 @@ public sealed partial class VillagerSystem
     private bool PlanForage(int slot, int cell, int workplace)
     {
         FeatureDef? bush = _data.Feature(FeatureKind.BerryBush);
-        if (bush is null || bush.GatherTicksPerUnit <= 0)
+        if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent)
         {
             return false;
         }
@@ -339,7 +344,8 @@ public sealed partial class VillagerSystem
         store.NextDecisionTick[slot] = tick;
         var kind = (FeatureKind)_grid.Feature[cell];
         FeatureDef? feature = _data.Feature(kind);
-        if (store.FromCell[slot] != cell || feature is null || feature.GatherTicksPerUnit <= 0 || store.CarryAmount[slot] > 0)
+        if (store.FromCell[slot] != cell || feature is null || feature.GatherTicksPerUnit <= 0 || store.CarryAmount[slot] > 0
+            || _snowPercent >= _config.SnowStopsForagingPercent)
         {
             return;
         }

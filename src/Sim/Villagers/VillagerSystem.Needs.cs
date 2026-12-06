@@ -24,6 +24,8 @@ public sealed partial class VillagerSystem
     private int _nextFamily;
     private int _coldDegrees;
     private int _temperatureC;
+    private int _snowPercent;
+    private int _snowSlowdown;
     private long _foodCheckTick = -1;
     private bool _foodInStorage;
 
@@ -76,6 +78,8 @@ public sealed partial class VillagerSystem
     {
         _temperatureC = (int)MathF.Floor(temperatureC);
         _coldDegrees = Math.Max(0, Needs.ColdBelowC - _temperatureC);
+        _snowPercent = Climate is null ? 0 : (int)(Climate.SnowDepth * 100f);
+        _snowSlowdown = _snowPercent * _config.SnowSlowdownPercent / 100;
     }
 
     // --- Body --------------------------------------------------------------------
@@ -212,7 +216,7 @@ public sealed partial class VillagerSystem
     private int WalkTicks(int from, int to)
     {
         int cost = _coarse.Estimate(from, to);
-        return cost == int.MaxValue ? 0 : (int)Math.Min(int.MaxValue / 4, (long)cost * _config.TicksPerCell / Speed);
+        return cost == int.MaxValue ? 0 : (int)Math.Min(int.MaxValue / 4, (long)cost * _config.TicksPerCell * (100 + _snowSlowdown) / 100 / Speed);
     }
 
     /// <summary>A hungry villager carrying food (taking it home, say) eats some of it on the spot.</summary>

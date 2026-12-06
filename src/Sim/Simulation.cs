@@ -137,6 +137,7 @@ public sealed class Simulation
 
         GeneratedMap map = MapGenerator.Generate(parameters.Map);
         var simulation = new Simulation(data, parameters, map.Grid, map.StartX, map.StartY);
+        simulation.Ecology.SetCapacityFromMap(map.Grid);
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
         Settlement.Arrive(simulation);
@@ -151,6 +152,7 @@ public sealed class Simulation
     {
         var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste");
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
+        simulation.Ecology.SetCapacityFromMap(grid);
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
         return simulation;
@@ -213,6 +215,7 @@ public sealed class Simulation
             if (Clock.IsStartOfMonth)
             {
                 Events.Add(new SimEvent(SimEventType.MonthStarted, Clock.Tick, Clock.Month));
+                Deer.StartMonth(Clock.Month, Climate.Winter == WinterSeverity.Harsh, Grid);
             }
 
             Climate.UpdateDay(Clock);

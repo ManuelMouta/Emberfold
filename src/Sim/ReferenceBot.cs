@@ -25,6 +25,7 @@ public sealed class ReferenceBot
     private const int MaterialsCheckTicks = 100;
     private const int WantedLogs = 120;
     private const int OpenTasksLow = 40;
+    private const int LowFirewood = 150;
     private const int ForestPatch = 5;
 
     private readonly List<(int Slot, int Generation)> _houses = [];
@@ -98,7 +99,11 @@ public sealed class ReferenceBot
     {
         int center = simulation.SettlementCell;
         int log = simulation.Data.Resource("log").Index;
-        if (simulation.Buildings.TotalStock(log) < WantedLogs && ReachableTasks(simulation, center, stone: false) < OpenTasksLow)
+
+        // Short of firewood: twice as much wood wanted, twice as many trees marked.
+        int shortOfFirewood = simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index) < LowFirewood ? 2 : 1;
+        if (simulation.Buildings.TotalStock(log) < WantedLogs * shortOfFirewood
+            && ReachableTasks(simulation, center, stone: false) < OpenTasksLow * shortOfFirewood)
         {
             MarkClosest(simulation, center, stone: false);
         }

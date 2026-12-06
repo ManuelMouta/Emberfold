@@ -17,6 +17,8 @@ public sealed class EcologySystem
     private Rng _rng;
     private int _cursor;
     private int _accumulator;
+    private int[] _chunkCapacity = [];
+    private bool _canSeed;
 
     public EcologySystem(EcologyConfig config, ulong worldSeed)
     {
@@ -26,6 +28,40 @@ public sealed class EcologySystem
 
     /// <summary>Building occupancy per cell (non-zero = covered); nothing takes root there.</summary>
     public int[]? Occupancy { get; set; }
+
+    /// <summary>
+    /// How many trees each chunk can hold: what the map started with plus some
+    /// headroom. Seeds only take root below it, so cleared land regrows but the
+    /// forest does not slowly cover every meadow. Set once, after generating the map.
+    /// </summary>
+    public void SetCapacityFromMap(WorldGrid grid)
+    {
+        _chunkCapacity = new int[grid.ChunkCount];
+        for (int chunk = 0; chunk < grid.ChunkCount; chunk++)
+        {
+            int trees = CountTrees(grid, chunk);
+            _chunkCapacity[chunk] = trees + Math.Max(_config.ChunkTreeHeadroomMin, trees * _config.ChunkTreeHeadroomPercent / 100);
+        }
+    }
+
+    public int ChunkCapacity(int chunk) => _chunkCapacity.Length > chunk ? _chunkCapacity[chunk] : int.MaxValue;
+
+    private static int CountTrees(WorldGrid grid, int chunk)
+    {
+        int originX = chunk % grid.ChunksX * WorldGrid.ChunkSize;
+        int originY = chunk / grid.ChunksX * WorldGrid.ChunkSize;
+        int trees = 0;
+        for (int cy = 0; cy < WorldGrid.ChunkSize; cy++)
+        {
+            int row = (originY + cy) * grid.Width;
+            for (int cx = 0; cx < WorldGrid.ChunkSize; cx++)
+            {
+                trees += Features.IsTree((FeatureKind)grid.Feature[row + originX + cx]) ? 1 : 0;
+            }
+        }
+
+        return trees;
+    }
 
     public void Tick(WorldGrid grid, Season season, float temperatureC)
     {
@@ -56,6 +92,7 @@ public sealed class EcologySystem
         byte[] features = grid.Feature;
         byte[] data = grid.FeatureData;
         bool changed = false;
+        _canSeed = CountTrees(grid, chunk) < ChunkCapacity(chunk);
 
         for (int cy = 0; cy < WorldGrid.ChunkSize; cy++)
         {
@@ -114,7 +151,7 @@ public sealed class EcologySystem
             changed = Features.VisualStep(grown) != Features.VisualStep(growth);
         }
 
-        if (mature && _rng.Chance(_config.TreeSeedChance))
+        if (mature && _canSeed && _rng.Chance(_config.TreeSeedChance))
         {
             int radius = _config.TreeSeedRadius;
             int targetX = x + _rng.NextInt(-radius, radius + 1);
@@ -167,6 +204,11 @@ public sealed class EcologySystem
         _rng.Write(writer);
         writer.Write(_cursor);
         writer.Write(_accumulator);
+        writer.Write(_chunkCapacity.Length);
+        foreach (int capacity in _chunkCapacity)
+        {
+            writer.Write(capacity);
+        }
     }
 
     internal void Read(BinaryReader reader)
@@ -174,6 +216,17 @@ public sealed class EcologySystem
         _rng = Rng.Read(reader);
         _cursor = reader.ReadInt32();
         _accumulator = reader.ReadInt32();
+        int chunks = reader.ReadInt32();
+        if (chunks < 0 || chunks > 1 << 20)
+        {
+            throw new InvalidDataException("Corrupted ecology state.");
+        }
+
+        _chunkCapacity = new int[chunks];
+        for (int i = 0; i < chunks; i++)
+        {
+            _chunkCapacity[i] = reader.ReadInt32();
+        }
     }
 
     internal void AddTo(ref StateHasher hasher)
@@ -181,5 +234,6 @@ public sealed class EcologySystem
         _rng.AddTo(ref hasher);
         hasher.Add(_cursor);
         hasher.Add(_accumulator);
+        hasher.Add<int>(_chunkCapacity);
     }
 }

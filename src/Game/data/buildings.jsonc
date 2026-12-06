@@ -75,7 +75,9 @@
       "id": "forester_lodge", "name": "Cabana do florestador", "category": "Production",
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 32, "stone": 12 } },
-      "workers": 4, "profession": "Forester", "workDiameter": 61, "inactive": true
+      "workers": 4, "profession": "Forester", "workDiameter": 61,
+      // Plants and fells (the original's "both" mode). Planting time is our estimate.
+      "forestry": { "plantTicks": 40, "targetTrees": 400 }
     },
     {
       "id": "blacksmith", "name": "Ferreiro", "category": "Production",

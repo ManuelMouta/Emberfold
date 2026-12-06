@@ -55,6 +55,12 @@ public enum ActionType : byte
 
     /// <summary>Reap the next cell of the field in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
     Reap = 15,
+
+    /// <summary>Fell the grown tree on cell <c>Target</c> (forester) and carry the logs.</summary>
+    Fell = 16,
+
+    /// <summary>Plant a sapling on cell <c>Target</c> (forester).</summary>
+    Plant = 17,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>

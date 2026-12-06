@@ -26,6 +26,7 @@ public sealed class DeerSystem
     private Rng _rng;
     private int[] _herdCenter = [];
     private int _herdCount;
+    private int[] _herdSize = [];
 
     public DeerSystem(DeerConfig config, ulong worldSeed)
     {
@@ -207,6 +208,102 @@ public sealed class DeerSystem
         }
 
         return trees;
+    }
+
+    /// <summary>Births, deaths and herd splits; called at the start of every month.</summary>
+    public void StartMonth(int month, bool harshWinter, WorldGrid grid)
+    {
+        bool winter = month >= 9;
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (!Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            bool dies = _rng.Chance(_config.MonthlyDeathChance)
+                || (winter && harshWinter && _rng.Chance(_config.HarshWinterDeathChance));
+            if (dies)
+            {
+                Remove(slot);
+            }
+        }
+
+        CountHerds();
+        if (month == _config.BirthMonth)
+        {
+            int cap = grid.CellCount / _config.CellsPerDeerAtMost;
+            for (int herd = 0; herd < _herdCount; herd++)
+            {
+                int pairs = _herdSize[herd] / 2;
+                for (int pair = 0; pair < pairs && Slots.Count < cap; pair++)
+                {
+                    if (_rng.Chance(_config.BirthChance))
+                    {
+                        Add(_herdCenter[herd], herd);
+                    }
+                }
+            }
+
+            CountHerds();
+        }
+
+        SplitLargeHerds();
+    }
+
+    private void CountHerds()
+    {
+        if (_herdSize.Length < _herdCount)
+        {
+            _herdSize = new int[Math.Max(_herdCount, _herdSize.Length * 2)];
+        }
+
+        Array.Clear(_herdSize);
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (Slots.IsAlive(slot))
+            {
+                _herdSize[Herd[slot]]++;
+            }
+        }
+    }
+
+    /// <summary>The second half (by slot) of an oversized herd starts a herd of its own where it stands.</summary>
+    private void SplitLargeHerds()
+    {
+        int herds = _herdCount;
+        for (int herd = 0; herd < herds; herd++)
+        {
+            if (_herdSize[herd] <= _config.MaxHerdSize)
+            {
+                continue;
+            }
+
+            int keep = _herdSize[herd] / 2;
+            int newHerd = -1;
+            for (int slot = 0; slot < Slots.HighWater; slot++)
+            {
+                if (!Slots.IsAlive(slot) || Herd[slot] != herd)
+                {
+                    continue;
+                }
+
+                if (keep > 0)
+                {
+                    keep--;
+                    continue;
+                }
+
+                if (newHerd < 0)
+                {
+                    newHerd = AddHerd(Cell[slot]);
+                }
+
+                Herd[slot] = newHerd;
+            }
+        }
+
+        CountHerds();
     }
 
     private void Resize(int capacity)

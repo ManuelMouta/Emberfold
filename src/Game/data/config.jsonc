@@ -23,7 +23,11 @@
     // With ~25 bushes in a gatherer's circle that is ~2500 food a year, near
     // the original's ~3000 per hut (estimate).
     "bushRegrowChance": 1.0,
-    "bushMaxBerries": 100
+    "bushMaxBerries": 100,
+    // Seeds only take root while a 32x32 chunk has fewer trees than it started
+    // with plus 20% (at least 16 more): cleared land regrows, meadows stay.
+    "chunkTreeHeadroomPercent": 20,
+    "chunkTreeHeadroomMin": 16
   },
   "villagers": {
     // Weight carried per trip (original game: 100).
@@ -43,7 +47,11 @@
     // "productivity drops a lot". Our estimates: a tool lasts about two years
     // of normal work; without one, work goes at half speed.
     "toolDurabilityTicks": 25000,
-    "noToolWorkEvery": 2
+    "noToolWorkEvery": 2,
+    // Snow on the ground (our estimates): up to 20% slower walking, and no
+    // berry picking once it covers the bushes.
+    "snowSlowdownPercent": 20,
+    "snowStopsForagingPercent": 25
   },
   "deer": {
     // Our estimates (the original's numbers are not documented): one herd of
@@ -59,7 +67,16 @@
     "relocateEveryTicks": 300,
     "relocateSamples": 4,
     "relocateDistance": 12,
-    "quietRadius": 10
+    "quietRadius": 10,
+    // Population (our estimates): fawns in spring, some deaths every month and
+    // more in harsh winters, no births above one deer per 600 cells; big herds
+    // split. Hunting too much empties an area.
+    "birthMonth": 1,
+    "birthChance": 0.6,
+    "monthlyDeathChance": 0.012,
+    "harshWinterDeathChance": 0.12,
+    "cellsPerDeerAtMost": 600,
+    "maxHerdSize": 8
   },
   "farming": {
     // Original: plant from early spring, harvest from late summer, an early
@@ -119,8 +136,8 @@
     // Fed and warm: +1 health every this many ticks (empty to full in 50 days).
     "recoveryEveryTicks": 5,
     // Original: a wooden house burns 25-30 firewood per winter. One firewood
-    // = 3600 degree-ticks below 7 C, about 27 in a "fair" winter.
-    "firewoodEnergy": 3600,
+    // = 4800 degree-ticks below 7 C: about 30 in a "fair" winter (measured).
+    "firewoodEnergy": 4800,
     // Per resident: fetch food below 2 meals, up to 5 (several trips at once
     // for a big household).
     "homeFoodLowPerResident": 10,
