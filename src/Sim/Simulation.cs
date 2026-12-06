@@ -263,8 +263,12 @@ public sealed class Simulation
         Timings.RecordTick(tickStart);
     }
 
-    private void RecordStatistics() =>
+    private void RecordStatistics()
+    {
         Statistics.Record((Clock.Year * 12) + Clock.Month, Villagers.Store, Data.Config.Needs.MaxHealth, Buildings);
+        (int adults, int students, int children) = Villagers.CountByStage();
+        Statistics.RecordDetails(adults, students, children, Buildings, Data.Resources.Count);
+    }
 
     public void Run(int ticks)
     {

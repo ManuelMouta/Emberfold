@@ -304,6 +304,14 @@
       "width": 5, "height": 5,
       "cost": { "labor": 80, "items": { "log": 50, "stone": 16, "iron": 16 } },
       "workers": 1, "profession": "Teacher", "pupils": 20
+    },
+    {
+      // Original: 160 labour, 63 logs, 124 stone, 48 iron; no workers; the
+      // village's records, and nomads wait at its door. Size: our estimate.
+      "id": "town_hall", "name": "Câmara municipal", "nameEn": "Town hall", "category": "Services",
+      "width": 7, "height": 6,
+      "cost": { "labor": 160, "items": { "log": 63, "stone": 124, "iron": 48 } },
+      "isTownHall": true
     }
   ]
 }

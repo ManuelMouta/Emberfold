@@ -70,3 +70,34 @@ public class StatisticsTests
         Assert.Equal(VillageStatistics.Capacity + 4, stats.Value(StatSeries.Population, VillageStatistics.Capacity - 1));
     }
 }
+
+/// <summary>Task 12.2: the history keeps the people by stage and the stock of every good.</summary>
+public class TownRecordsTests
+{
+    [Fact]
+    public void TheInventoryAndPeopleByStageAreRecordedAndSaved()
+    {
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(4, 128, 128), "fair", "medium"));
+        simulation.Run(simulation.Clock.TicksPerYear / 6);
+
+        Statistics.VillageStatistics stats = simulation.Statistics;
+        Assert.True(stats.Count >= 2);
+        int last = stats.Count - 1;
+        Assert.Equal(simulation.Data.Resources.Count, stats.StockKinds);
+        int log = simulation.Data.Resource("log").Index;
+        Assert.True(stats.Stock(log, 0) > 0, "the settlers' logs were counted");
+        (int adults, int students, int children) = simulation.Villagers.CountByStage();
+        int people = stats.Value(Statistics.StatSeries.Adults, last) + stats.Value(Statistics.StatSeries.Students, last) + stats.Value(Statistics.StatSeries.Children, last);
+        Assert.Equal(stats.Value(Statistics.StatSeries.Population, last), people);
+        Assert.True(stats.Value(Statistics.StatSeries.Children, last) > 0, "medium starts with children");
+        _ = (adults, students, children);
+
+        using var stream = new MemoryStream();
+        SaveGame.Save(simulation, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        Assert.Equal(stats.Stock(log, last), loaded.Statistics.Stock(log, last));
+        Assert.Equal(stats.Value(Statistics.StatSeries.Children, last), loaded.Statistics.Value(Statistics.StatSeries.Children, last));
+        Assert.Equal(simulation.ComputeStateHash(), loaded.ComputeStateHash());
+    }
+}

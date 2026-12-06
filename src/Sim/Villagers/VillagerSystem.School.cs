@@ -34,6 +34,36 @@ public sealed partial class VillagerSystem
         return slot < _pupilSchool.Length ? _pupilSchool[slot] : -1;
     }
 
+    /// <summary>The village's people: adults (working age and older, not at school), pupils and children.</summary>
+    public (int Adults, int Students, int Children) CountByStage()
+    {
+        int adults = 0;
+        int students = 0;
+        int children = 0;
+        for (int slot = 0; slot < Store.Slots.HighWater; slot++)
+        {
+            if (!Store.Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            if (AgeOf(slot) < Population.AdultAge)
+            {
+                children++;
+            }
+            else if (IsPupil(slot))
+            {
+                students++;
+            }
+            else
+            {
+                adults++;
+            }
+        }
+
+        return (adults, students, children);
+    }
+
     /// <summary>Pupils of a school today.</summary>
     public int PupilsAt(int school)
     {

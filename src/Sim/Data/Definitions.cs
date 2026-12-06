@@ -328,6 +328,9 @@ public sealed record BuildingDef
     /// <summary>Villagers a staffed chapel serves (Phase 10).</summary>
     public int Seats { get; set; }
 
+    /// <summary>The town hall (task 12.2): the village's records, and where nomads ask to join.</summary>
+    public bool IsTownHall { get; set; }
+
     /// <summary>Pupils a staffed school takes (task 12.1).</summary>
     public int Pupils { get; set; }
 
