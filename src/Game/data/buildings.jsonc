@@ -5,10 +5,13 @@
   // Storage capacities are in weight units (a log weighs 11, a stone 15).
   "buildings": [
     {
-      // What the settlers arrive with: holds the starting goods. Not buildable.
-      // Our own invention: the original keeps starting goods in prebuilt storage.
+      // What the settlers arrive with: holds the starting goods and only gives
+      // them out; new goods go to stockpiles and barns. Not buildable.
+      // Our own invention: the original keeps starting goods in prebuilt storage
+      // (its wiki lists a 2500 "Storage Cart" that no menu builds). The capacity
+      // here only needs to fit the largest starting stock.
       "id": "settlers_cart", "name": "Carroça dos colonos", "category": "Storage",
-      "width": 3, "height": 2, "buildable": false,
+      "width": 3, "height": 2, "buildable": false, "receivesDeliveries": false,
       "storageCapacity": 100000,
       "accepts": ["Material", "Fuel", "Tool", "Food"]
     },

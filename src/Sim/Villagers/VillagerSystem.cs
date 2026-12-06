@@ -290,6 +290,7 @@ public sealed class VillagerSystem
         {
             if (!_buildings.Slots.IsAlive(building)
                 || !_buildings.DefOf(building).IsStorage
+                || !_buildings.DefOf(building).ReceivesDeliveries
                 || !_buildings.Accepts(building, resource)
                 || _buildings.FreeWeight(building) < weight)
             {

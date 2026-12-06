@@ -147,32 +147,8 @@ results.Add(new Measurement("Caminho longo, pior", longWorst, "us", 40000));
 // The target population of the MVP, all labourers, with a large area of
 // forest, stone and ore marked around the start. Measures one game year.
 Simulation crowd = Simulation.CreateNew(data, new NewGameParams(new MapGenParams(seed), "fair", "easy"));
-int crowdStart = crowd.Grid.Index(crowd.StartX, crowd.StartY);
-int spawned = crowd.Villagers.Store.Slots.Count;
-for (int radius = 1; spawned < 300 && radius < 80; radius++)
-{
-    for (int dy = -radius; dy <= radius && spawned < 300; dy++)
-    {
-        for (int dx = -radius; dx <= radius && spawned < 300; dx += 3)
-        {
-            int x = crowd.StartX + dx;
-            int y = crowd.StartY + dy;
-            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius || !crowd.Grid.InBounds(x, y))
-            {
-                continue;
-            }
-
-            int cell = crowd.Grid.Index(x, y);
-            if (crowd.Navigation.CostAt(cell) != NavMap.Blocked && crowd.Navigation.Reachable(crowdStart, cell))
-            {
-                crowd.Villagers.Spawn(spawned % 40, cell, 0);
-                spawned++;
-            }
-        }
-    }
-}
-
-crowd.Commands.Enqueue(new MarkGatherCommand(crowd.StartX - 90, crowd.StartY - 90, crowd.StartX + 90, crowd.StartY + 90));
+int stockpilesPlaced = DevScenarios.AddCrowd(crowd);
+Console.WriteLine($"300 aldeões: {stockpilesPlaced} pilhas colocadas");
 crowd.Run(200); // warm-up: first decisions and paths
 int log = data.Resource("log").Index;
 int logsBefore = crowd.Buildings.TotalStock(log);
@@ -196,7 +172,14 @@ Console.WriteLine(
 
 results.Add(new Measurement("300 aldeões: tick médio", crowdMs * 1000 / ticksPerYear, "us", 300));
 results.Add(new Measurement("300 aldeões: pior tick", crowdWorstMs * 1000, "us", 8000));
-results.Add(new Measurement("300 aldeões: memória alocada por ano", crowdAllocated / 1024.0, "KB", 512));
+results.Add(new Measurement("300 aldeões: memória alocada, 1.º ano", crowdAllocated / 1024.0, "KB", 512));
+
+// Second year: buffers have reached their working size, so steady-state
+// play should allocate (almost) nothing.
+crowdAllocBefore = GC.GetAllocatedBytesForCurrentThread();
+crowd.Run(ticksPerYear);
+crowd.Events.Clear();
+results.Add(new Measurement("300 aldeões: memória alocada, 2.º ano", (GC.GetAllocatedBytesForCurrentThread() - crowdAllocBefore) / 1024.0, "KB", 64));
 
 startTicks = Stopwatch.GetTimestamp();
 SaveGame.Capture(crowd);

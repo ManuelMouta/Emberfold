@@ -338,7 +338,8 @@ public partial class GameUi : CanvasLayer
             + $"memória vídeo: {Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576:F0} MB\n"
             + $"simulação por fotograma: {_simMsPeak:F2} ms (pico) · {_session.Runner.LastFrameTicks} ticks\n"
             + $"tick: {timings.TickAverageUs:F1} µs médio · {timings.TickPeakUs:F0} µs pico\n"
-            + $"  comandos {timings.AverageUs(SimSystem.Commands):F2} · clima {timings.AverageUs(SimSystem.Climate):F2} · ecologia {timings.AverageUs(SimSystem.Ecology):F2} µs\n"
+            + $"  comandos {timings.AverageUs(SimSystem.Commands):F2} · clima {timings.AverageUs(SimSystem.Climate):F2} · ecologia {timings.AverageUs(SimSystem.Ecology):F2} · aldeões {timings.AverageUs(SimSystem.Villagers):F1} µs (pico {timings.PeakUs(SimSystem.Villagers):F0})\n"
+            + $"caminhos: {sim.Villagers.Paths.UsedThisTick:N0} nós no último tick · {sim.Villagers.Paths.SearchCount:N0} pesquisas · {sim.Tasks.Slots.Count:N0} tarefas\n"
             + $"{_debugRates}\n"
             + $"objetos: {_session.Features.InstanceTotal:N0} · tick {sim.Clock.Tick:N0}\n"
             + $"estação: folhas {leaves:F2} · outono {autumn:F2} · inverno {winter:F2} · neve {snow:F2} · gelo {ice:F2}";

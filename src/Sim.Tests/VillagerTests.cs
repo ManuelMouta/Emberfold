@@ -472,11 +472,17 @@ public class CoarseGraphTests
 
 public class VillagerDeterminismTests
 {
-    private static Simulation Busy(ulong seed)
+    private static Simulation Busy(ulong seed, bool withStockpile = true)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, TestWorld.Params(seed, 128));
         int x = simulation.StartX;
         int y = simulation.StartY;
+        if (withStockpile)
+        {
+            (int px, int py) = FindClear(simulation, simulation.Data.Building(GameData.StockpileId));
+            simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, px, py, 6, 6));
+        }
+
         simulation.Commands.Enqueue(new MarkGatherCommand(x - 25, y - 25, x + 25, y + 25));
         simulation.Run(10);
         return simulation;
@@ -514,11 +520,42 @@ public class VillagerDeterminismTests
     }
 
     [Fact]
-    public void LabourersFillTheCartWithLogs()
+    public void LogsGoToStockpilesNeverToTheCart()
     {
-        Simulation simulation = Busy(83);
+        Simulation simulation = Busy(83, withStockpile: false);
         int log = simulation.Data.Resource("log").Index;
+        simulation.Run(1500);
+
+        // No stockpile yet: the labourers keep what they gathered in hand.
+        Assert.Equal(0, simulation.Buildings.AmountOf(0, log));
+        Assert.Contains(Enumerable.Range(0, 8), slot => simulation.Villagers.Store.CarryAmount[slot] > 0);
+
+        BuildingDef pile = simulation.Data.Building(GameData.StockpileId);
+        (int x, int y) = FindClear(simulation, pile);
+        simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, x, y, 6, 6));
         simulation.Run(simulation.Clock.TicksPerYear / 6);
-        Assert.True(simulation.Buildings.TotalStock(log) > 20);
+
+        int stockpile = simulation.Buildings.BuildingAt(simulation.Grid.Index(x, y));
+        Assert.True(simulation.Buildings.AmountOf(stockpile, log) > 20);
+        Assert.Equal(0, simulation.Buildings.AmountOf(0, log));
+    }
+
+    private static (int X, int Y) FindClear(Simulation simulation, BuildingDef def)
+    {
+        for (int r = 3; r < 40; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (simulation.Buildings.CheckPlacement(def, simulation.StartX + dx, simulation.StartY + dy, 6, 6) == PlacementResult.Ok)
+                    {
+                        return (simulation.StartX + dx, simulation.StartY + dy);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No clear spot.");
     }
 }

@@ -40,6 +40,7 @@ public partial class BenchmarkRunner : Node
     private double _renderCpuMs;
     private Rid _viewport;
     private long _allocatedAtStart;
+    private long _rebuildsAtStart;
     private long _measureStart;
 
     public void Setup(GameSession session, IReadOnlyDictionary<string, string> options)
@@ -58,6 +59,24 @@ public partial class BenchmarkRunner : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         Engine.MaxFps = 0;
         session.Camera.InputEnabled = false;
+
+        // --crowd: 300 labourers working on a large marked area, to measure
+        // drawing and simulation under the MVP's target load.
+        if (options.ContainsKey("crowd"))
+        {
+            int piles = Sim.DevScenarios.AddCrowd(session.Simulation);
+            session.Simulation.Run(600);
+
+            // Same work back to back inside the game process: separates the cost
+            // of the code itself from the cost of running one tick between frames.
+            long warmStart = Stopwatch.GetTimestamp();
+            session.Simulation.Run(2000);
+            double warmUs = Stopwatch.GetElapsedTime(warmStart).TotalMicroseconds / 2000;
+            session.Simulation.Events.Clear();
+            GD.Print(string.Create(
+                CultureInfo.InvariantCulture,
+                $"BENCH|crowd|villagers={session.Simulation.Villagers.Store.Slots.Count}|stockpiles={piles}|tasks={session.Simulation.Tasks.Slots.Count}|back_to_back_us_per_tick={warmUs:F1}"));
+        }
 
         float startX = session.Simulation.StartX;
         float startZ = session.Simulation.StartY;
@@ -113,6 +132,7 @@ public partial class BenchmarkRunner : Node
         if (_frame == SettleFrames)
         {
             _allocatedAtStart = GC.GetTotalAllocatedBytes();
+            _rebuildsAtStart = _session.Features.RebuildCount;
             _measureStart = now;
         }
 
@@ -184,7 +204,7 @@ public partial class BenchmarkRunner : Node
 
         GD.Print(string.Create(
             CultureInfo.InvariantCulture,
-            $"BENCH|{step.Name}|fps={1000 / average:F0}|frame_ms={average:F2}|p99_ms={worst1Percent:F2}|render_cpu_ms={_renderCpuMs / _frameMs.Count:F2}|draws={drawCalls}|tris={primitives}|speed={SimRunner.Speeds[step.SpeedIndex]}x|sim_us_per_tick={simPerTickUs:F1}|alloc_kb_s={allocKbPerSecond:F0}|rebuilds={_session.Features.RebuildCount}"));
+            $"BENCH|{step.Name}|fps={1000 / average:F0}|frame_ms={average:F2}|p99_ms={worst1Percent:F2}|render_cpu_ms={_renderCpuMs / _frameMs.Count:F2}|draws={drawCalls}|tris={primitives}|speed={SimRunner.Speeds[step.SpeedIndex]}x|sim_us_per_tick={simPerTickUs:F1}|alloc_kb_s={allocKbPerSecond:F0}|rebuilds_s={(_session.Features.RebuildCount - _rebuildsAtStart) / seconds:F0}"));
     }
 
     private void Screenshot(string name)

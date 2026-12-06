@@ -200,9 +200,14 @@ public partial class UiTour : Node
         // Let them work for a few game days, then look.
         sim.Run(sim.Data.Config.Time.TicksPerDay * 8);
         await Frames(20);
+        int stockpile = sim.Buildings.BuildingAt(sim.Grid.Index(px, py));
+        int inStockpile = sim.Buildings.AmountOf(stockpile, log);
         int gathered = sim.Buildings.TotalStock(log) - logsBefore;
-        GD.Print($"TOUR|work|marked={marked}|left={sim.Tasks.Slots.Count}|logs={gathered}");
-        Expect(gathered > 0, "logs reached storage");
+        GD.Print($"TOUR|work|marked={marked}|left={sim.Tasks.Slots.Count}|logs={gathered}|in_stockpile={inStockpile}");
+        Expect(inStockpile > 0 && inStockpile == gathered, "logs reached the stockpile (and only the stockpile)");
+        camera.JumpTo(px + 2, py + 2, 30f, 20f);
+        await Frames(40);
+        await Shot("pilha-com-toros");
 
         // Click on a villager to select it.
         int villager = 0;

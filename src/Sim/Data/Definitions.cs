@@ -97,6 +97,9 @@ public sealed record BuildingDef
     /// <summary>Resource categories this building stores.</summary>
     public ResourceCategory[] Accepts { get; set; } = [];
 
+    /// <summary>False for storage that only gives goods out (the settlers' cart): villagers never deliver to it.</summary>
+    public bool ReceivesDeliveries { get; set; } = true;
+
     /// <summary>Material costs resolved to resource indices at load time.</summary>
     [JsonIgnore]
     public ResourceAmount[] ResolvedCost { get; internal set; } = [];

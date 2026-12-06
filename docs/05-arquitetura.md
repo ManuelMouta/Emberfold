@@ -184,10 +184,13 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
-| **300 aldeões a trabalhar: tick médio** | 77 µs | 300 µs |
-| 300 aldeões: pior tick | 1,1 ms | 8 ms |
-| 300 aldeões: memória alocada por ano de jogo | 187 KB | 512 KB |
-| 300 aldeões: cópia para gravar | 1,2 ms | 4 ms |
+| **300 aldeões a trabalhar: tick médio** | 79 µs | 300 µs |
+| 300 aldeões: pior tick | 1,3 ms | 8 ms |
+| 300 aldeões: memória alocada, 1.º ano (buffers a crescer) | 332 KB | 512 KB |
+| **300 aldeões: memória alocada, 2.º ano** | **0 KB** | 64 KB |
+| 300 aldeões: cópia para gravar | 1,3 ms | 4 ms |
+
+Com 300 aldeões a trabalhar no ecrã (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS e 4 a 8 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
 ### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
 

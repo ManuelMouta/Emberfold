@@ -111,10 +111,12 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 **Resultado (6 de dezembro de 2026):**
 - Todas as tarefas feitas. 65 testes, incluindo 1 aldeão + 10 árvores = 20 toros, gravar a meio do trabalho com um comando pendente e continuar igual, e repetição com aldeões.
 - `tools/ui-tour.sh` faz o circuito completo pela interface: coloca uma pilha e marca árvores com o rato, deixa os aldeões trabalhar e confirma que os toros chegam ao armazém; seleciona um aldeão clicando nele.
-- 300 aldeões a trabalhar: 77 µs por tick em média (meta 300 µs).
+- 300 aldeões a trabalhar: 79 µs por tick em média (meta 300 µs); **zero memória alocada no segundo ano de jogo** (o primeiro ano aloca 332 KB enquanto os buffers crescem até ao tamanho de trabalho).
+- Renderização com 300 aldeões a trabalhar (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS.
+- Dentro do jogo um tick com 300 aldeões custa 128 µs seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria). No pior caso a 10× são cerca de 0,4 ms por fotograma; fica para 7.11 (por exemplo, um índice de tarefas por chunk em vez de percorrer todas).
 - **Diferenças face ao plano:**
   - todos os colonos são trabalhadores adultos; crianças e famílias completas vêm na Fase 6;
-  - os bens iniciais ficam numa carroça dos colonos (não construível), em vez de edifícios iniciais;
+  - os bens iniciais ficam numa carroça dos colonos (não construível) que só dá bens: os aldeões nunca entregam nela, por isso as pilhas são necessárias desde o início;
   - a falha de 2.9 (comandos pendentes não gravados) ficou resolvida.
 - **Para a Fase 3:** os edifícios das dificuldades Fácil e Médio (casas, celeiro) ainda não são colocados no início (tarefa 6.4).
 **Riscos:** o custo do A* com muitos pedidos (mitigado por 2.5 e 2.6); o determinismo se algum dia os caminhos forem calculados noutra thread (por isso 2.5 fixa o tick de resposta).
@@ -128,7 +130,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | # | Tarefa | Verificação |
 |---|---|---|
 | 3.1 | **S** Armazém de entidades para edifícios: tipo, posição, rotação, estado (planeado, em obra, concluído) | Testes |
-| 3.2 | **S** Regras de colocação: terreno, declive, ocupação, distância às margens; edifícios redimensionáveis | Testes com casos válidos e inválidos |
+| 3.2 | **S** Regras de colocação: terreno, declive, ocupação, distância às margens; edifícios redimensionáveis. **Atenção:** (a) um edifício que bloqueia não pode prender aldeões que estejam nas células (empurrá-los para fora ou recusar); (b) quando a topologia muda, incrementar a versão dos chunks afetados, para o tom cinzento de "inalcançável" das árvores marcadas se atualizar | Testes com casos válidos e inválidos, incluindo aldeão dentro da área |
 | 3.3 | **S** Obras: lista de materiais em falta, tarefas de entrega, trabalho de construção depois de tudo entregue | **Cenário:** casa de madeira construída com 16 toros e 8 pedras |
 | 3.4 | **S** Profissão de construtor (a primeira profissão além de trabalhador) | Só construtores fazem o trabalho de obra |
 | 3.5 | **S** Pausar e cancelar obras; demolir com devolução parcial de materiais | Testes |
