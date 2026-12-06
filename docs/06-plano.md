@@ -17,8 +17,8 @@
 | 1 | Mundo interativo | **Concluída** (exportação real adiada para 7.12) |
 | 2 | Primeiro aldeão | **Concluída** |
 | 3 | Construção | **Concluída** |
-| 4 | Necessidades e sobrevivência | Seguinte |
-| 5 | Estações, agricultura e solo | |
+| 4 | Necessidades e sobrevivência | **Concluída** |
+| 5 | Estações, agricultura e solo | Seguinte |
 | 6 | População e competências | |
 | 7 | MVP completo | |
 | 8 a 14 | Versões seguintes | |
@@ -167,7 +167,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 |---|---|---|
 | 4.1 | **S** Necessidades por aldeão: fome, calor, saúde; constantes em `config.jsonc` | Testes |
 | 4.2 | **S** Casas: atribuição de moradores, inventário da casa (comida e lenha) | Testes |
-| 4.3 | **S** Decisão por pesos de utilidade: comer, aquecer-se, abastecer a casa, trabalhar, descansar | Teste: um aldeão com fome interrompe o trabalho |
+| 4.3 | **S** Decisão por prioridades com limiares: comer, aquecer-se, abastecer a casa, ir buscar ferramenta, trabalhar ("descansar" fica para a felicidade, fora desta fase) | Teste: um aldeão com fome interrompe o trabalho |
 | 4.4 | **S** Comer: da casa; se vazia, do celeiro mais próximo; refeição de emergência em caminhadas longas | Cenário |
 | 4.5 | **S** Aquecimento: a casa consome lenha conforme a temperatura; hipotermia abaixo de 7 °C sem abrigo aquecido | **Cenário:** sem lenha no inverno, os aldeões morrem de frio |
 | 4.6 | **S** Morte por fome e por frio; remoção da entidade; evento | Cenário |

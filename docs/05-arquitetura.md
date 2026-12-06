@@ -126,6 +126,19 @@ Banished 2/
 - **Desempenho:** a heurística do A* usa o custo da estrada só quando já existem estradas (`RoadCellCount`), senão os caminhos ficariam 2,5× mais lentos; a escolha de armazém pré-filtra os 3 mais próximos em linha reta; a procura de tarefas salta a passagem das urgentes quando não há nenhuma.
 - **Gravação v4:** estados de obra, materiais entregues e prometidos, rotação, profissões e metas, camada de estradas.
 
+### D17 — Necessidades, casas, produção e animais
+- **Necessidades em inteiros por tick** (`NeedsConfig`): saciedade (uma refeição de 5 de comida dura 1800 ticks: ~100 de comida por ano, como no original), calor (perde-se 1 por tick por grau abaixo de 7 °C) e saúde (fome ou frio a zero tiram saúde; com saúde a zero o aldeão morre). A temperatura de cada tick é arredondada para baixo a graus inteiros antes de entrar nas contas.
+- **Fome com distância:** abaixo do limiar o aldeão larga o que está a fazer (fica com o que leva) e vai comer; longe da comida vai mais cedo (caminho estimado + metade da margem). Come em casa ou, se estiver mais perto, no celeiro; quem leva comida na mão come dela. O frio também conta com o caminho para casa.
+- **Casas:** cada família ocupa uma casa livre (atribuição diária, por ordem de posição); a casa guarda comida e lenha (300 de peso), que os moradores vão buscar ao armazém quando baixa (a quantidade prometida conta, para não irem todos). A lareira só gasta lenha com moradores e frio: 1 lenha = 3600 graus·tick, ~25-40 por inverno.
+- **Morte:** liberta a tarefa, a promessa à obra ou à casa e o que levava (vai para o armazém mais próximo); evento `VillagerDied` com o nome (o lugar é reutilizado).
+- **Locais de trabalho como dados:** profissão, vagas, receita (lenhador 1 toro → 3 lenha; ferreiro 1 ferro + 1 toro → 1 ferramenta), caça ou recolha. Os trabalhadores saem dos trabalhadores comuns por ordem de posição; o jogador limita vagas por edifício (`SetWorkersCommand`) ou por profissão. Sem trabalho, os especialistas fazem trabalho de trabalhador.
+- **Ferramentas:** cada aldeão vai buscar uma ao armazém; gastam-se com o trabalho (25 000 ticks); sem ferramenta trabalha a metade da velocidade.
+- **Recolector:** colhe bagas dos arbustos no círculo da cabana sem os destruir; os arbustos voltam a crescer quando está quente (~90 por ano).
+- **Veados** (`DeerSystem`): manadas que vagueiam em volta de um centro e o deslocam para floresta sossegada, longe de edifícios. O caçador mata um veado no círculo da cabana; cada abate dá 200 de carne e a cabana espera 2 meses (como no original).
+- **Carroça como último recurso:** quando nenhum armazém pode receber um bem, a carroça dos colonos recebe-o. Sem isto todos podiam ficar com bens na mão enquanto o terreno da primeira pilha precisava de ser limpo.
+- **Bot de referência** (`ReferenceBot`): uma abertura fixa que joga só por comandos (pilha, casas, lenhador, recolector, celeiro, e marca mais floresta ou pedra quando faltam). Prova o critério da fase: 4 famílias sobrevivem ao primeiro inverno (30 de 30 sementes testadas; 5 nos testes).
+- **Gravação v5:** necessidades, casas, famílias, locais de trabalho, ferramentas, calor das casas, vagas, espera da caça e veados.
+
 ### D8 — Gravação binária versionada com verificação
 - Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
@@ -196,13 +209,14 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
-| **300 aldeões a trabalhar: tick médio** | 79 µs | 300 µs |
-| 300 aldeões: pior tick | 1,3 ms | 8 ms |
-| 300 aldeões: memória alocada, 1.º ano (buffers a crescer) | 332 KB | 512 KB |
-| **300 aldeões: memória alocada, 2.º ano** | **0 KB** | 64 KB |
-| 300 aldeões: cópia para gravar | 1,3 ms | 4 ms |
+| **300 aldeões a trabalhar (com casas, comida e lenha): tick médio** | 55 µs | 300 µs |
+| 300 aldeões: pior tick | 1,2 ms | 8 ms |
+| 300 aldeões: memória alocada, 1.º ano (buffers a crescer) | 446 KB | 512 KB |
+| **300 aldeões: memória alocada, 2.º ano** | **2 KB** | 64 KB |
+| 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 4 | 6 |
+| 300 aldeões: cópia para gravar | 1,6 ms | 4 ms |
 
-Com 300 aldeões a trabalhar no ecrã (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
+No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
 ### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
 
@@ -279,3 +293,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 1: dados em `src/Game/data`, gravação v2 com registo de comandos e escrita em segundo plano, decisões D13 (shaders) e D14 (aplicação e interface), novos números de desempenho. |
 | 2026-12-06 | Fase 2: aldeões, edifícios, tarefas, `PathService` e `CoarseGraph` (D7, D15), gravação v3, medição com 300 aldeões. |
 | 2026-12-06 | Fase 3: construção, construtores, estradas e pontes (D16), custos de movimento 20/17, gravação v4. |
+| 2026-12-06 | Fase 4: necessidades, casas, morte, locais de trabalho, ferramentas, recolector, veados e caçador, bot de referência (D17), gravação v5. A carroça passa a receber bens quando nenhum armazém pode. A memória do 1.º ano da multidão está perto do orçamento (446 de 512 KB). |
