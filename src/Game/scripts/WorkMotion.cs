@@ -26,6 +26,9 @@ public enum WorkMotion
 
     /// <summary>Wide side sweep: reaping with a sickle.</summary>
     Reap = 6,
+
+    /// <summary>Both arms back, then a throw forward: casting a net.</summary>
+    Cast = 7,
 }
 
 /// <summary>
@@ -52,6 +55,8 @@ public static class WorkMotions
                 return WorkMotion.Reap;
             case ActionType.Fell:
                 return WorkMotion.Chop;
+            case ActionType.Fish:
+                return WorkMotion.Cast;
             case ActionType.Work:
                 break;
             default:

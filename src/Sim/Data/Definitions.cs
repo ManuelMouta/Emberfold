@@ -64,6 +64,23 @@ public sealed record ForestryDef
     public int TargetTrees { get; set; } = 400;
 }
 
+/// <summary>Fishing from a dock: one trip of work brings a catch that depends on the water and the fish in the circle.</summary>
+public sealed record FishingDef
+{
+    public required string Resource { get; init; }
+
+    /// <summary>Catch of one trip with the reference water in the circle and the fish at full stock.</summary>
+    public int CatchPerTrip { get; set; } = 8;
+
+    /// <summary>Ticks of work per trip (with a tool).</summary>
+    public int WorkTicks { get; set; } = 600;
+
+    /// <summary>Water cells in the circle that give the full catch; less water gives less.</summary>
+    public int ReferenceWater { get; set; } = 300;
+
+    public int ResourceIndex { get; internal set; }
+}
+
 /// <summary>Hunting from a cabin: what a kill gives and how often the cabin may kill.</summary>
 public sealed record HuntDef
 {
@@ -166,6 +183,12 @@ public sealed record BuildingDef
 
     /// <summary>Planting and felling trees in the work circle (forester's lodge).</summary>
     public ForestryDef? Forestry { get; set; }
+
+    /// <summary>Fishing in the water of the work circle (fishing dock).</summary>
+    public FishingDef? Fishing { get; set; }
+
+    /// <summary>Must stand on land with water along one side (fishing dock).</summary>
+    public bool NeedsShore { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -526,6 +549,19 @@ public sealed record DeerConfig
     public int MaxHerdSize { get; set; } = 8;
 }
 
+/// <summary>Fish in the water (docs/01-mecanicas-banished.md, section 6.4; numbers are our estimates).</summary>
+public sealed record FishConfig
+{
+    /// <summary>Fish a water cell holds at full stock.</summary>
+    public int FishPerWaterCell { get; set; } = 20;
+
+    /// <summary>Daily growth rate in parts per ten thousand (logistic: fastest at half stock).</summary>
+    public int RegrowPer10000PerDay { get; set; } = 28;
+
+    /// <summary>Even an emptied stretch of water recovers, from this share of its capacity (percent).</summary>
+    public int RegrowFloorPercent { get; set; } = 5;
+}
+
 /// <summary>
 /// Crop fields. The original documents the season (plant in spring, harvest
 /// from late summer, frost kills what is left) and about 600 food per farmer a
@@ -673,6 +709,8 @@ public sealed record SimConfig
     public PopulationConfig Population { get; set; } = new();
 
     public FarmingConfig Farming { get; set; } = new();
+
+    public FishConfig Fish { get; set; } = new();
 
     public DeerConfig Deer { get; set; } = new();
 

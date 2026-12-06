@@ -105,6 +105,9 @@ public static partial class Texts
 
     public static string HuntsDeer(int amount, string resource, int days) => $"Caça veados: {amount} de {resource} por animal, no máximo um a cada {days} dias";
 
+    public static string FishesIn(int water, int fishPercent, int waterPercent) =>
+        $"Pesca em {water} células de água ({waterPercent}% do ideal) · peixe: {fishPercent}% do máximo";
+
     public static string ForestsInRadius(int radius) => $"Planta e abate árvores num raio de {radius} células";
 
     public static string GathersInRadius(int radius) => $"Apanha bagas, cogumelos e raízes num raio de {radius} células";

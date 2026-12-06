@@ -302,6 +302,18 @@ public sealed class GameData
                 errors.Add($"{BuildingsFileName}: '{building.Id}' sets workers per cell but is not a resizable workplace.");
             }
 
+            if (building.Fishing is { } fishing)
+            {
+                if (!resourceIndex.TryGetValue(fishing.Resource, out int fishIndex) || fishing.CatchPerTrip <= 0 || fishing.WorkTicks <= 0 || fishing.ReferenceWater <= 0 || building.WorkDiameter <= 0)
+                {
+                    errors.Add($"{BuildingsFileName}: '{building.Id}' has an invalid fishing (resource '{fishing.Resource}').");
+                }
+                else
+                {
+                    fishing.ResourceIndex = fishIndex;
+                }
+            }
+
             if (building.Hunt is { } hunt)
             {
                 if (!resourceIndex.TryGetValue(hunt.Resource, out int huntIndex) || hunt.Amount <= 0 || hunt.CooldownTicks <= 0)

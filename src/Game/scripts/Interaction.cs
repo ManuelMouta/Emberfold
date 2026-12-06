@@ -393,6 +393,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         PlacementResult.Road => "Há uma estrada aqui.",
         PlacementResult.NeedsWater => "A ponte tem de atravessar água.",
         PlacementResult.NeedsLandAtEnds => "As duas pontas da ponte têm de ficar em terra.",
+        PlacementResult.NeedsShore => "O cais tem de ficar em terra, com um lado encostado à água.",
         _ => string.Empty,
     };
 }

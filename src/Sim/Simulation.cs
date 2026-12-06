@@ -46,6 +46,7 @@ public sealed class Simulation
         Climate = new ClimateSystem(data.Climate(parameters.ClimateId), parameters.Map.Seed);
         Ecology = new EcologySystem(data.Config.Ecology, parameters.Map.Seed);
         Deer = new DeerSystem(data.Config.Deer, parameters.Map.Seed);
+        Fish = new Fishing.FishSystem(data.Config.Fish);
         Navigation = new NavMap(grid);
         Coarse = new CoarseGraph(Navigation);
         Buildings = new BuildingStore(data, grid, Navigation);
@@ -55,6 +56,7 @@ public sealed class Simulation
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
+        Villagers.Fish = Fish;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
     }
@@ -72,6 +74,9 @@ public sealed class Simulation
     public EcologySystem Ecology { get; }
 
     public DeerSystem Deer { get; }
+
+    /// <summary>Fish in the water, per map chunk.</summary>
+    public Fishing.FishSystem Fish { get; }
 
     public NavMap Navigation { get; }
 
@@ -145,6 +150,7 @@ public sealed class Simulation
         simulation.Climate.UpdateDay(simulation.Clock);
         Settlement.Arrive(simulation);
         simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
+        simulation.Fish.Initialize(simulation.Grid, fill: true);
         simulation.RecordStatistics(); // month 0: what the settlers brought
         return simulation;
     }
@@ -157,6 +163,7 @@ public sealed class Simulation
         var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste");
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
         simulation.Ecology.SetCapacityFromMap(grid);
+        simulation.Fish.Initialize(grid, fill: true);
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
         return simulation;
@@ -224,6 +231,7 @@ public sealed class Simulation
             }
 
             Climate.UpdateDay(Clock);
+            Fish.UpdateDay();
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
         }
 
@@ -268,17 +276,7 @@ public sealed class Simulation
     /// First part of the state hash: everything except the map layers. Split
     /// out so that saving can hash copied map layers on a background thread.
     /// </summary>
-    internal StateHasher HashSmallState() => HashSmallState(includeStatistics: true);
-
-    /// <summary>The hash without the statistics: how version 7 saves (which had none) were checked.</summary>
-    internal ulong ComputeStateHashWithoutStatistics()
-    {
-        StateHasher hasher = HashSmallState(includeStatistics: false);
-        Grid.AddTo(ref hasher);
-        return hasher.Value;
-    }
-
-    private StateHasher HashSmallState(bool includeStatistics)
+    internal StateHasher HashSmallState()
     {
         StateHasher hasher = StateHasher.Create();
         hasher.Add(Clock.Tick);
@@ -287,14 +285,12 @@ public sealed class Simulation
         Climate.AddTo(ref hasher);
         Ecology.AddTo(ref hasher);
         Deer.AddTo(ref hasher);
+        Fish.AddTo(ref hasher);
         Buildings.AddTo(ref hasher);
         Tasks.AddTo(ref hasher);
         Villagers.AddTo(ref hasher);
         Commands.AddPendingTo(ref hasher);
-        if (includeStatistics)
-        {
-            Statistics.AddTo(ref hasher);
-        }
+        Statistics.AddTo(ref hasher);
 
         return hasher;
     }

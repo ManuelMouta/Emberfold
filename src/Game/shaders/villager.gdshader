@@ -72,6 +72,14 @@ void work_pose(inout vec3 v, inout vec3 n, float limb, float motion, float phase
 		float wave = sin(phase * 6.2831);
 		arm_angle = -0.85 + (left ? wave : -wave) * 0.25;
 		body = 0.55;
+	} else if (motion > 6.5) {
+		// Cast (7): both arms drawn back over the shoulder, then the net thrown forward.
+		float back = smoothstep(0.1, 0.7, phase);
+		float throw_ = clamp((phase - 0.75) / 0.25, 0.0, 1.0);
+		arm_angle = mix(-0.6, -2.4, back);
+		arm_angle = mix(arm_angle, -1.3, throw_);
+		body = mix(-0.1, 0.25, throw_);
+		turn = mix(0.0, 0.35, back) * (1.0 - throw_);
 	} else {
 		// Reap (6): leaning in, arms forward, the body sweeping from side to side.
 		arm_angle = -1.0;

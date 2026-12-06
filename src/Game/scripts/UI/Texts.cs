@@ -267,6 +267,7 @@ public static partial class Texts
         Sim.Villagers.Activity.Hunting => "A caçar",
         Sim.Villagers.Activity.Sowing => "A semear",
         Sim.Villagers.Activity.Reaping => "A colher",
+        Sim.Villagers.Activity.Fishing => "A pescar",
         _ => "Sem trabalho",
     };
 
@@ -279,6 +280,7 @@ public static partial class Texts
         Sim.Villagers.Profession.Blacksmith => "Ferreiro",
         Sim.Villagers.Profession.Forester => "Florestador",
         Sim.Villagers.Profession.Farmer => "Agricultor",
+        Sim.Villagers.Profession.Fisher => "Pescador",
         _ => "Trabalhador",
     };
 

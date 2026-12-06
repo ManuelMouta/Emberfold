@@ -20,6 +20,8 @@ public sealed partial class VillagerSystem
     /// <summary>Set by the simulation once both exist.</summary>
     internal Animals.DeerSystem? Deer { get; set; }
 
+    internal Fishing.FishSystem? Fish { get; set; }
+
     /// <summary>The villager's workplace if it still stands and matches its profession, or -1.</summary>
     public int WorkplaceOf(int slot)
     {
@@ -266,6 +268,11 @@ public sealed partial class VillagerSystem
         if (def.Hunt is { } hunt)
         {
             return PlanHunt(slot, cell, workplace, hunt, tick);
+        }
+
+        if (def.Fishing is { } fishing)
+        {
+            return PlanFish(slot, cell, workplace, fishing);
         }
 
         return def.Profession == Profession.Gatherer && PlanForage(slot, cell, workplace);
@@ -616,6 +623,67 @@ public sealed partial class VillagerSystem
         }
 
         return weight;
+    }
+
+    // --- Fishing ---------------------------------------------------------------
+
+    /// <summary>
+    /// Fisher: carry the catch off when the dock fills up (or a part load when
+    /// there is nothing to catch), otherwise go out on a trip from the dock.
+    /// </summary>
+    private bool PlanFish(int slot, int cell, int dock, FishingDef fishing)
+    {
+        int weight = _data.Resources[fishing.ResourceIndex].Weight;
+        bool room = _buildings.FreeWeight(dock) >= fishing.CatchPerTrip * weight;
+        if (PlanHaulOut(slot, cell, dock, fishing.ResourceIndex, evenPartLoad: !room))
+        {
+            return true;
+        }
+
+        int access = _buildings.AccessCell(dock, cell);
+        if (!room || access < 0 || Fish is null)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.Fish, dock, _buildings.Slots.IdOf(dock).Generation, fishing.WorkTicks);
+        return true;
+    }
+
+    /// <summary>One tick of a fishing trip; at the end the catch goes into the dock.</summary>
+    private void FishTrip(int slot, int front)
+    {
+        VillagerStore store = Store;
+        int dock = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(dock, store.ActionArg[front])) || WorkplaceOf(slot) != dock || Fish is null)
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        int units = WorkUnits(slot);
+        if (units == 0)
+        {
+            return;
+        }
+
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
+        {
+            return;
+        }
+
+        store.PopFront(slot);
+        BuildingDef def = _buildings.DefOf(dock);
+        FishingDef fishing = def.Fishing!;
+        (int bx, int by, int width, int height) = _buildings.RectOf(dock);
+        int caught = Fish.Catch(_grid, bx + (width / 2), by + (height / 2), (int)(def.WorkDiameter / 2), fishing);
+        int room = _buildings.FreeWeight(dock) / _data.Resources[fishing.ResourceIndex].Weight;
+        if (caught > 0 && room > 0)
+        {
+            _buildings.Deposit(dock, fishing.ResourceIndex, Math.Min(caught, room));
+        }
     }
 
     /// <summary>One tick of work on a batch; at the end the inputs become outputs.</summary>

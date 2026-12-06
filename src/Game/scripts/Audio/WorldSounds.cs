@@ -155,6 +155,7 @@ public partial class WorldSounds : Node3D
             WorkMotion.Anvil => Sound.Anvil,
             WorkMotion.Gather => Sound.Gather,
             WorkMotion.Reap => Sound.Reap,
+            WorkMotion.Cast => Sound.Splash,
             _ => Sound.Hammer,
         });
         voice.GlobalPosition = position + new Vector3(0f, 0.8f, 0f);
@@ -175,6 +176,7 @@ public static class WorkRhythm
         WorkMotion.Hammer => 0.55f,
         WorkMotion.Anvil => 0.8f,
         WorkMotion.Reap => 1.2f,
+        WorkMotion.Cast => 2.4f,
         _ => 1.6f,
     };
 

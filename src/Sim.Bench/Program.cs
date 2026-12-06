@@ -87,6 +87,38 @@ results.Add(new Measurement("Um ano de jogo", simMs / Years, "ms", 800));
 results.Add(new Measurement("Memória alocada por ano", allocated / 1024.0 / Years, "KB", 64));
 Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} anos");
 
+// --- Fish (Phase 8) ---------------------------------------------------------
+// Fish.UpdateDay runs once a game day over every chunk; Catch once per fishing trip.
+{
+    Banished2.Sim.Fishing.FishSystem fish = simulation.Fish;
+    FishingDef dock = data.Building("fishing_dock").Fishing!;
+    int riverX = -1;
+    int riverY = grid.Height / 2;
+    for (int x = 0; x < grid.Width && riverX < 0; x++)
+    {
+        riverX = grid.Terrain[grid.Index(x, riverY)] == (byte)TerrainType.Water ? x : -1;
+    }
+
+    const int Days = 3600;
+    startTicks = Stopwatch.GetTimestamp();
+    for (int day = 0; day < Days; day++)
+    {
+        fish.UpdateDay();
+    }
+
+    results.Add(new Measurement("Peixe: crescimento diário", ElapsedMs(startTicks) * 1000 / Days, "us", 50));
+    const int Trips = 2000;
+    long fishAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int trip = 0; trip < Trips; trip++)
+    {
+        fish.Catch(grid, Math.Max(0, riverX - 2), riverY, 20, dock);
+    }
+
+    results.Add(new Measurement("Peixe: uma pescaria", ElapsedMs(startTicks) * 1000 / Trips, "us", 100));
+    results.Add(new Measurement("Peixe: memória por pescaria", (GC.GetAllocatedBytesForCurrentThread() - fishAlloc) / (double)Trips, "B", 0.5));
+}
+
 // --- Hash, save, load ---------------------------------------------------
 startTicks = Stopwatch.GetTimestamp();
 ulong hash = simulation.ComputeStateHash();

@@ -227,6 +227,9 @@ public static class BuildingModels
             case "settlers_cart":
                 Cart(b);
                 return true;
+            case "fishing_dock":
+                FishingDock(b, w, h, smoke);
+                return true;
             default:
                 return false;
         }
@@ -357,6 +360,104 @@ public static class BuildingModels
         b.At(new Vector3(1.6f, 0f, h - 0.4f), () => DryingRack(b, 1.6f, herbs: false));
         b.At(new Vector3(x1 - 0.2f, 0f, h - 0.5f), () => ChoppingBlock(b));
         b.At(new Vector3(x0 - 0.2f, 0f, z1 - 0.4f), () => Barrel(b));
+    }
+
+    /// <summary>
+    /// A fisherman's hut at the back of the plot, a plank landing in front and
+    /// a pier running out over the water past the +Z edge (the view turns the
+    /// model so that edge faces the water), with a moored boat, nets and fish drying.
+    /// </summary>
+    private static void FishingDock(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.35f, x1 = w * 0.55f, z0 = 0.3f, z1 = h * 0.55f;
+        Footing(b, x0, z0, x1, z1, 0.18f);
+        Hall(b, x0, z0, x1, z1, 0.16f, 1.35f, 1.0f, ridgeAlongX: true, Surface.Planks, Surface.Thatch, eave: 0.28f, gable: 0.22f, frame: false, braces: false, wallTint: DarkStain);
+        b.At(new Vector3((x0 + x1) * 0.5f, 0.16f, z1), () => Door(b, 0.55f, 1.05f));
+        smoke.Add(Chimney(b, x0 + 0.3f, z0 + 0.25f, 0.34f, 0.34f, 2.8f));
+
+        // Landing: planks from the hut to the water's edge, and the pier beyond it.
+        float deckY = 0.22f;
+        float pierX0 = w * 0.62f, pierX1 = pierX0 + 1.0f, pierEnd = h + 2.6f;
+        b.Box(new Vector3(0.2f, 0.02f, z1 + 0.1f), new Vector3(w - 0.2f, deckY, h - 0.05f), Surface.Planks, new Color(0.85f, 0.8f, 0.72f), bottom: true);
+        b.Box(new Vector3(pierX0, deckY - 0.12f, h - 0.1f), new Vector3(pierX1, deckY, pierEnd), Surface.Planks, new Color(0.8f, 0.75f, 0.68f), bottom: true);
+        for (float z = h + 0.3f; z <= pierEnd; z += 1.1f)
+        {
+            foreach (float x in (ReadOnlySpan<float>)[pierX0 + 0.05f, pierX1 - 0.05f])
+            {
+                b.Cylinder(new Vector3(x, -1.4f, z), new Vector3(x, deckY + 0.18f, z), 0.07f, 0.06f, 6, Surface.Bark);
+            }
+        }
+
+        // A rowing boat tied alongside the pier.
+        b.At(new Vector3(pierX1 + 0.55f, -0.05f, pierEnd - 1.0f), () => Boat(b));
+
+        // Fish drying on a rack, a net hung between two poles, baskets and a barrel.
+        b.At(new Vector3(x1 + 0.6f, deckY, z0 + 0.6f), 90f, () => FishRack(b, 1.3f));
+        b.At(new Vector3(0.9f, deckY, h - 0.45f), () => NetFrame(b, 1.3f));
+        b.At(new Vector3(pierX0 - 0.35f, deckY, h - 0.4f), () => Basket(b, new Color(0.62f, 0.66f, 0.7f)));
+        b.At(new Vector3(x1 + 0.25f, deckY, z1 + 0.35f), () => Barrel(b));
+    }
+
+    /// <summary>A small clinker rowing boat, about 2.2 long, bow towards +Z.</summary>
+    private static void Boat(ModelBuilder b)
+    {
+        var hull = new Color(0.62f, 0.5f, 0.38f);
+        const float L = 1.1f, W = 0.42f, D = 0.32f;
+        Vector3 bow = new(0f, D, L), stern = new(0f, D * 0.85f, -L), keelBow = new(0f, 0f, L * 0.7f), keelStern = new(0f, 0.02f, -L * 0.8f);
+        foreach (float side in (ReadOnlySpan<float>)[-1f, 1f])
+        {
+            var rim = new Vector3(W * side, D, 0f);
+            var bilge = new Vector3(W * 0.6f * side, 0.04f, 0f);
+            Vector3 outward = new(side, -0.3f, 0f);
+            b.Quad(stern + new Vector3(W * 0.7f * side, 0f, 0f), rim, bilge, keelStern, outward, Surface.Planks, hull);
+            b.Quad(rim, bow, keelBow, bilge, outward, Surface.Planks, hull);
+            b.Quad(stern + new Vector3(W * 0.7f * side, 0f, 0f), rim, bilge, keelStern, -outward, Surface.Planks, hull * 0.7f);
+            b.Quad(rim, bow, keelBow, bilge, -outward, Surface.Planks, hull * 0.7f);
+            b.Beam(stern + new Vector3(W * 0.7f * side, 0f, 0f), rim, 0.04f, 0.05f, Surface.Timber);
+            b.Beam(rim, bow, 0.04f, 0.05f, Surface.Timber);
+        }
+
+        b.Quad(stern + new Vector3(-W * 0.7f, 0f, 0f), stern + new Vector3(W * 0.7f, 0f, 0f), keelStern + new Vector3(W * 0.3f, 0f, 0f), keelStern + new Vector3(-W * 0.3f, 0f, 0f), Vector3.Forward, Surface.Planks, hull);
+        b.Box(new Vector3(-W * 0.55f, 0.04f, keelStern.Z + 0.1f), new Vector3(W * 0.55f, 0.06f, keelBow.Z - 0.1f), Surface.Planks, hull * 0.6f);
+        b.Box(new Vector3(-W * 0.8f, D - 0.1f, -0.15f), new Vector3(W * 0.8f, D - 0.05f, 0.1f), Surface.Planks, hull); // thwart
+        b.Beam(new Vector3(-0.1f, D, -0.3f), new Vector3(0.5f, D + 0.05f, 0.9f), 0.03f, 0.03f, Surface.Timber); // oar
+    }
+
+    /// <summary>Fish hung by the tail from a rail.</summary>
+    private static void FishRack(ModelBuilder b, float length)
+    {
+        float hl = length * 0.5f;
+        Post(b, -hl, 0f, 0f, 1.0f, 0.07f);
+        Post(b, hl, 0f, 0f, 1.0f, 0.07f);
+        b.Beam(new Vector3(-hl - 0.08f, 0.97f, 0f), new Vector3(hl + 0.08f, 0.97f, 0f), 0.05f, 0.05f, Surface.Timber);
+        int count = (int)(length / 0.2f);
+        for (int i = 0; i < count; i++)
+        {
+            float x = -hl + 0.15f + (i * ((length - 0.3f) / Math.Max(1, count - 1)));
+            var scales = new Color(0.62f + ((i % 3) * 0.05f), 0.66f, 0.68f);
+            b.Blob(new Vector3(x, 0.74f, 0f), new Vector3(0.045f, 0.17f, 0.03f), 3, 5, Surface.Plain, scales, (uint)i + 5, 0.08f);
+        }
+    }
+
+    /// <summary>A fishing net hung to dry between two poles.</summary>
+    private static void NetFrame(ModelBuilder b, float length)
+    {
+        float hl = length * 0.5f;
+        Post(b, -hl, 0f, 0f, 1.25f, 0.06f);
+        Post(b, hl, 0f, 0f, 1.25f, 0.06f);
+        b.Beam(new Vector3(-hl, 1.2f, 0f), new Vector3(hl, 1.2f, 0f), 0.03f, 0.03f, Surface.Timber);
+        var net = new Color(0.55f, 0.5f, 0.42f);
+        for (int i = 0; i <= 6; i++)
+        {
+            float x = -hl + 0.08f + (i * (length - 0.16f) / 6f);
+            b.Beam(new Vector3(x, 1.18f, 0f), new Vector3(x + 0.04f, 0.35f, 0.02f), 0.012f, 0.012f, Surface.Plain, net);
+        }
+
+        for (int j = 0; j < 5; j++)
+        {
+            float y = 0.4f + (j * 0.17f);
+            b.Beam(new Vector3(-hl + 0.08f, y, 0.01f), new Vector3(hl - 0.08f, y - 0.03f, 0.01f), 0.012f, 0.012f, Surface.Plain, net);
+        }
     }
 
     private static void WoodCutter(ModelBuilder b, int w, int h)

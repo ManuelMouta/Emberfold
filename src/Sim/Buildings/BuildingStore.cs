@@ -22,6 +22,7 @@ public enum PlacementResult
     Road,
     NeedsWater,
     NeedsLandAtEnds,
+    NeedsShore,
 }
 
 /// <summary>Life of a building. Values are part of the save format.</summary>
@@ -493,8 +494,35 @@ public sealed class BuildingStore
         }
 
         float maxSlope = _data.Config.Construction.MaxSlope * (def.Walkable ? 2f : 1f);
-        return highest - lowest > maxSlope ? PlacementResult.TooSteep : PlacementResult.Ok;
+        if (highest - lowest > maxSlope)
+        {
+            return PlacementResult.TooSteep;
+        }
+
+        return def.NeedsShore && WaterAlongside(x, y, width, height) < Math.Min(width, height)
+            ? PlacementResult.NeedsShore
+            : PlacementResult.Ok;
     }
+
+    /// <summary>Water cells touching the outside of a rectangle (its four sides, not the corners).</summary>
+    public int WaterAlongside(int x, int y, int width, int height)
+    {
+        int water = 0;
+        for (int i = 0; i < width; i++)
+        {
+            water += IsWater(x + i, y - 1) + IsWater(x + i, y + height);
+        }
+
+        for (int i = 0; i < height; i++)
+        {
+            water += IsWater(x - 1, y + i) + IsWater(x + width, y + i);
+        }
+
+        return water;
+    }
+
+    private int IsWater(int x, int y) =>
+        _grid.InBounds(x, y) && _grid.Terrain[_grid.Index(x, y)] == (byte)TerrainType.Water ? 1 : 0;
 
     private PlacementResult CheckBridge(int x, int y, int width, int height)
     {
@@ -736,7 +764,8 @@ public sealed class BuildingStore
             _fallow[slot] = reader.ReadBoolean();
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
-            for (int r = 0; r < _resourceCount; r++)
+            // Older saves know fewer resources (new ones are appended): those stay at zero.
+            for (int r = 0; r < SaveFormat.ResourceCount; r++)
             {
                 _inventory[(slot * _resourceCount) + r] = reader.ReadInt32();
                 _reserved[(slot * _resourceCount) + r] = reader.ReadInt32();

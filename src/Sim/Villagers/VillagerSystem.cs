@@ -27,6 +27,7 @@ public enum Activity
     Hunting,
     Sowing,
     Reaping,
+    Fishing,
 }
 
 /// <summary>
@@ -218,6 +219,7 @@ public sealed partial class VillagerSystem
             ActionType.Hunt => Activity.Hunting,
             ActionType.Sow => Activity.Sowing,
             ActionType.Reap => Activity.Reaping,
+            ActionType.Fish => Activity.Fishing,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
             ActionType.MoveTo when last == ActionType.WarmUp => Activity.WarmingUp,
@@ -881,6 +883,10 @@ public sealed partial class VillagerSystem
 
             case ActionType.Hunt:
                 Hunt(slot, front, tick);
+                break;
+
+            case ActionType.Fish:
+                FishTrip(slot, front);
                 break;
 
             case ActionType.Fell:

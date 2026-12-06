@@ -144,6 +144,15 @@
     "fallowRecovery": 20,
     "minFertility": 5
   },
+  "fish": {
+    // Original: fishing works all year; the catch grows with the water in the
+    // circle and falls where docks overlap. Our estimates: 20 fish per water
+    // cell at full stock, logistic regrowth (fastest at half stock): about
+    // 1500 fish a year can be taken for good from 300 cells of water.
+    "fishPerWaterCell": 20,
+    "regrowPer10000PerDay": 28,
+    "regrowFloorPercent": 5
+  },
   "needs": {
     // Original: about 100 food per person per year. 5 food per meal, one meal
     // lasting 1800 ticks: 20 meals = 100 food a year.

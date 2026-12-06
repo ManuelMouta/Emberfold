@@ -253,6 +253,50 @@ public static class DevScenarios
         return (cx, cy);
     }
 
+    /// <summary>
+    /// A finished fishing dock on the nearest good shore to the start (for
+    /// photographs). Returns its centre, or (-1, -1) when there is no shore in reach.
+    /// </summary>
+    public static (int X, int Y) AddFishingDock(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingDef dock = simulation.Data.Building("fishing_dock");
+        for (int r = 4; r < 120; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                foreach (int dx in (ReadOnlySpan<int>)[-r, r])
+                {
+                    foreach ((int w, int h) in (ReadOnlySpan<(int, int)>)[(dock.Width, dock.Height), (dock.Height, dock.Width)])
+                    {
+                        int x = simulation.StartX + dx;
+                        int y = simulation.StartY + dy;
+                        if (simulation.Buildings.CheckPlacement(dock, x, y, w, h) == Buildings.PlacementResult.Ok
+                            && simulation.Buildings.WaterAlongside(x, y, w, h) >= Math.Max(w, h))
+                        {
+                            // A clearing around it, as if the fishers had cut the trees.
+                            for (int cy = y - 5; cy < y + h + 5; cy++)
+                            {
+                                for (int cx = x - 5; cx < x + w + 5; cx++)
+                                {
+                                    if (simulation.Grid.InBounds(cx, cy))
+                                    {
+                                        simulation.Grid.ClearFeature(cx, cy);
+                                    }
+                                }
+                            }
+
+                            simulation.Buildings.Add(dock, x, y, w, h);
+                            return (x + (w / 2), y + (h / 2));
+                        }
+                    }
+                }
+            }
+        }
+
+        return (-1, -1);
+    }
+
     /// <summary>Puts a finished field's whole crop at a stage, to look at it (benchmarks and the interface tour).</summary>
     public static void ShowCrop(Simulation simulation, int field, Buildings.CropStage stage, int growthPercent, int harvested)
     {

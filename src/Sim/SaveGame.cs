@@ -22,7 +22,11 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// The full map is stored (not just the seed) so that saves keep working when
 /// the map generator changes. Bump <see cref="Version"/> on any format change.
 /// Versions 1 to 6 (Phases 0 to 5, before ages and families) are not supported.
-/// Version 7 loads with an empty statistics history (added in version 8).
+/// Older versions are migrated on load: version 7 gets an empty statistics
+/// history (added in 8), versions 7 and 8 get full fish stocks (added in 9),
+/// and resources and professions added since keep zero amounts and skills.
+/// Their state hash is only checked for the current version (the layout of
+/// the hashed state changes with the format); zlib still catches damage.
 /// Every supported version has a reference file checked by the compatibility tests.
 /// </para>
 /// <para>
@@ -33,7 +37,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -98,9 +102,12 @@ public static class SaveGame
             writer.Write(simulation.StartX);
             writer.Write(simulation.StartY);
             writer.Write(simulation.Clock.Tick);
+            writer.Write(simulation.Data.Resources.Count);
+            writer.Write(Villagers.VillagerStore.ProfessionKinds);
             simulation.Climate.Write(writer);
             simulation.Ecology.Write(writer);
             simulation.Deer.Write(writer);
+            simulation.Fish.Write(writer);
             simulation.Buildings.Write(writer);
             simulation.Tasks.Write(writer);
             simulation.Villagers.Write(writer);
@@ -158,6 +165,12 @@ public static class SaveGame
             int startX = reader.ReadInt32();
             int startY = reader.ReadInt32();
             long tick = reader.ReadInt64();
+            SaveFormat.ResourceCount = version >= 9 ? reader.ReadInt32() : 8;
+            SaveFormat.ProfessionKinds = version >= 9 ? reader.ReadInt32() : 8;
+            if (SaveFormat.ResourceCount > data.Resources.Count || SaveFormat.ProfessionKinds > Villagers.VillagerStore.ProfessionKinds)
+            {
+                throw new InvalidDataException("The save was made with resources or professions this version does not know.");
+            }
 
             if (!data.HasClimate(climateId) || !data.HasDifficulty(difficultyId))
             {
@@ -171,6 +184,10 @@ public static class SaveGame
             simulation.Climate.Read(reader);
             simulation.Ecology.Read(reader);
             simulation.Deer.Read(reader);
+            if (version >= 9)
+            {
+                simulation.Fish.Read(reader);
+            }
             simulation.Buildings.Read(reader);
             simulation.Tasks.Read(reader);
             simulation.Villagers.Read(reader);
@@ -184,10 +201,10 @@ public static class SaveGame
 
             grid.GetLayers().ReadFrom(zlib);
             grid.RecountRoads();
+            simulation.Fish.Initialize(grid, fill: version < 9);
             grid.MarkAllChanged();
 
-            ulong hash = version >= 8 ? simulation.ComputeStateHash() : simulation.ComputeStateHashWithoutStatistics();
-            if (hash != expectedHash)
+            if (version == Version && simulation.ComputeStateHash() != expectedHash)
             {
                 throw new InvalidDataException("The save file is corrupted (state hash mismatch).");
             }
@@ -249,5 +266,30 @@ public static class SaveGame
         {
             throw new InvalidDataException("The save file header is damaged.", e);
         }
+    }
+}
+
+/// <summary>
+/// Layout of the save being read, for the parts whose size depends on the
+/// game data: how many resources and professions it was written with.
+/// </summary>
+internal static class SaveFormat
+{
+    [ThreadStatic]
+    private static int _resourceCount;
+
+    [ThreadStatic]
+    private static int _professionKinds;
+
+    public static int ResourceCount
+    {
+        get => _resourceCount;
+        set => _resourceCount = value;
+    }
+
+    public static int ProfessionKinds
+    {
+        get => _professionKinds;
+        set => _professionKinds = value;
     }
 }

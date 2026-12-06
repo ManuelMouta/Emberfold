@@ -61,6 +61,9 @@ public enum ActionType : byte
 
     /// <summary>Plant a sapling on cell <c>Target</c> (forester).</summary>
     Plant = 17,
+
+    /// <summary>One fishing trip from the dock in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks of work left.</summary>
+    Fish = 18,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -91,6 +94,7 @@ public enum Profession : byte
     Blacksmith = 5,
     Forester = 6,
     Farmer = 7,
+    Fisher = 8,
 }
 
 /// <summary>
@@ -104,7 +108,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 8;
+    public const int ProfessionKinds = 9;
 
     public VillagerStore()
     {
@@ -427,7 +431,7 @@ public sealed class VillagerStore
             DueTick[slot] = reader.ReadInt64();
             WorkCredit[slot] = reader.ReadInt32();
             Practice[slot] = reader.ReadInt32();
-            reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, ProfessionKinds));
+            reader.ReadExactly(Skills.AsSpan(slot * ProfessionKinds, SaveFormat.ProfessionKinds)); // newer professions start at 0
             FromCell[slot] = reader.ReadInt32();
             ToCell[slot] = reader.ReadInt32();
             Progress[slot] = reader.ReadInt32();

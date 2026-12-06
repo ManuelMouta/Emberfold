@@ -9,7 +9,9 @@ public class GameDataTests
     {
         GameData data = TestWorld.Data;
 
-        Assert.Equal(8, data.Resources.Count);
+        // Saves store resource indices: the resources of earlier versions keep their order, new ones are appended.
+        string[] firstEight = ["log", "stone", "iron", "firewood", "tool", "berries", "wheat", "venison"];
+        Assert.Equal(firstEight, data.Resources.Take(8).Select(r => r.Id));
         Assert.True(data.Buildings.Count >= 10);
         Assert.Equal(3, data.Climates.Count);
         Assert.Equal(3, data.Difficulties.Count);

@@ -102,6 +102,19 @@
       "resizable": true, "minSize": 3, "maxSize": 40,
       "shape": "Bridge", "becomesRoad": "WoodenBridge",
       "costPerCell": { "labor": 3, "items": { "log": 4, "stone": 1 } }
+    },
+    {
+      // Phase 8. New buildings go at the end: saves store the building index.
+      // Original: 45 labour, 30 logs, 16 stone; up to 4 fishers (one is
+      // enough); the catch grows with the water in the circle; fish run out
+      // where docks overlap. Size, circle and catch are our estimates.
+      "id": "fishing_dock", "name": "Cais de pesca", "category": "Food",
+      "width": 4, "height": 3, "needsShore": true,
+      "cost": { "labor": 45, "items": { "log": 30, "stone": 16 } },
+      "workers": 4, "profession": "Fisher", "workDiameter": 40,
+      // About 480 fish a year per fisher with plenty of water and fish.
+      "fishing": { "resource": "fish", "catchPerTrip": 8, "workTicks": 600, "referenceWater": 300 },
+      "workStorageCapacity": 300
     }
   ]
 }

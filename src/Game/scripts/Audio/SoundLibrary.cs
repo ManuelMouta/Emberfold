@@ -15,6 +15,7 @@ public enum Sound
     Place,
     Error,
     Notice,
+    Splash,
     WindSoft,
     WindCold,
     Birds,
@@ -55,6 +56,7 @@ public static class SoundLibrary
             Sound.Place => Place(random),
             Sound.Error => ErrorTone(),
             Sound.Notice => Bell(),
+            Sound.Splash => Splash(random),
             Sound.WindSoft => Wind(random, 260f, 0.55f, 0.12f),
             Sound.WindCold => Wind(random, 900f, 0.75f, 0.2f),
             Sound.Birds => Birds(random),
@@ -169,6 +171,22 @@ public static class SoundLibrary
         }
 
         return Normalise(s, 0.7f);
+    }
+
+    private static float[] Splash(Random random)
+    {
+        // A net hitting the water: a soft slap, then bubbling and dripping.
+        float[] s = Buffer(0.7f);
+        var low = new OnePole(1400f);
+        for (int i = 0; i < s.Length; i++)
+        {
+            float t = i / (float)Rate;
+            float slap = low.Low(Noise(random)) * Decay(t, 0.05f) * Attack(t, 0.006f);
+            float bubbles = MathF.Sin(MathF.Tau * (700f + (300f * MathF.Sin(MathF.Tau * 23f * t))) * t) * MathF.Max(0f, Noise(random)) * Decay(t, 0.22f) * 0.25f;
+            s[i] = slap + bubbles;
+        }
+
+        return Normalise(s, 0.6f);
     }
 
     // --- Interface --------------------------------------------------------------------

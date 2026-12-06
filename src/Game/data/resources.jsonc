@@ -10,6 +10,8 @@
     { "id": "tool", "name": "Ferramentas", "category": "Tool", "weight": 10 },
     { "id": "berries", "name": "Bagas", "category": "Food", "weight": 1 },
     { "id": "wheat", "name": "Trigo", "category": "Food", "weight": 1 },
-    { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 }
+    { "id": "venison", "name": "Carne de veado", "category": "Food", "weight": 1 },
+    // Phase 8. New resources go at the end: saves store resource indices.
+    { "id": "fish", "name": "Peixe", "category": "Food", "weight": 1 }
   ]
 }

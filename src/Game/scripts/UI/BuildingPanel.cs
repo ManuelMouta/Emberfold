@@ -279,6 +279,12 @@ public sealed class BuildingPanel
         {
             text.Append(Texts.HuntsDeer(hunt.Amount, data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant(), hunt.CooldownTicks / ticksPerDay)).Append('\n');
         }
+        else if (def.Fishing is { } fishing && _shown.Slot >= 0)
+        {
+            (int bx, int by, int width, int height) = _simulation.Buildings.RectOf(_shown.Slot);
+            (int water, long fish, long full) = _simulation.Fish.Survey(_simulation.Grid, bx + (width / 2), by + (height / 2), (int)(def.WorkDiameter / 2));
+            text.Append(Texts.FishesIn(water, full == 0 ? 0 : (int)(fish * 100 / full), Math.Min(100, water * 100 / fishing.ReferenceWater))).Append('\n');
+        }
         else if (def.Forestry is not null)
         {
             text.Append(Texts.ForestsInRadius((int)(def.WorkDiameter / 2))).Append('\n');
