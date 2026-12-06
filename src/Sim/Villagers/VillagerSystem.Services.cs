@@ -17,6 +17,34 @@ public sealed partial class VillagerSystem
 
     public GraveStore Graves { get; } = new();
 
+    /// <summary>Per category: the tick it was last checked, and whether any storage held some then (derived, never saved).</summary>
+    private readonly long[] _stockedTick = [-1, -1, -1, -1, -1, -1, -1, -1];
+    private readonly bool[] _stocked = new bool[8];
+
+    /// <summary>
+    /// Whether any finished storage holds goods of a category, checked at most
+    /// once a tick. A cheap gate before the walk-ranked search, which every
+    /// adult's decision would otherwise run for ale, herbs and coats.
+    /// </summary>
+    private bool StockedAnywhere(ResourceCategory category)
+    {
+        int c = (int)category;
+        if (_stockedTick[c] == _now)
+        {
+            return _stocked[c];
+        }
+
+        _stockedTick[c] = _now;
+        _stocked[c] = false;
+        for (int b = 0; b < _buildings.Slots.HighWater && !_stocked[c]; b++)
+        {
+            _stocked[c] = _buildings.Slots.IsAlive(b) && _buildings.IsComplete(b) && _buildings.DefOf(b).IsStorage
+                && _buildings.AmountOfCategory(b, category) > 0;
+        }
+
+        return _stocked[c];
+    }
+
     /// <summary>Seats in staffed chapels, for the village as a whole.</summary>
     public int ChapelSeats
     {
@@ -128,7 +156,7 @@ public sealed partial class VillagerSystem
     /// <summary>A villager whose last ale has worn off fetches another from storage.</summary>
     private bool PlanDrink(int slot, int cell, long tick)
     {
-        if (tick < Store.AleUntil[slot])
+        if (tick < Store.AleUntil[slot] || !StockedAnywhere(ResourceCategory.Drink))
         {
             return false;
         }

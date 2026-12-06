@@ -140,7 +140,8 @@ public sealed partial class VillagerSystem
     {
         NeedsConfig needs = Needs;
         if (Store.Health[slot] * 100 >= needs.MaxHealth * needs.HerbBelowPercent
-            || (Store.LastHerb[slot] != int.MinValue && Day(_now) - Store.LastHerb[slot] < needs.HerbEveryDays))
+            || (Store.LastHerb[slot] != int.MinValue && Day(_now) - Store.LastHerb[slot] < needs.HerbEveryDays)
+            || !StockedAnywhere(ResourceCategory.Medicine))
         {
             return false;
         }

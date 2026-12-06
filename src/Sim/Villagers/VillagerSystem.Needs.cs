@@ -139,6 +139,11 @@ public sealed partial class VillagerSystem
     /// <summary>No coat and there are coats in a storage: go and put one on (like a tool, but everyone needs one).</summary>
     private bool PlanTakeCoat(int slot, int cell)
     {
+        if (!StockedAnywhere(ResourceCategory.Clothing))
+        {
+            return false;
+        }
+
         int storage = FindStockOfCategory(cell, ResourceCategory.Clothing);
         int access = storage < 0 ? -1 : _buildings.AccessCell(storage, cell);
         if (access < 0)
