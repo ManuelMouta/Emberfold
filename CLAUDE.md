@@ -17,7 +17,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
 - `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
 - `tools/build-models.sh`: refaz os modelos das pessoas e do veado com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
-- `tools/ui-tour.sh`: percorre menus, grava e carrega; tem de terminar com `TOUR ok`.
+- `tools/ui-tour.sh`: percorre menus, opções, ajuda, painéis e estatísticas, grava e carrega; tem de terminar com `TOUR ok`.
 - `tools/editor.sh`: abre o editor do Godot com o ambiente certo.
 
 ## Regras que não se quebram
@@ -25,7 +25,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 1. `src/Sim` nunca referencia o Godot. Todas as regras do jogo vivem lá; `src/Game` só mostra e envia comandos.
 2. A simulação é determinística: sem `System.Random`, sem relógio real, sem iterar `Dictionary`/`HashSet` onde a ordem conte. Aleatoriedade só por `Rng.ForStream`.
 3. A interface altera o jogo apenas por `Simulation.Commands`.
-4. Estado novo entra em `ComputeStateHash` e em `SaveGame` (incrementar `SaveGame.Version`), com teste de determinismo.
+4. Estado novo entra em `ComputeStateHash` e em `SaveGame` (incrementar `SaveGame.Version`), com teste de determinismo. Antes de mudar o formato, gravar a referência da versão atual (`CompatibilityTests`).
 5. Valores de equilíbrio e conteúdo vão para `src/Game/data/*.jsonc`, não para o código.
 6. Caminhos críticos (por tick ou por fotograma): sem LINQ e sem alocações. No Godot, usar `StringName` em cache (nunca `string`) para parâmetros de shader e ações.
 7. Comandos novos: número fixo em `CommandType`, com `WriteBody`/`ReadBody` e teste de repetição.

@@ -244,19 +244,19 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 7.1 | **J** Painel de estatísticas com gráficos: população, comida, lenha | Teste manual |
-| 7.2 | **J** Painéis de todos os edifícios: trabalhadores, produção, inventário | Teste manual |
-| 7.3 | **J** Sobreposição dos raios de trabalho ao colocar e ao selecionar edifícios | Teste manual |
-| 7.4 | **J** Ecrã de opções: qualidade gráfica, volume, teclas | Teste manual |
-| 7.5 | **J** Ajuda no jogo: lista de controlos e dicas dos primeiros passos | Teste manual |
+| 7.1 | **J** Painel de estatísticas com gráficos: população, comida, lenha | Teste manual · **feito** (K; histórico na gravação v8) |
+| 7.2 | **J** Painéis de todos os edifícios: trabalhadores, produção, inventário | Teste manual · **feito** |
+| 7.3 | **J** Sobreposição dos raios de trabalho ao colocar e ao selecionar edifícios | Teste manual · **feito** |
+| 7.4 | **J** Ecrã de opções: qualidade gráfica, volume, teclas | Teste manual · **feito** |
+| 7.5 | **J** Ajuda no jogo: lista de controlos e dicas dos primeiros passos | Teste manual · **feito** (F1) |
 | 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã · **feita** antes da fase (doc 05, D20) |
-| 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual |
-| 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual |
+| 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual · **feito** (sem ferramentas nas mãos) |
+| 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual · **feito** (gerado em código) |
 | 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades: o bot chega ao ano 5 sem mortes (Difícil 32 a 48 habitantes, Médio 40 a 60, Fácil 48 a 72) e uma aldeia abandonada morre (`LosingTests`) · **feito** |
 | 7.10 | **S** Decidir a duração do ano (era 60 minutos a 1×) com base em jogo real | **Decidido:** 30 minutos a 1× (3 a 10×), 20 ticks por segundo; o equilíbrio não muda |
-| 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas |
+| 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas · **feito**: 61 a 84 FPS, três níveis de detalhe das árvores |
 | 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
-| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) |
+| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) · **feito** (v7 e v8) |
 | 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão |
 
 **Pronto quando:** se cumpre o critério do doc 04: começar com 4 famílias, chegar ao ano 5 com cerca de 40 habitantes, e ser possível perder.

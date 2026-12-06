@@ -227,6 +227,15 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - Árvores de folha em três níveis de detalhe, trocados pela distância da câmara (até 70, até 125, mais longe): copa completa, três tufos com ramos maiores, e uma só massa.
 - Terreno: a relva e a terra batida usam camadas do mesmo `Texture2DArray` (prado e terra) a duas escalas; a neve tem ondulação de vento, mais azul nas covas.
 
+### D21 — Interface, som e opções do MVP (Fase 7)
+
+- **Histórico da aldeia na simulação.** As estatísticas (`Statistics/VillageStatistics`) guardam uma amostra por mês (população, comida, lenha, ferramentas), num anel de 100 anos. Ficam na simulação e não na interface para sobreviverem a gravar e carregar; entram no hash e na gravação v8.
+- **Som gerado em código** (`scripts/Audio/`), como a arte: ambiente por estação (vento, vento frio, aves, grilos) em ciclos sem costura, sons de trabalho posicionais e sons de interface. Quatro grupos (`Master`, `Ambience`, `Effects`, `Interface`) com volume nas opções. Os sons de trabalho usam 10 vozes 3D reutilizadas; nada é alocado por fotograma.
+- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar). `VillagerView` envia o movimento e a fase do golpe em `INSTANCE_CUSTOM.a`; o som usa o mesmo relógio e o mesmo desfasamento, por isso o golpe soa quando o braço desce.
+- **Opções do jogador** em `user://settings.cfg` (`GameSettings`), fora das gravações: qualidade gráfica (Baixa, Média, Alta: sombras de contacto, cascatas de sombra e escala do 3D), ecrã inteiro, sincronização vertical, volumes e teclas. As corridas automáticas (`--bench`, `--ui-tour`) não leem nem escrevem este ficheiro.
+- **Ajuda (F1)** com as teclas lidas do `InputMap` (acompanha a troca de teclas) e uma lista de primeiros passos que se marca sozinha pelo estado da aldeia; abre no início de cada jogo novo.
+- **Duração do ano:** 30 minutos a 1× (20 ticks por segundo). Muda só o ritmo do relógio; todas as taxas são por tick, por isso o equilíbrio não muda.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -257,7 +266,22 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
-### Renderização (`tools/bench-render.sh`, 2560×1440, Metal)
+### Renderização no fim da Fase 7 (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões)
+
+Com a arte da D20, o som, as animações de trabalho e o relógio a 20 ticks por segundo.
+
+| Vista | FPS | p99 (ms) | Triângulos | Chamadas de desenho | Simulação por tick dentro do jogo |
+|---|---|---|---|---|---|
+| Perto | 84 | 16,7 | 6,0 M | 240 | 1,2 ms |
+| Médio | 80 | 15,6 | 4,0 M | 332 | 0,9 ms |
+| Longe | 72 | 16,8 | 4,5 M | 670 | 0,5 ms |
+| Zoom máximo | 61 | 19,3 | 3,9 M | 882 | 0,6 ms |
+| Zoom máximo a 10× | 61 | 19,8 | 4,1 M | 877 | 0,5 ms |
+
+- Todas as vistas ficam acima dos 60 FPS. O limite é o GPU (o CPU prepara o desenho em 0,6 a 1,2 ms). 8 a 21 KB/s alocados.
+- A simulação custa 190 µs por tick quando corre seguida dentro do jogo (80 µs no `Sim.Bench`) e 0,5 a 1,2 ms quando corre isolada entre fotogramas (cache fria). A 1× são 20 ticks por segundo (menos de 0,5 ms por fotograma); a 10× são 200 (cerca de 2 ms por fotograma). Cabe no orçamento; correr a simulação noutro fio fica como melhoria futura.
+
+### Renderização no fim da Fase 1 (`tools/bench-render.sh`, 2560×1440, Metal)
 
 Medido no fim da Fase 1, com os shaders de estações, água animada e ramos nas árvores.
 
@@ -335,3 +359,5 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 4: necessidades, casas, morte, locais de trabalho, ferramentas, recolector, veados e caçador, bot de referência (D17), gravação v5. A carroça passa a receber bens quando nenhum armazém pode. A memória do 1.º ano da multidão está perto do orçamento (446 de 512 KB). |
 | 2026-12-06 | Fase 5: campos, geada, solo e pousio, neve, florestador, população de veados, capacidade das florestas, campos no ecrã (D18), gravação v6. Calibrações: lenha a 25-30 por casa por inverno (como o original), neve até -20%. |
 | 2026-12-06 | Fase 6: idades, casais e nascimentos, crianças e idosos, competências pela prática, condições iniciais por dificuldade (D19), gravação v7. |
+| 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
+| 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
