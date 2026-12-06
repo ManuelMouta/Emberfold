@@ -206,7 +206,8 @@ public sealed partial class VillagerSystem
             groups += Store.LastAte[first + g] >= since ? 1 : 0;
         }
 
-        return groups;
+        // A herb taken lately stands in for one missing group (task 10.2).
+        return groups < VillagerStore.FoodGroups && Store.LastHerb[slot] >= since ? groups + 1 : groups;
     }
 
     /// <summary>Highest health a villager can reach on their current diet.</summary>

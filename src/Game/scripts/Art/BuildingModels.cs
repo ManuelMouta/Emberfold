@@ -278,6 +278,9 @@ public static class BuildingModels
             case "quarry":
                 Quarry(b, w, h);
                 return true;
+            case "herbalist":
+                Herbalist(b, w, h, smoke);
+                return true;
             case "well":
                 Well(b, w, h);
                 return true;
@@ -346,6 +349,31 @@ public static class BuildingModels
         {
             b.At(new Vector3(windowX - 0.1f, 0f, z1 + 0.22f), () => Bench(b, 0.8f));
         }
+    }
+
+    /// <summary>A herbalist's: a low log hut with bunches of herbs drying under the eaves, baskets and a bench.</summary>
+    private static void Herbalist(ModelBuilder b, int w, int h, List<Vector3> smoke)
+    {
+        float x0 = 0.5f, x1 = w - 0.6f, z0 = 0.6f, z1 = h - 1.2f;
+        Footing(b, x0, z0, x1, z1, 0.18f);
+        Hall(b, x0, z0, x1, z1, 0.18f, 1.45f, 1.15f, ridgeAlongX: true, Surface.Logs, Surface.Thatch, eave: 0.5f, gable: 0.3f, frame: false, braces: false);
+        float mid = (x0 + x1) * 0.5f;
+        b.At(new Vector3(mid - 0.4f, 0.18f, z1), () => Door(b, 0.58f, 1.1f));
+        b.At(new Vector3(mid + 0.55f, 0.85f, z1), () => Window(b, 0.4f, 0.4f, shutters: true));
+        smoke.Add(Chimney(b, x0 + 0.3f, z0 + 0.3f, 0.32f, 0.32f, 2.9f));
+
+        // Bunches of herbs hung under the front eave.
+        Color[] greens = [new(0.36f, 0.5f, 0.2f), new(0.5f, 0.55f, 0.25f), new(0.42f, 0.36f, 0.5f), new(0.62f, 0.55f, 0.22f)];
+        b.Beam(new Vector3(x0 - 0.2f, 1.45f, z1 + 0.35f), new Vector3(x1 + 0.2f, 1.45f, z1 + 0.35f), 0.03f, 0.03f, Surface.Timber, DarkStain);
+        for (int i = 0; i < 9; i++)
+        {
+            float x = x0 + 0.1f + (i * (x1 - x0 - 0.2f) / 8f);
+            b.Cylinder(new Vector3(x, 1.43f, z1 + 0.35f), new Vector3(x, 1.12f, z1 + 0.35f), 0.03f, 0.08f, 5, Surface.Foliage, greens[i % greens.Length]);
+        }
+
+        b.At(new Vector3(x1 + 0.25f, 0f, z1 - 0.2f), () => Basket(b, greens[0]));
+        b.At(new Vector3(x1 + 0.25f, 0f, z1 - 0.8f), () => Basket(b, greens[2]));
+        b.At(new Vector3(mid, 0f, h - 0.4f), () => Bench(b, 1.1f));
     }
 
     /// <summary>A well: a round stone ring, a little shingle roof on two posts, a windlass and a bucket.</summary>

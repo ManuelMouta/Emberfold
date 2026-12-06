@@ -154,6 +154,9 @@ public static partial class Texts
             ? $"O clérigo serve a aldeia toda ({people} de {seats} lugares): +{happiness} de felicidade para todos."
             : $"O clérigo só chega a {seats} de {people} pessoas: a felicidade divide-se. Construa outra capela.";
 
+    public static string HerbalistForest(int trees, int reference, int percent) =>
+        $"Árvores adultas no círculo: {trees} (cheio com {reference}): cada ida traz {percent}% das ervas.";
+
     public const string ChapelNeedsCleric = "Sem clérigo: a capela não alegra ninguém.";
 
     public static string CheersNearby(int happiness, int radius) => $"+{happiness} de felicidade para as casas a até {radius} células.";

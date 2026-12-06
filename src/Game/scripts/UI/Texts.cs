@@ -274,6 +274,8 @@ public static partial class Texts
         Sim.Villagers.Activity.Digging => "A escavar",
         Sim.Villagers.Activity.Resting => "Parado, sem vontade",
         Sim.Villagers.Activity.Drinking => "Vai beber uma cerveja",
+        Sim.Villagers.Activity.GatheringHerbs => "A apanhar ervas",
+        Sim.Villagers.Activity.TakingHerbs => "Vai buscar ervas para se tratar",
         _ => "Sem trabalho",
     };
 

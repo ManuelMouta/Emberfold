@@ -253,6 +253,17 @@
       "resizable": true, "minSize": 7, "maxSize": 20, "walkable": true,
       "costPerCell": { "labor": 1, "items": { "stone": 1 } },
       "isCemetery": true, "happinessNearby": 5, "happinessRadius": 30
+    },
+    {
+      // Original: 45 labour, 30 logs, 12 stone; 2 herbalists; circle of 62;
+      // herbs only under grown trees, more where the forest is dense. A herb
+      // gives back half a heart (uneducated). Trip size and pace: our estimates.
+      "id": "herbalist", "name": "Ervanário", "category": "Services",
+      "width": 4, "height": 4,
+      "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
+      "workers": 2, "profession": "Herbalist", "workDiameter": 62,
+      "herbalism": { "resource": "herbs", "perTrip": 8, "workTicks": 300, "referenceTrees": 200 },
+      "workStorageCapacity": 200
     }
   ]
 }

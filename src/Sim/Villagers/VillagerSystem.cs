@@ -32,6 +32,8 @@ public enum Activity
     Digging,
     Resting,
     Drinking,
+    GatheringHerbs,
+    TakingHerbs,
 }
 
 /// <summary>
@@ -233,6 +235,9 @@ public sealed partial class VillagerSystem
             ActionType.Extract => Activity.Digging,
             ActionType.Rest => Activity.Resting,
             ActionType.Drink => Activity.Drinking,
+            ActionType.Herb => Activity.GatheringHerbs,
+            ActionType.TakeHerb => Activity.TakingHerbs,
+            ActionType.MoveTo when last == ActionType.TakeHerb => Activity.TakingHerbs,
             ActionType.MoveTo when last == ActionType.Drink => Activity.Drinking,
             ActionType.MoveTo when Store.PathLength[slot] == 0 => Activity.WaitingForPath,
             ActionType.MoveTo when last == ActionType.Eat => Activity.GoingToEat,
@@ -394,6 +399,11 @@ public sealed partial class VillagerSystem
         }
 
         if (store.Coat[slot] < 0 && PlanTakeCoat(slot, cell))
+        {
+            return;
+        }
+
+        if (PlanTakeHerb(slot, cell))
         {
             return;
         }
@@ -915,6 +925,15 @@ public sealed partial class VillagerSystem
 
             case ActionType.Serve:
                 Serve(slot, front);
+                break;
+
+            case ActionType.Herb:
+                GatherHerbs(slot, front);
+                break;
+
+            case ActionType.TakeHerb:
+                TakeHerb(slot, store.ActionTarget[front], store.ActionArg[front]);
+                store.PopFront(slot);
                 break;
 
             case ActionType.Drink:

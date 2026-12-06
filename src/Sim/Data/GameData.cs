@@ -370,6 +370,18 @@ public sealed class GameData
                 }
             }
 
+            if (building.Herbalism is { } herbalism)
+            {
+                if (!resourceIndex.TryGetValue(herbalism.Resource, out int herbIndex) || herbalism.PerTrip <= 0 || herbalism.WorkTicks <= 0 || herbalism.ReferenceTrees <= 0 || building.WorkDiameter <= 0)
+                {
+                    errors.Add($"{BuildingsFileName}: '{building.Id}' has an invalid herbalism (resource '{herbalism.Resource}').");
+                }
+                else
+                {
+                    herbalism.ResourceIndex = herbIndex;
+                }
+            }
+
             if (building.Fishing is { } fishing)
             {
                 if (!resourceIndex.TryGetValue(fishing.Resource, out int fishIndex) || fishing.CatchPerTrip <= 0 || fishing.WorkTicks <= 0 || fishing.ReferenceWater <= 0 || building.WorkDiameter <= 0)

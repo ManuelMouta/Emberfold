@@ -308,6 +308,11 @@ public sealed partial class VillagerSystem
             return PlanFish(slot, cell, workplace, fishing);
         }
 
+        if (def.Herbalism is { } herbalism)
+        {
+            return PlanHerbs(slot, cell, workplace, herbalism);
+        }
+
         if (def.Extraction is { } extraction)
         {
             return PlanExtract(slot, cell, workplace, extraction);
@@ -377,6 +382,10 @@ public sealed partial class VillagerSystem
         else if (def.Extraction is { } extraction)
         {
             goods[count++] = extraction.Outputs[_buildings.CropOf(workplace)].ResourceIndex;
+        }
+        else if (def.Herbalism is { } herbalism)
+        {
+            goods[count++] = herbalism.ResourceIndex;
         }
         else if (def.Hunt is { } hunt)
         {

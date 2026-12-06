@@ -124,7 +124,7 @@ public sealed class BuildingPanel
                 }
                 else if (def.IsWorkplace)
                 {
-                    AppendService(text, slot, def);
+                    AppendService(text, slot, def); // chapel, tavern, herbalist
                     AppendWorkplace(text, slot, def);
                 }
                 else if (def.IsCemetery || def.HappinessNearby != 0)
@@ -365,6 +365,12 @@ public sealed class BuildingPanel
         if (def.HappinessNearby != 0)
         {
             text.Append(staffed ? Texts.CheersNearby(def.HappinessNearby, def.HappinessRadius) : Texts.CheersWhenStaffed).Append('\n');
+        }
+
+        if (def.Herbalism is { } herbalism)
+        {
+            int trees = villagers.GrownTreesAround(slot);
+            text.Append(Texts.HerbalistForest(trees, herbalism.ReferenceTrees, Math.Min(100, trees * 100 / herbalism.ReferenceTrees))).Append('\n');
         }
 
         if (def.IsCemetery)

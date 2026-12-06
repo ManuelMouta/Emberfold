@@ -146,6 +146,25 @@ public sealed record FishingDef
     public int ResourceIndex { get; internal set; }
 }
 
+/// <summary>
+/// Herbs (task 10.2): gathered under grown trees in the work circle; a trip
+/// gives less where the forest is thin (fewer than the reference trees).
+/// </summary>
+public sealed record HerbalismDef
+{
+    public required string Resource { get; init; }
+
+    public int PerTrip { get; set; } = 8;
+
+    public int WorkTicks { get; set; } = 300;
+
+    /// <summary>Grown trees in the circle for a full trip.</summary>
+    public int ReferenceTrees { get; set; } = 200;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
+}
+
 /// <summary>Hunting from a cabin: what a kill gives and how often the cabin may kill.</summary>
 public sealed record HuntDef
 {
@@ -302,6 +321,9 @@ public sealed record BuildingDef
 
     /// <summary>The dead are buried here, one per cell (Phase 10).</summary>
     public bool IsCemetery { get; set; }
+
+    /// <summary>Herbalist (task 10.2).</summary>
+    public HerbalismDef? Herbalism { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }
@@ -632,6 +654,15 @@ public sealed record NeedsConfig
 
     /// <summary>Below this fullness (and not yet freezing) a villager eats before anything else, the cold included.</summary>
     public int StarvingAt { get; set; } = 300;
+
+    /// <summary>Below this share of full health a villager takes a herb from storage (task 10.2).</summary>
+    public int HerbBelowPercent { get; set; } = 75;
+
+    /// <summary>Health a herb gives back (half a heart of five).</summary>
+    public int HerbHeal { get; set; } = 100;
+
+    /// <summary>Days between two herbs for the same villager.</summary>
+    public int HerbEveryDays { get; set; } = 10;
 
     /// <summary>Heat of one firewood, in degree-ticks below <see cref="ColdBelowC"/>.</summary>
     public int FirewoodEnergy { get; set; } = 4800;

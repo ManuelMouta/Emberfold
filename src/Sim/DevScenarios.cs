@@ -297,6 +297,7 @@ public static class DevScenarios
         PutNear(simulation, "well", cx + 2, cy - 5);
         PutNear(simulation, "chapel", cx - 22, cy + 10);
         PutNear(simulation, "tavern", cx - 14, cy + 12);
+        PutNear(simulation, "herbalist", cx - 23, cy + 1);
         int cemetery = PutNear(simulation, "cemetery", cx - 22, cy + 18, 9, 8);
         if (cemetery >= 0)
         {

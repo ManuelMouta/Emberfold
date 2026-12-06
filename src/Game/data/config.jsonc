@@ -281,6 +281,9 @@
     // Nearly starved (a quarter of hungryAt) and not yet freezing: eat before
     // anything else, even fetching firewood (or the long walk kills by hunger).
     "starvingAt": 300,
+    // Herbs (task 10.2): below 75% of full health a villager takes one from
+    // storage; it gives back half a heart (100) and counts as a food group a while.
+    "herbBelowPercent": 75, "herbHeal": 100, "herbEveryDays": 10,
     // Original: a wooden house burns 25-30 firewood per winter. One firewood
     // = 4800 degree-ticks below 7 C: 31 over a "fair" autumn and winter (measured in a test).
     "firewoodEnergy": 4800,
