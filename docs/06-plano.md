@@ -20,7 +20,7 @@
 | 4 | Necessidades e sobrevivência | **Concluída** |
 | 5 | Estações, agricultura e solo | **Concluída** |
 | 6 | População e competências | **Concluída** |
-| 7 | MVP completo | **Em curso** |
+| 7 | MVP completo | **Concluída** (exportação 7.12 adiada) |
 | 8 a 14 | Versões seguintes | |
 
 ---
@@ -238,7 +238,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 
 ---
 
-## Fase 7 — MVP completo
+## Fase 7 — MVP completo (concluída)
 
 **Objetivo:** um jogo que se joga do início ao fim, equilibrado e apresentável.
 
@@ -255,7 +255,7 @@ Esta fase define a arquitetura dos agentes. É a mais importante depois das fund
 | 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades: o bot chega ao ano 5 sem mortes (Difícil 32 a 48 habitantes, Médio 40 a 60, Fácil 48 a 72) e uma aldeia abandonada morre (`LosingTests`) · **feito** |
 | 7.10 | **S** Decidir a duração do ano (era 60 minutos a 1×) com base em jogo real | **Decidido:** 30 minutos a 1× (3 a 10×), 20 ticks por segundo; o equilíbrio não muda |
 | 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas · **feito**: 61 a 84 FPS, três níveis de detalhe das árvores. **Adiado:** o custo do tick isolado entre fotogramas (cache fria, 0,5 a 1,2 ms; menos de 2 ms por fotograma a 10×); correr a simulação noutro fio fica para depois |
-| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados |
+| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados · **Adiada** por decisão do utilizador (uso pessoal: joga-se com `tools/run.sh`); fazer quando for preciso uma `.app` independente |
 | 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) · **feito** (v7 e v8) |
 | 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão · **feito** ([07-notas-da-versao.md](07-notas-da-versao.md)) |
 

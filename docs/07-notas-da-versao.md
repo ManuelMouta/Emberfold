@@ -36,4 +36,5 @@ Primeira versão jogável do início ao fim: começar com algumas famílias, atr
 ### Limitações conhecidas
 
 - Os aldeões trabalham sem ferramentas visíveis nas mãos.
+- Ainda não há `.app` exportada (tarefa 7.12, adiada): joga-se com `tools/run.sh`.
 - Fora do MVP (ver o plano, fases 8 a 14): mais culturas, pomares, pesca, gado, roupa, casas de pedra, pedreiras e minas, saúde e felicidade, comércio, escola, nómadas e desastres.

@@ -345,7 +345,7 @@ Uma tarefa só está concluída quando:
 ## 7. Limitações conhecidas e registo de alterações
 
 - **Documentação do Godot:** a quota do Context7 esgotou-se. A referência das classes do Godot 4.7.2 está localmente em `GodotSharp.xml` (dentro da app) e pode ser gerada com `Godot --doctool`. As chamadas são confirmadas por compilação e execução.
-- **Exportação real por testar:** os dados já são lidos por `res://`, mas exportar a `.app` exige os modelos de exportação do Godot (download grande, por instalar). A verificação passou para a tarefa 7.12.
+- **Exportação adiada (tarefa 7.12):** o jogo corre a partir do projeto (`tools/run.sh`). Para exportar a `.app`: instalar os modelos de exportação do Godot 4.7.2 .NET (cerca de 1,2 GB), incluir `data/*.jsonc` e `models/*.mdl` no filtro de exportação (o Godot não conhece estas extensões e `ModelFile.Load` lê os `.mdl` diretamente), assinar localmente e abrir a app fora do repositório.
 - **Rio sem travessia:** o rio divide o mapa em duas regiões e as pontes estão fora do MVP. Ver questão em aberto no plano.
 - **Florestas a crescer:** no mapa de teste, as árvores aumentam cerca de 17% em 3 anos. Aceitável por agora; será afinado quando houver lenhadores.
 - **Tempo de GPU:** o Metal não devolve o tempo de GPU pela API de medição do Godot. Usamos FPS, tempo de CPU e triângulos.
