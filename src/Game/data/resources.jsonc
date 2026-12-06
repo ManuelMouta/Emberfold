@@ -41,7 +41,9 @@
     { "id": "mutton", "name": "Carneiro", "category": "Food", "group": "Protein", "weight": 1 },
     { "id": "chicken", "name": "Galinha", "category": "Food", "group": "Protein", "weight": 1 },
     { "id": "eggs", "name": "Ovos", "category": "Food", "group": "Protein", "weight": 1 },
-    { "id": "wool", "name": "Lã", "category": "Material", "weight": 2 },
-    { "id": "leather", "name": "Couro", "category": "Material", "weight": 2 }
+    { "id": "wool", "name": "Lã", "category": "Material", "weight": 10 },
+    { "id": "leather", "name": "Couro", "category": "Material", "weight": 10 },
+    // Phase 9. Coal is also a household fuel (original), burnt only without firewood.
+    { "id": "coal", "name": "Carvão", "category": "Fuel", "weight": 15 }
   ]
 }

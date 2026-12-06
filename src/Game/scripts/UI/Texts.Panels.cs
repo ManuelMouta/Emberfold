@@ -160,6 +160,14 @@ public static partial class Texts
     public static string FishesIn(int water, int fishPercent, int waterPercent) =>
         $"Pesca em {water} células de água ({waterPercent}% do ideal) · peixe: {fishPercent}% do máximo";
 
+    public static string Extracts(int amount, string resource, string duration) => $"Extrai {amount} de {resource.ToLowerInvariant()} a cada {duration} de trabalho";
+
+    public static string Deposit(int percent, int left, string resource) => $"Jazigo: {percent}% (ainda cerca de {left} de {resource.ToLowerInvariant()})";
+
+    public const string DepositSpent = "Jazigo esgotado: os trabalhadores já não têm o que tirar";
+
+    public static string MineDigs(string resource) => $"A mina tira: {resource.ToLowerInvariant()}";
+
     public static string ForestsInRadius(int radius) => $"Planta e abate árvores num raio de {radius} células";
 
     public static string GathersInRadius(int radius) => $"Apanha bagas, cogumelos e raízes num raio de {radius} células";

@@ -130,6 +130,34 @@
       "resizable": true, "minSize": 7, "maxSize": 20, "walkable": true,
       "cost": { "labor": 20, "items": { "log": 20 } },
       "isPasture": true, "workers": 2, "profession": "Herder", "cellsPerWorker": 200, "workStoragePerCell": 4
+    },
+    {
+      // Original: 100 labour, 80 logs, 40 stone; up to 30 stonecutters (15 by
+      // default); the stone runs out; removing it leaves a pit. Size, staff,
+      // deposit and pace are our estimates: 8000 stone, 2 per cycle.
+      "id": "quarry", "name": "Pedreira", "category": "Production",
+      "width": 6, "height": 6, "leavesPit": true,
+      "cost": { "labor": 100, "items": { "log": 80, "stone": 40 } },
+      "workers": 6, "profession": "Stonecutter",
+      "extraction": { "outputs": [ { "resource": "stone", "amountPerCycle": 2, "reserveCost": 2 } ], "reserve": 8000, "workTicks": 300, "accidentPer10000": 5 },
+      "workStorageCapacity": 600
+    },
+    {
+      // Original: 100 labour, 48 logs, 68 stone; by a mountain; iron (1 a
+      // cycle) or coal (3 a cycle) until the deposit is spent (3500 iron or
+      // 7000 coal); removing it leaves a pit. Staff and pace are our estimates.
+      "id": "mine", "name": "Mina", "category": "Production",
+      "width": 5, "height": 4, "needsMountain": true, "leavesPit": true,
+      "cost": { "labor": 100, "items": { "log": 48, "stone": 68 } },
+      "workers": 6, "profession": "Miner",
+      "extraction": {
+        "outputs": [
+          { "resource": "iron", "amountPerCycle": 1, "reserveCost": 2 },
+          { "resource": "coal", "amountPerCycle": 3, "reserveCost": 3 }
+        ],
+        "reserve": 7000, "workTicks": 300, "accidentPer10000": 8
+      },
+      "workStorageCapacity": 600
     }
   ]
 }

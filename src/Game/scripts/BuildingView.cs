@@ -105,13 +105,14 @@ public partial class BuildingView : Node3D
     }
 
     /// <summary>
-    /// For buildings on the shore: the rotation that turns the model's front
-    /// (its +Z edge, where the pier is) towards the side with the most water.
+    /// For buildings set against water or a mountain: the rotation that turns
+    /// the model's front (its +Z edge: the pier, the mine's mouth) towards the
+    /// side with most of that terrain.
     /// </summary>
-    private int WaterSide(int x, int y, int width, int height)
+    private int SideFacing(int x, int y, int width, int height, Sim.World.TerrainType terrain)
     {
         Sim.World.WorldGrid grid = _simulation.Grid;
-        int Water(int cx, int cy) => grid.InBounds(cx, cy) && grid.Terrain[grid.Index(cx, cy)] == (byte)Sim.World.TerrainType.Water ? 1 : 0;
+        int Water(int cx, int cy) => grid.InBounds(cx, cy) && grid.Terrain[grid.Index(cx, cy)] == (byte)terrain ? 1 : 0;
         Span<int> sides = stackalloc int[4]; // rotation 0: south (+Z), 1: west, 2: north, 3: east
         for (int i = 0; i < width; i++)
         {
@@ -145,7 +146,9 @@ public partial class BuildingView : Node3D
         AddChild(root);
 
         // Models are made for the unrotated footprint; a pivot at the centre turns them.
-        int rotation = def.NeedsShore ? WaterSide(x, y, width, height) : buildings.RotationOf(slot);
+        int rotation = def.NeedsShore ? SideFacing(x, y, width, height, Sim.World.TerrainType.Water)
+            : def.NeedsMountain ? SideFacing(x, y, width, height, Sim.World.TerrainType.Mountain)
+            : buildings.RotationOf(slot);
         var pivot = new Node3D { Position = new Vector3(width * 0.5f, 0f, height * 0.5f), RotationDegrees = new Vector3(0f, -90f * rotation, 0f) };
         root.AddChild(pivot);
         int modelWidth = rotation % 2 == 0 ? width : height;

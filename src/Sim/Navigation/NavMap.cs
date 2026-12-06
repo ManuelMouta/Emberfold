@@ -116,7 +116,7 @@ public sealed class NavMap
 
     private static byte[] BuildCostTable()
     {
-        byte[] table = new byte[4 * FeatureKinds];
+        byte[] table = new byte[5 * FeatureKinds]; // water, mountains and pits stay Blocked (0)
         Fill(TerrainType.Grass, BaseCost);
         Fill(TerrainType.Shore, 24);
         return table;

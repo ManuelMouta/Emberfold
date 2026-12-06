@@ -287,6 +287,9 @@ public static class DevScenarios
             }
         }
 
+        // A quarry at the east end of the square.
+        Put("quarry", cx + 18, cy - 15);
+
         // A few deer grazing on the meadow west of the barn.
         int herd = simulation.Deer.AddHerd(grid.Index(cx - 19, cy + 4));
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-20, 3), (-18, 4), (-19, 6), (-17, 2)])
@@ -331,6 +334,46 @@ public static class DevScenarios
                             }
 
                             simulation.Buildings.Add(dock, x, y, w, h);
+                            return (x + (w / 2), y + (h / 2));
+                        }
+                    }
+                }
+            }
+        }
+
+        return (-1, -1);
+    }
+
+    /// <summary>A finished mine against the nearest mountain to the start, with a clearing (photographs). Returns its centre or (-1, -1).</summary>
+    public static (int X, int Y) AddMine(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingDef mine = simulation.Data.Building("mine");
+        for (int r = 4; r < 160; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                foreach (int dx in (ReadOnlySpan<int>)[-r, r])
+                {
+                    foreach ((int w, int h) in (ReadOnlySpan<(int, int)>)[(mine.Width, mine.Height), (mine.Height, mine.Width)])
+                    {
+                        int x = simulation.StartX + dx;
+                        int y = simulation.StartY + dy;
+                        if (simulation.Buildings.CheckPlacement(mine, x, y, w, h) == Buildings.PlacementResult.Ok
+                            && simulation.Buildings.MountainAlongside(x, y, w, h) >= Math.Max(w, h))
+                        {
+                            for (int cy = y - 4; cy < y + h + 4; cy++)
+                            {
+                                for (int cx = x - 4; cx < x + w + 4; cx++)
+                                {
+                                    if (simulation.Grid.InBounds(cx, cy))
+                                    {
+                                        simulation.Grid.ClearFeature(cx, cy);
+                                    }
+                                }
+                            }
+
+                            simulation.Buildings.Add(mine, x, y, w, h);
                             return (x + (w / 2), y + (h / 2));
                         }
                     }

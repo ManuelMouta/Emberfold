@@ -182,6 +182,7 @@ public static partial class Texts
         Sim.Villagers.DeathCause.Starvation => $"{name} morreu de fome.",
         Sim.Villagers.DeathCause.Cold => $"{name} morreu de frio.",
         Sim.Villagers.DeathCause.OldAge => $"{name} morreu de velhice.",
+        Sim.Villagers.DeathCause.Accident => $"{name} morreu num acidente de trabalho.",
         _ => $"{name} morreu.",
     };
 
@@ -229,6 +230,7 @@ public static partial class Texts
         TerrainType.Shore => "Margem",
         TerrainType.Water => "Água",
         TerrainType.Mountain => "Montanha",
+        TerrainType.Pit => "Buraco (antiga pedreira ou mina)",
         _ => "?",
     };
 
@@ -269,6 +271,7 @@ public static partial class Texts
         Sim.Villagers.Activity.Reaping => "A colher",
         Sim.Villagers.Activity.Fishing => "A pescar",
         Sim.Villagers.Activity.Herding => "A tratar dos animais",
+        Sim.Villagers.Activity.Digging => "A escavar",
         _ => "Sem trabalho",
     };
 
@@ -283,6 +286,8 @@ public static partial class Texts
         Sim.Villagers.Profession.Farmer => "Agricultor",
         Sim.Villagers.Profession.Fisher => "Pescador",
         Sim.Villagers.Profession.Herder => "Pastor",
+        Sim.Villagers.Profession.Miner => "Mineiro",
+        Sim.Villagers.Profession.Stonecutter => "Canteiro",
         _ => "Trabalhador",
     };
 

@@ -77,6 +77,36 @@ public sealed record ForestryDef
     public int TargetTrees { get; set; } = 400;
 }
 
+/// <summary>One thing a quarry or mine can dig: what a cycle gives and how much of the deposit it uses.</summary>
+public sealed record ExtractionOutputDef
+{
+    public required string Resource { get; init; }
+
+    public int AmountPerCycle { get; set; } = 1;
+
+    /// <summary>Units of the deposit a cycle uses up.</summary>
+    public int ReserveCost { get; set; } = 1;
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; }
+}
+
+/// <summary>A quarry or mine (task 9.3): digs a finite deposit, with a rare accident.</summary>
+public sealed record ExtractionDef
+{
+    /// <summary>What it can dig (a mine: iron or coal, chosen per mine). The first is the default.</summary>
+    public ExtractionOutputDef[] Outputs { get; set; } = [];
+
+    /// <summary>Size of the deposit when built.</summary>
+    public int Reserve { get; set; } = 6000;
+
+    /// <summary>Ticks of work per cycle (with a tool).</summary>
+    public int WorkTicks { get; set; } = 300;
+
+    /// <summary>Chance in ten thousand, per cycle, of a fatal accident.</summary>
+    public int AccidentPer10000 { get; set; } = 5;
+}
+
 /// <summary>Fishing from a dock: one trip of work brings a catch that depends on the water and the fish in the circle.</summary>
 public sealed record FishingDef
 {
@@ -208,6 +238,15 @@ public sealed record BuildingDef
 
     /// <summary>True for pastures (see <see cref="LivestockConfig"/>).</summary>
     public bool IsPasture { get; set; }
+
+    /// <summary>Digging a deposit (quarry, mine).</summary>
+    public ExtractionDef? Extraction { get; set; }
+
+    /// <summary>Must stand on land with mountain along one side (mine).</summary>
+    public bool NeedsMountain { get; set; }
+
+    /// <summary>When removed, leaves a pit that can never be used again (quarry, mine).</summary>
+    public bool LeavesPit { get; set; }
 
     /// <summary>Weight of inputs and outputs a workplace keeps on site. Not general storage.</summary>
     public int WorkStorageCapacity { get; set; }

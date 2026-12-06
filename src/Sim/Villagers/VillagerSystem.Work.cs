@@ -290,6 +290,11 @@ public sealed partial class VillagerSystem
             return PlanFish(slot, cell, workplace, fishing);
         }
 
+        if (def.Extraction is { } extraction)
+        {
+            return PlanExtract(slot, cell, workplace, extraction);
+        }
+
         return def.Profession == Profession.Gatherer && PlanForage(slot, cell, workplace);
     }
 
@@ -350,6 +355,10 @@ public sealed partial class VillagerSystem
         else if (def.Fishing is { } fishing)
         {
             goods[count++] = fishing.ResourceIndex;
+        }
+        else if (def.Extraction is { } extraction)
+        {
+            goods[count++] = extraction.Outputs[_buildings.CropOf(workplace)].ResourceIndex;
         }
         else if (def.Hunt is { } hunt)
         {
@@ -764,6 +773,73 @@ public sealed partial class VillagerSystem
         }
 
         return weight;
+    }
+
+    // --- Quarries and mines (task 9.3) --------------------------------------------
+
+    /// <summary>
+    /// Stonecutter or miner: carry the stone, ore or coal off when there is a
+    /// load (or no room for another cycle), otherwise dig a cycle while the
+    /// deposit lasts.
+    /// </summary>
+    private bool PlanExtract(int slot, int cell, int site, ExtractionDef extraction)
+    {
+        ExtractionOutputDef output = extraction.Outputs[_buildings.CropOf(site)];
+        int weight = _data.Resources[output.ResourceIndex].Weight;
+        bool canDig = _buildings.ReserveOf(site) >= output.ReserveCost && _buildings.FreeWeight(site) >= output.AmountPerCycle * weight;
+        if (PlanHaulOut(slot, cell, site, output.ResourceIndex, evenPartLoad: !canDig))
+        {
+            return true;
+        }
+
+        int access = _buildings.AccessCell(site, cell);
+        if (!canDig || access < 0)
+        {
+            return false;
+        }
+
+        Store.Enqueue(slot, ActionType.MoveTo, access, 0);
+        Store.Enqueue(slot, ActionType.Extract, site, _buildings.Slots.IdOf(site).Generation, extraction.WorkTicks);
+        return true;
+    }
+
+    /// <summary>One tick of digging; at the end the deposit gives a cycle's worth, and now and then someone dies.</summary>
+    private void Extract(int slot, int front, long tick)
+    {
+        VillagerStore store = Store;
+        int site = store.ActionTarget[front];
+        if (!_buildings.Slots.IsAlive(new EntityId(site, store.ActionArg[front])) || WorkplaceOf(slot) != site)
+        {
+            store.PopFront(slot);
+            return;
+        }
+
+        int units = WorkUnits(slot);
+        if (units == 0)
+        {
+            return;
+        }
+
+        store.ActionData1[front] -= units;
+        if (store.ActionData1[front] > 0)
+        {
+            return;
+        }
+
+        store.PopFront(slot);
+        ExtractionDef extraction = _buildings.DefOf(site).Extraction!;
+        ExtractionOutputDef output = extraction.Outputs[_buildings.CropOf(site)];
+        if (_buildings.ReserveOf(site) < output.ReserveCost)
+        {
+            return; // worked out meanwhile
+        }
+
+        _buildings.SetReserve(site, _buildings.ReserveOf(site) - output.ReserveCost);
+        _buildings.Deposit(site, output.ResourceIndex, output.AmountPerCycle);
+        if (_rng.NextInt(10000) < extraction.AccidentPer10000)
+        {
+            Kill(slot, tick, DeathCause.Accident);
+        }
     }
 
     // --- Fishing ---------------------------------------------------------------

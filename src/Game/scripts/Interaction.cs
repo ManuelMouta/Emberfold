@@ -394,6 +394,8 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
         PlacementResult.NeedsWater => "A ponte tem de atravessar água.",
         PlacementResult.NeedsLandAtEnds => "As duas pontas da ponte têm de ficar em terra.",
         PlacementResult.NeedsShore => "O cais tem de ficar em terra, com um lado encostado à água.",
+        PlacementResult.NeedsMountain => "A mina tem de ficar encostada a uma montanha.",
+        PlacementResult.Pit => "Aqui ficou o buraco de uma pedreira ou mina: já não se pode construir.",
         _ => string.Empty,
     };
 }

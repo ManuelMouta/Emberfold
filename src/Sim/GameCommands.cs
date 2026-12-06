@@ -263,7 +263,9 @@ public sealed record ChooseCropCommand(int Slot, int Generation, int Crop) : Sim
             ? Crop < simulation.Data.Config.Farming.Crops.Length && simulation.Seeds.Knows(Crop)
             : def.IsOrchard
                 ? Crop < simulation.Data.Config.Orchard.Trees.Length && simulation.Seeds.KnowsTree(Crop)
-                : def.IsPasture && Crop < simulation.Data.Config.Livestock.Animals.Length && simulation.Seeds.KnowsAnimal(Crop);
+                : def.IsPasture
+                    ? Crop < simulation.Data.Config.Livestock.Animals.Length && simulation.Seeds.KnowsAnimal(Crop)
+                    : def.Extraction is { } extraction && Crop < extraction.Outputs.Length; // a mine digs iron or coal
         if (known)
         {
             simulation.Buildings.ChooseCrop(Slot, Crop);

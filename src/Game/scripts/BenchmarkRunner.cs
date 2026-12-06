@@ -119,6 +119,13 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-celeiro", artX - 8, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-oficinas", artX + 5, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-cabanas", artX + 7, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
+            (int mineX, int mineZ) = Sim.DevScenarios.AddMine(session.Simulation);
+            if (mineX >= 0)
+            {
+                _steps.Add(Step.Photo("arte-mina", mineX, mineZ, 16f, toMonth: 4.5f * month, OverlayMode.None));
+            }
+
+            _steps.Add(Step.Photo("arte-pedreira", artX + 21, artZ - 12, 16f, toMonth: 4.5f * month, OverlayMode.None));
             (int dockX, int dockZ) = Sim.DevScenarios.AddFishingDock(session.Simulation);
             if (dockX >= 0)
             {

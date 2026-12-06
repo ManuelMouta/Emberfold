@@ -155,8 +155,13 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
-        _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture) && buildings.IsComplete(slot));
-        if (def.IsPasture && _cropRow.Visible)
+        bool mine = def.Extraction is { Outputs.Length: > 1 };
+        _cropRow.Visible = _fallow.Visible || ((def.IsOrchard || def.IsPasture || mine) && buildings.IsComplete(slot));
+        if (mine && _cropRow.Visible)
+        {
+            _crop.Text = Texts.MineDigs(_simulation.Data.Resources[def.Extraction!.Outputs[buildings.CropOf(slot)].ResourceIndex].Name);
+        }
+        else if (def.IsPasture && _cropRow.Visible)
         {
             AnimalDef[] animals = _simulation.Data.Config.Livestock.Animals;
             _crop.Text = Texts.PanelAnimals(Texts.Animals(animals[buildings.CropOf(slot)].Id), Texts.Animals(animals[buildings.NextCropOf(slot)].Id), _simulation.Seeds.AnimalCount, animals.Length);
@@ -251,6 +256,13 @@ public sealed class BuildingPanel
         BuildingDef def = _simulation.Buildings.DefOf(_shown.Slot);
         bool orchard = def.IsOrchard;
         bool pasture = def.IsPasture;
+        if (def.Extraction is { } extraction)
+        {
+            int next = (_simulation.Buildings.CropOf(_shown.Slot) + step + extraction.Outputs.Length) % extraction.Outputs.Length;
+            _simulation.Commands.Enqueue(new ChooseCropCommand(_shown.Slot, _shown.Generation, next));
+            return;
+        }
+
         int count = pasture ? _simulation.Data.Config.Livestock.Animals.Length : orchard ? _simulation.Data.Config.Orchard.Trees.Length : _simulation.Data.Config.Farming.Crops.Length;
         int crop = _simulation.Buildings.NextCropOf(_shown.Slot);
         for (int i = 0; i < count; i++)
@@ -394,6 +406,16 @@ public sealed class BuildingPanel
         else if (def.Hunt is { } hunt)
         {
             text.Append(Texts.HuntsDeer(hunt.Amount, data.Resources[hunt.ResourceIndex].Name.ToLowerInvariant(), hunt.CooldownTicks / ticksPerDay)).Append('\n');
+        }
+        else if (def.Extraction is { } extraction && _shown.Slot >= 0)
+        {
+            int slot = _shown.Slot;
+            ExtractionOutputDef output = extraction.Outputs[_simulation.Buildings.CropOf(slot)];
+            int reserve = _simulation.Buildings.ReserveOf(slot);
+            text.Append(Texts.Extracts(output.AmountPerCycle, data.Resources[output.ResourceIndex].Name, Texts.Days(extraction.WorkTicks, ticksPerDay))).Append('\n');
+            text.Append(reserve < output.ReserveCost
+                ? Texts.DepositSpent
+                : Texts.Deposit(reserve * 100 / extraction.Reserve, reserve / output.ReserveCost * output.AmountPerCycle, data.Resources[output.ResourceIndex].Name)).Append('\n');
         }
         else if (def.Fishing is { } fishing && _shown.Slot >= 0)
         {

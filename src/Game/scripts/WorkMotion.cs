@@ -61,6 +61,8 @@ public static class WorkMotions
                 return WorkMotion.Gather;
             case ActionType.Slaughter:
                 return WorkMotion.Chop;
+            case ActionType.Extract:
+                return WorkMotion.Pick;
             case ActionType.Work:
                 break;
             default:

@@ -233,6 +233,12 @@ public static class BuildingModels
             case "orchard":
                 OrchardFence(b, w, h);
                 return true;
+            case "quarry":
+                Quarry(b, w, h);
+                return true;
+            case "mine":
+                Mine(b, w, h);
+                return true;
             case "pasture":
                 OrchardFence(b, w, h);
                 b.At(new Vector3(1.4f, 0f, 0.7f), () => Trough(b));
@@ -433,6 +439,127 @@ public static class BuildingModels
         Run(new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1));
         Run(new Vector3(x0, 0f, z1), new Vector3(gate0, 0f, z1));
         Run(new Vector3(gate1, 0f, z1), new Vector3(x1, 0f, z1));
+    }
+
+    /// <summary>
+    /// A quarry: a stepped stone face being cut back, squared blocks waiting,
+    /// a timber derrick with its rope, and a lean-to for the tools.
+    /// </summary>
+    private static void Quarry(ModelBuilder b, int w, int h)
+    {
+        var raw = new Color(0.62f, 0.60f, 0.56f);
+        var cut = new Color(0.78f, 0.75f, 0.70f);
+        b.Box(new Vector3(0.2f, 0f, 0.2f), new Vector3(w - 0.2f, 0.05f, h - 0.2f), Surface.Dirt);
+
+        // The face: three terraces of rough stone at the back, cut in uneven
+        // blocks, with loose rock at their feet.
+        uint seed = 17;
+        for (int step = 0; step < 3; step++)
+        {
+            float z0 = 0.3f + (step * 0.9f);
+            float z1 = z0 + 0.95f;
+            float top = 1.5f - (step * 0.45f);
+            for (float x = 0.3f; x < w - 0.35f; x += 0.85f)
+            {
+                float jitter = Hash01(seed++) * 0.35f;
+                float x1 = Math.Min(w - 0.3f, x + 0.85f);
+                b.Box(new Vector3(x, 0f, z0), new Vector3(x1, top - jitter, z1), Surface.Rock, raw * (0.86f + (Hash01(seed++) * 0.14f)));
+            }
+        }
+
+        for (int i = 0; i < 6; i++)
+        {
+            var at = new Vector3(0.6f + (Hash01(seed++) * (w - 1.2f)), 0.12f, 3.1f + (Hash01(seed++) * 0.6f));
+            b.Blob(at, new Vector3(0.22f, 0.15f, 0.2f), 3, 6, Surface.Rock, raw, seed++, 0.25f);
+        }
+
+        // Cut blocks stacked in front.
+        for (int i = 0; i < 5; i++)
+        {
+            float x = 0.7f + (i * 0.75f);
+            b.Box(new Vector3(x, 0.05f, h - 1.6f), new Vector3(x + 0.6f, 0.45f, h - 1.1f), Surface.Stone, cut);
+            if (i % 2 == 0)
+            {
+                b.Box(new Vector3(x + 0.1f, 0.45f, h - 1.55f), new Vector3(x + 0.55f, 0.82f, h - 1.15f), Surface.Stone, cut * 0.95f);
+            }
+        }
+
+        // A derrick: mast, boom and a block hanging from the rope.
+        var foot = new Vector3(w - 1.3f, 0f, h * 0.55f);
+        b.Beam(foot, foot + new Vector3(0f, 3.4f, 0f), 0.14f, 0.14f, Surface.Timber);
+        b.Beam(foot + new Vector3(0f, 3.1f, 0f), foot + new Vector3(-2.4f, 2.6f, -1.2f), 0.1f, 0.1f, Surface.Timber);
+        b.Beam(foot + new Vector3(0f, 3.3f, 0f), foot + new Vector3(0.9f, 0f, 0.9f), 0.06f, 0.06f, Surface.Timber);
+        b.Beam(foot + new Vector3(-2.4f, 2.6f, -1.2f), foot + new Vector3(-2.4f, 1.2f, -1.2f), 0.02f, 0.02f, Surface.Plain, new Color(0.5f, 0.42f, 0.3f));
+        b.Box(foot + new Vector3(-2.65f, 0.9f, -1.4f), foot + new Vector3(-2.15f, 1.2f, -1.0f), Surface.Stone, cut);
+
+        // A lean-to with picks and a barrel.
+        float sx = 0.4f, sz = h - 0.9f;
+        Post(b, sx, sz, 0f, 1.3f, 0.08f);
+        Post(b, sx + 1.4f, sz, 0f, 1.3f, 0.08f);
+        b.Slab(new Vector3(sx - 0.1f, 1.45f, sz - 0.7f), new Vector3(sx + 1.5f, 1.45f, sz - 0.7f), new Vector3(sx + 1.5f, 1.25f, sz + 0.2f), new Vector3(sx - 0.1f, 1.25f, sz + 0.2f), 0.06f, Surface.Planks);
+        b.At(new Vector3(sx + 1.0f, 0.05f, sz - 0.2f), () => Barrel(b));
+    }
+
+    /// <summary>
+    /// A mine: a timber portal into the hillside at the +Z edge (the view turns
+    /// it to face the mountain), rails out to a cart, and heaps of ore and spoil.
+    /// </summary>
+    private static void Mine(ModelBuilder b, int w, int h)
+    {
+        b.Box(new Vector3(0.2f, 0f, 0.2f), new Vector3(w - 0.2f, 0.05f, h - 0.2f), Surface.Dirt);
+        float cx = w * 0.5f;
+        float z = h - 0.15f;
+
+        // The portal: two posts, a lintel and a dark mouth behind them.
+        b.Box(new Vector3(cx - 0.75f, 0f, z - 0.05f), new Vector3(cx + 0.75f, 1.6f, z + 0.6f), Surface.Plain, new Color(0.05f, 0.05f, 0.05f));
+        foreach (float x in (ReadOnlySpan<float>)[cx - 0.85f, cx + 0.85f])
+        {
+            b.Beam(new Vector3(x, 0f, z - 0.1f), new Vector3(x, 1.75f, z - 0.1f), 0.2f, 0.2f, Surface.Bark);
+        }
+
+        b.Beam(new Vector3(cx - 1.05f, 1.8f, z - 0.1f), new Vector3(cx + 1.05f, 1.8f, z - 0.1f), 0.22f, 0.24f, Surface.Bark);
+
+        // The hillside the mouth is cut into: a mass of rock over and around the portal.
+        var rock = new Color(0.55f, 0.53f, 0.5f);
+        b.Blob(new Vector3(cx, 1.3f, z + 1.6f), new Vector3(2.0f, 1.5f, 1.3f), 5, 9, Surface.Rock, rock, 51, 0.18f);
+        b.Blob(new Vector3(cx - 1.55f, 0.55f, z + 0.55f), new Vector3(0.6f, 0.6f, 0.6f), 4, 7, Surface.Rock, rock * 0.95f, 52, 0.22f);
+        b.Blob(new Vector3(cx + 1.55f, 0.6f, z + 0.55f), new Vector3(0.6f, 0.65f, 0.6f), 4, 7, Surface.Rock, rock * 1.03f, 53, 0.22f);
+
+        // Rails out of the mouth, and a cart.
+        foreach (float x in (ReadOnlySpan<float>)[cx - 0.3f, cx + 0.3f])
+        {
+            b.Beam(new Vector3(x, 0.08f, z - 0.1f), new Vector3(x, 0.08f, 0.6f), 0.05f, 0.04f, Surface.Plain, Iron);
+        }
+
+        for (float sz = 0.7f; sz < z; sz += 0.45f)
+        {
+            b.Box(new Vector3(cx - 0.45f, 0.02f, sz), new Vector3(cx + 0.45f, 0.07f, sz + 0.12f), Surface.Timber);
+        }
+
+        b.Box(new Vector3(cx - 0.4f, 0.25f, 1.0f), new Vector3(cx + 0.4f, 0.7f, 1.8f), Surface.Planks, DarkStain);
+        b.Blob(new Vector3(cx, 0.72f, 1.4f), new Vector3(0.32f, 0.12f, 0.36f), 3, 6, Surface.Rock, new Color(0.35f, 0.3f, 0.28f), 41, 0.25f);
+        foreach (float x in (ReadOnlySpan<float>)[cx - 0.42f, cx + 0.42f])
+        {
+            foreach (float wz in (ReadOnlySpan<float>)[1.15f, 1.65f])
+            {
+                b.Cylinder(new Vector3(x, 0.17f, wz), new Vector3(x + (x < cx ? -0.04f : 0.04f), 0.17f, wz), 0.13f, 0.13f, 8, Surface.Plain, Iron, caps: Surface.Plain, capTint: Iron);
+            }
+        }
+
+        // Ore and spoil heaps either side.
+        b.Blob(new Vector3(0.9f, 0.2f, h * 0.45f), new Vector3(0.7f, 0.35f, 0.8f), 4, 7, Surface.Rock, new Color(0.46f, 0.30f, 0.22f), 43, 0.3f);
+        b.Blob(new Vector3(w - 0.9f, 0.2f, h * 0.4f), new Vector3(0.7f, 0.4f, 0.8f), 4, 7, Surface.Rock, new Color(0.22f, 0.21f, 0.2f), 47, 0.3f);
+        b.At(new Vector3(w - 0.6f, 0.05f, 0.6f), () => Barrel(b));
+    }
+
+    private static float Hash01(uint n)
+    {
+        n ^= n >> 16;
+        n *= 0x7FEB352Du;
+        n ^= n >> 15;
+        n *= 0x846CA68Bu;
+        n ^= n >> 16;
+        return (n & 0xFFFFFF) / 16777216f;
     }
 
     /// <summary>A plank water trough on short legs.</summary>

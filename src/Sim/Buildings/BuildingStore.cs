@@ -23,6 +23,8 @@ public enum PlacementResult
     NeedsWater,
     NeedsLandAtEnds,
     NeedsShore,
+    NeedsMountain,
+    Pit,
 }
 
 /// <summary>Life of a building. Values are part of the save format.</summary>
@@ -90,6 +92,7 @@ public sealed class BuildingStore
     private int[] _animals = [];
     private int[] _breeding = [];
     private int[] _products = [];
+    private int[] _reserve = [];
 
     public BuildingStore(GameData data, WorldGrid grid, NavMap nav)
     {
@@ -282,6 +285,11 @@ public sealed class BuildingStore
             _crop[slot] = (byte)crop;
         }
     }
+
+    /// <summary>What is left of a quarry's or mine's deposit, in deposit units.</summary>
+    public int ReserveOf(int slot) => _reserve[slot];
+
+    internal void SetReserve(int slot, int reserve) => _reserve[slot] = reserve;
 
     /// <summary>Animals in a pasture.</summary>
     public int AnimalsIn(int slot) => _animals[slot];
@@ -527,6 +535,8 @@ public sealed class BuildingStore
                         return PlacementResult.Water;
                     case TerrainType.Mountain:
                         return PlacementResult.Mountain;
+                    case TerrainType.Pit:
+                        return PlacementResult.Pit;
                 }
 
                 if (Occupancy[index] != 0)
@@ -551,8 +561,13 @@ public sealed class BuildingStore
             return PlacementResult.TooSteep;
         }
 
-        return def.NeedsShore && WaterAlongside(x, y, width, height) < Math.Min(width, height)
-            ? PlacementResult.NeedsShore
+        if (def.NeedsShore && WaterAlongside(x, y, width, height) < Math.Min(width, height))
+        {
+            return PlacementResult.NeedsShore;
+        }
+
+        return def.NeedsMountain && MountainAlongside(x, y, width, height) < Math.Min(width, height)
+            ? PlacementResult.NeedsMountain
             : PlacementResult.Ok;
     }
 
@@ -572,6 +587,26 @@ public sealed class BuildingStore
 
         return water;
     }
+
+    /// <summary>Mountain cells touching the outside of a rectangle (its four sides, not the corners).</summary>
+    public int MountainAlongside(int x, int y, int width, int height)
+    {
+        int mountain = 0;
+        for (int i = 0; i < width; i++)
+        {
+            mountain += IsMountain(x + i, y - 1) + IsMountain(x + i, y + height);
+        }
+
+        for (int i = 0; i < height; i++)
+        {
+            mountain += IsMountain(x - 1, y + i) + IsMountain(x + width, y + i);
+        }
+
+        return mountain;
+    }
+
+    private int IsMountain(int x, int y) =>
+        _grid.InBounds(x, y) && _grid.Terrain[_grid.Index(x, y)] == (byte)TerrainType.Mountain ? 1 : 0;
 
     private int IsWater(int x, int y) =>
         _grid.InBounds(x, y) && _grid.Terrain[_grid.Index(x, y)] == (byte)TerrainType.Water ? 1 : 0;
@@ -634,6 +669,7 @@ public sealed class BuildingStore
         _nextCrop[slot] = 0;
         _orchardAge[slot] = 0;
         _animals[slot] = 0;
+        _reserve[slot] = def.Extraction?.Reserve ?? 0;
         _breeding[slot] = 0;
         _products[slot] = 0;
         _storedWeight[slot] = 0;
@@ -660,6 +696,20 @@ public sealed class BuildingStore
     public void Remove(int slot)
     {
         ApplyBlocking(slot, false);
+        if (DefOf(slot).LeavesPit && _state[slot] == BuildState.Complete)
+        {
+            // A quarry or mine leaves a pit: the ground is gone for good (as in the original).
+            for (int cy = _y[slot]; cy < _y[slot] + _height[slot]; cy++)
+            {
+                for (int cx = _x[slot]; cx < _x[slot] + _width[slot]; cx++)
+                {
+                    _grid.SetTerrain(cx, cy, TerrainType.Pit);
+                }
+            }
+
+            _nav.InvalidateRegions();
+        }
+
         for (int cy = _y[slot]; cy < _y[slot] + _height[slot]; cy++)
         {
             for (int cx = _x[slot]; cx < _x[slot] + _width[slot]; cx++)
@@ -785,6 +835,7 @@ public sealed class BuildingStore
             writer.Write(_animals[slot]);
             writer.Write(_breeding[slot]);
             writer.Write(_products[slot]);
+            writer.Write(_reserve[slot]);
             writer.Write(_capacity[slot]);
             writer.Write(_storedWeight[slot]);
             for (int r = 0; r < _resourceCount; r++)
@@ -829,6 +880,7 @@ public sealed class BuildingStore
             (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
             _orchardAge[slot] = SaveFormat.Version >= 12 ? reader.ReadInt32() : 0;
             (_animals[slot], _breeding[slot], _products[slot]) = SaveFormat.Version >= 13 ? (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()) : (0, 0, 0);
+            _reserve[slot] = SaveFormat.Version >= 14 ? reader.ReadInt32() : DefOf(slot).Extraction?.Reserve ?? 0;
             _capacity[slot] = reader.ReadInt32();
             _storedWeight[slot] = reader.ReadInt32();
             // Older saves know fewer resources (new ones are appended): those stay at zero.
@@ -872,6 +924,7 @@ public sealed class BuildingStore
         hasher.Add<int>(_animals.AsSpan(0, count));
         hasher.Add<int>(_breeding.AsSpan(0, count));
         hasher.Add<int>(_products.AsSpan(0, count));
+        hasher.Add<int>(_reserve.AsSpan(0, count));
         hasher.Add<int>(_capacity.AsSpan(0, count));
         hasher.Add<int>(_storedWeight.AsSpan(0, count));
         hasher.Add<int>(_inventory.AsSpan(0, count * _resourceCount));
@@ -923,5 +976,6 @@ public sealed class BuildingStore
         Array.Resize(ref _animals, capacity);
         Array.Resize(ref _breeding, capacity);
         Array.Resize(ref _products, capacity);
+        Array.Resize(ref _reserve, capacity);
     }
 }

@@ -132,6 +132,8 @@ public partial class TerrainView : Node3D
                 return RiverBed.Darkened(Math.Clamp(-elevation * 0.25f, 0f, 0.5f));
             case TerrainType.Shore:
                 return Sand.Lightened(variation);
+            case TerrainType.Pit:
+                return new Color(0.24f, 0.20f, 0.16f).Lightened(variation);
             case TerrainType.Mountain:
                 float grey = Mathf.Lerp(0.40f, 0.60f, Math.Clamp((elevation - 5f) / 18f, 0f, 1f)) + variation;
                 var rock = new Color(grey, grey * 0.98f, grey * 0.95f);

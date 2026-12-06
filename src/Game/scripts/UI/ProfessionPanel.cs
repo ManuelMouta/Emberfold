@@ -13,7 +13,7 @@ public sealed class ProfessionPanel
 {
     private static readonly Profession[] Shown =
     [
-        Profession.Builder, Profession.Farmer, Profession.Gatherer, Profession.Hunter, Profession.Fisher, Profession.Herder, Profession.WoodCutter, Profession.Blacksmith,
+        Profession.Builder, Profession.Farmer, Profession.Gatherer, Profession.Hunter, Profession.Fisher, Profession.Herder, Profession.Stonecutter, Profession.Miner, Profession.WoodCutter, Profession.Blacksmith,
     ];
 
     private readonly Simulation _simulation;

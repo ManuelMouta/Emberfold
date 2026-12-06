@@ -76,6 +76,9 @@ public enum ActionType : byte
 
     /// <summary>Slaughter one animal of the pasture in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
     Slaughter = 22,
+
+    /// <summary>One cycle of digging at the quarry or mine in slot <c>Target</c> (generation <c>Arg</c>); <c>Data1</c> ticks left.</summary>
+    Extract = 23,
 }
 
 /// <summary>Why a villager died. Values are part of the save format (event payloads).</summary>
@@ -84,6 +87,9 @@ public enum DeathCause : byte
     Starvation = 1,
     Cold = 2,
     OldAge = 3,
+
+    /// <summary>An accident at work in a quarry or mine (Phase 9).</summary>
+    Accident = 4,
 }
 
 /// <summary>Values are part of the save format.</summary>
@@ -108,6 +114,8 @@ public enum Profession : byte
     Farmer = 7,
     Fisher = 8,
     Herder = 9,
+    Miner = 10,
+    Stonecutter = 11,
 }
 
 /// <summary>
@@ -121,7 +129,7 @@ public sealed class VillagerStore
     public const int MaxActions = 4;
 
     /// <summary>Number of <see cref="Villagers.Profession"/> values (skills are kept for each).</summary>
-    public const int ProfessionKinds = 10;
+    public const int ProfessionKinds = 12;
 
     /// <summary>Food groups tracked for the diet (grain, vegetable, fruit, protein).</summary>
     public const int FoodGroups = 4;

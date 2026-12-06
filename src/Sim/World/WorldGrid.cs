@@ -10,6 +10,9 @@ public enum TerrainType : byte
     Shore = 1,
     Water = 2,
     Mountain = 3,
+
+    /// <summary>Left where a quarry or mine was removed: never walked on or built on again.</summary>
+    Pit = 4,
 }
 
 /// <summary>Natural object standing on a cell. Values are part of the save format.</summary>
@@ -177,6 +180,13 @@ public sealed class WorldGrid
         int index = Index(x, y);
         RoadCellCount += (road != RoadKind.None ? 1 : 0) - (Road[index] != 0 ? 1 : 0);
         Road[index] = (byte)road;
+        TerrainVersion[ChunkOfCell(x, y)]++;
+    }
+
+    /// <summary>Changes the ground of a cell (a pit left by a quarry) and flags its chunk for redraw.</summary>
+    public void SetTerrain(int x, int y, TerrainType terrain)
+    {
+        Terrain[Index(x, y)] = (byte)terrain;
         TerrainVersion[ChunkOfCell(x, y)]++;
     }
 
