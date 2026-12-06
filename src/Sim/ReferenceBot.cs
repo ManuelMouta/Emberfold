@@ -45,6 +45,7 @@ public sealed class ReferenceBot
     private const int MineFromPeople = 28;
     private const int TailorFromPeople = 28;
     private const int IronRadius = GatherRadius;
+    private const int MaxBarns = 4;
     private const int StoneHouseStone = 80; // stone in store before a house is built of stone
     private const int DockReach = 45;
 
@@ -164,6 +165,14 @@ public sealed class ReferenceBot
             AddVariety(simulation, people);
         }
 
+        // Another barn when the barns are nearly full (food would otherwise leave
+        // no room for tools and the tailor's coats).
+        if (_stage >= 4 && Count(simulation, b => b.Id == "storage_barn", finishedOnly: false) == Count(simulation, b => b.Id == "storage_barn", finishedOnly: true)
+            && Count(simulation, b => b.Id == "storage_barn", finishedOnly: false) < MaxBarns && BarnsNearlyFull(simulation))
+        {
+            Place(simulation, "storage_barn", 0, 0, 4, 30, []);
+        }
+
         // Phase 9: iron ore around the village is gathered too, for the tailor and stone houses.
         if (_stage >= 4 && people >= QuarryFromPeople && !_ironMarked)
         {
@@ -173,6 +182,27 @@ public sealed class ReferenceBot
             simulation.Commands.Enqueue(new MarkGatherCommand(cx - IronRadius, cy - IronRadius, cx + IronRadius, cy + IronRadius, GatherFilter.Iron));
             _ironMarked = true;
         }
+    }
+
+    /// <summary>True when every finished barn has less than a tenth of its room free.</summary>
+    private static bool BarnsNearlyFull(Simulation simulation)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        bool any = false;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).Id == "storage_barn")
+            {
+                if (buildings.FreeWeight(slot) * 10 >= buildings.Capacity(slot))
+                {
+                    return false;
+                }
+
+                any = true;
+            }
+        }
+
+        return any;
     }
 
     /// <summary>

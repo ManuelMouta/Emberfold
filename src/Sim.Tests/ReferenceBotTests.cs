@@ -181,6 +181,17 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         }
 
         output.WriteLine($"  people {simulation.Villagers.Store.Slots.Count}, births {births}, accidents {accidents}, coats worn {coats}; leather {simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index)} wool {simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index)} hide coats {simulation.Buildings.TotalStock(simulation.Data.Resource("hide_coat").Index)} iron {simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index)} stone {simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index)}; built: {string.Join(", ", built.Select(p => $"{p.Key} {p.Value}"))}");
+
+        // Phase 9 ready criterion: a quarry or mine, stone houses, and a tailor
+        // whose coats are worn wherever the village has leather or wool.
+        Assert.True(built.GetValueOrDefault("quarry") + built.GetValueOrDefault("mine") > 0, "a quarry or mine");
+        Assert.True(built.GetValueOrDefault("stone_house") > 0, "a stone house");
+        int cloth = simulation.Buildings.TotalStock(simulation.Data.Resource("leather").Index) + simulation.Buildings.TotalStock(simulation.Data.Resource("wool").Index);
+        if (cloth > 0)
+        {
+            Assert.True(built.GetValueOrDefault("tailor") > 0, "a tailor where there is leather or wool");
+            Assert.True(coats > 0, "coats worn where there is a tailor");
+        }
         Assert.True(crops.Count >= 2, $"crops grown: {crops.Count} (seeds known: {simulation.Seeds.Count}; fields {string.Join(", ", fields)})");
         Assert.True(otherProtein > 0, "fish, livestock or nuts besides venison");
     }

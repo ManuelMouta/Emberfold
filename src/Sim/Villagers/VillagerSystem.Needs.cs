@@ -481,18 +481,21 @@ public sealed partial class VillagerSystem
         if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving)
         {
             int home = HomeOf(slot);
-            if (home >= 0
-                && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees)
-                && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home))
+            bool freezing = home >= 0 && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees);
+            if (freezing && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home))
             {
                 return true;
             }
 
-            // Cold and hungry: the next decision would choose the cold again,
-            // so dropping the plan for a meal would only start the same plan over
-            // (every tick, standing still until death; found by the five-year
-            // bot run on hard, seed 10).
-            return false;
+            // Freezing and already fetching firewood for the cold house: the
+            // next decision would choose the cold again, so dropping the plan
+            // for a meal would only start the same plan over (every tick,
+            // standing still until death; found by the five-year bot run on
+            // hard, seed 10). Merely cold villagers still stop to eat.
+            if (freezing)
+            {
+                return false;
+            }
         }
 
         return last != ActionType.Eat && store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick);
