@@ -20,6 +20,11 @@ public sealed class ProfessionPanel
     private readonly Label[] _counts = new Label[Shown.Length];
     private readonly Label[] _skills = new Label[Shown.Length];
     private readonly Label _laborers;
+    private readonly GridContainer _rows;
+    private readonly ScrollContainer _scroll;
+
+    /// <summary>Height left under the list for the title's neighbours: the labourers, the margins and the toolbar.</summary>
+    private const float Below = 130f;
 
     public ProfessionPanel(Simulation simulation)
     {
@@ -46,7 +51,10 @@ public sealed class ProfessionPanel
         }
 
         _laborers = Ui.Label(string.Empty, 15, GameTheme.TextDim);
-        Root = Ui.Panel(Ui.VBox(8, Ui.Label(Texts.ProfessionsTitle, GameTheme.FontSize, GameTheme.Accent), rows, _laborers));
+        _rows = rows;
+        _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _scroll.AddChild(rows);
+        Root = Ui.Panel(Ui.VBox(8, Ui.Label(Texts.ProfessionsTitle, GameTheme.FontSize, GameTheme.Accent), _scroll, _laborers));
         Root.Visible = false;
     }
 
@@ -74,6 +82,11 @@ public sealed class ProfessionPanel
         }
 
         _laborers.Text = $"{Texts.Profession(Profession.Laborer)}: {store.CountWith(Profession.Laborer)}";
+
+        // As tall as the list, but never past the bottom of the screen: then it scrolls.
+        Vector2 list = _rows.GetCombinedMinimumSize();
+        float room = Root.GetViewportRect().Size.Y - _scroll.GlobalPosition.Y - Below;
+        _scroll.CustomMinimumSize = new Vector2(list.X + 14f, Math.Clamp(room, 120f, Math.Max(120f, list.Y)));
     }
 
     /// <summary>"média 58 · melhor: Ana Costa (81)": the average among those in it, and the most skilled adult.</summary>

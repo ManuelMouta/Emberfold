@@ -478,7 +478,7 @@ public partial class GameSession : Node3D
         _saveTask = null;
     }
 
-    private string QuickSaveName => _store.NameFor(Simulation.Params.VillageName);
+    private string QuickSaveName => _store.NameFor(Simulation.Params);
 
     private void HandleEvents()
     {

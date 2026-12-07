@@ -717,6 +717,14 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 | rigoroso, sem desastres (40) | 5 / 8 / 50% | 2 / 25 / 62% |
 | rigoroso, desastres ligados (40) | 12 / 30 / 62% | 15 / 55 / 80% |
 
+### D47 — Erros de interface, textos e gravação rápida (tarefa 19.1)
+
+- **Gravação rápida (F-010):** cada partida tem o seu ficheiro; distinguem-se por nome, semente do mapa, clima e dificuldade, que já estavam no cabeçalho. Sem formato novo.
+- **Sobreposições (F-011):** a barra de recursos passou para a direita e quebra em duas linhas se precisar; a lista de profissões desliza em vez de sair do ecrã, e o registo de acontecimentos espera enquanto está aberta; os painéis da direita escondem-se com uma janela aberta; o texto do painel tem largura fixa.
+- **Pormenores (F-024):** eixos dos gráficos com quatro passos iguais; barras de deslizamento visíveis (não tinham largura); lista de gravações mais larga; avisos por cima das janelas, mais abaixo para não taparem o botão de fechar; o separador "Gráficos", onde está a língua, chama-se "Geral".
+- **Textos (F-016):** tratamento por "tu" em todo o lado; "recoletor"; "toros"; receitas como "lenha ×3"; "A troca pode fazer-se" em vez de "Troca justa"; a dica da ferramenta com fundo.
+- **Percurso de UI (F-022):** aceita `--window=LARGURAxALTURA`; as capturas foram revistas a 1600×900, o tamanho base.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -883,3 +891,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.3: aviso anual do solo, linha no painel do campo e dicas na ajuda (D44). |
 | 2026-12-07 | Tarefa 18.4: bots com ferreiro e pousio, contrato de dificuldade a 12 anos (D45). |
 | 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
+| 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |

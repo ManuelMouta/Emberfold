@@ -176,7 +176,7 @@ public static class LoadGameScreen
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(dim);
 
-        var list = new ItemList { CustomMinimumSize = new Vector2(560, 320), SelectMode = ItemList.SelectModeEnum.Single };
+        var list = new ItemList { CustomMinimumSize = new Vector2(780, 320), SelectMode = ItemList.SelectModeEnum.Single };
         Label status = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         IReadOnlyList<SaveEntry> entries = [];
 

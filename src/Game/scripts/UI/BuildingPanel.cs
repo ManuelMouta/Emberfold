@@ -29,6 +29,9 @@ public sealed class BuildingPanel
     private readonly Label _crop;
     private readonly Button _trade;
     private readonly Button _townHall;
+    /// <summary>Width of the panel's text, and of the cell and villager notes above it.</summary>
+    public const float Width = 400f;
+
     private EntityId _shown = EntityId.None;
     private bool _confirming;
 
@@ -38,6 +41,8 @@ public sealed class BuildingPanel
         _openTrade = openTrade;
         _openTownHall = openTownHall;
         _text = Ui.Label(string.Empty, 14);
+        _text.AutowrapMode = TextServer.AutowrapMode.WordSmart; // long lines wrap instead of stretching across the map
+        _text.CustomMinimumSize = new Vector2(Width, 0);
         _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
         _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
         _pause.FocusMode = Control.FocusModeEnum.None;
@@ -621,7 +626,8 @@ public sealed class BuildingPanel
         var parts = new string[amounts.Length];
         for (int i = 0; i < amounts.Length; i++)
         {
-            parts[i] = $"{amounts[i].Amount} {Lang.Name(data.Resources[amounts[i].ResourceIndex]).ToLowerInvariant()}";
+            // "lenha ×3" reads right for any number; "1 toros" and "3 lenha" did not.
+            parts[i] = Texts.Times(Lang.Name(data.Resources[amounts[i].ResourceIndex]).ToLowerInvariant(), amounts[i].Amount);
         }
 
         return string.Join(" + ", parts);

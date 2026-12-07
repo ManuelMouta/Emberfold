@@ -353,11 +353,15 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Corrigido em parte na tarefa 18.2** (D43): maiúsculas, caracteres trocados e `autosave`. Continua em aberto o caso de duas partidas com o nome exatamente igual.
 
+**Resto corrigido na tarefa 19.1**: duas aldeias com o mesmo nome em mapas diferentes já têm ficheiros diferentes.
+
 ### F-011 · bug · média · Painéis sobrepostos
 
 **Evidência**: o painel do edifício fica por cima da ajuda e dos diálogos de comércio; a barra de recursos tapa o painel de estado (visível já a 1920 e claro a 1280×720, onde “normal summer” fica cortado); o painel de profissões sai pelo fundo; o painel do edifício chega a 900 px de largura.
 
 **Correção proposta**: esconder o painel do edifício com um diálogo aberto, largura máxima com quebra de linha, deslizamento nas profissões, e reservar a largura do painel de estado.
+
+**Corrigido na tarefa 19.1** (doc 05, D47).
 
 ### F-012 · equilíbrio · média · Conquistas triviais ou fora de alcance
 
@@ -401,6 +405,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: formas singular e plural, um só tratamento, um glossário.
 
+**Corrigido na tarefa 19.1** (doc 05, D47).
+
 ### F-017 · bug · baixa · Edifício aceite fora do mapa
 
 `PlaceBuildingCommand("wooden_house", int.MaxValue, int.MaxValue, 4, 4)` cria um edifício: `x + width` dá a volta em `CheckPlacement`. A interface não o envia. Correção: comparar `x > Width - width`.
@@ -439,6 +445,8 @@ Num ficheiro v31, 633 de 2000 trocas de um byte carregam sem erro com um estado 
 
 `--window` só funciona com `--bench`; a janela abre sempre maximizada (`window/size/mode=2`), mesmo com `--resolution`. As capturas do passeio são sempre 1920×1018.
 
+**Corrigido na tarefa 19.1** (doc 05, D47).
+
 ### F-023 · melhoria · baixa · Montanhas lisas e cunha no rio
 
 Confirmados nas capturas (CON-05, CON-06): montanhas como manchas cinzentas sem relevo no zoom afastado (melhor no inverno) e uma faixa mais clara de aresta reta onde o rio sai do mapa (`bench-longe.png`).
@@ -446,6 +454,8 @@ Confirmados nas capturas (CON-05, CON-06): montanhas como manchas cinzentas sem 
 ### F-024 · melhoria · baixa · Outros pormenores da interface
 
 Eixos dos gráficos com marcas repetidas ou truncadas; listas sem barra de deslizamento visível; “Carregar jogo” corta a data e a dificuldade; toasts por baixo dos diálogos; “Língua” no separador “Gráficos”.
+
+**Corrigido na tarefa 19.1** (doc 05, D47).
 
 ### F-025 · equilíbrio · baixa · Ruínas abandonadas e pragas a vigiar
 

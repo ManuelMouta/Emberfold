@@ -90,6 +90,14 @@ public partial class Main : Node3D, IMenuHost
 
         if (_options.ContainsKey("ui-tour"))
         {
+            // The window opens maximised: a size asked for is set here, to look at the layout on it.
+            string[] size = _options.GetValueOrDefault("window", string.Empty).Split('x');
+            if (size.Length == 2 && int.TryParse(size[0], out int width) && int.TryParse(size[1], out int height))
+            {
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+                DisplayServer.WindowSetSize(new Vector2I(width, height));
+            }
+
             var tour = new UiTour { Name = "UiTour" };
             AddChild(tour);
             tour.Start(this, _options.GetValueOrDefault("out", ProjectSettings.GlobalizePath("user://tour")));

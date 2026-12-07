@@ -51,8 +51,21 @@ public partial class GameUi : CanvasLayer
     private double _sinceDebugSample;
     private string _debugRates = string.Empty;
 
+    private static readonly StringName FontName = "font";
+    private static readonly StringName FontSizeName = "font_size";
+
     private Label _resources = null!;
+    private Control _statusPanel = null!;
+    private Control _resourceBar = null!;
+    private Control _rightColumn = null!;
+    private Control _logHolder = null!;
+    private Control _toastHolder = null!;
+
+    /// <summary>How far above the bottom the notices sit: lower under an open window, clear of its close button.</summary>
+    private const float ToastHeight = 120f;
+    private const float ToastHeightUnderWindow = 66f;
     private Label _toolHint = null!;
+    private PanelContainer _toolHintPanel = null!;
     private BuildMenu _buildMenu = null!;
     private BuildingPanel _buildingPanel = null!;
     private ProfessionPanel _professions = null!;
@@ -156,7 +169,10 @@ public partial class GameUi : CanvasLayer
         _status = Ui.Label(string.Empty, GameTheme.FontSize);
         _professions = new ProfessionPanel(session.Simulation);
         _log = new EventLog();
-        VBoxContainer left = Ui.VBox(8, Ui.PassivePanel(_status), _professions.Root, _log.Root);
+        _statusPanel = Ui.PassivePanel(_status);
+        _logHolder = Ui.VBox(0, _log.Root);
+        _logHolder.MouseFilter = Control.MouseFilterEnum.Ignore;
+        VBoxContainer left = Ui.VBox(8, _statusPanel, _professions.Root, _logHolder);
         left.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(left, Control.LayoutPreset.TopLeft));
 
@@ -169,18 +185,25 @@ public partial class GameUi : CanvasLayer
         professions.FocusMode = Control.FocusModeEnum.None;
         Button achievements = Ui.Button(Texts.AchievementsButton, ToggleAchievements);
         achievements.FocusMode = Control.FocusModeEnum.None;
-        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, achievements)), _overlayPanel);
+        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, achievements));
+        _resourceBar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        VBoxContainer top = Ui.VBox(6, _resourceBar, _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
-        root.AddChild(Ui.Anchored(top, Control.LayoutPreset.CenterTop, 12));
+        // At the right: the status panel has the left, and in the middle the two ran into each other.
+        root.AddChild(Ui.Anchored(top, Control.LayoutPreset.TopRight, 12));
 
         _toast = Ui.Label(string.Empty, GameTheme.FontSize, GameTheme.Text, HorizontalAlignment.Center);
         _toastPanel = Ui.PassivePanel(_toast);
         _toastPanel.Visible = false;
-        root.AddChild(Ui.Anchored(_toastPanel, Control.LayoutPreset.CenterBottom, 120));
+        _toastHolder = Ui.Anchored(_toastPanel, Control.LayoutPreset.CenterBottom, (int)ToastHeight);
+        root.AddChild(_toastHolder);
 
         _toolHint = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent, HorizontalAlignment.Center);
         _buildMenu = new BuildMenu(session.Simulation, session.Interaction);
-        VBoxContainer toolbar = Ui.VBox(6, _toolHint, _buildMenu.Root);
+        _toolHintPanel = Ui.PassivePanel(_toolHint); // small text over the map needs a background
+        _toolHintPanel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        _toolHintPanel.Visible = false;
+        VBoxContainer toolbar = Ui.VBox(6, _toolHintPanel, _buildMenu.Root);
         toolbar.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
@@ -199,6 +222,8 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_townHall.Root));
 
         _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        _cellText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _cellText.CustomMinimumSize = new Vector2(BuildingPanel.Width, 0);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
         _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade, OpenTownHall);
@@ -206,12 +231,16 @@ public partial class GameUi : CanvasLayer
         // Above the toolbar's line, so a wide building panel never sits under the buttons.
         VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root, Ui.Spacer(ToolbarClearance));
         right.MouseFilter = Control.MouseFilterEnum.Ignore;
-        root.AddChild(Ui.Anchored(right, Control.LayoutPreset.BottomRight));
+        _rightColumn = Ui.Anchored(right, Control.LayoutPreset.BottomRight);
+        root.AddChild(_rightColumn);
+
+        // Notices show over the windows, not under them.
+        root.MoveChild(_toastHolder, -1);
 
         _debugText = Ui.Label(string.Empty, GameTheme.SmallFontSize - 1);
         _debugPanel = Ui.PassivePanel(_debugText);
         _debugPanel.Visible = false;
-        root.AddChild(Ui.Anchored(_debugPanel, Control.LayoutPreset.TopRight));
+        root.AddChild(Ui.Anchored(_debugPanel, Control.LayoutPreset.CenterRight));
     }
 
     public void ShowToast(string message)
@@ -258,6 +287,14 @@ public partial class GameUi : CanvasLayer
 
     public override void _Process(double delta)
     {
+        // A window in the middle has the screen: the notes at the right would lie on top of it.
+        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible;
+        _rightColumn.Visible = !window;
+        _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
+
+        // The profession list takes the left side down to the toolbar: the log waits.
+        _logHolder.Visible = !_professions.Root.Visible;
+
         if (_toastLeft > 0)
         {
             _toastLeft -= delta;
@@ -286,6 +323,18 @@ public partial class GameUi : CanvasLayer
         }
 
         _simMsPeak = 0;
+    }
+
+    /// <summary>With many goods the bar wraps onto a second line rather than cover the date at the left.</summary>
+    private void FitResourceBar()
+    {
+        float needed = _resources.GetThemeFont(FontName)
+            .GetStringSize(_resources.Text, HorizontalAlignment.Left, -1, _resources.GetThemeFontSize(FontSizeName)).X;
+        float others = Math.Max(0f, _resourceBar.Size.X - _resources.Size.X);
+        float room = _resources.GetViewportRect().Size.X - _statusPanel.Size.X - others - 48f;
+        bool wraps = needed > room;
+        _resources.AutowrapMode = wraps ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        _resources.CustomMinimumSize = wraps ? new Vector2(room, 0) : Vector2.Zero;
     }
 
     private void RefreshStatus()
@@ -325,18 +374,20 @@ public partial class GameUi : CanvasLayer
             else if (amount > 0 || resource.Index < AlwaysShownResources)
             {
                 // The basics always; the rest only once the village has some (the bar must not cover the date).
-                text.Append(CultureInfo.InvariantCulture, $"{Lang.Name(resource)} {amount}   ");
+                text.Append(CultureInfo.InvariantCulture, $"{Lang.Name(resource).Replace(' ', '\u00A0')}\u00A0{amount}   ");
             }
         }
 
         text.Append(Texts.FoodCount(food, sim.Villagers.Store.Slots.Count));
         _resources.Text = text.ToString();
+        FitResourceBar();
         _resources.TooltipText = Texts.FoodGroupsLine(byGroup[1], byGroup[2], byGroup[3], byGroup[4]) + "\n" + foodDetail.ToString().TrimEnd();
         _professions.Refresh();
         Warn(sim, storedFood);
 
         _buildMenu.Refresh();
         _toolHint.Text = _buildMenu.Hint;
+        _toolHintPanel.Visible = _toolHint.Text.Length > 0;
     }
 
     /// <summary>A resource in every finished building that holds goods (storage, houses, workplaces).</summary>

@@ -46,7 +46,7 @@
       "accepts": ["Food", "Tool", "Clothing", "Drink", "Medicine"] // clothing: Phase 9; ale and herbs: Phase 10
     },
     {
-      "id": "gatherers_hut", "name": "Cabana de recolector", "nameEn": "Gatherer's hut", "category": "Food",
+      "id": "gatherers_hut", "name": "Cabana de recoletor", "nameEn": "Gatherer's hut", "category": "Food",
       "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },

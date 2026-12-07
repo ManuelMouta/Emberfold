@@ -69,7 +69,7 @@
     { "id": "ready_for_anything", "kind": "Stock", "name": "Pronta para tudo", "nameEn": "Ready for Anything",
       "needs": [{ "id": "firewood", "count": 2000 }, { "id": "log", "count": 2000 }, { "id": "stone", "count": 500 }, { "id": "iron", "count": 500 },
         { "id": "Tool", "count": 200 }, { "id": "Clothing", "count": 200 }, { "id": "Food", "count": 30000 }],
-      "description": "Ter guardados ao mesmo tempo 2000 de lenha, 2000 troncos, 500 de pedra, 500 de ferro, 200 ferramentas, 200 casacos e 30 000 de comida.",
+      "description": "Ter guardados ao mesmo tempo 2000 de lenha, 2000 toros, 500 de pedra, 500 de ferro, 200 ferramentas, 200 casacos e 30 000 de comida.",
       "descriptionEn": "Have 2,000 firewood, 2,000 logs, 500 stone, 500 iron, 200 tools, 200 coats and 30,000 food stored at once." },
     { "id": "jack_of_all_trades", "kind": "AllProfessionsYears", "years": 5, "minPeople": 200, "name": "Mil ofícios", "nameEn": "Jack of All Trades",
       "description": "Ter alguém em cada profissão durante 5 anos seguidos, com 200 habitantes ou mais.", "descriptionEn": "Have someone in every profession for 5 years in a row, with 200 people or more." },

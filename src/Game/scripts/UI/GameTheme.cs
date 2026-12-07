@@ -191,13 +191,21 @@ public static class GameTheme
             return bar;
         }
 
+        // Without margins a scroll bar has no width at all: lists looked cut off, with nothing to drag.
+        StyleBoxFlat Wide(Color colour)
+        {
+            StyleBoxFlat bar = Bar(colour);
+            bar.ContentMarginLeft = bar.ContentMarginRight = bar.ContentMarginTop = bar.ContentMarginBottom = 4;
+            return bar;
+        }
+
         foreach (string type in (ReadOnlySpan<string>)["VScrollBar", "HScrollBar"])
         {
-            theme.SetStylebox("scroll", type, Bar(new Color(0f, 0f, 0f, 0.25f)));
-            theme.SetStylebox("scroll_focus", type, Bar(new Color(0f, 0f, 0f, 0.25f)));
-            theme.SetStylebox("grabber", type, Bar(Border with { A = 0.8f }));
-            theme.SetStylebox("grabber_highlight", type, Bar(Accent with { A = 0.8f }));
-            theme.SetStylebox("grabber_pressed", type, Bar(Accent));
+            theme.SetStylebox("scroll", type, Wide(new Color(0f, 0f, 0f, 0.25f)));
+            theme.SetStylebox("scroll_focus", type, Wide(new Color(0f, 0f, 0f, 0.25f)));
+            theme.SetStylebox("grabber", type, Wide(Border with { A = 0.8f }));
+            theme.SetStylebox("grabber_highlight", type, Wide(Accent with { A = 0.8f }));
+            theme.SetStylebox("grabber_pressed", type, Wide(Accent));
         }
 
         foreach (string type in (ReadOnlySpan<string>)["HSlider", "VSlider"])

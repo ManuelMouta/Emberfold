@@ -53,18 +53,19 @@ public sealed class SaveStore
     public void Delete(string name) => File.Delete(PathFor(name));
 
     /// <summary>
-    /// The save name for a village: its name, or with a number after it when
-    /// that file is the autosave or holds another village ("Vila" and "vila",
-    /// "a/b" and "a_b" would otherwise write over each other). Two games of
-    /// villages with exactly the same name still share it.
+    /// The save name for a game: the village's name, or with a number after it
+    /// when that file is the autosave or holds another game. Two games are told
+    /// apart by the name, the map seed, the climate and the difficulty, all in the
+    /// header, so "Vila" and "vila", "a/b" and "a_b", or two villages of the same
+    /// name on different maps never write over each other.
     /// </summary>
-    public string NameFor(string villageName)
+    public string NameFor(NewGameParams game)
     {
-        ArgumentNullException.ThrowIfNull(villageName);
-        string wanted = Sanitize(villageName);
+        ArgumentNullException.ThrowIfNull(game);
+        string wanted = Sanitize(game.VillageName);
         string? free = null;
 
-        // The village's own file may have a number even after the plain name was freed.
+        // The game's own file may have a number even after the plain name was freed.
         for (int number = 1; number <= 20 || free is null; number++)
         {
             string name = number == 1 ? wanted : $"{wanted}-{number}";
@@ -77,7 +78,7 @@ public sealed class SaveStore
             {
                 free ??= name;
             }
-            else if (Holds(name, villageName))
+            else if (Holds(name, game))
             {
                 return name;
             }
@@ -86,12 +87,14 @@ public sealed class SaveStore
         return free;
     }
 
-    private bool Holds(string name, string villageName)
+    private bool Holds(string name, NewGameParams game)
     {
         try
         {
             using var stream = File.OpenRead(PathFor(name));
-            return SaveGame.ReadSummary(stream).VillageName == villageName;
+            SaveSummary summary = SaveGame.ReadSummary(stream);
+            return summary.VillageName == game.VillageName && summary.Seed == game.Map.Seed
+                && summary.ClimateId == game.ClimateId && summary.DifficultyId == game.DifficultyId;
         }
         catch (Exception e) when (e is InvalidDataException or IOException)
         {

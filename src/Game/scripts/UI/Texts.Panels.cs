@@ -647,6 +647,9 @@ public static partial class Texts
 
     public static string TownHallFamilies(int count) => Lang.F("townHall.families", count);
 
+    /// <summary>"lenha ×3".</summary>
+    public static string Times(string name, int count) => Lang.F("newGame.difficultyCount", name, count);
+
     public static string TownHallHouses(int houses, int empty) => Lang.F("townHall.houses", houses, empty);
 
     public static string TownHallHomeless(int count) => Lang.F("townHall.homeless", count);

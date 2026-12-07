@@ -188,7 +188,7 @@ public partial class LineChart : Control
         DrawRect(area, new Color(0f, 0f, 0f, 0.25f));
 
         int shown = Window(out int first);
-        int max = Math.Max(1, NiceCeiling(Summary().Max));
+        int max = AxisTop(Summary().Max);
         Color grid = GameTheme.Border with { A = 0.35f };
         for (int step = 0; step <= 4; step++)
         {
@@ -253,28 +253,23 @@ public partial class LineChart : Control
 
     private int Sample(int index) => _resource < 0 ? _stats.Value(_series, index) : _stats.Stock(_resource, index);
 
-    /// <summary>Rounds up to 1, 2 or 5 times a power of ten, so the axis has round numbers.</summary>
-    private static int NiceCeiling(int value)
+    /// <summary>
+    /// The top of the axis: four equal steps of a round size (1, 2, 2.5 or 5 times a
+    /// power of ten), so the five marks are whole numbers and never repeat.
+    /// </summary>
+    private static int AxisTop(int value)
     {
-        if (value <= 4)
+        int needed = Math.Max(1, (value + 3) / 4);
+        for (int power = 1; ; power *= 10)
         {
-            return 4;
-        }
-
-        int power = 1;
-        while (power * 10 <= value)
-        {
-            power *= 10;
-        }
-
-        foreach (int factor in (ReadOnlySpan<int>)[1, 2, 4, 5, 10])
-        {
-            if (factor * power >= value)
+            foreach (int tenths in (ReadOnlySpan<int>)[10, 20, 25, 50])
             {
-                return factor * power;
+                int step = tenths * power;
+                if (step % 10 == 0 && step / 10 >= needed)
+                {
+                    return 4 * (step / 10);
+                }
             }
         }
-
-        return 10 * power;
     }
 }

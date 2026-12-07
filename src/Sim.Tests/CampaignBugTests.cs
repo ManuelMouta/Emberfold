@@ -58,29 +58,32 @@ public sealed class CampaignBugTests : IDisposable
         }
     }
 
-    /// <summary>F-010: villages whose names make the same file name wrote over each other.</summary>
+    private static NewGameParams Game(string village, ulong seed = 33, string difficulty = "hard") =>
+        TestWorld.Params(seed) with { VillageName = village, DifficultyId = difficulty };
+
+    /// <summary>F-010: two games whose names make the same file name wrote over each other.</summary>
     [Theory]
-    [InlineData("Vila", "vila")]
-    [InlineData("a_b", "a/b")]
-    public void TwoVillagesNeverShareASaveFile(string first, string second)
+    [InlineData("Vila", "vila", 33UL)]
+    [InlineData("a_b", "a/b", 33UL)]
+    [InlineData("Vila", "Vila", 34UL)] // the very same name on another map
+    public void TwoGamesNeverShareASaveFile(string first, string second, ulong secondSeed)
     {
         var store = new SaveStore(_directory);
-        Simulation simulation = TestWorld.NewSimulation(seed: 33);
-        string firstName = store.NameFor(first);
-        store.Write(SaveGame.Capture(Named(first)), firstName);
+        NewGameParams one = Game(first);
+        NewGameParams two = Game(second, secondSeed);
+        string firstName = store.NameFor(one);
+        store.Write(SaveGame.Capture(Simulation.CreateNew(TestWorld.Data, one)), firstName);
 
-        string secondName = store.NameFor(second);
-        store.Write(SaveGame.Capture(Named(second)), secondName);
+        string secondName = store.NameFor(two);
+        store.Write(SaveGame.Capture(Simulation.CreateNew(TestWorld.Data, two)), secondName);
 
-        Assert.Equal(first, store.Load(firstName, TestWorld.Data).Params.VillageName);
+        Assert.NotEqual(firstName, secondName, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(one.Map.Seed, store.Load(firstName, TestWorld.Data).Params.Map.Seed);
         Assert.Equal(second, store.Load(secondName, TestWorld.Data).Params.VillageName);
-        Assert.Equal(firstName, store.NameFor(first)); // the same file every time
-        Assert.Equal(secondName, store.NameFor(second));
+        Assert.Equal(firstName, store.NameFor(one)); // the same file every time, which is what quick load reads
+        Assert.Equal(secondName, store.NameFor(two));
         store.Delete(firstName);
-        Assert.Equal(secondName, store.NameFor(second));
-
-        Simulation Named(string name) =>
-            Simulation.CreateNew(TestWorld.Data, simulation.Params with { VillageName = name });
+        Assert.Equal(secondName, store.NameFor(two));
     }
 
     [Theory]
@@ -90,7 +93,7 @@ public sealed class CampaignBugTests : IDisposable
     {
         var store = new SaveStore(_directory);
 
-        Assert.NotEqual(SaveStore.AutosaveName, store.NameFor(village), StringComparer.OrdinalIgnoreCase);
+        Assert.NotEqual(SaveStore.AutosaveName, store.NameFor(Game(village)), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>F-017: x + width overflowed and the building was placed off the map.</summary>

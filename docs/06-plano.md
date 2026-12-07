@@ -438,6 +438,15 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 | 18.4 | **S** Bot com ferreiro e pousio; contrato de dificuldade a 12 anos (F-003) | `DifficultyBalanceTests` (30 aldeias por caso, 12 anos); varrição de 180 aldeias por caso; `tools/test.sh`; percursos de UI |
 | 18.5 | **J** Frequência dos desastres por nível; medir desastres e clima rigoroso para escolher valores | `DisasterFrequencyTests`; medições em D46; `tools/test.sh`; percursos de UI |
 
+### Fase 19 — Restantes erros da campanha
+
+Pedido do utilizador: tratar dos erros identificados nos testes (a versão continua 1.0.0).
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 19.1 | **J** Interface, textos e gravação rápida (F-010, F-011, F-016, F-022, F-024) | `CampaignBugTests`; capturas a 1600×900; `tools/test.sh`; percursos de UI |
+| 19.2 | **S** Mortes ao lado de comida ou lenha e bens presos (F-013, F-014, F-020) | Testes de cenário; medições antes e depois; contrato de dificuldade |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
