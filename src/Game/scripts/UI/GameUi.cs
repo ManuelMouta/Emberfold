@@ -117,15 +117,15 @@ public partial class GameUi : CanvasLayer
         _townHall.Show(hall);
     }
 
-    /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice.</summary>
-    public void Notify(string message, bool toast)
+    /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice with a sound.</summary>
+    public void Notify(string message, bool toast, Audio.Sound sound = Audio.Sound.Notice)
     {
         Simulation sim = _session.Simulation;
         _log.Add(Texts.Date(sim.Clock.Year, sim.Clock.Month), message);
         if (toast)
         {
             ShowToast(message);
-            Audio.GameAudio.Play(Audio.Sound.Notice);
+            Audio.GameAudio.Play(sound);
         }
     }
 

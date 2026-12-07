@@ -60,6 +60,10 @@ public partial class GameSession : Node3D
     private FireView _fire = null!;
     private TornadoView _tornado = null!;
 
+    /// <summary>The fire alarm rings at most this often (seconds), and not before <see cref="_nextAlarmSeconds"/>.</summary>
+    private const double AlarmSpacingSeconds = 6.0;
+    private double _nextAlarmSeconds;
+
     /// <summary>Between a tornado's start and its end (events come in that order): buildings it takes leave scorch marks.</summary>
     private bool _tornadoPassing;
 
@@ -543,9 +547,9 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.Completed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;
 
-                // Disasters (task 13.4).
+                // Disasters (task 13.4). A fire starts the alarm bell (task 14.2), at most once every few seconds: fires spread.
                 case SimEventType.FireStarted:
-                    _ui.Notify(UI.Texts.FireStarted(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    _ui.Notify(UI.Texts.FireStarted(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true, sound: FireAlarmDue() ? Audio.Sound.Alarm : Audio.Sound.Notice);
                     break;
 
                 case SimEventType.BuildingBurnt:
@@ -589,6 +593,19 @@ public partial class GameSession : Node3D
         }
 
         Simulation.Events.Clear();
+    }
+
+    /// <summary>True when the alarm bell may ring now: it rings at most once in <see cref="AlarmSpacingSeconds"/>.</summary>
+    private bool FireAlarmDue()
+    {
+        double now = Time.GetTicksMsec() / 1000.0;
+        if (now < _nextAlarmSeconds)
+        {
+            return false;
+        }
+
+        _nextAlarmSeconds = now + AlarmSpacingSeconds;
+        return true;
     }
 
     private void PollSave()

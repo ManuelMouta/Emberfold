@@ -1,4 +1,5 @@
 using Banished2.Sim;
+using Banished2.Sim.Disasters;
 using Godot;
 
 namespace Banished2.Game.Audio;
@@ -7,6 +8,8 @@ namespace Banished2.Game.Audio;
 /// Sounds of the world during a game (task 7.8): the ambience of the season
 /// (wind, birds, crickets, the cold wind of winter) and the work of the
 /// villagers near the camera (axes, picks, hammers, the anvil, sickles).
+/// Disasters (task 14.2): the crackle of fires near the camera and the roar of
+/// a tornado on the map, both louder the closer they are.
 /// </summary>
 /// <remarks>
 /// Work sounds use a small pool of positional voices. Each worker strikes on a
@@ -29,6 +32,10 @@ public partial class WorldSounds : Node3D
     private readonly AudioStreamPlayer[] _beds = new AudioStreamPlayer[Beds.Length];
     private readonly float[] _bedLevels = new float[Beds.Length];
     private readonly AudioStreamPlayer3D[] _voices = new AudioStreamPlayer3D[Voices];
+    private AudioStreamPlayer _crackle = null!;
+    private AudioStreamPlayer _roar = null!;
+    private float _crackleLevel;
+    private float _roarLevel;
     private float[] _lastStroke = [];
     private int _nextVoice;
     private readonly Random _random = new(7);
@@ -60,15 +67,82 @@ public partial class WorldSounds : Node3D
             };
             AddChild(_voices[i]);
         }
+
+        // Looping beds that stay playing; their volume follows the disasters (silent until one happens).
+        _crackle = new AudioStreamPlayer { Stream = SoundLibrary.Get(Sound.Crackle), Bus = GameAudio.BusName(AudioBus.Effects), VolumeLinear = 0f };
+        _roar = new AudioStreamPlayer { Stream = SoundLibrary.Get(Sound.Roar), Bus = GameAudio.BusName(AudioBus.Ambience), VolumeLinear = 0f };
+        AddChild(_crackle);
+        AddChild(_roar);
+        _crackle.Play();
+        _roar.Play();
     }
 
     public override void _Process(double delta)
     {
         UpdateAmbience((float)delta);
+        UpdateDisasters((float)delta);
         if (!_runner.Paused)
         {
             UpdateWork();
         }
+    }
+
+    /// <summary>
+    /// Fire crackle and tornado roar (task 14.2). The crackle is loudest next to the nearest burning building or
+    /// tree and grows with how many are alight; the roar is loudest next to the tornado and quiet across the map.
+    /// Nothing is allocated: the trees are sampled, not listed.
+    /// </summary>
+    private void UpdateDisasters(float delta)
+    {
+        Vector3 ear = _camera.TargetFocus;
+        FireSystem fire = _simulation.Fire;
+        int trees = fire.BurningTrees;
+        int burning = fire.Count + trees;
+
+        float nearest = float.MaxValue;
+        for (int i = 0; i < fire.Count; i++)
+        {
+            (int x, int y, int width, int height) = _simulation.Buildings.RectOf(fire.SlotAt(i));
+            nearest = MathF.Min(nearest, DistanceTo(ear, x + (width * 0.5f), y + (height * 0.5f)));
+        }
+
+        int gridWidth = _simulation.Grid.Width;
+        int stride = Math.Max(1, trees / 16);
+        for (int i = 0; i < trees; i += stride)
+        {
+            int cell = fire.TreeCellAt(i);
+            nearest = MathF.Min(nearest, DistanceTo(ear, (cell % gridWidth) + 0.5f, (cell / gridWidth) + 0.5f));
+        }
+
+        float crackleTarget = 0f;
+        if (burning > 0)
+        {
+            float close = 1f - Math.Clamp((nearest - 8f) / 70f, 0f, 1f);
+            float many = 1f - MathF.Exp(-burning / 5f);
+            crackleTarget = close * (0.35f + (0.65f * many)) * 0.8f;
+        }
+
+        float roarTarget = 0f;
+        TornadoSystem tornado = _simulation.Tornado;
+        if (tornado.Active)
+        {
+            (float x, float z) = tornado.Position;
+            float close = 1f - Math.Clamp((DistanceTo(ear, x, z) - 10f) / 120f, 0f, 1f);
+            roarTarget = 0.25f + (0.75f * close);
+        }
+
+        float follow = 1f - MathF.Exp(-delta * 2f);
+        _crackleLevel += (crackleTarget - _crackleLevel) * follow;
+        _roarLevel += (roarTarget - _roarLevel) * follow;
+        _crackle.VolumeLinear = _crackleLevel;
+        _roar.VolumeLinear = _roarLevel;
+    }
+
+    private static float DistanceTo(Vector3 ear, float x, float z)
+    {
+        float dx = ear.X - x;
+        float dz = ear.Z - z;
+        return MathF.Sqrt((dx * dx) + (dz * dz));
     }
 
     private void UpdateAmbience(float delta)

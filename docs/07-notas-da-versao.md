@@ -6,6 +6,9 @@
 - **Lagos e afluentes:** os mapas novos têm lagos e rios mais estreitos que desaguam no rio principal. Os barcos dos mercadores não entram nos afluentes nem nos lagos; o posto de comércio continua a precisar do rio grande.
 - **Melhor sítio para começar:** os colonos começam sempre com floresta e pedra por perto, do mesmo lado da água.
 - Os jogos gravados mantêm o terreno que tinham.
+- **Tornado e fogo mais visíveis:** o funil é um pilar escuro de pó que afina no chão e alarga até à nuvem, com uma saia de pó na base. As chamas são línguas que tremem, e o fumo é mais denso.
+- **Pastos doentes:** os animais ficam mais cinzentos e há uma mancha de relva amarelada no pasto.
+- **Sons:** crepitar perto dos fogos, rugido enquanto há um tornado no mapa, e um sino de alarme quando começa um fogo.
 
 ## Fase 13 — Desastres, dezembro de 2026
 

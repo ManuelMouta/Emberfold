@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using Banished2.Game.UI;
+using Banished2.Sim.World;
 using Godot;
 
 namespace Banished2.Game;
@@ -27,6 +28,9 @@ public partial class BenchmarkRunner : Node
     private const int MeasureFrames = 240;
     private const int PhotoSettleFrames = 30;
 
+    /// <summary>Frames before a fire is photographed: the smoke plume is five seconds long and takes that long to fill.</summary>
+    private const int FireSettleFrames = 900;
+
     private readonly List<Step> _steps = [];
     private readonly List<double> _frameMs = [];
 
@@ -47,7 +51,7 @@ public partial class BenchmarkRunner : Node
     {
         _session = session;
         _outputDirectory = options.GetValueOrDefault("out");
-        string[] size = options.GetValueOrDefault("size", "2560x1440").Split('x');
+        string[] size = options.GetValueOrDefault("window", "2560x1440").Split('x');
         var windowSize = new Vector2I(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture));
         float renderScale = float.Parse(options.GetValueOrDefault("render-scale", "1"), CultureInfo.InvariantCulture);
 
@@ -100,6 +104,17 @@ public partial class BenchmarkRunner : Node
         float centreZ = session.Simulation.Grid.Height * 0.5f;
 
         int month = session.Simulation.Clock.TicksPerYear / 12;
+        // --lakes: the whole map from afar and a closer look at its middle, to judge water, shores and tributaries
+        // (use with --size=small|medium|large; the map size is chosen in Main).
+        if (options.ContainsKey("lakes"))
+        {
+            (int lakeX, int lakeZ) = FindLake(session.Simulation.Grid);
+            _steps.Add(Step.Photo("lagos-mapa", centreX, centreZ, CameraRig.MaxDistance, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("lagos-perto", lakeX, lakeZ, 45f, toMonth: 0, OverlayMode.None));
+            NextStep();
+            return;
+        }
+
         if (options.ContainsKey("art"))
         {
             // --art: a quick set of close photographs without the interface, to
@@ -171,11 +186,23 @@ public partial class BenchmarkRunner : Node
             {
                 Sim.DevScenarios.StartFire(sim);
                 sim.Run(150); // a few seconds: the village puts it out after a while
-            }));
+            }, settleFrames: FireSettleFrames));
             _steps.Add(Step.Photo("arte-tornado", artX - 22, artZ - 62, 42f, toMonth: 0, OverlayMode.None, () =>
             {
                 Sim.DevScenarios.StartTornado(sim);
                 sim.Run(60);
+            }));
+            // The interface tour's tornado photograph, as it is taken there (autumn, the same focus and distance).
+            _steps.Add(Step.Photo("arte-tornado-tour", artX - 22, artZ - 62, 42f, toMonth: 8.2f * month, OverlayMode.None, () =>
+            {
+                (float tornadoX, float tornadoZ) = sim.Tornado.Position;
+                session.Camera.JumpTo(tornadoX + 8f, tornadoZ + 2f, 42f, 20f);
+            }));
+            // The same tornado from far off, as the interface tour sees it (the step before left it where it is).
+            _steps.Add(Step.Photo("arte-tornado-longe", artX - 22, artZ - 62, 95f, toMonth: 0, OverlayMode.None, () =>
+            {
+                (float tornadoX, float tornadoZ) = sim.Tornado.Position;
+                session.Camera.JumpTo(tornadoX, tornadoZ, 95f, 20f);
             }));
             _steps.Add(Step.Photo("arte-praga", artX - 8, artZ + 11, 16f, toMonth: 0, OverlayMode.None, () => Sim.DevScenarios.StartBlight(sim)));
             NextStep();
@@ -236,7 +263,7 @@ public partial class BenchmarkRunner : Node
 
         if (step.IsPhoto)
         {
-            if (_frame >= PhotoSettleFrames)
+            if (_frame >= step.SettleFrames)
             {
                 Screenshot(step.Name);
                 GD.Print($"BENCH|photo|{step.Name}");
@@ -311,6 +338,72 @@ public partial class BenchmarkRunner : Node
         _lastTimestamp = Stopwatch.GetTimestamp();
     }
 
+    /// <summary>
+    /// The middle of the largest lake: water that is not connected to the map edge (the river and the tributaries
+    /// reach the edges; a lake never joins them, doc 05 D31). Falls back to the map centre when there is no lake.
+    /// </summary>
+    private static (int X, int Z) FindLake(WorldGrid grid)
+    {
+        int width = grid.Width;
+        int height = grid.Height;
+        var seen = new bool[width * height];
+        var queue = new Queue<int>();
+        int bestCount = 0;
+        (int X, int Z) best = (width / 2, height / 2);
+        for (int start = 0; start < seen.Length; start++)
+        {
+            if (seen[start] || grid.TerrainAt(start % width, start / width) != TerrainType.Water)
+            {
+                continue;
+            }
+
+            // Flood fill one body of water: its size, its centre and whether it reaches the edge.
+            int count = 0;
+            long sumX = 0;
+            long sumY = 0;
+            bool touchesEdge = false;
+            seen[start] = true;
+            queue.Enqueue(start);
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue();
+                int x = cell % width;
+                int y = cell / width;
+                count++;
+                sumX += x;
+                sumY += y;
+                touchesEdge |= x == 0 || y == 0 || x == width - 1 || y == height - 1;
+                Enqueue(x - 1, y);
+                Enqueue(x + 1, y);
+                Enqueue(x, y - 1);
+                Enqueue(x, y + 1);
+            }
+
+            if (!touchesEdge && count > bestCount)
+            {
+                bestCount = count;
+                best = ((int)(sumX / count), (int)(sumY / count));
+            }
+
+            void Enqueue(int nx, int ny)
+            {
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height)
+                {
+                    return;
+                }
+
+                int next = (ny * width) + nx;
+                if (!seen[next] && grid.TerrainAt(nx, ny) == TerrainType.Water)
+                {
+                    seen[next] = true;
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>Points the camera at a building's centre (nothing when the slot is -1).</summary>
     private void FocusOn(GameSession session, int slot, float distance)
     {
@@ -351,12 +444,13 @@ public partial class BenchmarkRunner : Node
     }
 
     /// <summary>One view to measure or photograph. <c>Setup</c> (optional) changes the village just before it.</summary>
-    private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay, Action? Setup)
+    private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay, Action? Setup, int SettleFrames = PhotoSettleFrames)
     {
         public static Step Measure(string name, float x, float z, float distance, int speedIndex, Action? setup = null) =>
             new(name, x, z, distance, speedIndex, false, 0, OverlayMode.None, setup);
 
-        public static Step Photo(string name, float x, float z, float distance, float toMonth, OverlayMode overlay, Action? setup = null) =>
-            new(name, x, z, distance, 0, true, toMonth, overlay, setup);
+        /// <summary>A photograph; <paramref name="settleFrames"/> lets slow particles (smoke) fill in before it is taken.</summary>
+        public static Step Photo(string name, float x, float z, float distance, float toMonth, OverlayMode overlay, Action? setup = null, int settleFrames = PhotoSettleFrames) =>
+            new(name, x, z, distance, 0, true, toMonth, overlay, setup, settleFrames);
     }
 }

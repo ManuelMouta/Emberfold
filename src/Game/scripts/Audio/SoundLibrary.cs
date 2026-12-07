@@ -20,6 +20,9 @@ public enum Sound
     WindCold,
     Birds,
     Crickets,
+    Crackle,
+    Roar,
+    Alarm,
 }
 
 /// <summary>
@@ -60,10 +63,14 @@ public static class SoundLibrary
             Sound.WindSoft => Wind(random, 260f, 0.55f, 0.12f),
             Sound.WindCold => Wind(random, 900f, 0.75f, 0.2f),
             Sound.Birds => Birds(random),
-            _ => Crickets(random),
+            Sound.Crickets => Crickets(random),
+            Sound.Crackle => Crackle(random),
+            Sound.Roar => Roar(random),
+            Sound.Alarm => Alarm(),
+            _ => throw new ArgumentOutOfRangeException(nameof(sound), sound, "No synthesis for this sound."),
         };
 
-        bool loop = sound >= Sound.WindSoft;
+        bool loop = sound is Sound.WindSoft or Sound.WindCold or Sound.Birds or Sound.Crickets or Sound.Crackle or Sound.Roar;
         return ToStream(samples, loop);
     }
 
@@ -250,6 +257,75 @@ public static class SoundLibrary
 
         static float Strike(float t, float f) =>
             ((MathF.Sin(MathF.Tau * f * t) * 1f) + (MathF.Sin(MathF.Tau * f * 2.76f * t) * 0.3f)) * Attack(t, 0.003f) * Decay(t, 0.3f);
+    }
+
+    // --- Disasters (task 14.2) ----------------------------------------------------------
+
+    private static float[] Alarm()
+    {
+        // A fire bell: a hard metal clang struck four times, the pitch alternating.
+        float[] s = Buffer(2.2f);
+        for (int i = 0; i < s.Length; i++)
+        {
+            float t = i / (float)Rate;
+            float v = 0f;
+            for (int stroke = 0; stroke < 4; stroke++)
+            {
+                float local = t - (stroke * 0.5f);
+                if (local >= 0f)
+                {
+                    v += Clang(local, stroke % 2 == 0 ? 1046f : 880f);
+                }
+            }
+
+            s[i] = v;
+        }
+
+        return Normalise(s, 0.6f);
+
+        static float Clang(float t, float f) =>
+            (MathF.Sin(MathF.Tau * f * t) + (0.6f * MathF.Sin(MathF.Tau * f * 2.76f * t)) + (0.35f * MathF.Sin(MathF.Tau * f * 5.4f * t))) * Attack(t, 0.002f) * Decay(t, 0.22f);
+    }
+
+    private static float[] Crackle(Random random)
+    {
+        // A fire heard from nearby: a low roar of noise with sharp pops that crack and die away.
+        float[] s = Buffer(LoopSeconds + 1f);
+        var low = new OnePole(1800f);
+        float pop = 0f;
+        for (int i = 0; i < s.Length; i++)
+        {
+            if (random.NextSingle() < 0.0008f)
+            {
+                pop = 0.5f + (random.NextSingle() * 0.5f);
+            }
+
+            pop *= 0.9995f;
+            float roar = low.Low(Noise(random)) * 0.35f;
+            s[i] = roar + (Noise(random) * pop);
+        }
+
+        return Normalise(Loop(s), 0.5f);
+    }
+
+    private static float[] Roar(Random random)
+    {
+        // A tornado close by: a deep, gusting roar, with a whistle that rises and falls in the gusts.
+        float[] s = Buffer(LoopSeconds + 1f);
+        float low = 0f;
+        float lower = 0f;
+        for (int i = 0; i < s.Length; i++)
+        {
+            float t = i / (float)Rate;
+            float gust = 0.6f + (0.4f * MathF.Sin(MathF.Tau * 0.21f * t)) + (0.2f * MathF.Sin((MathF.Tau * 0.57f * t) + 1.1f));
+            float k = 1f - MathF.Exp(-MathF.Tau * (180f + (200f * gust)) / Rate);
+            low += k * (Noise(random) - low);
+            lower += k * 0.5f * (low - lower);
+            float whistle = MathF.Sin(MathF.Tau * (300f + (120f * MathF.Sin(MathF.Tau * 0.21f * t))) * t) * 0.08f * gust;
+            s[i] = (lower * gust) + whistle;
+        }
+
+        return Normalise(Loop(s), 0.7f);
     }
 
     // --- Ambience (seamless loops) ------------------------------------------------------

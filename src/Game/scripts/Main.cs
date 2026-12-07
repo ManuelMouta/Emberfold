@@ -20,7 +20,7 @@ namespace Banished2.Game;
 /// <item><c>--ui-tour</c>: walk through the interface automatically (see <see cref="UiTour"/>).</item>
 /// <item><c>--seed=N</c>, <c>--climate=mild|fair|harsh</c>, <c>--style=valleys|mountains</c>, <c>--difficulty=easy|medium|hard</c>.</item>
 /// <item><c>--bench</c>: run the rendering benchmark and quit. Also <c>--out=DIR</c>
-/// (screenshots), <c>--size=WIDTHxHEIGHT</c> and <c>--render-scale=X</c> (stress the GPU).</item>
+/// (screenshots), <c>--window=WIDTHxHEIGHT</c> and <c>--render-scale=X</c> (stress the GPU).</item>
 /// </list>
 /// </remarks>
 public partial class Main : Node3D, IMenuHost
