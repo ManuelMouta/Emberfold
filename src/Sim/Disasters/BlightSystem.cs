@@ -19,6 +19,9 @@ namespace Banished2.Sim.Disasters;
 /// </remarks>
 public sealed class BlightSystem
 {
+    /// <summary>The difficulty's share of the base chance of starting (task 18.5); nothing here is saved.</summary>
+    internal int FrequencyPercent { get; set; } = 100;
+
     private readonly GameData _data;
     private readonly BuildingStore _buildings;
     private Rng _rng;
@@ -134,7 +137,7 @@ public sealed class BlightSystem
             if (_blighted[b] == 0)
             {
                 long odds = (long)config.ChancePerDay * (100 + (config.RepeatPercent * _repeatYears[b])) / 100;
-                if (Enabled && tick >= Grace && _rng.NextInt(100_000) < odds)
+                if (Enabled && tick >= Grace && _rng.NextInt(100_000) * 100L < odds * FrequencyPercent)
                 {
                     Infest(b, tick, events);
                 }
@@ -193,7 +196,7 @@ public sealed class BlightSystem
         int animals = _buildings.AnimalsIn(pasture);
         if (_sickDays[pasture] == 0)
         {
-            if (Enabled && tick >= Grace && animals > 0 && _rng.NextInt(100_000) < config.SicknessChancePerDay)
+            if (Enabled && tick >= Grace && animals > 0 && _rng.NextInt(100_000) * 100L < (long)config.SicknessChancePerDay * FrequencyPercent)
             {
                 Sicken(pasture, tick, events);
             }

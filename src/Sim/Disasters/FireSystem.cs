@@ -23,6 +23,9 @@ namespace Banished2.Sim.Disasters;
 /// </remarks>
 public sealed class FireSystem
 {
+    /// <summary>The difficulty's share of the base chance of starting (task 18.5); nothing here is saved.</summary>
+    internal int FrequencyPercent { get; set; } = 100;
+
     private readonly GameData _data;
     private readonly WorldGrid _grid;
     private readonly BuildingStore _buildings;
@@ -111,7 +114,7 @@ public sealed class FireSystem
             }
 
             int chance = _buildings.DefOf(b).FireChance;
-            if (chance > 0 && _rng.NextInt(100_000) < chance && !IsBurning(b))
+            if (chance > 0 && _rng.NextInt(100_000) * 100L < (long)chance * FrequencyPercent && !IsBurning(b))
             {
                 Ignite(b, tick, events);
             }

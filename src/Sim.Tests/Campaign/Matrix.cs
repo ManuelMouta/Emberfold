@@ -104,6 +104,26 @@ internal static class Matrix
             data.Difficulty(parts[0]).OutbreakPercent = int.Parse(parts[1], CultureInfo.InvariantCulture);
         }
 
+        foreach (string rule in CampaignOptions.List("B2_DISASTER_PERCENT", ""))
+        {
+            string[] parts = rule.Split(':');
+            data.Difficulty(parts[0]).DisasterPercent = int.Parse(parts[1], CultureInfo.InvariantCulture);
+        }
+
+        // Climate experiments: "harsh:3" adds degrees to the three winter months, or to the other nine.
+        foreach ((string setting, int from, int to) in new[] { ("B2_WARMER_WINTER", 9, 11), ("B2_WARMER_SEASON", 0, 8) })
+        {
+            foreach (string rule in CampaignOptions.List(setting, ""))
+            {
+                string[] parts = rule.Split(':');
+                float[] months = data.Climate(parts[0]).MonthlyMeanC;
+                for (int month = from; month <= to; month++)
+                {
+                    months[month] += float.Parse(parts[1], CultureInfo.InvariantCulture);
+                }
+            }
+        }
+
         if (CampaignOptions.Get("B2_SOIL", "") is { Length: > 0 } soil)
         {
             data.Config.Farming.HarvestFertilityCost = int.Parse(soil, CultureInfo.InvariantCulture);

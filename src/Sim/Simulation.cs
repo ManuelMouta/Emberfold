@@ -74,6 +74,7 @@ public sealed class Simulation
             Construction.Destroy(slot, tick);
         };
         Blight = new Disasters.BlightSystem(data, Buildings, parameters.Disasters, parameters.Map.Seed);
+        Fire.FrequencyPercent = Tornado.FrequencyPercent = Blight.FrequencyPercent = data.Difficulty(parameters.DifficultyId).DisasterPercent;
         Achievements = new Achievements.AchievementSystem(data);
         Spoilage = new Buildings.SpoilageSystem(data, Buildings, data.Climate(parameters.ClimateId), parameters.PerishableFood);
         Nomads.Joined = Achievements.AddNomads;

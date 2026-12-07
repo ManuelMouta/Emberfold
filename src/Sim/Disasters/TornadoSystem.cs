@@ -20,6 +20,9 @@ namespace Banished2.Sim.Disasters;
 /// </remarks>
 public sealed class TornadoSystem
 {
+    /// <summary>The difficulty's share of the base chance of starting (task 18.5); nothing here is saved.</summary>
+    internal int FrequencyPercent { get; set; } = 100;
+
     private const int Milli = 1000;
 
     private readonly GameData _data;
@@ -68,7 +71,7 @@ public sealed class TornadoSystem
 
     internal void UpdateDay(long tick, EventBuffer events)
     {
-        if (!Enabled || _active || tick < _data.Config.Disasters.GraceTicks(_data.Config.Time) || _rng.NextInt(100_000) >= Config.ChancePerDay)
+        if (!Enabled || _active || tick < _data.Config.Disasters.GraceTicks(_data.Config.Time) || _rng.NextInt(100_000) * 100L >= (long)Config.ChancePerDay * FrequencyPercent)
         {
             return;
         }

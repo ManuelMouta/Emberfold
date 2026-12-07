@@ -564,6 +564,12 @@ public sealed record DifficultyDef
 
     /// <summary>How often illness breaks out, in percent of the base chance (task 16.1).</summary>
     public int OutbreakPercent { get; set; } = 100;
+
+    /// <summary>
+    /// How often fires, tornadoes, blights and livestock sickness start, in percent of the base
+    /// chance (task 18.5). What they do once started, and how they spread, is the same on all levels.
+    /// </summary>
+    public int DisasterPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig

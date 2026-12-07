@@ -436,6 +436,7 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 | 18.2 | **J** Bugs pequenos: gravações danificadas (F-004, F-009), colisões de nomes (F-010), aluno como reformado (F-007), edifício fora do mapa (F-017), troca com listas desencontradas (F-018), marcas de recolha órfãs (F-019), carga perdida ao ir buscar lenha (F-026) | Um teste por bug; `tools/test.sh`; percursos de UI |
 | 18.3 | **J** Explicar o solo na ajuda e avisar quando um campo está gasto (F-002, pontos a e b) | `SoilWarningTests`; capturas da ajuda e de um campo gasto; `tools/test.sh`; percursos de UI |
 | 18.4 | **S** Bot com ferreiro e pousio; contrato de dificuldade a 12 anos (F-003) | `DifficultyBalanceTests` (30 aldeias por caso, 12 anos); varrição de 180 aldeias por caso; `tools/test.sh`; percursos de UI |
+| 18.5 | **J** Frequência dos desastres por nível; medir desastres e clima rigoroso para escolher valores | `DisasterFrequencyTests`; medições em D46; `tools/test.sh`; percursos de UI |
 
 ---
 

@@ -685,6 +685,31 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Efeito nos testes do bot:** aos 5 anos, 49 de 120 aldeias falham algum critério (antes 58): há mais casacos, mas mercado e escola chegam mais tarde. As aldeias são maiores, encontram quase todas as sementes na natureza e quase não têm o que comprar: só 1 semente em 80 no Difícil comercia. Sementes de oito casos escolhidas de novo pela varrição.
 - **Campanha:** as estratégias `smith`, `fallow` e `competent` já não acrescentam nada aos bots.
 
+### D46 — Frequência dos desastres por nível e estudo do clima rigoroso (tarefa 18.5)
+
+- **Mecanismo:** `disasterPercent` em `difficulties.jsonc` escala a probabilidade de começarem fogos, tornados, pragas e doença do gado. O que cada um faz e como alastra não muda. Não é estado gravado. A 100% o jogo é exatamente o de antes.
+- **Desastres** (clima normal, 12 anos, 60 aldeias por caso; colapso Fácil / Médio / Difícil):
+
+| Frequência | Perito | Jogador médio |
+|---|---|---|
+| 100% (hoje) | 7 / 12 / 38% | 37 / 53 / 82% |
+| 50% | 3 / 10 / 37% | 17 / 35 / 58% |
+| 25% | 2 / 12 / 43% | 5 / 27 / 48% |
+| sem desastres | 0 / 3 / 28% | 2 / 13 / 40% |
+
+- **Clima rigoroso** (sem desastres, 40 aldeias por caso):
+
+| Variante | Perito | Jogador médio |
+|---|---|---|
+| hoje | 20 / 50 / 78% | 15 / 48 / 62% |
+| invernos +3 °C | 20 / 45 / 80% | 15 / 42 / 65% |
+| primavera a outono +2 °C | 5 / 8 / 50% | 2 / 25 / 62% |
+| as duas | 0 / 18 / 42% | 2 / 20 / 58% |
+| (clima normal, para comparar) | 0 / 0 / 30% | 2 / 18 / 40% |
+
+- **Leitura:** no clima rigoroso o que mata não é o inverno, é a época de crescimento curta: aquecer os invernos não muda nada. Dar mais lenha ao bot também não (menos mortes de frio, mais de fome), por isso não é um defeito do bot.
+- **Por decidir pelo utilizador:** os três valores de `disasterPercent` e se a época de crescimento do clima rigoroso sobe.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -850,3 +875,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.2: bugs pequenos da campanha (D43). |
 | 2026-12-07 | Tarefa 18.3: aviso anual do solo, linha no painel do campo e dicas na ajuda (D44). |
 | 2026-12-07 | Tarefa 18.4: bots com ferreiro e pousio, contrato de dificuldade a 12 anos (D45). |
+| 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
