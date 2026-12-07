@@ -384,11 +384,16 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
 
     private static string Run(string difficulty, ulong seed, int years, bool disasters)
     {
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty, "Teste", disasters));
+        int size = int.Parse(Environment.GetEnvironmentVariable("B2_BOT_SIZE") ?? "256", System.Globalization.CultureInfo.InvariantCulture);
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, size, size), "fair", difficulty, "Teste", disasters));
         var bot = new ReferenceBot();
         var causes = new SortedDictionary<string, List<int>>(StringComparer.Ordinal);
         int outbreaks = 0;
         int peak = 0;
+        int infections = 0;
+        int mostSick = 0;
+        int hospitalAt = -1;
+        bool[] sick = new bool[4096];
         for (int i = 0; i <= years * TicksPerYear; i++)
         {
             bot.Update(simulation);
@@ -396,11 +401,11 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
             var freezing = new Dictionary<int, string>();
             for (int v = 0; v < people.Slots.HighWater; v++)
             {
-                if (people.Slots.IsAlive(v) && people.Warmth[v] < simulation.Data.Config.Needs.FreezingAt)
+                if (people.Slots.IsAlive(v) && (people.Warmth[v] < simulation.Data.Config.Needs.FreezingAt || people.Fullness[v] < simulation.Data.Config.Needs.StarvingAt / 4 || people.Health[v] < 20))
                 {
                     int home = simulation.Villagers.HomeOf(v);
                     freezing[(people.FirstName[v] << 16) | people.FamilyName[v]] =
-                        $"age {simulation.Villagers.AgeOf(v)} {people.Profession[v]} disease {people.Disease[v]} health {people.Health[v]} warmth {people.Warmth[v]} full {people.Fullness[v]} doing {people.FrontKind(v)}>{people.NextKind(v)} coat {people.Coat[v]} home {home} homeFuel {(home < 0 ? -1 : simulation.Buildings.AmountOfCategory(home, Data.ResourceCategory.Fuel))} heat {(home < 0 ? -1 : simulation.Buildings.HeatOf(home))} temp {simulation.Climate.TemperatureC:0} housemates [{Housemates(simulation, v, home)}]";
+                        $"age {simulation.Villagers.AgeOf(v)} {people.Profession[v]} disease {people.Disease[v]} health {people.Health[v]} warmth {people.Warmth[v]} full {people.Fullness[v]} doing {people.FrontKind(v)}>{people.NextKind(v)}>{people.LastKind(v)} actions {people.ActionCount[v]} carry {people.CarryAmount[v]}x{people.CarryResource[v]} homeFood {(simulation.Villagers.HomeOf(v) < 0 ? -1 : simulation.Buildings.AmountOfCategory(simulation.Villagers.HomeOf(v), Data.ResourceCategory.Food))} coat {people.Coat[v]} home {home} homeFuel {(home < 0 ? -1 : simulation.Buildings.AmountOfCategory(home, Data.ResourceCategory.Fuel))} heat {(home < 0 ? -1 : simulation.Buildings.HeatOf(home))} temp {simulation.Climate.TemperatureC:0} housemates [{Housemates(simulation, v, home)}]";
                 }
             }
 
@@ -408,11 +413,11 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
             foreach (SimEvent e in simulation.Events.Pending)
             {
                 outbreaks += e.Type == SimEventType.Outbreak ? 1 : 0;
-                if (e.Type == SimEventType.VillagerDied && e.B == (int)DeathCause.Cold && Environment.GetEnvironmentVariable("B2_BOT_COLD") == "1")
+                if (e.Type == SimEventType.VillagerDied && e.B is (int)DeathCause.Cold or (int)DeathCause.Starvation && Environment.GetEnvironmentVariable("B2_BOT_COLD") == "1")
                 {
                     lock (_trace)
                     {
-                        _coldDeaths.Add($"{difficulty} {seed} y{i / (double)TicksPerYear:0.00} firewood {simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index)}: {freezing.GetValueOrDefault(e.A, "?")}");
+                        _coldDeaths.Add($"{(DeathCause)e.B} {difficulty} {seed} y{i / (double)TicksPerYear:0.00} firewood {simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index)}: {freezing.GetValueOrDefault(e.A, "?")}");
                     }
                 }
 
@@ -430,6 +435,27 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
 
             simulation.Events.Clear();
             peak = Math.Max(peak, simulation.Villagers.Store.Slots.Count);
+            if (i % 10 == 0)
+            {
+                VillagerStore store = simulation.Villagers.Store;
+                int sickNow = 0;
+                for (int v = 0; v < store.Slots.HighWater; v++)
+                {
+                    bool ill = store.Slots.IsAlive(v) && store.Disease[v] != 0;
+                    infections += ill && !sick[v] ? 1 : 0;
+                    sick[v] = ill;
+                    sickNow += ill ? 1 : 0;
+                }
+
+                mostSick = Math.Max(mostSick, sickNow);
+                if (hospitalAt < 0 && i % 3000 == 0)
+                {
+                    for (int b = 0; b < simulation.Buildings.Slots.HighWater; b++)
+                    {
+                        hospitalAt = simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsComplete(b) && simulation.Buildings.DefOf(b).Beds > 0 ? i / TicksPerYear : hospitalAt;
+                    }
+                }
+            }
             if (Environment.GetEnvironmentVariable("B2_BOT_TRACE") == $"{difficulty},{seed}" && i % (TicksPerYear / 12) == 0)
             {
                 Trace(simulation, i);
@@ -452,6 +478,6 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
 
         bool nomads = simulation.Commands.Log.Any(logged => logged.Command is AcceptNomadsCommand);
         bool traded = simulation.Commands.Log.Any(logged => logged.Command is TradeCommand);
-        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, outbreak events {outbreaks,3} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} | {deaths}";
+        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} | {deaths}";
     }
 }

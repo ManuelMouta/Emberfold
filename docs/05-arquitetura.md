@@ -530,6 +530,35 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - Restam mortes isoladas de adultos que gelam a trazer lenha de um armazém longe de casa.
 - **Decisões nossas, para o utilizador confirmar:** os limiares do bot (6 e 3 de lenha por pessoa, florestador a partir de 12 pessoas e de 30 células), a regra de quem não sai para casar e manter as árvores a crescer como antes.
 
+### D36 — Doenças menos contagiosas e comer ao lume (tarefa 15.2)
+
+- **Medição** (`BotSweepTests`, 120 aldeias, 8 anos; a linha de cada aldeia passou a ter os infetados, o máximo de doentes ao mesmo tempo e o ano do hospital): cada surto infetava em média 33 pessoas, e no pior momento havia 39 doentes de uma vez, quase a aldeia inteira. Morriam cerca de 5% dos infetados: 539 mortes por doença nas 120 aldeias.
+- **Causa:** cada doente, durante os 20 dias de doença, tenta a cada 5 a 9 dias contagiar todos os vizinhos num raio de 8 células, com 15% (saudável) a 60% (fraco) de cada vez. Numa aldeia compacta isso dá várias infeções novas por doente, e o surto só para quando já não há quem apanhar.
+- **Afinação** (`config.jsonc`, `disease`): contágio de 3% (saudável) a 30% (fraco). Valores medidos:
+
+  | Contágio | Infetados por surto | Mortes por doença (120 aldeias, 8 anos) |
+  |---|---|---|
+  | 15% a 60% (antes) | 33 | 539 |
+  | 5% a 40% | 21 | 317 |
+  | 3% a 30% (escolhido) | 10 | 154 |
+  | 2% a 20% | 4 | 50 |
+
+  Com 3% a 30% um surto atinge cerca de 10 pessoas, mata pouco mais de uma por aldeia em 8 anos e, numa aldeia com pouca saúde, ainda alastra. Com 2% a 20% os surtos quase deixavam de contar. O resto das regras (frequência dos surtos, hospital, ervas, imunidade) não mudou.
+- **Defeito do jogo: morrer de fome ao lume.** Aquecer-se nunca era interrompido para comer, e demora cerca de 128 ticks. Quem chegava a casa a gelar e quase sem comer morria de fome junto do lume, com comida em casa. Agora quem se aquece com o estômago vazio (abaixo de `starvingAt`) come uma refeição da comida da casa sem largar o lume (`WarmUp`, em `VillagerSystem.Needs.cs`). Não há estado novo.
+- **Resultado** (120 aldeias):
+  - **Contrato de 5 anos:** de 64 para 54 aldeias com algum critério em falta. Escola em falta 22 → 13, mercado 24 → 15, capela ou taberna 23 → 12, fora da faixa de população 10 → 1, mortes por doença acima de 10 em 3 → 0. Mortes de frio ou fome: 5 aldeias (antes 1 a 2), todas com uma pessoa isolada, exceto uma.
+  - **8 anos:** mortes por doença 541 → 155; colapsos 6 → 7; mortes de frio e fome 254 → 296, porque as aldeias ficam maiores; câmara em 97 aldeias, nómadas em 52 (antes 45).
+- **Seeds dos testes escolhidas de novo:** as mudanças mexem em todas as corridas, e algumas seeds fixas deixaram de produzir o cenário que o teste precisa, embora as taxas gerais tenham melhorado:
+  - câmara e nómadas em Difícil, 8 anos: seed 2 → 9 (os nómadas chegam a 12 de 40 aldeias em Difícil);
+  - compra de sementes no posto, Difícil: 2 → 7;
+  - determinismo da Fase 11 (mercado e posto em 4 anos, Fácil): 8 → 12;
+  - determinismo da Fase 12 (escola e nómadas em 5 anos, Médio): 4 → 6 (15.1) → 4;
+  - corrida de 5 anos no mapa médio: seed 2 → 3.
+- **Limitações conhecidas** (mortes isoladas que restam):
+  - quem leva lenha de um armazém longe de casa pode gelar pelo caminho;
+  - quem fica com fome e frio no limite ao mesmo tempo pode morrer de fome a caminho de casa.
+- **Decisões nossas, para o utilizador confirmar:** o contágio de 3% a 30%.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -685,3 +714,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |
 | 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |
 | 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |
+| 2026-12-07 | Tarefa 15.2: contágio das doenças de 15–60% para 3–30% (33 → 10 infetados por surto, 539 → 155 mortes em 120 aldeias de 8 anos), comer ao lume, seeds de cinco testes escolhidas de novo (D36). Fase 15 concluída. |

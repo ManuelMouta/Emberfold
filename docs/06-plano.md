@@ -387,7 +387,7 @@ Ordem de trabalho: 14.1, 14.2, 14.3, 14.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades nos mapas novos (as corridas principais no mapa pequeno, mais uma no médio e outra no grande), sem mortes de frio nem de fome, dentro da faixa de população, também com a comida perecível ligada; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** gerar o mapa grande medido no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms; as conquistas sem custo por tick.
 
-### Fase 15 — Robustez do bot e doenças
+### Fase 15 — Robustez do bot e doenças (concluída)
 
 **Objetivo:** que o bot de referência (a rede de segurança dos testes de equilíbrio) aguente fora das seeds dos testes, e que os surtos deixem de matar 5 a 10 pessoas em cada 5 anos. Pedido do utilizador depois da Fase 14.
 

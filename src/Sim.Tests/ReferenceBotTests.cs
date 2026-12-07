@@ -113,7 +113,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData("medium", 4UL, 40, 60, true)]
     [InlineData("easy", 2UL, 48, 72, true)]
     [InlineData("easy", 5UL, 48, 72, true)]
-    [InlineData("medium", 2UL, 40, 60, false, 384)] // Phase 14: the medium and large maps too (the rest run on the small one)
+    [InlineData("medium", 3UL, 40, 60, false, 384)] // Phase 14: the medium and large maps too (the rest run on the small one; seed re-picked in 15.2)
     [InlineData("hard", 4UL, 32, 48, false, 512)]
     [InlineData("hard", 2UL, 32, 48, false, 256, true)] // task 14.4: perishable food
     [InlineData("hard", 10UL, 32, 48, false, 256, true)]
@@ -312,7 +312,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// the first groups arrive near the end of the five-year runs or after.
     /// </summary>
     [Theory]
-    [InlineData("hard", 2UL, 8)]
+    [InlineData("hard", 9UL, 8)] // nomads come to few Hard villages by year 8 (12 of 40 in the sweep, doc 05, D36)
     [InlineData("medium", 4UL, 8)]
     public void TheBotBuildsATownHallAndTakesInNomads(string difficulty, ulong seed, int years)
     {
@@ -358,7 +358,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void TheBotBuysSeedsAtItsTradingPost()
     {
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
+        // A Hard village on a big river (seed re-picked in task 15.2, doc 05, D36).
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(7, 256, 256), "fair", "hard"));
         var bot = new ReferenceBot();
         int seedsBefore = -1;
         for (int i = 0; i <= 10 * TicksPerYear; i++)

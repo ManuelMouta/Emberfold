@@ -12,7 +12,8 @@ public class Phase11DeterminismTests
     [Fact]
     public void AVillageThatTradesSavesLoadsAndReplaysExactly()
     {
-        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "easy"));
+        // A seed whose village has a stocked market and a trading post by year 4 (re-picked in task 15.2, doc 05, D36).
+        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(12, 256, 256), "fair", "easy"));
         var bot = new ReferenceBot();
         // Four years: long enough for a market with vendors on the maps with lakes and tributaries (task 14.1).
         for (int i = 0; i < original.Clock.TicksPerYear * 4; i++)

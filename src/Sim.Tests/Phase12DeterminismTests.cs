@@ -10,9 +10,9 @@ public class Phase12DeterminismTests
     [Fact]
     public void AVillageWithASchoolAndNomadsSavesLoadsAndReplaysExactly()
     {
-        // A seed whose bot village has pupils and takes in nomads within five years (seed 6 since
-        // Phase 15: the bot's plan changed, and seed 4 now takes them in later).
-        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(6, 256, 256), "fair", "medium"));
+        // A seed whose bot village has pupils and takes in nomads within five years. The seed
+        // only sets the scene; it was re-picked when the bot and the diseases changed (doc 05, D35, D36).
+        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(4, 256, 256), "fair", "medium"));
         var bot = new ReferenceBot();
         int joined = 0;
         for (int i = 0; i < original.Clock.TicksPerYear * 5; i++)

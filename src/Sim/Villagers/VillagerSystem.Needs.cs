@@ -763,6 +763,16 @@ public sealed partial class VillagerSystem
 
         NeedsConfig needs = Needs;
         VillagerStore store = Store;
+
+        // By the fire with nothing in the stomach: a meal from the house's own food,
+        // without leaving the fire. Warming up is never cut short for a meal, so one
+        // who came home both freezing and starving starved by the fire (task 15.2,
+        // found by the bot sweep: medium, seed 4).
+        if (store.Fullness[slot] < needs.StarvingAt)
+        {
+            Eat(slot, house, generation);
+        }
+
         store.Warmth[slot] = Math.Min(needs.MaxWarmth, store.Warmth[slot] + needs.WarmUpPerTick);
         return store.Warmth[slot] >= needs.MaxWarmth;
     }

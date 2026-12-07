@@ -404,12 +404,15 @@
     ],
     // Our estimates: an outbreak about once in three years in a healthy
     // village, more often when many are in poor health; 20 days ill, losing
-    // a heart of health at home (one point every 10 ticks); catching it from a neighbour 15% (healthy) to 60%
+    // a heart of health at home (one point every 10 ticks); catching it from a neighbour 3% (healthy) to 30%
     // (weak) a time; a year of immunity after. The hospital cuts deaths to a
     // third, a herb at the end halves them again.
+    // Task 15.2: catching was 15% to 60%, and an outbreak took in 33 people on
+    // average, most of a village at once. At 3% to 30% it takes in about 10,
+    // and a weak village still catches it far more easily (doc 05, D36).
     "outbreakPer10000": 250, "poorHealthExtraPer10000": 1500, "poorHealthBelowPercent": 50,
     "sickDays": 20, "damageEveryTicks": 10, "restTicks": 200,
-    "catchPercentHealthy": 15, "catchPercentWeak": 60, "immuneDays": 360,
+    "catchPercentHealthy": 3, "catchPercentWeak": 30, "immuneDays": 360,
     "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
   },
   "happiness": {
