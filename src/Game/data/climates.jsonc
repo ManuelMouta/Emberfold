@@ -2,6 +2,9 @@
   // Mean temperature (Celsius) per month. Month 0 is early spring.
   // Order: spring x3, summer x3, autumn x3, winter x3.
   // These are our own values: the original game's numbers are not documented.
+  // Task 18.5: the harsh climate is 2 degrees warmer from spring to autumn than it
+  // was (chosen by the user, doc 05, D46): its short growing season, not its winter,
+  // made most villages starve. The winter is unchanged.
   "climates": [
     {
       "id": "mild", "name": "Ameno", "nameEn": "Mild",
@@ -17,7 +20,7 @@
     },
     {
       "id": "harsh", "name": "Rigoroso", "nameEn": "Harsh",
-      "monthlyMeanC": [2, 7, 13, 18, 21, 19, 13, 6, 0, -7, -11, -6],
+      "monthlyMeanC": [4, 9, 15, 20, 23, 21, 15, 8, 2, -7, -11, -6],
       "dailyDeviationC": 3.5,
       "harshWinterChance": 0.35, "mildWinterChance": 0.15
     }

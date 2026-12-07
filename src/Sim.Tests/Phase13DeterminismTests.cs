@@ -10,7 +10,7 @@ public class Phase13DeterminismTests
     [Fact]
     public void AVillageInTroubleSavesLoadsAndReplaysExactly()
     {
-        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "medium", "Teste", Disasters: true));
+        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(5, 256, 256), "fair", "medium", "Teste", Disasters: true));
         var bot = new ReferenceBot();
         int fires = 0;
         for (int i = 0; i < original.Clock.TicksPerYear * 5; i++)

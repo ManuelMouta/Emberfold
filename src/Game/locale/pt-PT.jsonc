@@ -40,6 +40,7 @@
   "newGame.difficultyStock": "Tem {0} de comida, {1} de lenha e {2} casacos.",
   "newGame.difficultyBuilt": "Já construído: {0}.",
   "newGame.difficultySeeds": "Sementes de culturas: {0}. Árvores de fruto: {1}. Tipos de animais: {2}.",
+  "newGame.difficultyDisasters": "Com os desastres ligados, fogos, tornados e pragas surgem a {0}% da frequência normal.",
   "newGame.difficultyRulesBase": "Regras normais: as pessoas comem o normal e os surtos são os de sempre.",
   "newGame.difficultyRules": "Regras: as pessoas comem {0}% do normal e os surtos acontecem a {1}% da frequência normal.",
   "newGame.disasters": "Desastres",

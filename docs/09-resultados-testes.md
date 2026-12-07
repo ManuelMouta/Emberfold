@@ -305,6 +305,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: corrigir F-001 primeiro; depois avaliar um aviso de “lenha para o inverno” em clima duro, ou uma regra de lenha por nível.
 
+**Tratado na tarefa 18.5** (doc 05, D46): a época de crescimento do clima rigoroso subiu 2 °C.
+
 ### F-006 · equilíbrio · alta · Com desastres, o Fácil deixa de ser fácil
 
 **Reproduzir**: `tools/campaign-matrix.sh`; `tools/campaign-report.py out/campaign/competent.csv --by difficulty,skill,disasters`.
@@ -314,6 +316,8 @@ private bool CouldFetchFuel(int slot, int home)
 **Causa**: os desastres têm as mesmas regras nos três níveis.
 
 **Correção proposta**: frequência e força dos desastres por nível (campo novo em `difficulties.jsonc`), por exemplo metade no Fácil.
+
+**Tratado na tarefa 18.5** (doc 05, D46): a frequência dos desastres passou a depender do nível (25 / 50 / 75%).
 
 ### F-007 · bug · média · Aluno aparece como “Reformado”
 

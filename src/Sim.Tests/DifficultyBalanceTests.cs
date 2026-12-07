@@ -17,8 +17,8 @@ namespace Banished2.Sim.Tests;
 /// The numbers are bands around what 180 villages per case gave (seeds 1-60, 101-160
 /// and 201-260), wide enough for the spread between groups of thirty (doc 05, D45);
 /// only relations that held in all six such groups are asserted. A collapse is a village that ends with less than
-/// half its peak population. Disasters are off (their own option, which hits all levels
-/// alike); food spoilage is on, as in the new-game screen.
+/// half its peak population. Disasters are off (their own option, less frequent on the easier
+/// levels since task 18.5); food spoilage is on, as in the new-game screen.
 /// </summary>
 public class DifficultyBalanceTests(Xunit.Abstractions.ITestOutputHelper output)
 {

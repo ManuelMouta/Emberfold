@@ -212,10 +212,11 @@ public sealed class Simulation
     /// <summary>
     /// A simulation on a hand-made map with nobody on it, for exact scenario tests.
     /// </summary>
-    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false, bool perishable = false)
+    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false, bool perishable = false, int frequencyPercent = 100)
     {
-        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "easy", "Teste", disasters, perishable); // Easy has the base rules (task 16.1)
+        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "easy", "Teste", disasters, perishable); // Easy has the base rules of appetite and illness (task 16.1); disasters at the base chance
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
+        simulation.Fire.FrequencyPercent = simulation.Tornado.FrequencyPercent = simulation.Blight.FrequencyPercent = frequencyPercent;
         simulation.Ecology.SetCapacityFromMap(grid);
         simulation.Fish.Initialize(grid, fill: true);
         simulation.Climate.StartYear();

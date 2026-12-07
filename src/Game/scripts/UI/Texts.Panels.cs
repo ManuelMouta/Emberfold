@@ -92,6 +92,12 @@ public static partial class Texts
             ? Lang.T("newGame.difficultyRulesBase")
             : Lang.F("newGame.difficultyRules", difficulty.AppetitePercent, difficulty.OutbreakPercent);
 
+        // Only matters with disasters on, which is the other choice on the same screen.
+        if (difficulty.DisasterPercent != 100)
+        {
+            rules += "\n" + Lang.F("newGame.difficultyDisasters", difficulty.DisasterPercent);
+        }
+
         return string.Join(
             "\n",
             Lang.Description(difficulty),

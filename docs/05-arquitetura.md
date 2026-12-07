@@ -708,7 +708,14 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 | (clima normal, para comparar) | 0 / 0 / 30% | 2 / 18 / 40% |
 
 - **Leitura:** no clima rigoroso o que mata não é o inverno, é a época de crescimento curta: aquecer os invernos não muda nada. Dar mais lenha ao bot também não (menos mortes de frio, mais de fome), por isso não é um defeito do bot.
-- **Por decidir pelo utilizador:** os três valores de `disasterPercent` e se a época de crescimento do clima rigoroso sobe.
+- **Escolha do utilizador:** `disasterPercent` 25 / 50 / 75 e o clima rigoroso 2 °C mais quente da primavera ao outono (os invernos iguais). O ecrã de jogo novo diz a frequência de desastres de cada nível. Os mundos de teste feitos à mão (`CreateEmpty`) ficam na probabilidade base.
+- **Medido com os valores finais** (12 anos; colapso Fácil / Médio / Difícil):
+
+| Cenário | Perito | Jogador médio |
+|---|---|---|
+| clima normal, desastres ligados (60) | 2 / 10 / 42% | 5 / 35 / 72% |
+| rigoroso, sem desastres (40) | 5 / 8 / 50% | 2 / 25 / 62% |
+| rigoroso, desastres ligados (40) | 12 / 30 / 62% | 15 / 55 / 80% |
 
 ## 4. Orçamentos de desempenho
 

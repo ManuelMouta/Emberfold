@@ -40,6 +40,7 @@
   "newGame.difficultyStock": "Has {0} food, {1} firewood and {2} coats.",
   "newGame.difficultyBuilt": "Already built: {0}.",
   "newGame.difficultySeeds": "Crop seeds: {0}. Fruit trees: {1}. Kinds of animals: {2}.",
+  "newGame.difficultyDisasters": "With disasters on, fires, tornadoes and blights come {0}% as often as usual.",
   "newGame.difficultyRulesBase": "Normal rules: people eat the normal amount and outbreaks are as usual.",
   "newGame.difficultyRules": "Rules: people eat {0}% of the normal amount and outbreaks happen {1}% as often as usual.",
   "newGame.disasters": "Disasters",

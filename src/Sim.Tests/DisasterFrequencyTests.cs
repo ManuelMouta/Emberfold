@@ -9,10 +9,9 @@ public class DisasterFrequencyTests
     /// <summary>Fires started in eight years among 256 wooden houses too far apart for a fire to spread.</summary>
     private static int Fires(int percent)
     {
-        GameData data = GameData.LoadFromDirectory(DataLocator.FindDataDirectory());
-        data.Difficulty("easy").DisasterPercent = percent;
+        GameData data = TestWorld.Data;
         var grid = new WorldGrid(256, 256);
-        Simulation simulation = Simulation.CreateEmpty(data, grid, disasters: true);
+        Simulation simulation = Simulation.CreateEmpty(data, grid, disasters: true, frequencyPercent: percent);
         BuildingDef house = data.Building("wooden_house");
         for (int x = 2; x < 250; x += 16)
         {
@@ -35,6 +34,14 @@ public class DisasterFrequencyTests
         }
 
         return fires;
+    }
+
+    [Fact]
+    public void TheLevelsHaveTheFrequenciesTheUserChose()
+    {
+        Assert.Equal(
+            [25, 50, 75],
+            new[] { "easy", "medium", "hard" }.Select(level => TestWorld.Data.Difficulty(level).DisasterPercent));
     }
 
     [Fact]
