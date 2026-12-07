@@ -54,7 +54,7 @@ public sealed partial class VillagerSystem
             poor += store.Slots.IsAlive(slot) && store.Health[slot] < threshold ? 1 : 0;
         }
 
-        int chance = illness.OutbreakPer10000 + (illness.PoorHealthExtraPer10000 * poor / store.Slots.Count);
+        int chance = (illness.OutbreakPer10000 + (illness.PoorHealthExtraPer10000 * poor / store.Slots.Count)) * _outbreakPercent / 100;
         if (_healthRng.NextInt(10000) < chance)
         {
             StartOutbreak(tick);

@@ -568,6 +568,11 @@ public sealed class GameData
                 errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' needs at least one family.");
             }
 
+            if (difficulty.AppetitePercent is < 50 or > 200 || difficulty.OutbreakPercent is < 0 or > 500)
+            {
+                errors.Add($"{DifficultiesFileName}: '{difficulty.Id}' has an appetite outside 50-200 or an outbreak chance outside 0-500.");
+            }
+
             foreach (string resourceId in difficulty.Resources.Keys)
             {
                 if (!resourceIndex.ContainsKey(resourceId))

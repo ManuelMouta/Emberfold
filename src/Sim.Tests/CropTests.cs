@@ -119,7 +119,7 @@ public class CropTests
     [Fact]
     public void GatherersFindSeedsAndTheChoiceReplays()
     {
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(3, 256, 256), "fair", "hard"));
         var bot = new ReferenceBot();
         int found = 0;
         for (int i = 0; i < 4 * simulation.Clock.TicksPerYear; i++) // four years since the maps with lakes and tributaries (task 14.1)

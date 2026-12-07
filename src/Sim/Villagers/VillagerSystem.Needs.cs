@@ -307,6 +307,27 @@ public sealed partial class VillagerSystem
 
     // --- Body --------------------------------------------------------------------
 
+    private int _appetitePercent = 100;
+    private int _outbreakPercent = 100;
+
+    /// <summary>The difficulty's rules for appetite and illness (task 16.1); nothing here is saved.</summary>
+    internal void SetDifficulty(DifficultyDef difficulty)
+    {
+        _appetitePercent = difficulty.AppetitePercent;
+        _outbreakPercent = difficulty.OutbreakPercent;
+    }
+
+    /// <summary>
+    /// The difficulty's appetite as whole ticks: +1 on that share of ticks over
+    /// 100% (a hungrier village), -1 on the share under it. Spread over the
+    /// villagers by slot, so nothing depends on a global tick.
+    /// </summary>
+    private int HungerExtra(int slot, long tick)
+    {
+        int turn = (int)((tick + slot) % 100);
+        return _appetitePercent > 100 ? (turn < _appetitePercent - 100 ? 1 : 0) : (turn < 100 - _appetitePercent ? -1 : 0);
+    }
+
     /// <summary>Hunger, cold and health for one tick; false when the villager died.</summary>
     private bool UpdateNeeds(int slot, long tick)
     {
@@ -317,7 +338,7 @@ public sealed partial class VillagerSystem
         bool inBed = store.FrontKind(slot) == ActionType.Treat;
         if (inBed || store.Fullness[slot] > 0)
         {
-            store.Fullness[slot] -= inBed ? 0 : 1;
+            store.Fullness[slot] = Math.Max(0, store.Fullness[slot] - (inBed ? 0 : 1 + HungerExtra(slot, tick)));
         }
         else if (!EatWhatIsCarried(slot))
         {

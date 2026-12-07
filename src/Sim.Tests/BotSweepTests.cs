@@ -29,7 +29,8 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
         var runs = new List<(string Difficulty, ulong Seed)>();
         foreach (string difficulty in difficulties)
         {
-            for (ulong seed = 1; seed <= (ulong)seeds; seed++)
+            ulong first = ulong.Parse(Environment.GetEnvironmentVariable("B2_BOT_FIRST") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
+            for (ulong seed = first; seed < first + (ulong)seeds; seed++)
             {
                 runs.Add((difficulty, seed));
             }
@@ -385,8 +386,8 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
     private static string Run(string difficulty, ulong seed, int years, bool disasters)
     {
         int size = int.Parse(Environment.GetEnvironmentVariable("B2_BOT_SIZE") ?? "256", System.Globalization.CultureInfo.InvariantCulture);
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, size, size), "fair", difficulty, "Teste", disasters));
-        var bot = new ReferenceBot();
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, size, size), "fair", difficulty, "Teste", disasters, Environment.GetEnvironmentVariable("B2_BOT_PERISHABLE") == "1"));
+        var bot = new ReferenceBot(Enum.Parse<BotSkill>(Environment.GetEnvironmentVariable("B2_BOT_SKILL") ?? "Expert"));
         var causes = new SortedDictionary<string, List<int>>(StringComparer.Ordinal);
         int outbreaks = 0;
         int peak = 0;
@@ -478,6 +479,6 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
 
         bool nomads = simulation.Commands.Log.Any(logged => logged.Command is AcceptNomadsCommand);
         bool traded = simulation.Commands.Log.Any(logged => logged.Command is TradeCommand);
-        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} | {deaths}";
+        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, collapsed {(simulation.Villagers.Store.Slots.Count * 2 < peak ? 1 : 0)} outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} | {deaths}";
     }
 }

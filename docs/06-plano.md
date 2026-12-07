@@ -401,6 +401,16 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 
 **Pronto quando:** na varrição de 8 anos os colapsos por frio e fome descem de forma clara e o contrato de 5 anos não piora em nenhum critério; as mortes por doença descem para a ordem do original; os testes e os percursos de UI passam; as gravações das versões anteriores abrem.
 
+### Fase 16 — Níveis de dificuldade
+
+**Objetivo:** que os três níveis se sintam diferentes. Pedido do utilizador: Fácil, relativamente fácil de manter sem colapsar; Médio, mais difícil, a exigir boas decisões e gestão; Difícil, ainda mais difícil. Até aqui a dificuldade só mudava as condições iniciais, e o bot de referência quase nunca colapsava em nenhuma.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 16.1 | **S** Dois jogadores de referência (perito e médio, `BotSkill`), regras de consumo de comida e de frequência dos surtos por nível, perícia do bot em prever a falta de comida, bandas de equilíbrio por nível | `DifficultyBalanceTests` (30 seeds por nível e jogador, 8 anos): cada nível mais difícil que o anterior e o perito melhor que o médio em todos; bandas de colapso por nível. Varrição de 80 seeds (`B2_BOT_SKILL`, `B2_BOT_FIRST`); `tools/test.sh`; percursos de UI |
+
+**Pronto quando:** o teste de dificuldade passa com margem (as bandas valem também noutras seeds e noutros tamanhos de mapa, com a ordem mantida com desastres ligados); os testes do bot que dependiam de seeds fixas passam em seeds escolhidas de novo; os jogos gravados abrem.
+
 ---
 
 ## Trabalho transversal (em todas as fases)

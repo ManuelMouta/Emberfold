@@ -550,6 +550,15 @@ public sealed record DifficultyDef
 
     /// <summary>Kinds of livestock the village has from the start.</summary>
     public string[] Livestock { get; set; } = [];
+
+    /// <summary>
+    /// How much people eat, in percent (task 16.1): the same meals are needed
+    /// that much more or less often. Above 100 the food runs out sooner.
+    /// </summary>
+    public int AppetitePercent { get; set; } = 100;
+
+    /// <summary>How often illness breaks out, in percent of the base chance (task 16.1).</summary>
+    public int OutbreakPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig

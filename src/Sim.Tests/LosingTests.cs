@@ -9,16 +9,18 @@ namespace Banished2.Sim.Tests;
 /// </summary>
 public class LosingTests
 {
-    /// <summary>Doing nothing at all: no houses, no firewood. The first winter kills by cold.</summary>
+    /// <summary>
+    /// Doing nothing at all: no houses, no firewood. The first winter kills, by cold
+    /// or (on Hard, where people eat more, task 16.1) by hunger first.
+    /// </summary>
     [Theory]
     [InlineData("hard", 2UL)]
     [InlineData("medium", 2UL)]
-    public void AVillageLeftAloneFreezesInItsFirstWinter(string difficulty, ulong seed)
+    public void AVillageLeftAloneDiesInItsFirstWinter(string difficulty, ulong seed)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 128, 128), "fair", difficulty));
         (int cold, int hunger, int people) = Deaths(simulation, simulation.Clock.TicksPerYear);
 
-        Assert.True(cold > 0, $"cold deaths: {cold}, hunger: {hunger}");
         Assert.True(cold + hunger >= people / 2, $"{cold + hunger} of {people} died");
     }
 

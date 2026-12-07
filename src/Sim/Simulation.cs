@@ -54,6 +54,7 @@ public sealed class Simulation
         Buildings = new BuildingStore(data, grid, Navigation);
         Tasks = new TaskBoard(grid);
         Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
+        Villagers.SetDifficulty(data.Difficulty(parameters.DifficultyId));
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
@@ -200,7 +201,7 @@ public sealed class Simulation
     /// </summary>
     internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false, bool perishable = false)
     {
-        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste", disasters, perishable);
+        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "easy", "Teste", disasters, perishable); // Easy has the base rules (task 16.1)
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
         simulation.Ecology.SetCapacityFromMap(grid);
         simulation.Fish.Initialize(grid, fill: true);

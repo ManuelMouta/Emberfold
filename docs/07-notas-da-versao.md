@@ -1,5 +1,10 @@
 # 07 — Notas da versão
 
+## Fase 16 — Níveis de dificuldade, dezembro de 2026
+
+- **Três níveis que se notam:** em Fácil, uma aldeia mantém-se sem grande esforço. Em Médio e em Difícil as pessoas comem mais (40% e 60%) e há mais surtos, por isso é preciso gerir a comida, a lenha e a saúde, e uma aldeia sem boas decisões colapsa. Fácil tem as regras de sempre.
+- **Jogos já gravados** de nível Médio ou Difícil passam a ter estas regras quando são carregados.
+
 ## Fase 15 — Robustez e doenças, dezembro de 2026
 
 - **Pais que não abandonam os filhos:** um pai ou mãe sozinho já não se muda para casar enquanto deixaria em casa um filho pequeno sem ninguém para ir buscar lenha. Antes, essas crianças podiam gelar com o armazém cheio.

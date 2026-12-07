@@ -17,12 +17,23 @@ namespace Banished2.Sim;
 /// gatherer's hut (placed where the bushes are), with two gatherers, then a
 /// barn; once the barn stands, a 56-cell field on the most fertile ground and
 /// a hunting cabin by the closest herd (if one is within 55 cells), with one hunter. Whenever wood or stone runs short it marks more of the closest.
+/// The expert watches the food too (task 16.1): no new homes when food runs low, more fields.
+/// The average player (<see cref="BotSkill.Average"/>) does only the basics.
 /// As the village grows (task 15.1): a forester's lodge once the closest wood is far
 /// (its trees are left to its foresters), no new optional buildings while firewood is
 /// short, and the trades that can wait stopped while it is very short.
 /// </remarks>
 public sealed class ReferenceBot
 {
+    private readonly BotSkill _skill;
+
+    /// <param name="skill">
+    /// How well it plays (task 16.1): the yardstick for the difficulty levels.
+    /// The expert is the plan described above; the others are what a less careful
+    /// player does.
+    /// </param>
+    public ReferenceBot(BotSkill skill = BotSkill.Expert) => _skill = skill;
+
     private const int GatherRadius = 40;
     private const int StockpileSize = 6;
     private const int Gatherers = 2;
@@ -79,6 +90,9 @@ public sealed class ReferenceBot
     private const int ForesterFromPeople = 12;
     private const int PeoplePerForester = 40;
     private const int MaxForesters = 3;
+    private const int FoodPerPersonToGrow = 100; // food put by per person before a new home
+    private const int FoodPerPersonLow = 200; // below it, more fields than the village's size calls for
+    private const int ExtraFieldsWhenShort = 2;
     private const int ForestFarAway = 30; // cells from the village to the closest tree not a forester's
     private const int FirewoodPerPersonToBuild = 6; // a winter's firewood and some to spare, before new buildings
     private const int FirewoodPerPersonCritical = 3; // below it, trades that can wait stop
@@ -172,8 +186,13 @@ public sealed class ReferenceBot
         // Very short: the trades that can wait stop too, and their people labour.
         // Each lasts until there is a fifth more, so it does not flicker.
         int firewood = buildings.TotalStock(simulation.Data.Resource("firewood").Index);
-        _woodShort = firewood < Math.Max(LowFirewood, people * FirewoodPerPersonToBuild * (_woodShort ? 6 : 5) / 5);
-        _woodCritical = firewood < Math.Max(LowFirewood, people * FirewoodPerPersonCritical * (_woodCritical ? 6 : 5) / 5);
+        bool foresight = _skill == BotSkill.Expert; // the others do not watch the firewood until it is gone
+        _woodShort = foresight && firewood < Math.Max(LowFirewood, people * FirewoodPerPersonToBuild * (_woodShort ? 6 : 5) / 5);
+        _woodCritical = foresight && firewood < Math.Max(LowFirewood, people * FirewoodPerPersonCritical * (_woodCritical ? 6 : 5) / 5);
+
+        // Food put by per person (the expert only): below a level no new home, since an
+        // empty house is what lets a new family form, and more fields than the size calls for.
+        int foodPerPerson = foresight ? FoodStock(simulation) / Math.Max(1, people) : int.MaxValue;
         int emptyHouses = 0;
         int houseSites = 0;
         for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
@@ -188,6 +207,7 @@ public sealed class ReferenceBot
         // Phase 12: with a town hall, homes kept ready for nomads too.
         bool townHall = Count(simulation, b => b.IsTownHall, finishedOnly: true) > 0;
         if (emptyHouses + houseSites < (townHall ? SpareHousesForNomads : 1) && houseSites == 0
+            && (_stage < 4 || foodPerPerson >= FoodPerPersonToGrow)
             && Count(simulation, b => b.IsHouse, finishedOnly: false) < (townHall ? MaxHousesWithNomads : MaxHouses))
         {
             // Phase 9: of stone once there is a quarry and stone and iron to spare.
@@ -203,13 +223,13 @@ public sealed class ReferenceBot
 
         // After the first fire, like a player: wells near everything that can catch fire.
         _sawFire |= simulation.Fire.Count > 0;
-        if (_sawFire && _stage >= 2)
+        if (_sawFire && _stage >= 2 && _skill == BotSkill.Expert)
         {
             PlaceWells(simulation);
         }
 
         if (_stage >= 4
-            && Count(simulation, b => b.IsField, finishedOnly: false) < 1 + (people / PeoplePerField)
+            && Count(simulation, b => b.IsField, finishedOnly: false) < 1 + (people / PeoplePerField) + (foodPerPerson < FoodPerPersonLow ? ExtraFieldsWhenShort : 0)
             && Count(simulation, b => b.IsField, finishedOnly: false) == Count(simulation, b => b.IsField, finishedOnly: true))
         {
             PlaceField(simulation, []);
@@ -224,10 +244,20 @@ public sealed class ReferenceBot
             }
         }
 
-        if (_stage >= 4) // the barn is up (a hunting cabin may never come: no herd within reach)
+        if (_stage >= 4 && _skill == BotSkill.Expert) // the barn is up (a hunting cabin may never come: no herd within reach)
         {
             AddVariety(simulation, people);
             TradeWithMerchants(simulation, people);
+        }
+        else if (_stage >= 4)
+        {
+            // The basics: another wood cutter as the village grows.
+            int cutters = Count(simulation, b => b.Id == "wood_cutter", finishedOnly: false);
+            if (people >= SecondWoodCutterFromPeople + ((cutters - 1) * PeoplePerExtraWoodCutter)
+                && cutters == Count(simulation, b => b.Id == "wood_cutter", finishedOnly: true))
+            {
+                Place(simulation, "wood_cutter", 0, 0, 6, 30, []);
+            }
         }
 
         // Another barn when the barns are nearly full (food would otherwise leave
@@ -240,6 +270,11 @@ public sealed class ReferenceBot
 
         // Phase 9: iron ore around the village is gathered too, for the tailor and stone houses.
         // When iron runs low and the marked ore is gone, the next ring out is marked.
+        if (_skill != BotSkill.Expert)
+        {
+            return;
+        }
+
         bool lowIron = buildings.TotalStock(simulation.Data.Resource("iron").Index) < LowIron
             && simulation.Clock.Tick - _ironMarkedAt > (long)simulation.Clock.TicksPerYear / 2;
         if (_stage >= 4 && people >= QuarryFromPeople && (!_ironMarked || (lowIron && _ironRadius < IronRadiusMax)))
@@ -252,6 +287,18 @@ public sealed class ReferenceBot
             simulation.Commands.Enqueue(new MarkGatherCommand(cx - _ironRadius, cy - _ironRadius, cx + _ironRadius, cy + _ironRadius, GatherFilter.Iron));
             _ironMarked = true;
         }
+    }
+
+    private static int FoodStock(Simulation simulation)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        int food = 0;
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
+        {
+            food += buildings.Slots.IsAlive(b) ? buildings.AmountOfCategory(b, ResourceCategory.Food) : 0;
+        }
+
+        return food;
     }
 
     /// <summary>True when every finished barn has less than a tenth of its room free.</summary>

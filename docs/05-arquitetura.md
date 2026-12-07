@@ -567,6 +567,36 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Efeito medido** (120 aldeias): no contrato de 5 anos, aldeias com algum critério em falta 54 → 48, com mortes de frio ou fome 5 → 1; em 8 anos, colapsos 7 → 5, mortes de frio e fome 296 → 226, mortes por doença 155 → 174, câmara em 98 (era 97) e nómadas em 46 (eram 52).
 - **Seeds dos testes escolhidas de novo:** corrida de 5 anos em Difícil 10 → 7; posto de comércio em Difícil 7 → 9; determinismo da Fase 11 em Fácil 12 → 2.
 
+### D38 — Os três níveis de dificuldade (tarefa 16.1)
+
+- **Pedido do utilizador:** Fácil, relativamente fácil de manter sem colapsar; Médio, mais difícil e a exigir boas decisões e gestão; Difícil, ainda mais difícil. E, antes: é um jogo, a aldeia deve poder colapsar se não se tomarem decisões acertadas.
+- **Ponto de partida medido** (80 aldeias por nível, 8 anos, bot perito): quase nenhuma colapsava, nem em Difícil (menos de 5%). A dificuldade só mudava as condições iniciais (Difícil usa os valores do original; Fácil e Médio são nossos), e depois do início o jogo era igual nos três níveis.
+- **Dois jogadores de referência** (`BotSkill`, em `ReferenceBot`): o **perito** é o plano completo (variedade de comida, comércio, florestador, lenha prevista, poços, câmara e nómadas), com mais uma perícia nova, prever a falta de comida (abaixo de 100 de comida por pessoa não faz casas novas, abaixo de 200 faz mais 2 campos). O **médio** é o jogador que trata do básico mas não gere a comida, a saúde nem a lenha: casas para as famílias novas, campos e recolectores à medida que a aldeia cresce, lenhadores, celeiros, e nada mais (sem variedade de comida, tecido, saúde, comércio, poços nem florestador). Cada nível tem de ser mais difícil para os dois, e o perito tem de se dar melhor do que o médio.
+- **Regras por nível** (`difficulties.jsonc`; nossas, o original não tem nenhuma): quanto se come (`appetitePercent`, o consumo de comida de cada pessoa, em percentagem) e a frequência dos surtos (`outbreakPercent`). Os valores foram afinados com a varrição (`B2_BOT_SKILL`, `B2_BOT_FIRST`, `B2_BOT_SIZE`, `B2_BOT_SWEEP_DISASTERS`, `B2_BOT_PERISHABLE`):
+
+  | Nível | Consumo | Surtos |
+  |---|---|---|
+  | Fácil | 100% | 100% |
+  | Médio | 140% | 180% |
+  | Difícil | 160% | 220% |
+
+  Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
+- **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
+- **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
+
+  | Nível | Perito: colapsos / população | Médio: colapsos / população |
+  |---|---|---|
+  | Fácil | 0% / 107 (102) | 5–7% / 74 |
+  | Médio | 10–17% / 68 (63) | 50–52% / 37 (33) |
+  | Difícil | 37–40% / 40 (37) | 47–60% / 24 (23) |
+
+  Entre parêntesis, a segunda amostra de 40 seeds (41 a 80), que não serviu para afinar. No mapa grande (512, 16 seeds) a ordem mantém-se. Com os desastres ligados, todos os níveis pioram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
+- **Limitação:** em colapsos, Difícil e Médio parecem iguais para o jogador médio (cerca de metade das aldeias nos dois). A diferença está na dimensão da aldeia (24 contra 37 pessoas) e na gravidade (22% contra 17% ficam abaixo de um quarto do pico). Isto vem de o consumo ser o fator que decide: para lá de certo ponto a fome apanha os dois jogadores. O perito é que fica claramente à frente em todos os níveis.
+- **Teste** (`DifficultyBalanceTests`): 30 seeds por nível e por jogador, 8 anos, em paralelo (cerca de 40 segundos, o teste mais pesado do conjunto). Verifica a ordem entre níveis, a ordem entre jogadores e bandas de colapso e de população com margem. Substitui, na prática, a exigência de zero mortes de fome em seeds fixas para dizer que o nível está certo; os testes fixos de 5 anos continuam e usam seeds em que o perito sobrevive.
+- **Testes revistos:** seeds escolhidas de novo na corrida de 5 anos em Médio com comida perecível (4 → 5), na câmara em Médio (4 → 15), no posto de comércio em Difícil (9 → 13) e na procura de sementes em Difícil (2 → 3). O teste "aldeia deixada sozinha" passa a aceitar a fome como causa (em Difícil comem mais e a fome chega antes do frio).
+- **Jogos já gravados:** não há estado novo, mas as regras vêm do nível guardado, por isso um jogo Médio ou Difícil já gravado passa a comer mais e a ter mais surtos quando é carregado.
+- **Decisões nossas, para o utilizador confirmar:** os percentuais (100/140/160 de consumo e 100/180/220 de surtos), as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. Por mostrar: o ecrã de jogo novo diz só o nome e as famílias de cada nível, não diz que Médio e Difícil comem mais.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -724,3 +754,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |
 | 2026-12-07 | Tarefa 15.2: contágio das doenças de 15–60% para 3–30% (33 → 10 infetados por surto, 539 → 155 mortes em 120 aldeias de 8 anos), comer ao lume, seeds de cinco testes escolhidas de novo (D36). Fase 15 concluída. |
 | 2026-12-07 | Tarefa 15.3: árvores adultas em cerca de 3 anos em vez de 4,5 (D37). |
+| 2026-12-07 | Tarefa 16.1: três níveis de dificuldade com regras de consumo e de surtos, dois jogadores de referência, teste de dificuldade (D38). |
