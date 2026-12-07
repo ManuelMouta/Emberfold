@@ -100,6 +100,12 @@ public static class NewGameScreen
         OptionButton difficulty = Ui.Options(
             data.Difficulties.Select(d => Texts.DifficultyOption(Lang.Name(d), d.Families)),
             IndexOf(data.Difficulties.Select(d => d.Id), "medium"));
+        Label difficultyInfo = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
+        difficultyInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        difficultyInfo.CustomMinimumSize = new Vector2(360, 0);
+        void ShowDifficulty(long index) => difficultyInfo.Text = Texts.DifficultyDescription(data.Difficulties[(int)index], data);
+        difficulty.ItemSelected += ShowDifficulty;
+        ShowDifficulty(difficulty.Selected);
         OptionButton disasters = Ui.Options([Texts.DisastersOn, Texts.DisastersOff]);
         OptionButton perishable = Ui.Options([Texts.PerishableOn, Texts.PerishableOff]);
 
@@ -143,7 +149,13 @@ public static class NewGameScreen
             Ui.HBox(10, Ui.Button(Texts.Back, host.ShowMainMenu, 150), Ui.Button(Texts.NewGameStart, Start, 150)));
         form.CustomMinimumSize = new Vector2(420, 0);
 
-        root.AddChild(Ui.Centered(Ui.Panel(form, GameTheme.PanelStyle(padding: 24))));
+        // What the chosen level means sits beside the form, so the form keeps its height.
+        VBoxContainer info = Ui.VBox(10, Ui.Label(Texts.NewGameDifficulty, GameTheme.FontSize, GameTheme.Accent), difficultyInfo);
+        PanelContainer infoPanel = Ui.Panel(info, GameTheme.PanelStyle(padding: 24));
+        infoPanel.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        HBoxContainer columns = Ui.HBox(16, Ui.Panel(form, GameTheme.PanelStyle(padding: 24)), infoPanel);
+        columns.Alignment = BoxContainer.AlignmentMode.Center;
+        root.AddChild(Ui.Centered(columns));
         name.CallDeferred(Control.MethodName.GrabFocus);
         return root;
     }

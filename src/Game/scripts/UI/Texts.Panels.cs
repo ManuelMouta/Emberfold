@@ -1,5 +1,6 @@
 using Banished2.Sim.Buildings;
 using Banished2.Sim.Climate;
+using Banished2.Sim.Data;
 using Banished2.Sim.World;
 
 namespace Banished2.Game.UI;
@@ -64,6 +65,42 @@ public static partial class Texts
     public static string LoadError => Lang.T("error.load");
 
     public static string DifficultyOption(string name, int families) => Lang.F("newGame.difficultyOption", name, families);
+
+    /// <summary>
+    /// What a difficulty level means (task 16.2): its description, then the start it gives
+    /// (people, stock, what is built, seeds and animals) and the rules it changes, all read from the data.
+    /// </summary>
+    public static string DifficultyDescription(DifficultyDef difficulty, GameData data)
+    {
+        int food = 0;
+        foreach ((string id, int amount) in difficulty.Resources)
+        {
+            food += data.Resource(id).Category == ResourceCategory.Food ? amount : 0;
+        }
+
+        var built = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (string id in difficulty.Buildings)
+        {
+            string name = Lang.Name(data.Building(id));
+            built[name] = built.GetValueOrDefault(name) + 1;
+        }
+
+        string buildings = built.Count == 0
+            ? Lang.T("newGame.difficultyNothingBuilt")
+            : string.Join(", ", built.Select(b => b.Value > 1 ? Lang.F("newGame.difficultyCount", b.Key, b.Value) : b.Key));
+        string rules = difficulty.AppetitePercent == 100 && difficulty.OutbreakPercent == 100
+            ? Lang.T("newGame.difficultyRulesBase")
+            : Lang.F("newGame.difficultyRules", difficulty.AppetitePercent, difficulty.OutbreakPercent);
+
+        return string.Join(
+            "\n",
+            Lang.Description(difficulty),
+            Lang.F("newGame.difficultyPeople", difficulty.Families, difficulty.Children),
+            Lang.F("newGame.difficultyStock", food, difficulty.Resources.GetValueOrDefault("firewood"), difficulty.Resources.GetValueOrDefault("hide_coat")),
+            Lang.F("newGame.difficultyBuilt", buildings),
+            Lang.F("newGame.difficultySeeds", difficulty.Seeds.Length, difficulty.Saplings.Length, difficulty.Livestock.Length),
+            rules);
+    }
 
     public static string ContinueTooltip(string village, int year) => Lang.F("menu.continueTooltip", village, year);
 

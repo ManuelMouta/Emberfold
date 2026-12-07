@@ -37,7 +37,10 @@ public partial class LanguageTests
             .Concat(data.Buildings.Select(b => (b.Id, b.NameEn)))
             .Concat(data.Config.Disease.Diseases.Select(d => (d.Id, d.NameEn)))
             .Concat(data.Config.Achievements.Select(a => (a.Id, a.NameEn)))
-            .Concat(data.Config.Achievements.Select(a => (a.Id, a.DescriptionEn)));
+            .Concat(data.Config.Achievements.Select(a => (a.Id, a.DescriptionEn)))
+            .Concat(data.Difficulties.Select(d => (d.Id, d.NameEn)))
+            .Concat(data.Difficulties.Select(d => (d.Id + " description", d.Description)))
+            .Concat(data.Difficulties.Select(d => (d.Id + " description (English)", d.DescriptionEn)));
         Assert.Empty(names.Where(n => string.IsNullOrWhiteSpace(n.Name)).Select(n => n.Id));
     }
 

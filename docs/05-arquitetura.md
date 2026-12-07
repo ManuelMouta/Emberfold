@@ -595,7 +595,12 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Teste** (`DifficultyBalanceTests`): 30 seeds por nível e por jogador, 8 anos, em paralelo (cerca de 40 segundos, o teste mais pesado do conjunto). Verifica a ordem entre níveis, a ordem entre jogadores e bandas de colapso e de população com margem. Substitui, na prática, a exigência de zero mortes de fome em seeds fixas para dizer que o nível está certo; os testes fixos de 5 anos continuam e usam seeds em que o perito sobrevive.
 - **Testes revistos:** seeds escolhidas de novo na corrida de 5 anos em Médio com comida perecível (4 → 5), na câmara em Médio (4 → 15), no posto de comércio em Difícil (9 → 13) e na procura de sementes em Difícil (2 → 3). O teste "aldeia deixada sozinha" passa a aceitar a fome como causa (em Difícil comem mais e a fome chega antes do frio).
 - **Jogos já gravados:** não há estado novo, mas as regras vêm do nível guardado, por isso um jogo Médio ou Difícil já gravado passa a comer mais e a ter mais surtos quando é carregado.
-- **Decisões nossas, para o utilizador confirmar:** os percentuais (100/140/160 de consumo e 100/180/220 de surtos), as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. Por mostrar: o ecrã de jogo novo diz só o nome e as famílias de cada nível, não diz que Médio e Difícil comem mais.
+- **Decisões nossas, para o utilizador confirmar:** os percentuais (100/140/160 de consumo e 100/180/220 de surtos), as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. O ecrã de jogo novo descreve os níveis e as regras que mudam (D39).
+
+### D39 — Descrição dos níveis no ecrã de jogo novo (tarefa 16.2)
+
+- Ao lado do formulário (um segundo painel, para o formulário não crescer além do ecrã) aparece a descrição do nível escolhido, atualizada ao mudar a escolha. Tem uma frase escrita à mão por nível (`description` e `descriptionEn` em `difficulties.jsonc`) e, a seguir, linhas geradas a partir dos dados: famílias e crianças, comida, lenha e casacos, o que já está construído, sementes, árvores de fruto e tipos de animais, e as regras do nível (consumo e surtos). Assim os números nunca ficam desatualizados em relação aos dados.
+- Os textos fixos estão em `locale/*.jsonc` (`newGame.difficulty*`), e as frases por nível nos dados, como as das conquistas. O teste das línguas verifica que cada nível tem nome e descrição nas duas.
 
 ## 4. Orçamentos de desempenho
 
@@ -755,3 +760,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 15.2: contágio das doenças de 15–60% para 3–30% (33 → 10 infetados por surto, 539 → 155 mortes em 120 aldeias de 8 anos), comer ao lume, seeds de cinco testes escolhidas de novo (D36). Fase 15 concluída. |
 | 2026-12-07 | Tarefa 15.3: árvores adultas em cerca de 3 anos em vez de 4,5 (D37). |
 | 2026-12-07 | Tarefa 16.1: três níveis de dificuldade com regras de consumo e de surtos, dois jogadores de referência, teste de dificuldade (D38). |
+| 2026-12-07 | Tarefa 16.2: descrição dos níveis no ecrã de jogo novo (D39). |

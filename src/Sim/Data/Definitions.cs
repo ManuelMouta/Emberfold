@@ -551,6 +551,11 @@ public sealed record DifficultyDef
     /// <summary>Kinds of livestock the village has from the start.</summary>
     public string[] Livestock { get; set; } = [];
 
+    /// <summary>What the level is like, in a sentence or two, shown in the new-game screen (task 16.2).</summary>
+    public string Description { get; set; } = string.Empty;
+
+    public string DescriptionEn { get; set; } = string.Empty;
+
     /// <summary>
     /// How much people eat, in percent (task 16.1): the same meals are needed
     /// that much more or less often. Above 100 the food runs out sooner.

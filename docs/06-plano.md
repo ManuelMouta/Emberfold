@@ -408,6 +408,8 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 | # | Tarefa | Verificação |
 |---|---|---|
 | 16.1 | **S** Dois jogadores de referência (perito e médio, `BotSkill`), regras de consumo de comida e de frequência dos surtos por nível, perícia do bot em prever a falta de comida, bandas de equilíbrio por nível | `DifficultyBalanceTests` (30 seeds por nível e jogador, 8 anos): cada nível mais difícil que o anterior e o perito melhor que o médio em todos; bandas de colapso por nível. Varrição de 80 seeds (`B2_BOT_SKILL`, `B2_BOT_FIRST`); `tools/test.sh`; percursos de UI |
+| 16.2 | **J** Descrição dos níveis no ecrã de jogo novo: texto de cada nível (nos dados, nas duas línguas), o arranque que dá (pessoas, provisões, edifícios, sementes, animais) e as regras que muda, lidos dos dados; painel ao lado do formulário | Captura `menu-novo-jogo` nas duas línguas; teste de que todos os níveis têm descrição nas duas línguas |
+
 
 **Pronto quando:** o teste de dificuldade passa com margem (as bandas valem também noutras seeds e noutros tamanhos de mapa, com a ordem mantida com desastres ligados); os testes do bot que dependiam de seeds fixas passam em seeds escolhidas de novo; os jogos gravados abrem.
 

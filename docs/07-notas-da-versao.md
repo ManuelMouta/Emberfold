@@ -4,6 +4,7 @@
 
 - **Três níveis que se notam:** em Fácil, uma aldeia mantém-se sem grande esforço. Em Médio e em Difícil as pessoas comem mais (40% e 60%) e há mais surtos, por isso é preciso gerir a comida, a lenha e a saúde, e uma aldeia sem boas decisões colapsa. Fácil tem as regras de sempre.
 - **Jogos já gravados** de nível Médio ou Difícil passam a ter estas regras quando são carregados.
+- **Descrição dos níveis:** o ecrã de jogo novo mostra, ao lado do formulário, o que cada nível dá e as regras que muda.
 
 ## Fase 15 — Robustez e doenças, dezembro de 2026
 
