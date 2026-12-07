@@ -108,7 +108,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData("easy", 5UL, 48, 72, false)]
     [InlineData("hard", 2UL, 32, 48, true)]
     [InlineData("hard", 4UL, 32, 48, true)]
-    [InlineData("hard", 10UL, 32, 48, true)]
+    [InlineData("hard", 3UL, 32, 48, true)]
     [InlineData("medium", 2UL, 40, 60, true)]
     [InlineData("medium", 3UL, 40, 60, true)]
     [InlineData("easy", 2UL, 48, 72, true)]

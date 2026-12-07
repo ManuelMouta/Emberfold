@@ -578,11 +578,11 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   |---|---|---|
   | Fácil | 100% | 100% |
   | Médio | 120% | 150% |
-  | Difícil | 150% | 220% |
+  | Difícil | 140% | 220% |
 
   Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
 - **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
-- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%**, com Difícil subido a pedido para **150% e 220%** (com 140% e 200% o jogador médio colapsava em 22% das aldeias em Difícil e 14% em Médio; agora 38% e 14%) (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
+- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%**, com Difícil subido a pedido para 150% e 220% e depois, a pedido, o consumo de Difícil baixado outra vez para **140%** (surtos 220%) (com 140% e 200% o jogador médio colapsava em 22% das aldeias em Difícil e 14% em Médio; agora 38% e 14%) (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
 - **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
 
   | Nível | Perito: colapsos / população | Médio: colapsos / população |
