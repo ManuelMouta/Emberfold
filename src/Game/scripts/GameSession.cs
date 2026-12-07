@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Banished2.Game.UI;
 using Banished2.Sim;
+using Banished2.Sim.Data;
 using Banished2.Sim.World;
 using Godot;
 
@@ -77,6 +78,8 @@ public partial class GameSession : Node3D
     public bool DebugVisible => _ui.DebugVisible;
 
     public bool StatisticsVisible => _ui.StatisticsVisible;
+
+    public bool AchievementsVisible => _ui.AchievementsVisible;
 
     public bool TradeVisible => _ui.TradeVisible;
 
@@ -327,6 +330,10 @@ public partial class GameSession : Node3D
             {
                 _ui.ToggleStatistics();
             }
+            else if (_ui.AchievementsVisible)
+            {
+                _ui.ToggleAchievements();
+            }
             else if (_ui.TownHallVisible)
             {
                 _ui.HideTownHall();
@@ -384,6 +391,10 @@ public partial class GameSession : Node3D
         else if (@event.IsActionPressed(InputActions.ToggleStatistics))
         {
             _ui.ToggleStatistics();
+        }
+        else if (@event.IsActionPressed(InputActions.ToggleAchievements))
+        {
+            _ui.ToggleAchievements();
         }
         else if (@event.IsActionPressed(InputActions.QuickSave))
         {
@@ -546,6 +557,15 @@ public partial class GameSession : Node3D
                 case SimEventType.BuildingCompleted when simEvent.A >= 0:
                     _ui.Notify(UI.Texts.Completed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;
+
+                // Optional goals (task 14.3): the notice, and the profile keeps the win (no save holds it).
+                case SimEventType.AchievementWon:
+                {
+                    AchievementDef achievement = Simulation.Achievements.Def(simEvent.A);
+                    GameSettings.Current.RecordAchievement(achievement.Id);
+                    _ui.Notify(UI.Texts.AchievementWon(Lang.Name(achievement)), toast: true);
+                    break;
+                }
 
                 // Disasters (task 13.4). A fire starts the alarm bell (task 14.2), at most once every few seconds: fires spread.
                 case SimEventType.FireStarted:

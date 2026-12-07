@@ -44,7 +44,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 29;
+    public const int Version = 30;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -128,6 +128,7 @@ public static class SaveGame
             simulation.Fire.Write(writer);
             simulation.Tornado.Write(writer);
             simulation.Blight.Write(writer);
+            simulation.Achievements.Write(writer);
         }
 
         var summary = new SaveSummary(
@@ -256,6 +257,11 @@ public static class SaveGame
             if (version >= 29)
             {
                 simulation.Blight.Read(reader);
+            }
+
+            if (version >= 30)
+            {
+                simulation.Achievements.Read(reader);
             }
 
             grid.GetLayers().ReadFrom(zlib);

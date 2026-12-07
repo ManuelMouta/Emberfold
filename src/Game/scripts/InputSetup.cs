@@ -38,6 +38,7 @@ public static class InputActions
     public const string ToggleProfessions = "view_toggle_professions";
     public const string ToggleEventLog = "view_toggle_event_log";
     public const string ToggleStatistics = "view_toggle_statistics";
+    public const string ToggleAchievements = "view_toggle_achievements";
     public const string ToggleHelp = "view_toggle_help";
 
     /// <summary>Registers the default bindings of actions that have none. Safe to call more than once.</summary>
@@ -72,6 +73,7 @@ public static class InputActions
         Add(ToggleProfessions, Key.J);
         Add(ToggleEventLog, Key.L);
         Add(ToggleStatistics, Key.K);
+        Add(ToggleAchievements, Key.C);
         Add(ToggleHelp, Key.F1);
     }
 

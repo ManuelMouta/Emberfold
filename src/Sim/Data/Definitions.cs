@@ -1466,6 +1466,99 @@ public sealed record MarketConfig
     public int WeightPerGood { get; set; } = 250;
 }
 
+/// <summary>What an achievement asks for (task 14.3). Written by name in the data.</summary>
+public enum AchievementKind
+{
+    /// <summary>At least Count people, from year FromYear, never having built the NeverBuilt buildings.</summary>
+    Population = 0,
+
+    /// <summary>Count nomads taken in, in all.</summary>
+    NomadsJoined = 1,
+
+    /// <summary>Goods worth Count traded at the trading posts, in all.</summary>
+    TradedValue = 2,
+
+    /// <summary>Every crop, fruit tree and animal known.</summary>
+    KnowsEverything = 3,
+
+    /// <summary>Needs: animals by id (cow, sheep, chicken), in the pastures at once.</summary>
+    Animals = 4,
+
+    /// <summary>Needs: finished buildings by id, at once.</summary>
+    Buildings = 5,
+
+    /// <summary>Count cells of stone road.</summary>
+    StoneRoads = 6,
+
+    /// <summary>Needs: stock by resource id, or by category (Food, Clothing, Tool...), at once.</summary>
+    Stock = 7,
+
+    /// <summary>Count graves in the cemeteries.</summary>
+    Graves = 8,
+
+    /// <summary>Average health of at least Percent for Years, with MinPeople or more.</summary>
+    HealthyYears = 9,
+
+    /// <summary>Average happiness of at least Percent for Years, with MinPeople or more.</summary>
+    HappyYears = 10,
+
+    /// <summary>Every profession with someone in it for Years, with MinPeople or more.</summary>
+    AllProfessionsYears = 11,
+
+    /// <summary>Count adults fully schooled, for Years.</summary>
+    EducatedYears = 12,
+
+    /// <summary>Count people wearing a warm coat, for Years.</summary>
+    WarmCoatYears = 13,
+
+    /// <summary>Count people or more for Years, on a map of MapSize, Style and Climate.</summary>
+    SurviveYears = 14,
+}
+
+/// <summary>An amount of something an achievement needs.</summary>
+public sealed record AchievementNeed
+{
+    public required string Id { get; init; }
+
+    public required int Count { get; init; }
+}
+
+/// <summary>An optional goal from the original's achievements (task 14.3). No effect on the game.</summary>
+public sealed record AchievementDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    public required string Description { get; init; }
+
+    public required string DescriptionEn { get; init; }
+
+    public required AchievementKind Kind { get; init; }
+
+    public int Count { get; set; }
+
+    public int Years { get; set; }
+
+    public int MinPeople { get; set; }
+
+    public int Percent { get; set; }
+
+    public int FromYear { get; set; }
+
+    public AchievementNeed[] Needs { get; set; } = [];
+
+    public string[] NeverBuilt { get; set; } = [];
+
+    public string? MapSize { get; set; }
+
+    public string? Style { get; set; }
+
+    public string? Climate { get; set; }
+}
+
 /// <summary>A map size offered when starting a game (task 14.1). Square maps, a multiple of the chunk size.</summary>
 public sealed record MapSizeDef
 {
@@ -1483,6 +1576,9 @@ public sealed record SimConfig
 {
     /// <summary>The map sizes of the new-game screen, smallest first.</summary>
     public MapSizeDef[] MapSizes { get; set; } = [];
+
+    /// <summary>Optional goals (task 14.3). Append only: saves keep them by position.</summary>
+    public AchievementDef[] Achievements { get; set; } = [];
 
     public MarketConfig Market { get; set; } = new();
 

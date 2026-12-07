@@ -134,6 +134,8 @@ public sealed class GameData
 
     public ResourceDef Resource(string id) => _resourcesById[id];
 
+    public bool HasResource(string id) => _resourcesById.ContainsKey(id);
+
     public BuildingDef Building(string id) => _buildingsById[id];
 
     public ClimateDef Climate(string id) => _climatesById[id];
@@ -221,6 +223,32 @@ public sealed class GameData
         if (config.MapSizes.Length == 0)
         {
             errors.Add($"{ConfigFile}: mapSizes must list at least one size.");
+        }
+
+        foreach (AchievementDef achievement in config.Achievements)
+        {
+            foreach (string id in achievement.NeverBuilt)
+            {
+                if (!buildings.Any(b => b.Id == id))
+                {
+                    errors.Add($"{ConfigFile}: achievement '{achievement.Id}' names '{id}', which is not a building.");
+                }
+            }
+
+            foreach (AchievementNeed need in achievement.Needs)
+            {
+                bool known = achievement.Kind switch
+                {
+                    AchievementKind.Buildings => buildings.Any(b => b.Id == need.Id),
+                    AchievementKind.Animals => config.Livestock.Animals.Any(a => a.Id == need.Id),
+                    AchievementKind.Stock => resources.Any(r => r.Id == need.Id) || Enum.TryParse<ResourceCategory>(need.Id, out _),
+                    _ => false,
+                };
+                if (!known)
+                {
+                    errors.Add($"{ConfigFile}: achievement '{achievement.Id}' needs '{need.Id}', which it does not know.");
+                }
+            }
         }
 
         foreach (MapSizeDef size in config.MapSizes)

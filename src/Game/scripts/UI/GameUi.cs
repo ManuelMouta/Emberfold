@@ -59,6 +59,7 @@ public partial class GameUi : CanvasLayer
     private EventLog _log = null!;
     private HelpPanel _help = null!;
     private StatisticsPanel _statistics = null!;
+    private AchievementsPanel _achievements = null!;
     private TradePanel _trade = null!;
     private TownHallPanel _townHall = null!;
     private int _warnedFirewood = -1;
@@ -76,6 +77,7 @@ public partial class GameUi : CanvasLayer
     public void ToggleHelp()
     {
         _statistics.Hide();
+        _achievements.Hide();
         _help.Toggle();
     }
 
@@ -84,10 +86,21 @@ public partial class GameUi : CanvasLayer
     public void ToggleStatistics()
     {
         _help.Hide();
+        _achievements.Hide();
         _statistics.Toggle();
     }
 
     public bool StatisticsVisible => _statistics.Visible;
+
+    /// <summary>The achievements window (task 14.3).</summary>
+    public void ToggleAchievements()
+    {
+        _help.Hide();
+        _statistics.Hide();
+        _achievements.Toggle();
+    }
+
+    public bool AchievementsVisible => _achievements.Visible;
 
     /// <summary>The trade window of a trading post (task 11.4).</summary>
     public TradePanel Trade => _trade;
@@ -98,6 +111,7 @@ public partial class GameUi : CanvasLayer
     {
         _help.Hide();
         _statistics.Hide();
+        _achievements.Hide();
         _townHall.Hide();
         _trade.Show(post);
     }
@@ -113,6 +127,7 @@ public partial class GameUi : CanvasLayer
     {
         _help.Hide();
         _statistics.Hide();
+        _achievements.Hide();
         _trade.Hide();
         _townHall.Show(hall);
     }
@@ -149,7 +164,9 @@ public partial class GameUi : CanvasLayer
         _overlayPanel.Visible = false;
         Button professions = Ui.Button(Texts.ProfessionsTitle, ToggleProfessions);
         professions.FocusMode = Control.FocusModeEnum.None;
-        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions)), _overlayPanel);
+        Button achievements = Ui.Button(Texts.AchievementsButton, ToggleAchievements);
+        achievements.FocusMode = Control.FocusModeEnum.None;
+        VBoxContainer top = Ui.VBox(6, Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, achievements)), _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(top, Control.LayoutPreset.CenterTop, 12));
 
@@ -171,6 +188,8 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_help.Root));
         _statistics = new StatisticsPanel(session.Simulation, ToggleStatistics);
         root.AddChild(Ui.Centered(_statistics.Root));
+        _achievements = new AchievementsPanel(session.Simulation, ToggleAchievements);
+        root.AddChild(Ui.Centered(_achievements.Root));
         _trade = new TradePanel(session.Simulation);
         root.AddChild(Ui.Centered(_trade.Root));
         _townHall = new TownHallPanel(session.Simulation);
@@ -253,6 +272,7 @@ public partial class GameUi : CanvasLayer
         RefreshCell();
         _help.Refresh();
         _statistics.Refresh();
+        _achievements.Refresh();
         _trade.Refresh();
         _townHall.Refresh();
         if (_debugPanel.Visible)

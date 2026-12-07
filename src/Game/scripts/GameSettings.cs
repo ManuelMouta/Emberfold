@@ -42,6 +42,12 @@ public sealed class GameSettings
     /// <summary>Physical key codes per action, for the actions the player rebound.</summary>
     public Dictionary<string, long[]> Keys { get; } = [];
 
+    /// <summary>
+    /// The achievements won in any game (task 14.3), by id. Kept here, in the player's profile, never in a save,
+    /// so that a new village can show what was won before. Automated runs keep it in their own file.
+    /// </summary>
+    public HashSet<string> WonAchievements { get; } = [];
+
     /// <summary>Reads the settings file (missing or damaged: defaults) and applies it.</summary>
     public static void Load(Viewport viewport)
     {
@@ -56,6 +62,14 @@ public sealed class GameSettings
             for (int bus = 0; bus < settings.Volumes.Length; bus++)
             {
                 settings.Volumes[bus] = Math.Clamp((float)file.GetValue("audio", ((AudioBus)bus).ToString(), settings.Volumes[bus]), 0f, 1f);
+            }
+
+            if (file.HasSection("achievements"))
+            {
+                foreach (string id in file.GetSectionKeys("achievements"))
+                {
+                    settings.WonAchievements.Add(id);
+                }
             }
 
             if (file.HasSection("keys"))
@@ -99,7 +113,21 @@ public sealed class GameSettings
             file.SetValue("keys", action, keys);
         }
 
+        foreach (string id in WonAchievements)
+        {
+            file.SetValue("achievements", id, true);
+        }
+
         file.Save(FilePath);
+    }
+
+    /// <summary>Remembers an achievement won in a game, and saves the profile the first time.</summary>
+    public void RecordAchievement(string id)
+    {
+        if (WonAchievements.Add(id))
+        {
+            Save();
+        }
     }
 
     public void Apply(Viewport viewport)

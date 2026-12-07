@@ -36,7 +36,7 @@ Console.WriteLine("WARNING: Debug build. Numbers are meaningless; use -c Release
 // --- Data ---------------------------------------------------------------
 long startTicks = Stopwatch.GetTimestamp();
 GameData data = GameData.LoadFromDirectory(DataLocator.FindDataDirectory());
-results.Add(new Measurement("Carregar dados", ElapsedMs(startTicks), "ms", 100));
+results.Add(new Measurement("Carregar dados", ElapsedMs(startTicks), "ms", 120)); // 120 since task 14.3 (cold load, doc 05)
 
 // --- Map generation -----------------------------------------------------
 MapGenerator.Generate(new MapGenParams(seed + 99)); // warm-up (JIT)

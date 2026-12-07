@@ -49,10 +49,14 @@ public sealed record TradeCommand(int Slot, int Generation, int[] GiveResources,
 
         BuildingStore buildings = simulation.Buildings;
         TradeSystem trade = simulation.Trade;
+        long value = 0;
         for (int i = 0; i < GiveResources.Length; i++)
         {
+            value += (long)GiveAmounts[i] * simulation.Data.Resources[GiveResources[i]].TradeValue;
             buildings.Withdraw(Slot, GiveResources[i], GiveAmounts[i]);
         }
+
+        simulation.Achievements.AddTraded(value); // goods traded, by what was given
 
         for (int i = 0; i < TakeLines.Length; i++)
         {

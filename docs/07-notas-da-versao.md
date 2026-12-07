@@ -10,6 +10,8 @@
 - **Pastos doentes:** os animais ficam mais cinzentos e há uma mancha de relva amarelada no pasto.
 - **Sons:** crepitar perto dos fogos, rugido enquanto há um tornado no mapa, e um sino de alarme quando começa um fogo.
 
+- **Conquistas:** 26 objetivos opcionais do original, numa janela (botão no topo e tecla C). Cada vitória mostra um aviso e uma linha no registo. As conquistas ganhas ficam no perfil do jogador, não na gravação, e as de outros jogos aparecem marcadas a verde.
+
 ## Fase 13 — Desastres, dezembro de 2026
 
 - **Desastres:** escolhem-se ao começar um jogo novo (ligados por omissão) e não se mudam a meio. Os jogos gravados antes desta versão continuam sem desastres.

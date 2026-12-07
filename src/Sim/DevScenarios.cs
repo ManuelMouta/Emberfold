@@ -442,6 +442,24 @@ public static class DevScenarios
     }
 
     /// <summary>A finished building of this kind on clear ground, as near the start as possible; -1 when there is none.</summary>
+    /// <summary>
+    /// Wins the "Firefighter" achievement at once (task 14.3, for the interface tour): twenty finished wells,
+    /// then the monthly check, as the end of a month would run it. Returns the wells placed.
+    /// </summary>
+    public static int WinFirefighter(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingDef well = simulation.Data.Building("well");
+        int placed = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            placed += PlaceFinished(simulation, well) >= 0 ? 1 : 0;
+        }
+
+        simulation.Achievements.UpdateMonth(simulation);
+        return placed;
+    }
+
     private static int PlaceFinished(Simulation simulation, BuildingDef def)
     {
         for (int r = 6; r < 80; r++)

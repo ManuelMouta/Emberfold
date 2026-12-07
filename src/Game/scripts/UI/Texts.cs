@@ -87,6 +87,7 @@ public static partial class Texts
         (InputActions.ToggleProfessions, Lang.T("action.professions")),
         (InputActions.ToggleEventLog, Lang.T("action.events")),
         (InputActions.ToggleStatistics, Lang.T("action.statistics")),
+        (InputActions.ToggleAchievements, Lang.T("action.achievements")),
         (InputActions.ToggleHelp, Lang.T("action.help")),
         (InputActions.QuickSave, Lang.T("action.quickSave")),
         (InputActions.QuickLoad, Lang.T("action.quickLoad")),
@@ -127,6 +128,29 @@ public static partial class Texts
     public static string StatisticsClose => Lang.T("stats.close");
 
     public static string StatisticsNote => Lang.T("stats.note");
+
+    // Achievements (task 14.3): the window, its notice and the time of each win.
+    public static string AchievementsButton => Lang.T("achievements.button");
+
+    public static string AchievementsTitle => Lang.T("achievements.title");
+
+    public static string AchievementsClose => Lang.T("achievements.close");
+
+    public static string AchievementsNote => Lang.T("achievements.note");
+
+    public static string AchievementNotWon => Lang.T("achievements.notWon");
+
+    public static string AchievementWonElsewhere => Lang.T("achievements.elsewhere");
+
+    /// <summary>When an achievement was won: the year and the month (0 is early spring, as the calendar).</summary>
+    public static string AchievementWonAt(int year, int month) => Lang.F("achievements.wonAt", year, Month(month).ToLowerInvariant());
+
+    public static string AchievementProgress(int now, int needed) => Lang.F("achievements.progress", now, needed);
+
+    public static string AchievementsSummary(int thisGame, int total, int everywhere) => Lang.F("achievements.summary", thisGame, total, everywhere);
+
+    /// <summary>The notice and log line of an achievement won.</summary>
+    public static string AchievementWon(string name) => Lang.F("achievements.notice", name);
 
     public static string StatTitle(Sim.Statistics.StatSeries series) => series switch
     {

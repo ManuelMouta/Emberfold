@@ -468,6 +468,24 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Testes:** `tools/test.sh` passa (334 testes, 0 avisos, orçamentos dentro do limite). Os percursos de interface em pt e EN terminam com `TOUR ok`. Os sons não foram ouvidos nesta passagem: foram sintetizados e revistos pelo código, mas falta ouvi-los no Mac.
 - **Decisões nossas, para o utilizador confirmar:** o tom e a altura do funil e da nuvem; quatro quadros de chama e ângulo ±12°; 36 partículas de fumo por fogo, com 5 segundos; a cor dos animais doentes e o manto de até 16 pastos; os volumes dos três sons e os 6 segundos entre alarmes; o rugido do tornado audível em todo o mapa, mas baixo.
 
+### D33 — Conquistas (tarefa 14.3)
+
+- **Sim** (`src/Sim/Achievements/AchievementSystem.cs`; os dados estão em `config.jsonc`, em `achievements`, nos dois idiomas): 26 conquistas, verificadas uma vez por mês, depois da amostra das estatísticas. As que duram anos contam meses seguidos; as restantes contam o que há no momento.
+- **Estado guardado** (gravação v30): o tick de cada vitória (-1 enquanto não ganha), os meses seguidos das que duram anos, os edifícios alguma vez terminados (para "sem nunca construir"), os nómadas acolhidos e o valor trocado com os mercadores, no total.
+- **Evento** `AchievementWon` (26), com o índice da conquista. Chega ao jogo como aviso e como linha do registo, nos dois idiomas, e fica no perfil.
+- **Deixadas de fora**, porque o jogo não tem o que pedem: contagens de ferramentas de aço por pessoa, pontes longas e totais produzidos em 100 anos.
+- **Nossos limiares:** 95% para a saúde e a felicidade "cheias", com 100 ou mais habitantes durante 10 anos; os restantes números estão em `config.jsonc` e são nossos.
+- **Perfil do jogador** (`GameSettings`, secção `achievements` do ficheiro de definições): guarda os identificadores das conquistas ganhas em qualquer jogo. Nunca vai para a gravação. As execuções automáticas usam o seu próprio ficheiro (`--settings`), e o percurso de interface escreve em `out/tour-settings.cfg`; nenhuma toca no perfil real.
+- **Janela "Conquistas"** (botão no topo, ao lado de Profissões, e tecla **C**):
+  - as 26 conquistas, cada uma com nome, o que pede e o estado;
+  - ganha nesta aldeia: nome a dourado e o ano e o mês da vitória;
+  - ganha noutro jogo e ainda não nesta: nome e estado a verde, com "Ganha noutro jogo";
+  - por ganhar: "Por ganhar", e para as que duram anos o progresso em meses seguidos;
+  - resumo: "Neste jogo: N de 26 · em todos os jogos: M".
+  - Redesenha-se só quando uma vitória ou o progresso mudam.
+- **Percurso de interface** (pt e EN): abre a janela com C (`conquistas`), fixa uma vitória de outro jogo, força a vitória "Bombeiro" com vinte poços e a verificação mensal (`DevScenarios.WinFirefighter`), mostra o aviso (`conquista-aviso`) e a janela com a vitória (`conquistas-ganha`).
+- **Decisões nossas, para o utilizador confirmar:** os números dos limiares, a tecla C, e que as conquistas de uma aldeia são mostradas com a data mas não se apagam ao carregar outro jogo.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -486,6 +504,7 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Gravar: cópia no fio do jogo | 0,1 ms | 2 ms |
 | Gravar: escrita em segundo plano | 24 ms (1,1 MB) | 100 ms (2 MB) |
 | Carregar jogo | 3,8 ms | 100 ms |
+| Carregar dados (a frio, com compilação) | 101 ms | 120 ms (era 100 até à tarefa 14.3) |
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
@@ -618,3 +637,5 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Tarefa 13.4: desastres na interface, opção no jogo novo, percurso de interface com desastres e capturas (D30). |
 | 2026-12-07 | Tarefa 14.1: tamanhos de mapa, lagos, afluentes, posto só em água larga, ponto de partida com floresta, limites dos testes do bot revistos (D31). Gerar o mapa grande: 39 ms. |
 | 2026-12-07 | Tarefa 14.2: segunda passagem de arte e som: funil do tornado, chamas e fumo, pastos doentes, sons de fogo, tornado e alarme (D32). O `--size` do bench passa a `--window`. |
+| 2026-12-07 | Tarefa 14.3: conquistas, 26 objetivos opcionais do original, verificação mensal, gravação v30 (estado das conquistas), janela, perfil do jogador, aviso e registo (D33). |
+| 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |

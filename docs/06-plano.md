@@ -371,7 +371,7 @@ Ordem de trabalho: 13.1, 13.2, 13.3, 13.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome, dentro da faixa de população; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas depois do primeiro fogo; o que a aldeia constrói até ao ano 5 verifica-se com os desastres desligados, e aí tudo fica como antes; as gravações das versões anteriores abrem.
 **Desempenho:** no `Sim.Bench`, um fogo num edifício com 50 a combatê-lo, o pior tick de um fogo na floresta e um tornado; tick médio com 300 aldeões abaixo de 0,3 ms e nenhum custo sem desastres ativos.
 
-### Fase 14 — Mundo e polimento (em curso: 14.1 feita)
+### Fase 14 — Mundo e polimento (em curso: 14.1, 14.2 e 14.3 feitas; 14.4 por escolher)
 
 **Objetivo:** mapas mais variados (três tamanhos, lagos e afluentes), a segunda passagem de arte e de som sobre o que ficou fraco, e as conquistas do original como objetivos opcionais. As conquistas estavam fora do MVP (doc 04); este plano substitui essa decisão.
 

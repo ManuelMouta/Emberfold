@@ -46,6 +46,7 @@ public partial class UiTour : Node
             await CheckTownHall(session);
             await CheckSound(session);
             await CheckDisasters(session);
+            await CheckAchievements(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -760,6 +761,45 @@ public partial class UiTour : Node
         await Frames(20);
         await Shot("desastres-ruinas");
         GD.Print("TOUR|disasters|ok");
+    }
+
+    /// <summary>
+    /// The achievements (task 14.3): C opens the window, which marks a goal won in an earlier game; twenty wells
+    /// win Firefighter at once, the notice shows, and the profile keeps the win.
+    /// </summary>
+    private async Task CheckAchievements(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+
+        // A win from an earlier game, as the player's profile remembers it (this tour's own settings file).
+        GameSettings.Current.RecordAchievement("settlement");
+        Press(InputActions.ToggleAchievements);
+        await Frames(10);
+        Expect(session.AchievementsVisible, "C opens the achievements");
+        await Shot("conquistas");
+        Press(InputActions.ToggleAchievements);
+        await Frames(5);
+        Expect(!session.AchievementsVisible, "C closes the achievements");
+
+        int firefighter = -1;
+        for (int i = 0; i < sim.Achievements.Count; i++)
+        {
+            firefighter = sim.Achievements.Def(i).Id == "firefighter" ? i : firefighter;
+        }
+
+        Expect(firefighter >= 0 && !sim.Achievements.IsWon(firefighter), "Firefighter is not won yet");
+        Expect(Sim.DevScenarios.WinFirefighter(sim) == 20, "twenty wells are built");
+        Expect(sim.Achievements.IsWon(firefighter), "twenty wells win Firefighter");
+        await Frames(15);
+        await Shot("conquista-aviso");
+
+        Press(InputActions.ToggleAchievements);
+        await Frames(10);
+        await Shot("conquistas-ganha");
+        Press(InputActions.ToggleAchievements);
+        await Frames(5);
+        Expect(GameSettings.Current.WonAchievements.Contains("firefighter"), "the profile keeps the win");
+        GD.Print("TOUR|achievements|ok");
     }
 
     /// <summary>

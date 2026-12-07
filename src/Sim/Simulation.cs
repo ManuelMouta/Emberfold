@@ -63,6 +63,8 @@ public sealed class Simulation
         Tornado = new Disasters.TornadoSystem(data, grid, Buildings, Tasks, Villagers, Deer, parameters.Disasters, parameters.Map.Seed);
         Tornado.Destroy = Construction.Destroy;
         Blight = new Disasters.BlightSystem(data, Buildings, parameters.Disasters, parameters.Map.Seed);
+        Achievements = new Achievements.AchievementSystem(data);
+        Nomads.Joined = Achievements.AddNomads;
         Villagers.Construction = Construction;
         Villagers.Events = Events;
         Villagers.Deer = Deer;
@@ -113,6 +115,9 @@ public sealed class Simulation
 
     /// <summary>Nomads asking to join (task 12.3).</summary>
     public Villagers.NomadSystem Nomads { get; }
+
+    /// <summary>Optional goals (task 14.3).</summary>
+    public Achievements.AchievementSystem Achievements { get; }
 
     /// <summary>Fires (task 13.1).</summary>
     public Disasters.FireSystem Fire { get; }
@@ -295,6 +300,7 @@ public sealed class Simulation
         Statistics.Record((Clock.Year * 12) + Clock.Month, Villagers.Store, Data.Config.Needs.MaxHealth, Buildings);
         (int adults, int students, int children) = Villagers.CountByStage();
         Statistics.RecordDetails(adults, students, children, Buildings, Data.Resources.Count);
+        Achievements.UpdateMonth(this);
     }
 
     public void Run(int ticks)
@@ -341,6 +347,7 @@ public sealed class Simulation
         Tornado.AddTo(ref hasher);
         Blight.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
+        Achievements.AddTo(ref hasher);
 
         return hasher;
     }

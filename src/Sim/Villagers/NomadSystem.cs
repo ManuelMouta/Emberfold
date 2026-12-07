@@ -132,6 +132,7 @@ public sealed class NomadSystem
         }
 
         events.Add(new SimEvent(SimEventType.NomadsJoined, tick, _waiting));
+        Joined?.Invoke(_waiting);
         _waiting = 0;
         _refusals = 0;
         ScheduleNext(tick, ticksPerDay);
@@ -164,6 +165,9 @@ public sealed class NomadSystem
 
     private void ScheduleNext(long tick, int ticksPerDay) =>
         _nextArrival = tick + ((long)_rng.NextInt(Config.EveryDaysMin, Config.EveryDaysMax + 1) * ticksPerDay);
+
+    /// <summary>Told how many people joined (the achievements count them).</summary>
+    internal Action<int>? Joined { get; set; }
 
     internal void Write(BinaryWriter writer)
     {

@@ -282,6 +282,9 @@ public enum SimEventType : ushort
     /// <summary>The animals of a pasture fell sick. A: building slot, B: animal index.</summary>
     LivestockSick = 25,
 
+    /// <summary>An achievement was won (task 14.3). A: achievement index.</summary>
+    AchievementWon = 26,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

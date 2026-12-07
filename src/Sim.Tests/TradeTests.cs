@@ -205,6 +205,7 @@ public class TradeTests
         Assert.Equal(0, simulation.Buildings.AmountOf(post, coat));
         Assert.Equal(affordable, simulation.Buildings.AmountOf(post, bought));
         Assert.Equal(offered - affordable, simulation.Trade.OfferAmount(post, line));
+        Assert.Equal(20L * simulation.Data.Resources[coat].TradeValue, simulation.Achievements.ValueTraded); // task 14.3: counted for the achievements
 
         // A seed merchant takes no food.
         simulation.Trade.Dismiss(post, simulation.Clock.Tick, simulation.Events);
