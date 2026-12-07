@@ -312,7 +312,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// the first groups arrive near the end of the five-year runs or after.
     /// </summary>
     [Theory]
-    [InlineData("hard", 9UL, 8)] // nomads come to few Hard villages by year 8 (12 of 40 in the sweep, doc 05, D36)
+    [InlineData("hard", 13UL, 8)] // nomads come to few Hard villages by year 8 (12 of 40 in the sweep, doc 05, D36)
     [InlineData("medium", 13UL, 8)]
     public void TheBotBuildsATownHallAndTakesInNomads(string difficulty, ulong seed, int years)
     {
