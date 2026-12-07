@@ -466,7 +466,9 @@ Os conjuntos (todos `tools/campaign.sh matrix`):
 # 150, 155: B2_DIFF=hard B2_APPETITE=hard:150 (ou hard:155)
 # n = 240: B2_DIFF=hard B2_SKILL=Expert B2_DIS=0 B2_SEEDS=121-180 B2_APPETITE=hard:140 (e hard:150)
 # CON-04:  B2_DIFF=hard B2_SKILL=Expert B2_DIS=1 B2_SEEDS=101-180 B2_YEARS=8 B2_APPETITE=hard:140 (e hard:150)
-``` O caso conhecido (CON-04), com o bot de referência, Difícil, desastres, clima normal, 8 anos, 80 sementes: 140% → 31%, 150% → 41%.
+```
+
+O caso conhecido (CON-04), com o bot de referência, Difícil, desastres, clima normal, 8 anos, 80 sementes: 140% → 31%, 150% → 41%.
 
 **Outras alavancas**: surtos, efeito nulo (F-008). Comida perecível, 9 a 24 pontos. Clima duro, 30 a 40 pontos (F-005). Desastres, até 48 pontos para quem não faz poços (F-006).
 
