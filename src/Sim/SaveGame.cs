@@ -290,11 +290,18 @@ public static class SaveGame
 
             return simulation;
         }
-        catch (Exception e) when (e is EndOfStreamException or ArgumentException)
+        catch (Exception e) when (IsDamage(e))
         {
             throw new InvalidDataException("The save file is truncated or damaged.", e);
         }
     }
+
+    /// <summary>
+    /// What reading wrong bytes can throw. Callers only expect
+    /// <see cref="InvalidDataException"/> (or an I/O error) from a damaged file.
+    /// </summary>
+    private static bool IsDamage(Exception e) =>
+        e is EndOfStreamException or ArgumentException or FormatException or OverflowException or IndexOutOfRangeException;
 
     private static void ReadHeader(BinaryReader reader, out int version, out ulong stateHash)
     {
@@ -313,7 +320,7 @@ public static class SaveGame
 
             stateHash = reader.ReadUInt64();
         }
-        catch (EndOfStreamException e)
+        catch (Exception e) when (IsDamage(e))
         {
             throw new InvalidDataException("Not a Banished 2 save file.", e);
         }
@@ -341,7 +348,7 @@ public static class SaveGame
                 reader.ReadString(),
                 reader.ReadUInt64());
         }
-        catch (EndOfStreamException e)
+        catch (Exception e) when (IsDamage(e))
         {
             throw new InvalidDataException("The save file header is damaged.", e);
         }

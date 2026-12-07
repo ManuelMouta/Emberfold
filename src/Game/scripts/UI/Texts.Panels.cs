@@ -472,6 +472,8 @@ public static partial class Texts
 
     public static string NotWorkingYet => Lang.T("villager.notWorking");
 
+    public static string Pupil(bool female) => Lang.T(female ? "villager.pupilFemale" : "villager.pupilMale");
+
     public static string Retired(bool female) => Lang.T(female ? "villager.retiredFemale" : "villager.retiredMale");
 
     public static string VillagerNeeds(string fullness, string warmth, string health) => Lang.F("villager.needs", fullness, warmth, health);

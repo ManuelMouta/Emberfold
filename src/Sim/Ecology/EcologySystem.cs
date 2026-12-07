@@ -1,5 +1,6 @@
 using Banished2.Sim.Core;
 using Banished2.Sim.Data;
+using Banished2.Sim.Tasks;
 using Banished2.Sim.Time;
 using Banished2.Sim.World;
 
@@ -28,6 +29,9 @@ public sealed class EcologySystem
 
     /// <summary>Building occupancy per cell (non-zero = covered); nothing takes root there.</summary>
     public int[]? Occupancy { get; set; }
+
+    /// <summary>Gather marks, to drop the one on a tree that dies. Set by the simulation.</summary>
+    internal TaskBoard? GatherMarks { get; set; }
 
     /// <summary>
     /// How many trees each chunk can hold: what the map started with plus some
@@ -141,6 +145,7 @@ public sealed class EcologySystem
             {
                 grid.Feature[index] = (byte)FeatureKind.None;
                 data[index] = 0;
+                GatherMarks?.RemoveAt(index); // nothing left to gather there
                 return true;
             }
         }

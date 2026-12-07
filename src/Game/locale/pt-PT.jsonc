@@ -366,6 +366,8 @@
   "villager.schoolingAt": "Escolaridade {0}% · na escola",
   "villager.skill": "{0} · competência {1} ({2}%)",
   "villager.notWorking": "Ainda não trabalha (ajuda a partir dos 6)",
+  "villager.pupilMale": "Aluno",
+  "villager.pupilFemale": "Aluna",
   "villager.retiredMale": "Reformado",
   "villager.retiredFemale": "Reformada",
   "villager.needs": "Saciedade {0} · calor {1} · saúde {2}",

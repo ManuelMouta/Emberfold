@@ -531,7 +531,8 @@ public sealed class BuildingStore
             return PlacementResult.BadSize;
         }
 
-        if (x < 0 || y < 0 || x + width > _grid.Width || y + height > _grid.Height)
+        // Subtracting on the right: x + width could overflow and pass.
+        if (x < 0 || y < 0 || x > _grid.Width - width || y > _grid.Height - height)
         {
             return PlacementResult.OutOfMap;
         }

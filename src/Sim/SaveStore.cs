@@ -52,6 +52,53 @@ public sealed class SaveStore
 
     public void Delete(string name) => File.Delete(PathFor(name));
 
+    /// <summary>
+    /// The save name for a village: its name, or with a number after it when
+    /// that file is the autosave or holds another village ("Vila" and "vila",
+    /// "a/b" and "a_b" would otherwise write over each other). Two games of
+    /// villages with exactly the same name still share it.
+    /// </summary>
+    public string NameFor(string villageName)
+    {
+        ArgumentNullException.ThrowIfNull(villageName);
+        string wanted = Sanitize(villageName);
+        string? free = null;
+
+        // The village's own file may have a number even after the plain name was freed.
+        for (int number = 1; number <= 20 || free is null; number++)
+        {
+            string name = number == 1 ? wanted : $"{wanted}-{number}";
+            if (string.Equals(name, AutosaveName, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!Exists(name))
+            {
+                free ??= name;
+            }
+            else if (Holds(name, villageName))
+            {
+                return name;
+            }
+        }
+
+        return free;
+    }
+
+    private bool Holds(string name, string villageName)
+    {
+        try
+        {
+            using var stream = File.OpenRead(PathFor(name));
+            return SaveGame.ReadSummary(stream).VillageName == villageName;
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException)
+        {
+            return false; // damaged or unreadable: leave it as it is
+        }
+    }
+
     /// <summary>All saves, most recent first. Damaged files are listed with an error instead of failing.</summary>
     public IReadOnlyList<SaveEntry> List()
     {

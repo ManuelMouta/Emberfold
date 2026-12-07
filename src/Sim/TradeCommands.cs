@@ -38,7 +38,24 @@ public sealed record SetTradeTargetCommand(int Slot, int Generation, int Resourc
 /// </summary>
 public sealed record TradeCommand(int Slot, int Generation, int[] GiveResources, int[] GiveAmounts, int[] TakeLines, int[] TakeAmounts) : SimCommand
 {
+    public int[] GiveAmounts { get; init; } = Paired(GiveResources, GiveAmounts);
+
+    public int[] TakeAmounts { get; init; } = Paired(TakeLines, TakeAmounts);
+
     public override CommandType Type => CommandType.Trade;
+
+    /// <summary>
+    /// Each resource or offer line goes with its amount. A command that cannot
+    /// be written to a save must not exist, even one that would be refused.
+    /// </summary>
+    private static int[] Paired(int[] keys, int[] amounts)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(amounts);
+        return keys.Length == amounts.Length && keys.Length <= TradeCommands.MaxPairs
+            ? amounts
+            : throw new ArgumentException("A barter needs one amount for each resource or offer line.", nameof(amounts));
+    }
 
     internal override void Apply(Simulation simulation)
     {
@@ -181,6 +198,9 @@ public static class TradeCommands
         NoPasture,
         TooLittle,
     }
+
+    /// <summary>The longest list of goods a saved barter may have.</summary>
+    internal const int MaxPairs = 256;
 
     internal static bool Post(Simulation simulation, int slot, int generation) =>
         simulation.Buildings.Slots.IsAlive(new EntityId(slot, generation))
@@ -350,7 +370,7 @@ public static class TradeCommands
     internal static (int[] Keys, int[] Amounts) ReadPairs(BinaryReader reader)
     {
         int count = reader.ReadInt32();
-        if (count < 0 || count > 256)
+        if (count < 0 || count > MaxPairs)
         {
             throw new InvalidDataException("Bad trade command.");
         }

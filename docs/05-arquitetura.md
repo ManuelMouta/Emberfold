@@ -638,6 +638,15 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Regra para o futuro:** uma interrupção nova tem de ter a mesma condição que o plano que a vai substituir, e um cenário em `NeedsReplanTests`.
 - **Efeito medido:** em 162 aldeias de 12 anos, verificadas tick a tick (`tools/campaign.sh stuck`), não há um único ciclo de replaneamento nem um aldeão parado um dia inteiro a meio de uma caminhada; no código anterior, 54 aldeias tinham centenas de cada. As taxas de colapso não mudam (720 aldeias: 72,8% antes, 73,1% depois): onde falta comida ou lenha morre-se na mesma.
 
+### D43 — Bugs pequenos da campanha (tarefa 18.2)
+
+- **Gravações danificadas (F-004, F-009):** tudo o que a leitura de bytes errados pode lançar passa a `InvalidDataException`, na lista e no carregamento. Um cabeçalho estragado deixa de impedir o menu de abrir.
+- **Nomes de gravação (F-010):** a gravação rápida de uma aldeia leva um número (`Vila-2`) quando o ficheiro com o seu nome é a gravação automática ou é de outra aldeia (maiúsculas ou caracteres trocados). **Fica por decidir:** duas partidas de aldeias com o nome exatamente igual continuam a partilhar o ficheiro; distingui-las pede um identificador de partida na gravação (formato v33).
+- **Aluno (F-007):** o painel do aldeão diz “Aluno” ou “Aluna”.
+- **Fora do mapa (F-017):** a verificação deixa de transbordar com coordenadas enormes.
+- **Troca desencontrada (F-018):** o comando recusa-se a nascer; recusá-lo ao aplicar não bastava, porque já estaria no registo.
+- **Marcas órfãs (F-019):** uma árvore marcada que morre de velha leva a marca. O abate do florestador, também apontado no finding, não precisava de nada: o florestador não corta árvores marcadas.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -800,3 +809,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefas 17.1 e 17.2: três anos sem desastres e reconstrução do que o fogo e o tornado destroem, gravação v32 (D40). |
 | 2026-12-07 | Tarefas 17.3 e 17.4: ajuda atualizada, San Francisco e Iowan Old Style, tamanhos, painéis, botões, abas e cursores novos (D41). Fase 17 concluída. |
 | 2026-12-07 | Tarefa 18.1: fim dos aldeões parados a replanear (D42); seed do teste do posto de comércio escolhida de novo (14 → 7). |
+| 2026-12-07 | Tarefa 18.2: bugs pequenos da campanha (D43). |

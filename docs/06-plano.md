@@ -426,6 +426,8 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 
 ### Fase 18 — Correções da campanha de testes
 
+18.1 e 18.2 concluídas.
+
 **Objetivo:** corrigir o que a campanha de testes da v1.0.0 encontrou (doc 09), pela ordem proposta lá e aceite pelo utilizador: primeiro os bugs; depois o solo (ajuda e aviso), o bot e o contrato de dificuldade; só então o equilíbrio.
 
 | # | Tarefa | Verificação |

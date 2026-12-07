@@ -156,7 +156,8 @@ internal static class Invariants
                 {
                     int width = simulation.Grid.Width;
                     Report(
-                        $"stuck-{store.ActionKind[front]}",
+                        // Bucket trips of exactly a day look the same at every daily check: kept apart.
+                        $"stuck-{store.ActionKind[front]}{(store.FireTarget[v] >= 0 ? "-firefighting" : string.Empty)}",
                         $"villager {v} age {simulation.Villagers.AgeOf(v)} {store.Profession[v]} at {store.FromCell[v] % width},{store.FromCell[v] / width} to {store.ToCell[v] % width},{store.ToCell[v] / width} plan {store.FrontKind(v)}>{store.NextKind(v)} target {store.ActionTarget[front]} data1 {store.ActionData1[front]} full {store.Fullness[v]} warmth {store.Warmth[v]}",
                         tick);
                 }

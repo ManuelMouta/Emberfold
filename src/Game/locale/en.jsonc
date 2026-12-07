@@ -366,6 +366,8 @@
   "villager.schoolingAt": "Schooling {0}% · at school",
   "villager.skill": "{0} · skill {1} ({2}%)",
   "villager.notWorking": "Not working yet (helps from age 6)",
+  "villager.pupilMale": "Pupil",
+  "villager.pupilFemale": "Pupil",
   "villager.retiredMale": "Retired",
   "villager.retiredFemale": "Retired",
   "villager.needs": "Fullness {0} · warmth {1} · health {2}",

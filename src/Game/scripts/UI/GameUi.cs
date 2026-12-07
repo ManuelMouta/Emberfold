@@ -493,6 +493,7 @@ public partial class GameUi : CanvasLayer
         string expecting = villagers.IsExpecting(slot) ? " · " + Texts.Expecting : string.Empty;
         string profession = villagers.IsWorkingAdult(slot)
             ? Texts.VillagerSkill(Texts.Profession(store.Profession[slot]), villagers.SkillOf(slot, store.Profession[slot]), villagers.ProductivityPercent(slot))
+            : villagers.IsPupil(slot) ? Texts.Pupil(female)
             : age < sim.Data.Config.Population.AdultAge ? Texts.NotWorkingYet : Texts.Retired(female);
         _cellText.Text = Texts.VillagerHeader(villagers.NameOf(slot), age, Texts.Stage(villagers.StageOf(slot), store.Sex[slot])) + "\n"
             + family + expecting + "\n"

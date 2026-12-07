@@ -84,6 +84,7 @@ public sealed class Simulation
         Villagers.Seeds = Seeds;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
+        Ecology.GatherMarks = Tasks;
     }
 
     public GameData Data { get; }

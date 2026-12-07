@@ -289,6 +289,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: em `ReadSummary` e `Load`, converter `FormatException`, `OverflowException` e `IndexOutOfRangeException` em `InvalidDataException`.
 
+**Corrigido na tarefa 18.2** (doc 05, D43).
+
 ### F-005 · equilíbrio · alta · O clima duro pesa mais que a dificuldade
 
 **Reproduzir**: `tools/campaign-matrix.sh`; `tools/campaign-report.py out/campaign/core.csv --by difficulty,skill,climate --where disasters=0` (e o mesmo com `competent.csv`).
@@ -315,6 +317,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: tratar `IsPupil` antes (“Aluno”).
 
+**Corrigido na tarefa 18.2.**
+
 ### F-008 · equilíbrio · média · A regra dos surtos quase não conta
 
 **Reproduzir**: conjuntos `base` e `ill` da secção 5; `tools/campaign-report.py <ficheiro> --by difficulty --where skill=Expert --where disasters=0`.
@@ -331,11 +335,15 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: a de F-004.
 
+**Corrigido na tarefa 18.2**: repetidas as 4000 trocas, só saem `InvalidDataException` ou o mesmo estado.
+
 ### F-010 · bug · média · Gravações esmagam-se umas às outras
 
 **Evidência** (`limits.txt`): 19 nomes dão 14 ficheiros. Colidem `Aldeia`/`aldeia` (o disco não distingue maiúsculas), `a/b`/`a_b`, e uma aldeia chamada `autosave` usa o ficheiro da gravação automática. A gravação rápida usa o nome da aldeia: duas partidas com o mesmo nome partilham-na, sem aviso.
 
 **Correção proposta**: reservar `autosave`, acrescentar um número quando o ficheiro é de outra partida, ou pedir confirmação.
+
+**Corrigido em parte na tarefa 18.2** (D43): maiúsculas, caracteres trocados e `autosave`. Continua em aberto o caso de duas partidas com o nome exatamente igual.
 
 ### F-011 · bug · média · Painéis sobrepostos
 
@@ -389,9 +397,13 @@ private bool CouldFetchFuel(int slot, int home)
 
 `PlaceBuildingCommand("wooden_house", int.MaxValue, int.MaxValue, 4, 4)` cria um edifício: `x + width` dá a volta em `CheckPlacement`. A interface não o envia. Correção: comparar `x > Width - width`.
 
+**Corrigido na tarefa 18.2.**
+
 ### F-018 · bug · baixa · Troca com listas desencontradas estraga as gravações
 
 Um `TradeCommand` com recursos e quantidades de tamanhos diferentes fica no registo e faz `SaveGame.Capture` lançar `IndexOutOfRangeException` (em `TradeCommands.WritePairs`). A interface não o envia. Correção: rejeitar no construtor ou ao aplicar.
+
+**Corrigido na tarefa 18.2.**
 
 ### F-019 · bug · baixa · Marcas de recolha órfãs
 
@@ -400,6 +412,8 @@ Um `TradeCommand` com recursos e quantidades de tamanhos diferentes fica no regi
 64 casos, em 24 das 144 aldeias de 20 anos, de tarefas sobre uma célula já sem nada. Lido no código: o abate do florestador (`VillagerSystem.Forestry.cs`, `Fell`) e a morte de árvores velhas (`EcologySystem`) limpam a célula sem retirar a tarefa; o fogo e o tornado retiram. Correção: retirar a tarefa nos dois sítios.
 
 Relacionado: há muitas marcas com mais de 2 anos em células não alcançáveis, que nunca serão feitas.
+
+**Corrigido na tarefa 18.2**: de 64 casos para 0 nas mesmas 144 aldeias. A causa era só a morte das árvores velhas; o florestador não corta árvores marcadas, ao contrário do que diz acima. Nas mesmas aldeias, os `stuck-*` (F-001) ficam em 4, todos bombeiros em viagens de balde que duram exatamente um dia (confirmado tick a tick num deles).
 
 ### F-020 · melhoria · baixa · Comida presa em locais sem trabalhadores
 
@@ -430,6 +444,10 @@ Eixos dos gráficos com marcas repetidas ou truncadas; listas sem barra de desli
 **Reproduzir**: `B2_YEARS=25 tools/campaign.sh systems` e `B2_YEARS=15 B2_DIFF=easy,hard B2_SEEDS=401-415 B2_NAME=ruins tools/campaign.sh systems`.
 
 Pelo menos um quarto das ruínas (53 de 207, 26%) é abandonado passados 120 dias; a contagem das registadas falha os casos criados e reconstruídos no mesmo tick, por isso é aproximada. À parte, uma aldeia Fácil com cerca de 12 campos tem 2 pragas por ano, contágio incluído: não se demonstrou que contradiga o `config.jsonc` (cerca de 0,8 por ano antes do contágio), mas vale a pena confirmar que é o ritmo desejado.
+
+### F-026 · bug · baixa · Carga perdida ao ir buscar lenha
+
+Encontrado ao corrigir o F-001 e **ainda não corrigido**. Um aldeão com frio que leva alguma coisa nas mãos e vai buscar lenha para casa levanta a lenha por cima do que trazia: a carga desaparece. Reproduzido num cenário à mão (5 troncos na mão, passam a 20 de lenha). A frequência em jogo não foi medida. Correção proposta: guardar primeiro o que traz, ou só ir buscar de mãos vazias.
 
 ## 5. Recomendações de dificuldade
 
