@@ -424,6 +424,15 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 | 17.3 | **J** Ajuda (F1) atualizada | Percurso de UI nas duas línguas |
 | 17.4 | **J** Interface e tipo de letra: tipo de letra moderno e tamanhos revistos, painéis mais atuais | Capturas do percurso de UI antes e depois, nas duas línguas |
 
+### Fase 18 — Correções da campanha de testes
+
+**Objetivo:** corrigir o que a campanha de testes da v1.0.0 encontrou (doc 09), pela ordem proposta lá e aceite pelo utilizador: primeiro os bugs; depois o solo (ajuda e aviso), o bot e o contrato de dificuldade; só então o equilíbrio.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 18.1 | **S** Aldeões parados a replanear até morrer (F-001): uma necessidade só interrompe o plano quando a decisão seguinte consegue fazer outra coisa por ela | `NeedsReplanTests` (um cenário por variante); medição dos aldeões parados em 720 aldeias de 12 anos antes e depois; `tools/test.sh`; percursos de UI |
+| 18.2 | **J** Bugs pequenos: gravações danificadas (F-004, F-009), colisões de nomes (F-010), aluno como reformado (F-007), edifício fora do mapa (F-017), troca com listas desencontradas (F-018), marcas de recolha órfãs (F-019) | Um teste por bug; `tools/test.sh`; percursos de UI |
+
 ---
 
 ## Trabalho transversal (em todas as fases)

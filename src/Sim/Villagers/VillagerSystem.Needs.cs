@@ -496,8 +496,11 @@ public sealed partial class VillagerSystem
     }
 
     /// <summary>
-    /// Starving or freezing: drop the current plan, unless it already deals
-    /// with that need or nothing could be done about it anyway.
+    /// Starving or freezing: drop the current plan, but only when the next
+    /// decision would then do something about that need. Otherwise it would make
+    /// the same plan again, every tick, and the villager would stand still until
+    /// it died (task 18.1). So this follows the order of <see cref="Decide"/> and
+    /// asks the same questions as the plans themselves.
     /// </summary>
     private bool MustDropPlanForNeeds(int slot, long tick)
     {
@@ -509,32 +512,64 @@ public sealed partial class VillagerSystem
         }
 
         // Freezing (counting the walk home, which in deep snow can take long):
-        // go and warm up, or fetch firewood for a cold house (unless already
-        // doing so). This comes before hunger, even on the way to a meal:
-        // the cold kills faster.
+        // go and warm up, or fetch firewood for a cold house. This comes before
+        // hunger, even on the way to a meal: the cold kills faster.
         NeedsConfig needs = Needs;
         bool starving = store.Fullness[slot] < needs.StarvingAt && store.Warmth[slot] > needs.FreezingAt;
-        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving)
+        int home = HomeOf(slot);
+        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving && home >= 0
+            && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees))
         {
-            int home = HomeOf(slot);
-            bool freezing = home >= 0 && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees);
-            if (freezing && (CanWarmUpAtHome(slot) || store.SiteSlot[slot] != home))
+            // Already taking something to a house with no fire: finish the trip.
+            if (store.SiteSlot[slot] == home && !CanWarmUpAtHome(slot))
+            {
+                return false;
+            }
+
+            if (CanPlanWarmUp(slot, CellAfterDrop(slot)))
             {
                 return true;
             }
 
-            // Freezing and already fetching firewood for the cold house: the
-            // next decision would choose the cold again, so dropping the plan
-            // for a meal would only start the same plan over (every tick,
-            // standing still until death; found by the five-year bot run on
-            // hard, seed 10). Merely cold villagers still stop to eat.
-            if (freezing)
+            // Nothing to be done about the cold: a meal still counts.
+        }
+
+        if (last == ActionType.Eat || store.Fullness[slot] >= needs.HungryAt || !FoodWithinReach(slot, tick))
+        {
+            return false;
+        }
+
+        int cell = CellAfterDrop(slot);
+        if (starving && CanPlanEat(slot, cell))
+        {
+            return true;
+        }
+
+        // The cold comes first for the next decision (unless nearly starved): a
+        // villager already fetching firewood is not stopped for a meal it would
+        // not get.
+        if (IsCold(slot, cell))
+        {
+            if (IsFetchingFuel(slot, home))
             {
                 return false;
             }
+
+            if (CanPlanWarmUp(slot, cell))
+            {
+                return true;
+            }
         }
 
-        return last != ActionType.Eat && store.Fullness[slot] < needs.HungryAt && FoodWithinReach(slot, tick);
+        return !starving && CanPlanEat(slot, cell);
+    }
+
+    /// <summary>Bringing firewood (or coal) home.</summary>
+    private bool IsFetchingFuel(int slot, int home)
+    {
+        VillagerStore store = Store;
+        return home >= 0 && store.SiteSlot[slot] == home && store.SiteResource[slot] >= 0
+            && _data.Resources[store.SiteResource[slot]].Category == ResourceCategory.Fuel;
     }
 
     /// <summary>
@@ -555,15 +590,20 @@ public sealed partial class VillagerSystem
     private void DropPlanForNeeds(int slot, long tick)
     {
         VillagerStore store = Store;
-        if (store.FromCell[slot] != store.ToCell[slot] && store.Progress[slot] * 2 >= store.StepCost[slot])
-        {
-            store.FromCell[slot] = store.ToCell[slot];
-        }
-
+        store.FromCell[slot] = CellAfterDrop(slot);
         store.ToCell[slot] = store.FromCell[slot];
         store.Progress[slot] = 0;
         Abandon(slot, tick);
         store.NextDecisionTick[slot] = tick;
+    }
+
+    /// <summary>The nearer cell of the step the villager is taking.</summary>
+    private int CellAfterDrop(int slot)
+    {
+        VillagerStore store = Store;
+        return store.FromCell[slot] != store.ToCell[slot] && store.Progress[slot] * 2 >= store.StepCost[slot]
+            ? store.ToCell[slot]
+            : store.FromCell[slot];
     }
 
     private bool FoodWithinReach(int slot, long tick)
@@ -602,14 +642,7 @@ public sealed partial class VillagerSystem
     /// <summary>A meal at home, or at the nearest storage when the house has no food.</summary>
     private bool PlanEat(int slot, int cell)
     {
-        int source = FoodSource(slot, cell);
-        if (source < 0)
-        {
-            return false;
-        }
-
-        int access = _buildings.AccessCell(source, cell);
-        if (access < 0)
+        if (!FindMeal(slot, cell, out int source, out int access))
         {
             return false;
         }
@@ -617,6 +650,15 @@ public sealed partial class VillagerSystem
         Store.Enqueue(slot, ActionType.MoveTo, access, 0);
         Store.Enqueue(slot, ActionType.Eat, source, _buildings.Slots.IdOf(source).Generation);
         return true;
+    }
+
+    private bool CanPlanEat(int slot, int cell) => FindMeal(slot, cell, out _, out _);
+
+    private bool FindMeal(int slot, int cell, out int source, out int access)
+    {
+        source = FoodSource(slot, cell);
+        access = source < 0 ? -1 : _buildings.AccessCell(source, cell);
+        return access >= 0;
     }
 
     /// <summary>Warm up by the home fire; with no firewood at home, fetch some first.</summary>
@@ -645,6 +687,26 @@ public sealed partial class VillagerSystem
         return true;
     }
 
+    /// <summary>Whether <see cref="Decide"/> would get a plan against the cold (small children never fetch firewood).</summary>
+    private bool CanPlanWarmUp(int slot, int cell)
+    {
+        int home = HomeOf(slot);
+        if (home < 0)
+        {
+            return false;
+        }
+
+        if (CanWarmUpAtHome(slot))
+        {
+            return _buildings.AccessCell(home, cell) >= 0;
+        }
+
+        // The stock check is cached for the tick: cheap when there is no firewood at all.
+        NeedsConfig needs = Needs;
+        return AgeOf(slot) >= Population.ChildWorkAge && StockedAnywhere(ResourceCategory.Fuel)
+            && FindRestock(slot, cell, home, ResourceCategory.Fuel, needs.HomeFirewoodLow, needs.HomeFirewoodFetch, out _);
+    }
+
     /// <summary>Brings food or firewood home when the house runs low.</summary>
     private bool PlanRestock(int slot, int cell)
     {
@@ -660,8 +722,35 @@ public sealed partial class VillagerSystem
             || PlanRestock(slot, cell, home, ResourceCategory.Fuel, needs.HomeFirewoodLow, needs.HomeFirewoodFetch);
     }
 
+    /// <summary>A trip from a storage to a house: what to take and where to walk.</summary>
+    private readonly record struct Haul(int Storage, int Resource, int Amount, int StorageAccess, int HomeAccess);
+
     private bool PlanRestock(int slot, int cell, int home, ResourceCategory category, int low, int fetch)
     {
+        if (!FindRestock(slot, cell, home, category, low, fetch, out Haul haul))
+        {
+            return false;
+        }
+
+        VillagerStore store = Store;
+        int homeGeneration = _buildings.Slots.IdOf(home).Generation;
+        _buildings.Reserve(home, haul.Resource, haul.Amount);
+        store.SiteSlot[slot] = home;
+        store.SiteGeneration[slot] = homeGeneration;
+        store.SiteResource[slot] = haul.Resource;
+        store.SiteAmount[slot] = haul.Amount;
+
+        store.Enqueue(slot, ActionType.MoveTo, haul.StorageAccess, 0);
+        store.Enqueue(slot, ActionType.Withdraw, haul.Storage, _buildings.Slots.IdOf(haul.Storage).Generation, haul.Resource, haul.Amount);
+        store.Enqueue(slot, ActionType.MoveTo, haul.HomeAccess, 0);
+        store.Enqueue(slot, ActionType.Deposit, home, homeGeneration);
+        return true;
+    }
+
+    private bool FindRestock(int slot, int cell, int home, ResourceCategory category, int low, int fetch, out Haul haul)
+    {
+        haul = default;
+
         // What is on its way counts, so a household sends one person at a time.
         int have = _buildings.AmountOfCategory(home, category) + _buildings.ReservedOfCategory(home, category);
         if (have >= low)
@@ -697,18 +786,7 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        VillagerStore store = Store;
-        int homeGeneration = _buildings.Slots.IdOf(home).Generation;
-        _buildings.Reserve(home, resource, amount);
-        store.SiteSlot[slot] = home;
-        store.SiteGeneration[slot] = homeGeneration;
-        store.SiteResource[slot] = resource;
-        store.SiteAmount[slot] = amount;
-
-        store.Enqueue(slot, ActionType.MoveTo, storageAccess, 0);
-        store.Enqueue(slot, ActionType.Withdraw, storage, _buildings.Slots.IdOf(storage).Generation, resource, amount);
-        store.Enqueue(slot, ActionType.MoveTo, homeAccess, 0);
-        store.Enqueue(slot, ActionType.Deposit, home, homeGeneration);
+        haul = new Haul(storage, resource, amount, storageAccess, homeAccess);
         return true;
     }
 

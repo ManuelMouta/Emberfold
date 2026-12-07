@@ -629,6 +629,15 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Testes:** `tools/ui-tour.sh` nas duas línguas, com as capturas antes e depois revistas (menu principal, jogo novo, opções, painéis, ajuda, conquistas); o teste "nenhum texto no código" só deixa passar os nomes das fontes (marcados com comentário).
 - **Decisões nossas, para o utilizador confirmar:** as fontes (San Francisco e Iowan Old Style), o peso, os tamanhos, os cantos e as sombras. Dependem de o Mac ter as fontes do sistema, o que é sempre verdade no macOS atual.
 
+### D42 — Uma necessidade só interrompe o plano se a decisão seguinte puder agir (tarefa 18.1)
+
+- **Problema (doc 09, F-001):** aldeões com frio ou fome largavam o plano, a decisão seguinte não conseguia fazer nada por essa necessidade e criava o mesmo plano. Isto repetia-se a cada tick: ficavam parados até morrer ou até a situação mudar.
+- **Causa:** a regra que interrompe (`MustDropPlanForNeeds`) e a que decide (`Decide`) faziam perguntas diferentes. Exemplos: a gelar sem lenha em lado nenhum; com frio e fome a caminho da lenha; uma criança pequena a gelar, que nunca vai buscar lenha; comida que existe mas não se alcança.
+- **Decisão:** a interrupção segue a ordem da decisão e usa **as mesmas verificações que os planos** (`FindMeal`, `FindRestock`, `CanPlanWarmUp`). Se nada se pode fazer, o aldeão continua o que está a fazer. Não há estado novo nem muda o formato da gravação.
+- **Custo:** a procura só corre para quem tem fome ou está a gelar e ainda não trata disso; a pergunta "há lenha nalgum armazém?" é feita uma vez por tick. Os orçamentos mantêm-se.
+- **Regra para o futuro:** uma interrupção nova tem de ter a mesma condição que o plano que a vai substituir, e um cenário em `NeedsReplanTests`.
+- **Efeito medido:** em 162 aldeias de 12 anos, verificadas tick a tick (`tools/campaign.sh stuck`), não há um único ciclo de replaneamento nem um aldeão parado um dia inteiro a meio de uma caminhada; no código anterior, 54 aldeias tinham centenas de cada. As taxas de colapso não mudam (720 aldeias: 72,8% antes, 73,1% depois): onde falta comida ou lenha morre-se na mesma.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -790,3 +799,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 16.2: descrição dos níveis no ecrã de jogo novo (D39). |
 | 2026-12-07 | Tarefas 17.1 e 17.2: três anos sem desastres e reconstrução do que o fogo e o tornado destroem, gravação v32 (D40). |
 | 2026-12-07 | Tarefas 17.3 e 17.4: ajuda atualizada, San Francisco e Iowan Old Style, tamanhos, painéis, botões, abas e cursores novos (D41). Fase 17 concluída. |
+| 2026-12-07 | Tarefa 18.1: fim dos aldeões parados a replanear (D42); seed do teste do posto de comércio escolhida de novo (14 → 7). |

@@ -25,6 +25,9 @@ internal static class CampaignRunner
             case "systems":
                 Systems.Run(log);
                 break;
+            case "stuck":
+                Stuck.Run(log);
+                break;
             case "perf":
                 Perf.Run(log);
                 break;

@@ -259,6 +259,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Efeito medido.** Os episódios caem de 20,0 para 2,8 (duro) e de 5,4 para 3,5 (normal); as mortes de parados em clima duro de 3714 para 382. **O total de mortes e de colapsos quase não muda**: onde falta lenha ou comida, morre-se na mesma. A exceção é o jogador competente no Fácil duro (21% → 12%, n = 80, no limite do ruído). Sobram 3 a 4 episódios por aldeia que não foram explicados. Corrigir muda o comportamento, por isso há que repetir o equilíbrio.
 
+**Corrigido na tarefa 18.1** (doc 05, D42). A correção final cobre também os casos que a proposta acima não cobria (crianças pequenas e comida fora de alcance). Os “3 a 4 episódios que sobram” eram um erro da medida: a matriz conta como parado quem está no mesmo sítio em dois instantes separados por um dia, e isso acontece a quem faz viagens de ida e volta. A verificação tick a tick (`tools/campaign.sh stuck`) não encontra nenhum. Por isso os números de “parados” desta secção estão um pouco inflacionados.
+
 ### F-002 · equilíbrio · alta · O solo esgota-se e quase tudo colapsa entre os anos 8 e 12
 
 **Reproduzir**: `B2_YEARS=12 B2_SEEDS=101-140 tools/campaign.sh matrix` e `tools/campaign-report.py … --yearly`.
