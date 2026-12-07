@@ -20,6 +20,7 @@ public sealed class HelpPanel
     private readonly Label _controls;
     private readonly Label _controlsMore;
     private readonly Label _steps;
+    private readonly Label _tips;
 
     public HelpPanel(Simulation simulation, Action close)
     {
@@ -29,9 +30,12 @@ public sealed class HelpPanel
         _steps = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _steps.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _steps.CustomMinimumSize = new Vector2(400, 0);
+        _tips = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        _tips.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _tips.CustomMinimumSize = new Vector2(620, 0);
 
-        // The controls are many: two columns keep the panel from growing taller than the screen.
-        VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), Ui.HBox(28, _controls, _controlsMore));
+        // The controls are many: two columns, with the tips under them, keep the panel from growing taller than the screen.
+        VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), Ui.HBox(28, _controls, _controlsMore), _tips);
         VBoxContainer steps = Ui.VBox(8, Ui.Label(Texts.HelpStepsTitle, GameTheme.FontSize, GameTheme.Accent), _steps);
         Button closeButton = Ui.Button(Texts.HelpClose, close, 180);
         closeButton.FocusMode = Control.FocusModeEnum.None;
@@ -81,13 +85,15 @@ public sealed class HelpPanel
             steps.Append(done ? Done : Todo).Append("  ").Append(step).Append('\n');
         }
 
-        steps.Append('\n').Append(Texts.HelpTips).Append('\n');
-        foreach (string tip in Texts.HelpTipLines)
+        _steps.Text = steps.ToString();
+
+        var tips = new StringBuilder(Texts.HelpTips).Append('\n');
+        foreach (string tip in Texts.HelpTipLines.Concat(SoilTips()))
         {
-            steps.Append("• ").Append(tip).Append('\n');
+            tips.Append("• ").Append(tip).Append('\n');
         }
 
-        _steps.Text = steps.ToString();
+        _tips.Text = tips.ToString();
     }
 
     /// <summary>The keys bound to an action, as "W / Seta para cima".</summary>
@@ -130,6 +136,19 @@ public sealed class HelpPanel
         yield return (Finished("forester_lodge"), Texts.StepForester);
         yield return (FoodPerPerson() >= FoodPerPersonForWinter, Texts.StepFoodStock);
         yield return (Finished("blacksmith"), Texts.StepTools);
+    }
+
+    /// <summary>What a field gives and how its soil recovers, with this game's numbers (task 18.3).</summary>
+    private string[] SoilTips()
+    {
+        Sim.Data.SimConfig config = _simulation.Data.Config;
+        int cells = _simulation.Data.Building("crop_field").CellsPerWorker;
+        int appetite = _simulation.Data.Difficulty(_simulation.Params.DifficultyId).AppetitePercent;
+        return
+        [
+            Texts.HelpTipFields(cells, Sim.Farming.FarmingSystem.PeopleFedPerFarmer(config, cells, appetite)),
+            Texts.HelpTipSoil(config.Farming.HarvestFertilityCost, config.Farming.FallowRecovery, config.Livestock.ManureRadius, config.Livestock.ManureRecovery),
+        ];
     }
 
     /// <summary>Food in store for each villager (the step is done when the village has what a winter takes).</summary>

@@ -291,6 +291,9 @@ public enum SimEventType : ushort
     /// <summary>The village put a site on the ruin of a building a disaster destroyed (task 17.2). A: building slot, B: building index.</summary>
     RuinRebuilt = 28,
 
+    /// <summary>The yearly soil warning (task 18.3). A: fields that should rest, B: fallow fields that have recovered.</summary>
+    SoilWarning = 29,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

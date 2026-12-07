@@ -648,6 +648,16 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Carga perdida (F-026):** quem vai buscar lenha com as mãos cheias guarda primeiro o que traz, no armazém onde levanta a lenha ou no mais próximo com lugar. A correção está no ato de levantar, não no plano, para não criar outra pergunta que o plano e a interrupção tenham de partilhar (D42).
 - **Marcas órfãs (F-019):** uma árvore marcada que morre de velha leva a marca. O abate do florestador, também apontado no finding, não precisava de nada: o florestador não corta árvores marcadas.
 
+### D44 — Explicar o solo e avisar quando um campo está gasto (tarefa 18.3)
+
+- **Problema (doc 09, F-002):** cada colheita gasta o solo, o rendimento cai com ele e nada no jogo o dizia. Sem pousio, ferreiro e campos suficientes, quase todas as aldeias colapsam até ao ano 12.
+- **Aviso anual**, no primeiro dia do inverno (`farming.soilWarningMonth`): quantos campos estão abaixo de `tiredFertility` (35%) e quantos, em pousio, já voltaram a `restedFertility` (50%). Os dois num só acontecimento. A data é depois da colheita e a tempo de decidir o que descansa na primavera. A segunda contagem existe porque o pousio não acaba sozinho: quem seguisse o aviso e se esquecesse ficava sem o campo.
+- **Sem estado novo:** o aviso é calculado nesse dia e não muda a simulação nem o formato da gravação.
+- **Painel do campo:** uma linha quando o solo está fraco ou gasto, e outra quando um campo em pousio já recuperou.
+- **Ajuda (F1):** duas dicas com os números deste jogo, lidos dos dados: quantas pessoas um agricultor alimenta no nível escolhido, e o que gasta a colheita e devolvem o pousio e o estrume. As dicas passaram para debaixo dos controlos, para a ajuda não ficar mais alta que o ecrã.
+- **O número de pessoas** (`FarmingSystem.PeopleFedPerFarmer`) é o rendimento de 56 células de solo médio num verão normal, com `typicalHarvestPercent` (80%) para geadas e maus verões; o teste `AFarmerYieldsWhatTheHelpSays` compara-o com um campo a sério em três climas.
+- **Fica para decidir** (F-002, pontos c e d): pousio automático e o custo de 6 por colheita. Os valores 35, 50 e 80% são estimativas nossas.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -811,3 +821,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefas 17.3 e 17.4: ajuda atualizada, San Francisco e Iowan Old Style, tamanhos, painéis, botões, abas e cursores novos (D41). Fase 17 concluída. |
 | 2026-12-07 | Tarefa 18.1: fim dos aldeões parados a replanear (D42); seed do teste do posto de comércio escolhida de novo (14 → 7). |
 | 2026-12-07 | Tarefa 18.2: bugs pequenos da campanha (D43). |
+| 2026-12-07 | Tarefa 18.3: aviso anual do solo, linha no painel do campo e dicas na ajuda (D44). |

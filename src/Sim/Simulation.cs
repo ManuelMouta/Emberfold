@@ -282,6 +282,10 @@ public sealed class Simulation
                 Events.Add(new SimEvent(SimEventType.MonthStarted, Clock.Tick, Clock.Month));
                 Deer.StartMonth(Clock.Month, Climate.Winter == WinterSeverity.Harsh, Grid);
                 RecordStatistics();
+                if (Clock.Month == Data.Config.Farming.SoilWarningMonth)
+                {
+                    Farming.FarmingSystem.WarnAboutSoil(Buildings, Grid, Data.Config.Farming, Clock.Tick, Events);
+                }
             }
 
             Climate.UpdateDay(Clock);

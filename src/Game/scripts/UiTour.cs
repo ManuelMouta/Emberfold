@@ -455,6 +455,16 @@ public partial class UiTour : Node
         Sim.DevScenarios.ShowCrop(sim, field, Sim.Buildings.CropStage.Ripe, 100, 20);
         await Frames(30);
         await Shot("campo-maduro");
+
+        // Worn-out soil: the line in the panel and the yearly warning (task 18.3).
+        for (int number = 0; number < sim.Buildings.Area(field); number++)
+        {
+            sim.Grid.SetFertility(sim.Buildings.FieldCell(field, number), 20);
+        }
+
+        Sim.Farming.FarmingSystem.WarnAboutSoil(sim.Buildings, sim.Grid, sim.Data.Config.Farming, sim.Clock.Tick, sim.Events);
+        await Frames(30);
+        await Shot("campo-gasto");
         session.Interaction.ClearSelection();
 
         // Saved and loaded, the finished village is still there.

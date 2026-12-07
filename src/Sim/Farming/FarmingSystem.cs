@@ -47,6 +47,71 @@ public static class FarmingSystem
         return (int)(units / ((long)config.ReferenceFertility * 100 * 100));
     }
 
+    /// <summary>Average fertility over the cells of a field.</summary>
+    public static int AverageFertility(BuildingStore buildings, WorldGrid grid, int field)
+    {
+        ArgumentNullException.ThrowIfNull(buildings);
+        ArgumentNullException.ThrowIfNull(grid);
+        int area = buildings.Area(field);
+        int sum = 0;
+        for (int number = 0; number < area; number++)
+        {
+            sum += grid.Fertility[buildings.FieldCell(field, number)];
+        }
+
+        return sum / Math.Max(1, area);
+    }
+
+    /// <summary>
+    /// The soil warning (task 18.3), once a year after the harvest and in time
+    /// to change what rests next spring: how many fields should rest, and how
+    /// many resting ones have recovered (the fallow order does not end by itself).
+    /// </summary>
+    public static void WarnAboutSoil(BuildingStore buildings, WorldGrid grid, FarmingConfig config, long tick, EventBuffer events)
+    {
+        ArgumentNullException.ThrowIfNull(buildings);
+        ArgumentNullException.ThrowIfNull(events);
+        int tired = 0;
+        int rested = 0;
+        for (int field = 0; field < buildings.Slots.HighWater; field++)
+        {
+            if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.DefOf(field).IsField)
+            {
+                continue;
+            }
+
+            int fertility = AverageFertility(buildings, grid, field);
+            if (buildings.IsFallow(field))
+            {
+                rested += fertility >= config.RestedFertility ? 1 : 0;
+            }
+            else
+            {
+                tired += fertility < config.TiredFertility ? 1 : 0;
+            }
+        }
+
+        if (tired > 0 || rested > 0)
+        {
+            events.Add(new SimEvent(SimEventType.SoilWarning, tick, tired, rested));
+        }
+    }
+
+    /// <summary>
+    /// How many people one farmer's cells of ordinary soil feed in a typical
+    /// year at a difficulty's appetite: the figure the help gives.
+    /// </summary>
+    public static int PeopleFedPerFarmer(SimConfig config, int cellsPerWorker, int appetitePercent)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        FarmingConfig farming = config.Farming;
+        int harvest = CellYield(farming, farming.Crops[0], farming.ReferenceFertility, 100, SummerKind.Normal) * cellsPerWorker;
+        int ticksPerYear = config.Time.TicksPerDay * config.Time.DaysPerMonth * 12;
+        int eatenByOne = ticksPerYear * config.Needs.MealSize / config.Needs.MealTicks * appetitePercent / 100;
+        int typical = harvest * farming.TypicalHarvestPercent / 100;
+        return (typical + (eatenByOne / 2)) / Math.Max(1, eatenByOne);
+    }
+
     public static bool InSowingSeason(FarmingConfig config, int month) =>
         month >= config.PlantFromMonth && month <= config.PlantUntilMonth;
 

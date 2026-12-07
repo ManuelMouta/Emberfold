@@ -234,13 +234,7 @@ public sealed class BuildingPanel
         BuildingStore buildings = _simulation.Buildings;
         FarmingConfig farming = _simulation.Data.Config.Farming;
         int area = buildings.Area(slot);
-        int fertility = 0;
-        for (int number = 0; number < area; number++)
-        {
-            fertility += _simulation.Grid.Fertility[buildings.FieldCell(slot, number)];
-        }
-
-        fertility /= Math.Max(1, area);
+        int fertility = Sim.Farming.FarmingSystem.AverageFertility(buildings, _simulation.Grid, slot);
         int planted = buildings.CropPlanted(slot);
         int harvested = buildings.CropHarvested(slot);
         CropStage stage = buildings.CropStageOf(slot);
@@ -272,6 +266,11 @@ public sealed class BuildingPanel
         }
 
         text.Append(Texts.FieldFertility(fertility, buildings.IsFallow(slot))).Append('\n');
+        if (buildings.IsFallow(slot) ? fertility >= farming.RestedFertility : fertility < farming.TiredFertility)
+        {
+            text.Append(buildings.IsFallow(slot) ? Texts.FieldRested : Texts.FieldTired).Append('\n');
+        }
+
         AppendWorkplace(text, slot, buildings.DefOf(slot));
     }
 

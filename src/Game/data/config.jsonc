@@ -245,7 +245,16 @@
     // Soil: each harvest spends fertility; a fallow year restores it.
     "harvestFertilityCost": 6,
     "fallowRecovery": 20,
-    "minFertility": 5
+    "minFertility": 5,
+    // Task 18.3. Late autumn warning (month 9 is early winter): fields below
+    // tiredFertility are worn out or poor and should rest; fallow ones back at
+    // restedFertility can be sown again.
+    "tiredFertility": 35,
+    "restedFertility": 50,
+    "soilWarningMonth": 9,
+    // What a harvest brings in a typical year, of what a normal summer would:
+    // frost and bad summers take about a fifth (measured). Only for the help.
+    "typicalHarvestPercent": 80
   },
   "livestock": {
     // Original (doc 01, 6.3): cows need 20 cells, sheep 16, chickens 6; herds

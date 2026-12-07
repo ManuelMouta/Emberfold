@@ -194,6 +194,18 @@ public static partial class Texts
 
     public static string CropHarvested => Lang.T("crop.harvested");
 
+    public static string FieldTired => Lang.T("field.tired");
+
+    public static string FieldRested => Lang.T("field.rested");
+
+    /// <summary>The yearly soil warning: fields to rest, fallow fields ready again, or both.</summary>
+    public static string SoilWarning(int tired, int rested, int tiredFertility)
+    {
+        string rest = tired == 0 ? string.Empty : Lang.F(tired == 1 ? "event.fieldTired" : "event.fieldsTired", tired, tiredFertility);
+        string back = rested == 0 ? string.Empty : Lang.F(rested == 1 ? "event.fieldRested" : "event.fieldsRested", rested);
+        return rest.Length > 0 && back.Length > 0 ? rest + " " + back : rest + back;
+    }
+
     public static string FieldFertility(int percent, bool fallowNextYear) =>
         Lang.F(fallowNextYear ? "field.fertilityFallow" : "field.fertility", percent);
 

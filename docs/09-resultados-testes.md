@@ -271,6 +271,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: (a) um passo na ajuda sobre pousio e estrume e outro sobre quantas pessoas um campo alimenta; (b) aviso quando um campo desce abaixo de, por exemplo, 35%; (c) considerar pousio automático opcional; (d) decidir se 6 por colheita é o valor certo (3 ajuda, mas não chega sozinho).
 
+**Em parte tratado na tarefa 18.3** (doc 05, D44): pontos (a) e (b). O pousio automático (c) e o custo por colheita (d) continuam por decidir. O efeito nos colapsos não foi medido: os bots não leem a ajuda nem os avisos.
+
 ### F-003 · equilíbrio · alta · O contrato de dificuldade não vê os problemas
 
 **Evidência.** (a) `DifficultyBalanceTests` para no ano 8; o colapso concentra-se do 8 em diante. (b) O `ReferenceBot` nunca constrói um ferreiro: as ferramentas chegam a **zero no ano 4** e todos trabalham a metade da velocidade. (c) Nunca põe campos em pousio. (d) Nas sementes 101–130 falham dois limites (tabela da secção A).

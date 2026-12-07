@@ -581,6 +581,10 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.RuinRebuilt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;
 
+                case SimEventType.SoilWarning:
+                    _ui.Notify(UI.Texts.SoilWarning(simEvent.A, simEvent.B, Simulation.Data.Config.Farming.TiredFertility), toast: true);
+                    break;
+
                 case SimEventType.FoodSpoiled:
                     _ui.Notify(UI.Texts.FoodSpoiled(simEvent.A), toast: false);
                     break;

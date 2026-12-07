@@ -1040,6 +1040,17 @@ public sealed record FarmingConfig
 
     public int MinFertility { get; set; } = 5;
 
+    /// <summary>Average fertility under which a field is worn out or poor (task 18.3).</summary>
+    public int TiredFertility { get; set; } = 35;
+
+    /// <summary>Average fertility at which a fallow field has recovered.</summary>
+    public int RestedFertility { get; set; } = 50;
+
+    /// <summary>Month (0 = early spring) on whose first day the soil warning comes.</summary>
+    public int SoilWarningMonth { get; set; } = 9;
+
+    public int TypicalHarvestPercent { get; set; } = 80;
+
     public int CropIndexOf(string id)
     {
         for (int i = 0; i < Crops.Length; i++)

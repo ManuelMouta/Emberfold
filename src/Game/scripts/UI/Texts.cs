@@ -59,6 +59,11 @@ public static partial class Texts
 
     public static string StepFoodStock => Lang.T("help.step.foodStock");
 
+    public static string HelpTipFields(int cells, int people) => Lang.F("help.tip.fields", cells, people);
+
+    public static string HelpTipSoil(int cost, int recovery, int manureRadius, int manure) =>
+        Lang.F("help.tip.soil", cost, recovery, manureRadius, manure);
+
     public static string HelpTips => Lang.T("help.tips");
 
     public static string[] HelpTipLines =>
