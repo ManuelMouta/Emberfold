@@ -681,7 +681,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 | Perito, clima duro sem desastres (40) | 20% | 50% | 78% |
 | Médio, clima duro sem desastres (40) | 15% | 48% | 62% |
 
-- **Leitura:** sem mudar um valor do jogo, os três níveis ficam distintos no clima normal. Continuam a pesar mais do que o nível o clima duro (F-005) e, para o jogador médio, os desastres (F-006). No Difícil, a habilidade nota-se pouco no colapso (35 contra 39%) e mais no tamanho da aldeia.
+- **Leitura:** sem mudar um valor do jogo, os três níveis ficam distintos no clima normal. Continuam a pesar mais do que o nível o clima duro (F-005) e, para o jogador médio, os desastres (F-006). A habilidade nota-se sobretudo no tamanho da aldeia; no colapso separa pouco no Médio (5 contra 11%) e no Difícil (35 contra 39%), e aí há grupos de 30 em que se inverte. Duas verificações do contrato estão no limite nas sementes 1–30 (população no Difícil, 60 contra 58; colapso do jogador médio no Médio, 3,3% para um mínimo de 3): serão as primeiras a falhar depois de uma mudança na simulação.
 - **Efeito nos testes do bot:** aos 5 anos, 49 de 120 aldeias falham algum critério (antes 58): há mais casacos, mas mercado e escola chegam mais tarde. As aldeias são maiores, encontram quase todas as sementes na natureza e quase não têm o que comprar: só 1 semente em 80 no Difícil comercia. Sementes de oito casos escolhidas de novo pela varrição.
 - **Campanha:** as estratégias `smith`, `fallow` e `competent` já não acrescentam nada aos bots.
 

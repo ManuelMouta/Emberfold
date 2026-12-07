@@ -81,27 +81,26 @@ public class DifficultyBalanceTests(Xunit.Abstractions.ITestOutputHelper output)
             Assert.True(Get("medium", skill).CollapsedPercent < Get("hard", skill).CollapsedPercent, $"{skill}: hard collapses more than medium");
         }
 
-        // The expert does better than the average player. On Hard it shows in the size of the
-        // village more than in collapses: a bigger village has further to fall, and groups of
-        // thirty go either way (over 180: 32% for the expert, 39% for the average player).
+        // The expert does better than the average player. On Medium and Hard that is asserted by
+        // the size of the village only: in collapses, groups of thirty go either way (over 180:
+        // 5% against 11% on Medium, 35% against 39% on Hard; a bigger village has further to fall).
         foreach (string level in levels)
         {
             Assert.True(Get(level, BotSkill.Expert).MeanPopulation > Get(level, BotSkill.Average).MeanPopulation, $"{level}: expert bigger than average");
         }
 
         Assert.True(Get("easy", BotSkill.Expert).CollapsedPercent <= Get("easy", BotSkill.Average).CollapsedPercent, "easy: expert collapses no more than average");
-        Assert.True(Get("medium", BotSkill.Expert).CollapsedPercent <= Get("medium", BotSkill.Average).CollapsedPercent, "medium: expert collapses no more than average");
 
         // Easy: kept without trouble, even by the average player (measured 1% and 2%).
         Assert.InRange(Get("easy", BotSkill.Expert).CollapsedPercent, 0, 7);
         Assert.InRange(Get("easy", BotSkill.Average).CollapsedPercent, 0, 12);
         Assert.True(Get("easy", BotSkill.Expert).MeanPopulation >= 100, "easy: the expert's village grows");
 
-        // Medium: it takes decisions (measured 6% and 11%).
+        // Medium: it takes decisions (measured 5% and 11%).
         Assert.InRange(Get("medium", BotSkill.Expert).CollapsedPercent, 0, 17);
         Assert.InRange(Get("medium", BotSkill.Average).CollapsedPercent, 3, 30);
 
-        // Hard: harder still (measured 32% and 39%).
+        // Hard: harder still (measured 35% and 39%).
         Assert.InRange(Get("hard", BotSkill.Expert).CollapsedPercent, 12, 55);
         Assert.InRange(Get("hard", BotSkill.Average).CollapsedPercent, 18, 62);
         Assert.True(Get("hard", BotSkill.Expert).MeanPopulation <= 85, "hard: even the expert's village stays well below medium's");
