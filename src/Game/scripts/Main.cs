@@ -107,7 +107,7 @@ public partial class Main : Node3D, IMenuHost
         ShowScreen(MainMenuScreen.Create(this, _store));
     }
 
-    public void ShowOptions(bool fromGame) => ShowScreen(OptionsScreen.Create(fromGame ? CloseScreen : ShowMainMenu, () => ShowOptions(fromGame)));
+    public void ShowOptions(bool fromGame) => ShowScreen(OptionsScreen.Create(fromGame ? CloseScreen : ShowMainMenu, () => ShowOptions(fromGame), fromGame));
 
     /// <summary>True while a menu screen (load, options) covers the game.</summary>
     public bool HasScreen => _screen is not null;

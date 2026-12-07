@@ -57,7 +57,18 @@ public static partial class Texts
 
     public static string StepTools => Lang.T("help.step.tools");
 
+    public static string StepFoodStock => Lang.T("help.step.foodStock");
+
     public static string HelpTips => Lang.T("help.tips");
+
+    public static string[] HelpTipLines =>
+    [
+        Lang.T("help.tip.winter"),
+        Lang.T("help.tip.workers"),
+        Lang.T("help.tip.inspect"),
+        Lang.T("help.tip.food"),
+        Lang.T("help.tip.disasters"),
+    ];
 
     /// <summary>Every rebindable action with its name, in the order the help and the options list them.</summary>
     public static (string Action, string Label)[] ActionLabels =>

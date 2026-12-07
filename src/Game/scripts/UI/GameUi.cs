@@ -144,20 +144,23 @@ public partial class GameUi : CanvasLayer
         }
     }
 
+    /// <summary>Height kept free under the panels at the right, for the toolbar's row of buttons.</summary>
+    private const float ToolbarClearance = 56f;
+
     public void Setup(GameSession session)
     {
         _session = session;
         Control root = Ui.ScreenRoot("GameUi");
         AddChild(root);
 
-        _status = Ui.Label(string.Empty, 17);
+        _status = Ui.Label(string.Empty, GameTheme.FontSize);
         _professions = new ProfessionPanel(session.Simulation);
         _log = new EventLog();
         VBoxContainer left = Ui.VBox(8, Ui.PassivePanel(_status), _professions.Root, _log.Root);
         left.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(left, Control.LayoutPreset.TopLeft));
 
-        _resources = Ui.Label(string.Empty, 15);
+        _resources = Ui.Label(string.Empty, GameTheme.SmallFontSize + 1);
         _resources.MouseFilter = Control.MouseFilterEnum.Pass;
         _overlay = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent);
         _overlayPanel = Ui.PassivePanel(_overlay);
@@ -181,7 +184,7 @@ public partial class GameUi : CanvasLayer
         toolbar.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(toolbar, Control.LayoutPreset.CenterBottom, 12));
 
-        Label help = Ui.Label(Texts.HudHint, 12, GameTheme.TextDim);
+        Label help = Ui.Label(Texts.HudHint, GameTheme.SmallFontSize - 1, GameTheme.TextDim);
         root.AddChild(Ui.Anchored(Ui.PassivePanel(help), Control.LayoutPreset.BottomLeft));
 
         _help = new HelpPanel(session.Simulation, ToggleHelp);
@@ -195,15 +198,17 @@ public partial class GameUi : CanvasLayer
         _townHall = new TownHallPanel(session.Simulation);
         root.AddChild(Ui.Centered(_townHall.Root));
 
-        _cellText = Ui.Label(string.Empty, 14);
+        _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
         _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade, OpenTownHall);
-        VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root);
+
+        // Above the toolbar's line, so a wide building panel never sits under the buttons.
+        VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root, Ui.Spacer(ToolbarClearance));
         right.MouseFilter = Control.MouseFilterEnum.Ignore;
         root.AddChild(Ui.Anchored(right, Control.LayoutPreset.BottomRight));
 
-        _debugText = Ui.Label(string.Empty, 12);
+        _debugText = Ui.Label(string.Empty, GameTheme.SmallFontSize - 1);
         _debugPanel = Ui.PassivePanel(_debugText);
         _debugPanel.Visible = false;
         root.AddChild(Ui.Anchored(_debugPanel, Control.LayoutPreset.TopRight));

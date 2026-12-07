@@ -615,6 +615,20 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Testes:** `RuinsTests` (seis). O teste de determinismo da Fase 13 passa a jogar 5 anos (os primeiros 3 não têm fogos).
 - **Decisões nossas, para o utilizador confirmar:** 3 anos de graça, que a pragas e a doença do gado também esperem, e que a reconstrução seja automática (sem pedir ao jogador).
 
+### D41 — Ajuda e interface mais modernas (tarefas 17.3 e 17.4)
+
+- **Pedido do utilizador:** rever menus e tipos de letra, que pareciam pouco modernos; algo alinhado com o estilo do jogo mas com ar mais atual; melhor tipo de letra e tamanhos revistos.
+- **Tipos de letra** (`UI/GameTheme.cs`; não se descarrega nem se instala nada: o jogo é só para Mac e usa fontes do próprio macOS):
+  - **Texto:** San Francisco, a fonte do sistema (`/System/Library/Fonts/SFNS.ttf`), lida como ficheiro e usada como fonte variável: peso 450 e tamanho óptico 22 (o desenho para texto, que dá o espaçamento certo; o do título, por omissão, aperta as letras). Se o ficheiro não existir, usa Avenir Next ou Helvetica Neue.
+  - **Títulos:** Iowan Old Style, uma serifada quente, no tom dourado do jogo (títulos dos painéis e o nome do jogo, este com as letras um pouco afastadas). Fallback: New York ou Georgia.
+  - O pedido de peso da `SystemFont` do Godot não faz efeito no macOS (a fonte escolhida é sempre a mesma), por isso o texto não usa `SystemFont` mas o ficheiro variável.
+- **Tamanhos:** texto 16 → 17, legendas 13 → 14, títulos 24 → 28, nome do jogo 54 → 68. Os tamanhos que estavam escritos no ecrã de jogo (12, 14, 15, 17) passam a usar as constantes do tema. A janela base é 1600 × 900, com ampliação automática.
+- **Estilo:** painéis com cantos de 9 px, borda mais discreta e sombra suave; botões planos, com o dourado ao passar o rato e um anel visível quando têm o foco do teclado (antes não havia nenhum); separadores, abas (sem caixas, a escolhida marcada por uma linha dourada), barras de deslocamento e cursores com o mesmo estilo; o menu das opções, a partir do menu principal, tem o mesmo fundo do menu.
+- **Disposição:** com letra maior, a barra de edifícios ficava por baixo do painel do edifício escolhido; agora o painel do lado direito fica acima da barra, e os botões da barra têm um ponto menos de letra. A ajuda tem os controlos em duas colunas, para não ficar maior do que o ecrã.
+- **Ajuda (F1):** passo novo "guardar comida para o inverno" (feito quando há 150 de comida por pessoa), o passo do florestador com o nome do edifício, e as dicas em linhas: o inverno, os trabalhadores livres, onde ver o estado (J, L e C), a variedade de comida e a comida perecível, e os desastres (três anos de descanso, reconstrução e poços).
+- **Testes:** `tools/ui-tour.sh` nas duas línguas, com as capturas antes e depois revistas (menu principal, jogo novo, opções, painéis, ajuda, conquistas); o teste "nenhum texto no código" só deixa passar os nomes das fontes (marcados com comentário).
+- **Decisões nossas, para o utilizador confirmar:** as fontes (San Francisco e Iowan Old Style), o peso, os tamanhos, os cantos e as sombras. Dependem de o Mac ter as fontes do sistema, o que é sempre verdade no macOS atual.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -775,3 +789,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 16.1: três níveis de dificuldade com regras de consumo e de surtos, dois jogadores de referência, teste de dificuldade (D38). |
 | 2026-12-07 | Tarefa 16.2: descrição dos níveis no ecrã de jogo novo (D39). |
 | 2026-12-07 | Tarefas 17.1 e 17.2: três anos sem desastres e reconstrução do que o fogo e o tornado destroem, gravação v32 (D40). |
+| 2026-12-07 | Tarefas 17.3 e 17.4: ajuda atualizada, San Francisco e Iowan Old Style, tamanhos, painéis, botões, abas e cursores novos (D41). Fase 17 concluída. |

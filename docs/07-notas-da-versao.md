@@ -3,6 +3,7 @@
 ## Fase 17 — Desastres mais justos, dezembro de 2026
 
 - **Três anos de descanso:** nenhum fogo, tornado nem praga começa sozinho nos primeiros 3 anos de uma aldeia.
+- **Interface mais moderna:** tipo de letra do sistema (San Francisco) no texto e Iowan Old Style nos títulos, tamanhos maiores, painéis e botões novos, abas e cursores no mesmo estilo. A ajuda (F1) tem os controlos em duas colunas, os passos e as dicas atualizados.
 - **Reconstrução:** o que um fogo ou um tornado destrói é reconstruído no mesmo sítio quando há materiais (as casas primeiro); aparece uma linha no registo. Pode demolir o estaleiro como qualquer outro. Gravação nova (v32); as anteriores abrem.
 
 ## Fase 16 — Níveis de dificuldade, dezembro de 2026

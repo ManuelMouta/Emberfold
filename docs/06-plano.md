@@ -413,7 +413,7 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 
 **Pronto quando:** o teste de dificuldade passa com margem (as bandas valem também noutras seeds e noutros tamanhos de mapa, com a ordem mantida com desastres ligados); os testes do bot que dependiam de seeds fixas passam em seeds escolhidas de novo; os jogos gravados abrem.
 
-### Fase 17 — Desastres mais justos, ajuda e interface
+### Fase 17 — Desastres mais justos, ajuda e interface (concluída)
 
 **Objetivo:** pedido do utilizador depois da Fase 16: sem desastres intensos nos primeiros anos; o que um desastre destrói deve ser reparado; depois, a ajuda (F1) em dia e uma interface e um tipo de letra mais modernos, no estilo do jogo.
 

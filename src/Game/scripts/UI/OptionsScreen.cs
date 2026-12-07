@@ -11,11 +11,16 @@ namespace Banished2.Game.UI;
 public static class OptionsScreen
 {
     /// <param name="reopen">Shows this screen again (after the language changes, so it is redrawn in it).</param>
-    public static Control Create(Action back, Action reopen)
+    public static Control Create(Action back, Action reopen, bool fromGame = true)
     {
         GameSettings settings = GameSettings.Current;
         Control root = Ui.ScreenRoot("Options");
         root.MouseFilter = Control.MouseFilterEnum.Stop;
+        if (!fromGame)
+        {
+            root.AddChild(MainMenuScreen.Backdrop()); // from the main menu there is no game behind it
+        }
+
         var dim = new ColorRect { Color = new Color(0, 0, 0, 0.55f) };
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(dim);

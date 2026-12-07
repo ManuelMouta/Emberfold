@@ -14,20 +14,24 @@ public sealed class HelpPanel
 {
     private const string Done = "✓";
     private const string Todo = "○";
+    private const int FoodPerPersonForWinter = 150;
 
     private readonly Simulation _simulation;
     private readonly Label _controls;
+    private readonly Label _controlsMore;
     private readonly Label _steps;
 
     public HelpPanel(Simulation simulation, Action close)
     {
         _simulation = simulation;
         _controls = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        _controlsMore = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _steps = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _steps.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _steps.CustomMinimumSize = new Vector2(430, 0);
+        _steps.CustomMinimumSize = new Vector2(400, 0);
 
-        VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), _controls);
+        // The controls are many: two columns keep the panel from growing taller than the screen.
+        VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), Ui.HBox(28, _controls, _controlsMore));
         VBoxContainer steps = Ui.VBox(8, Ui.Label(Texts.HelpStepsTitle, GameTheme.FontSize, GameTheme.Accent), _steps);
         Button closeButton = Ui.Button(Texts.HelpClose, close, 180);
         closeButton.FocusMode = Control.FocusModeEnum.None;
@@ -60,18 +64,16 @@ public sealed class HelpPanel
             return;
         }
 
-        var controls = new StringBuilder();
+        var lines = new List<string>();
         foreach ((string action, string label) in Texts.ActionLabels)
         {
-            controls.Append(label).Append(": ").Append(KeysOf(action)).Append('\n');
+            lines.Add(label + ": " + KeysOf(action));
         }
 
-        foreach (string line in Texts.MouseHelp)
-        {
-            controls.Append(line).Append('\n');
-        }
-
-        _controls.Text = controls.ToString().TrimEnd();
+        lines.AddRange(Texts.MouseHelp);
+        int half = (lines.Count + 1) / 2;
+        _controls.Text = string.Join('\n', lines.Take(half));
+        _controlsMore.Text = string.Join('\n', lines.Skip(half));
 
         var steps = new StringBuilder();
         foreach ((bool done, string step) in FirstSteps())
@@ -79,7 +81,12 @@ public sealed class HelpPanel
             steps.Append(done ? Done : Todo).Append("  ").Append(step).Append('\n');
         }
 
-        steps.Append('\n').Append(Texts.HelpTips);
+        steps.Append('\n').Append(Texts.HelpTips).Append('\n');
+        foreach (string tip in Texts.HelpTipLines)
+        {
+            steps.Append("• ").Append(tip).Append('\n');
+        }
+
         _steps.Text = steps.ToString();
     }
 
@@ -121,7 +128,21 @@ public sealed class HelpPanel
         yield return (Finished("gatherers_hut") || Finished("hunting_cabin") || Finished("crop_field"), Texts.StepFood);
         yield return (Finished("wood_cutter"), Texts.StepFirewood);
         yield return (Finished("forester_lodge"), Texts.StepForester);
+        yield return (FoodPerPerson() >= FoodPerPersonForWinter, Texts.StepFoodStock);
         yield return (Finished("blacksmith"), Texts.StepTools);
+    }
+
+    /// <summary>Food in store for each villager (the step is done when the village has what a winter takes).</summary>
+    private int FoodPerPerson()
+    {
+        Sim.Buildings.BuildingStore buildings = _simulation.Buildings;
+        int food = 0;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            food += buildings.Slots.IsAlive(slot) ? buildings.AmountOfCategory(slot, Sim.Data.ResourceCategory.Food) : 0;
+        }
+
+        return food / Math.Max(1, _simulation.Villagers.Store.Slots.Count);
     }
 
     private bool Finished(string id)

@@ -24,7 +24,20 @@ public static class Ui
         return label;
     }
 
-    public static Label Title(string text) => Label(text, GameTheme.TitleFontSize, GameTheme.Accent);
+    public static Label Title(string text)
+    {
+        Label title = Label(text, GameTheme.TitleFontSize, GameTheme.Accent);
+        title.AddThemeFontOverride("font", GameTheme.HeadingFont);
+        return title;
+    }
+
+    /// <summary>The name of the game: big, centred, in the heading serif with its letters spaced out.</summary>
+    public static Label Hero(string text)
+    {
+        Label hero = Label(text, GameTheme.HeroFontSize, GameTheme.Accent, HorizontalAlignment.Center);
+        hero.AddThemeFontOverride("font", GameTheme.HeroFont);
+        return hero;
+    }
 
     public static Button Button(string text, Action onPressed, int minWidth = 0)
     {

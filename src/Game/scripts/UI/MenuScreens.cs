@@ -45,7 +45,7 @@ public static class MainMenuScreen
 
         VBoxContainer menu = Ui.VBox(
             12,
-            Ui.Label(Texts.GameTitle, GameTheme.HeroFontSize, GameTheme.Accent, HorizontalAlignment.Center),
+            Ui.Hero(Texts.GameTitle),
             Ui.Label(Texts.Tagline, GameTheme.FontSize, GameTheme.TextDim, HorizontalAlignment.Center),
             Ui.Spacer(24),
             continueButton,

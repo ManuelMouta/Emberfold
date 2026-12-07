@@ -149,6 +149,9 @@ public sealed class BuildMenu
     private static Button Toggle(string text, Action onPressed)
     {
         Button button = Ui.Button(text, onPressed);
+
+        // The toolbar has the most buttons on screen: a little smaller than the rest, so it leaves room at the sides.
+        button.AddThemeFontSizeOverride("font_size", GameTheme.FontSize - 1);
         button.ToggleMode = true;
         button.FocusMode = Control.FocusModeEnum.None;
         return button;
