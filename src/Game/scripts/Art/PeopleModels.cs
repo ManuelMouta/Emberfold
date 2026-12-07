@@ -40,6 +40,14 @@ public static class PeopleModels
         return b.ToMesh();
     }
 
+    /// <summary>A wooden bucket held at the hip, carried by those who fight a fire.</summary>
+    public static ArrayMesh CarriedBucket()
+    {
+        var b = new ModelBuilder();
+        b.Cylinder(new Vector3(0.2f, 0.62f, 0.12f), new Vector3(0.2f, 0.84f, 0.12f), 0.075f, 0.095f, 8, Surface.Planks, capTint: new Color(0.55f, 0.42f, 0.28f));
+        return b.ToMesh();
+    }
+
     /// <summary>A sack over the shoulder (food, firewood, tools and everything else).</summary>
     public static ArrayMesh CarriedSack()
     {

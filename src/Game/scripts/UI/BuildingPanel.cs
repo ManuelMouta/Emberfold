@@ -109,6 +109,12 @@ public sealed class BuildingPanel
 
                 break;
             default:
+                int fire = _simulation.Fire.IndexOf(slot);
+                if (fire >= 0)
+                {
+                    text.Append(Texts.PanelBurning(_simulation.Fire.ProgressPercent(fire))).Append('\n');
+                }
+
                 if (def.IsField)
                 {
                     AppendField(text, slot);
@@ -250,6 +256,15 @@ public sealed class BuildingPanel
             _ => Texts.CropHarvested,
         };
         text.Append(state).Append('\n');
+        if (_simulation.Blight.IsBlighted(slot))
+        {
+            text.Append(Texts.PanelBlight).Append('\n');
+        }
+        else if (_simulation.Blight.RepeatYears(slot) > 0)
+        {
+            text.Append(Texts.PanelBlightRepeat(_simulation.Blight.RepeatYears(slot) + 1)).Append('\n');
+        }
+
         if (planted > harvested && stage != CropStage.Done)
         {
             int expected = Sim.Farming.FarmingSystem.CellYield(farming, farming.Crops[buildings.CropOf(slot)], fertility, buildings.CropHealth(slot), _simulation.Climate.Summer) * (planted - harvested);
@@ -301,6 +316,11 @@ public sealed class BuildingPanel
         text.Append(animals == 0 && !_simulation.Seeds.KnowsAnimal(buildings.CropOf(slot))
             ? Texts.HerdEmpty(Texts.Animals(animal.Id))
             : Texts.Herd(animals, Sim.Farming.LivestockSystem.Capacity(buildings, config, slot))).Append('\n');
+        if (_simulation.Blight.IsSick(slot))
+        {
+            text.Append(Texts.PanelSick).Append('\n');
+        }
+
         if (animal.ProductIndex >= 0)
         {
             text.Append(Texts.ProductsWaiting(buildings.ProductsOf(slot) / _simulation.Data.Config.Time.DaysPerMonth, Lang.Name(_simulation.Data.Resources[animal.ProductIndex]))).Append('\n');
@@ -325,6 +345,11 @@ public sealed class BuildingPanel
         int years = age / Sim.Farming.OrchardSystem.DaysPerYear(_simulation.Data.Config);
         int maturity = Sim.Farming.OrchardSystem.MaturityPercent(_simulation.Data.Config, age);
         text.Append(Texts.OrchardTrees(planted, trees)).Append('\n');
+        if (_simulation.Blight.IsBlighted(slot))
+        {
+            text.Append(Texts.PanelBlight).Append('\n');
+        }
+
         if (planted > 0)
         {
             text.Append(maturity == 0 ? Texts.OrchardYoung(years, config.YearsToFruit - years) : Texts.OrchardBearing(years, maturity)).Append('\n');

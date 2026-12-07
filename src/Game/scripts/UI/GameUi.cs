@@ -270,7 +270,8 @@ public partial class GameUi : CanvasLayer
         string speed = runner.Paused ? Texts.HudPaused : $"{runner.Speed}×";
         string throttled = runner.Throttled ? " " + Texts.HudSlowed : string.Empty;
         _status.Text = sim.Params.VillageName + "\n" + Texts.HudDate(sim.Clock.Year, sim.Clock.Month, sim.Clock.DayOfMonth) + "\n"
-            + Texts.HudClimate(sim.Climate.TemperatureC, sim.Climate.Winter, sim.Climate.Summer) + " · " + speed + throttled;
+            + Texts.HudClimate(sim.Climate.TemperatureC, sim.Climate.Winter, sim.Climate.Summer) + " · " + speed + throttled
+            + "\n" + Texts.HudDisasters(sim.Params.Disasters);
 
         _overlay.Text = Texts.Overlay(_session.Overlay);
         _overlayPanel.Visible = _overlay.Text.Length > 0;

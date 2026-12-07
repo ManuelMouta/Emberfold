@@ -119,6 +119,16 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-celeiro", artX - 8, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-oficinas", artX + 5, artZ + 5, 18f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-cabanas", artX + 7, artZ - 4, 16f, toMonth: 4.5f * month, OverlayMode.None));
+
+            // Blight in the growing season (task 13.4): a field with a standing crop, then a sick pasture.
+            int blightField = -1;
+            int blightPasture = -1;
+            _steps.Add(Step.Photo("arte-praga-verao", artX - 8, artZ + 11, 16f, toMonth: 4.5f * month, OverlayMode.None, () =>
+            {
+                (blightField, blightPasture) = Sim.DevScenarios.StartBlight(session.Simulation);
+                FocusOn(session, blightField, 16f);
+            }));
+            _steps.Add(Step.Photo("arte-doenca-verao", artX - 16, artZ - 12, 15f, toMonth: 4.5f * month, OverlayMode.None, () => FocusOn(session, blightPasture, 15f)));
             (int mineX, int mineZ) = Sim.DevScenarios.AddMine(session.Simulation);
             if (mineX >= 0)
             {
@@ -154,8 +164,34 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-floresta", startX + 30, startZ - 30, 30f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-outono", artX, artZ, 42f, toMonth: 8.2f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-inverno", artX, artZ, 42f, toMonth: 10.8f * month, OverlayMode.None));
+
+            // Disasters (task 13.4), last: they burn and break the village, so the photographs above come first.
+            Sim.Simulation sim = session.Simulation;
+            _steps.Add(Step.Photo("arte-fogo", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () =>
+            {
+                Sim.DevScenarios.StartFire(sim);
+                sim.Run(150); // a few seconds: the village puts it out after a while
+            }));
+            _steps.Add(Step.Photo("arte-tornado", artX - 22, artZ - 62, 42f, toMonth: 0, OverlayMode.None, () =>
+            {
+                Sim.DevScenarios.StartTornado(sim);
+                sim.Run(60);
+            }));
+            _steps.Add(Step.Photo("arte-praga", artX - 8, artZ + 11, 16f, toMonth: 0, OverlayMode.None, () => Sim.DevScenarios.StartBlight(sim)));
             NextStep();
             return;
+        }
+
+        // --disasters=on: a fire, a tornado and blight at once, measured like the rest (the cost of the effects).
+        if (options.GetValueOrDefault("disasters") == "on")
+        {
+            Sim.Simulation sim = session.Simulation;
+            _steps.Add(Step.Measure("desastres-medir", startX, startZ, 80f, 1, () =>
+            {
+                Sim.DevScenarios.StartFire(sim);
+                Sim.DevScenarios.StartTornado(sim);
+                Sim.DevScenarios.StartBlight(sim);
+            }));
         }
 
         _steps.Add(Step.Measure("perto", startX, startZ, 25f, 1));
@@ -264,13 +300,27 @@ public partial class BenchmarkRunner : Node
             _session.Runner.SetSpeedIndex(step.SpeedIndex);
         }
 
+        // Last, so a setup can aim the camera at what it changed (the camera set here is only the default).
         _session.Camera.JumpTo(step.X, step.Z, step.Distance, 20f);
+        step.Setup?.Invoke();
         _frame = 0;
         _frameMs.Clear();
         _simMsTotal = 0;
         _simTicksTotal = 0;
         _renderCpuMs = 0;
         _lastTimestamp = Stopwatch.GetTimestamp();
+    }
+
+    /// <summary>Points the camera at a building's centre (nothing when the slot is -1).</summary>
+    private void FocusOn(GameSession session, int slot, float distance)
+    {
+        if (slot < 0)
+        {
+            return;
+        }
+
+        (int x, int y, int width, int height) = session.Simulation.Buildings.RectOf(slot);
+        session.Camera.JumpTo(x + (width * 0.5f), y + (height * 0.5f), distance, 20f);
     }
 
     private void Report(Step step)
@@ -300,12 +350,13 @@ public partial class BenchmarkRunner : Node
         GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_outputDirectory, $"bench-{name}.png"));
     }
 
-    private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay)
+    /// <summary>One view to measure or photograph. <c>Setup</c> (optional) changes the village just before it.</summary>
+    private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay, Action? Setup)
     {
-        public static Step Measure(string name, float x, float z, float distance, int speedIndex) =>
-            new(name, x, z, distance, speedIndex, false, 0, OverlayMode.None);
+        public static Step Measure(string name, float x, float z, float distance, int speedIndex, Action? setup = null) =>
+            new(name, x, z, distance, speedIndex, false, 0, OverlayMode.None, setup);
 
-        public static Step Photo(string name, float x, float z, float distance, float toMonth, OverlayMode overlay) =>
-            new(name, x, z, distance, 0, true, toMonth, overlay);
+        public static Step Photo(string name, float x, float z, float distance, float toMonth, OverlayMode overlay, Action? setup = null) =>
+            new(name, x, z, distance, 0, true, toMonth, overlay, setup);
     }
 }

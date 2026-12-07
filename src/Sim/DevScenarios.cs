@@ -662,6 +662,135 @@ public static class DevScenarios
         return placed == 0 ? (startX, startY) : (sumX / placed, sumY / placed);
     }
 
+    /// <summary>
+    /// A house set alight, with the trees around it set alight too (task 13.4; photographs and the tour).
+    /// Works whether or not disasters are on. Returns the house's slot, or -1 when the village has no house.
+    /// </summary>
+    public static int StartFire(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingStore buildings = simulation.Buildings;
+        int house = -1;
+        for (int slot = 0; slot < buildings.Slots.HighWater && house < 0; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsHouse
+                && simulation.Fire.Ignite(slot, simulation.Clock.Tick, simulation.Events))
+            {
+                house = slot;
+            }
+        }
+
+        if (house < 0)
+        {
+            return -1;
+        }
+
+        // Trees from the house outwards, ring by ring, so the fire forms a patch.
+        (int x, int y, int width, int height) = buildings.RectOf(house);
+        WorldGrid grid = simulation.Grid;
+        int centreX = x + (width / 2);
+        int centreY = y + (height / 2);
+        int lit = 0;
+        for (int ring = 1; ring <= 12 && lit < 24; ring++)
+        {
+            for (int dy = -ring; dy <= ring && lit < 24; dy++)
+            {
+                for (int dx = -ring; dx <= ring && lit < 24; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == ring && grid.InBounds(centreX + dx, centreY + dy)
+                        && simulation.Fire.IgniteTree(grid.Index(centreX + dx, centreY + dy)))
+                    {
+                        lit++;
+                    }
+                }
+            }
+        }
+
+        return house;
+    }
+
+    /// <summary>
+    /// A tornado crossing the map from the west, 30 cells west of the start and 40 cells north of it, so it
+    /// passes the village by. Returns the cell where it entered, or (-1, -1) when the map is too small.
+    /// </summary>
+    public static (int X, int Y) StartTornado(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        int x = Math.Max(0, simulation.StartX - 30);
+        int y = Math.Max(0, simulation.StartY - 40);
+        if (!simulation.Grid.InBounds(x, y))
+        {
+            return (-1, -1);
+        }
+
+        simulation.Tornado.Start(x, y, simulation.Grid.Width - x, 0, simulation.Clock.Tick, simulation.Events);
+        return (x, y);
+    }
+
+    /// <summary>
+    /// Blight on a field with a crop growing and sickness in a pasture with animals (task 13.4). Both are
+    /// placed near the start when the village has none. Returns their slots (-1 when none could be placed).
+    /// </summary>
+    public static (int Field, int Pasture) StartBlight(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingStore buildings = simulation.Buildings;
+        // A field with a crop grown enough to see (ripe first), so the photographs show the blight.
+        int field = -1;
+        foreach (Buildings.CropStage wanted in (ReadOnlySpan<Buildings.CropStage>)[Buildings.CropStage.Ripe, Buildings.CropStage.Growing, Buildings.CropStage.Sowing])
+        {
+            for (int slot = 0; slot < buildings.Slots.HighWater && field < 0; slot++)
+            {
+                if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsField && buildings.CropStageOf(slot) == wanted)
+                {
+                    field = slot;
+                }
+            }
+        }
+
+        if (field < 0)
+        {
+            field = PlaceFinished(simulation, simulation.Data.Building("crop_field"));
+            if (field >= 0)
+            {
+                PlantCrop(simulation, field, simulation.Data.Config.Farming.Crops[0].Id);
+                ShowCrop(simulation, field, Buildings.CropStage.Growing, 60, 0);
+            }
+        }
+
+        int pasture = -1;
+        for (int slot = 0; slot < buildings.Slots.HighWater && pasture < 0; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsPasture && buildings.AnimalsIn(slot) > 0)
+            {
+                pasture = slot;
+            }
+        }
+
+        if (pasture < 0)
+        {
+            pasture = PlaceFinished(simulation, simulation.Data.Building("pasture"));
+            if (pasture >= 0)
+            {
+                simulation.Seeds.LearnAnimal(0);
+                buildings.ChooseCrop(pasture, 0);
+                buildings.SetLivestock(pasture, Farming.LivestockSystem.Capacity(buildings, simulation.Data.Config.Livestock, pasture), 0, 0);
+            }
+        }
+
+        if (field >= 0)
+        {
+            simulation.Blight.Infest(field, simulation.Clock.Tick, simulation.Events);
+        }
+
+        if (pasture >= 0)
+        {
+            simulation.Blight.Sicken(pasture, simulation.Clock.Tick, simulation.Events);
+        }
+
+        return (field, pasture);
+    }
+
     /// <summary>The first spot on rings around (x, y) where <see cref="TryPlaceCleared"/> works, or -1.</summary>
     internal static int PlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
     {

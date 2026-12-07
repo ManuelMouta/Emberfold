@@ -113,6 +113,7 @@ public partial class OrchardView : Node3D
             bool ripe = buildings.CropStageOf(slot) == CropStage.Ripe && OrchardSystem.MaturityPercent(_simulation.Data.Config, age) > 0;
             int harvested = buildings.CropHarvested(slot);
             Color colour = _colours[buildings.CropOf(slot)];
+            bool blighted = _simulation.Blight.IsBlighted(slot); // a blighted orchard drops its fruit and its leaves yellow (task 13.4)
             EnsureCapacity(ref _treeBuffer, _trees.Multimesh, TreeFloats, trees + planted);
             EnsureCapacity(ref _fruitBuffer, _fruit.Multimesh, FruitFloats, fruit + planted);
             for (int number = 0; number < planted; number++)
@@ -126,15 +127,15 @@ public partial class OrchardView : Node3D
                 float sin = Mathf.Sin(yaw) * size;
                 int o = trees++ * TreeFloats;
                 WriteTransform(_treeBuffer, o, cos, sin, size, x, y, z);
-                _treeBuffer[o + 12] = 1f;
-                _treeBuffer[o + 13] = 1f;
-                _treeBuffer[o + 14] = 0.95f;
+                _treeBuffer[o + 12] = blighted ? 0.78f : 1f;
+                _treeBuffer[o + 13] = blighted ? 0.66f : 1f;
+                _treeBuffer[o + 14] = blighted ? 0.34f : 0.95f;
                 _treeBuffer[o + 15] = 1f;
                 _treeBuffer[o + 16] = 0f; // never marked for gathering
                 _treeBuffer[o + 17] = 0f;
                 _treeBuffer[o + 18] = 0f;
                 _treeBuffer[o + 19] = 0f;
-                if (ripe && number >= harvested)
+                if (ripe && !blighted && number >= harvested)
                 {
                     int f = fruit++ * FruitFloats;
                     WriteTransform(_fruitBuffer, f, cos, sin, size, x, y, z);

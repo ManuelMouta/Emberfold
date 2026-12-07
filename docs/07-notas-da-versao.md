@@ -1,5 +1,16 @@
 # 07 — Notas da versão
 
+## Fase 13 — Desastres, dezembro de 2026
+
+- **Desastres:** escolhem-se ao começar um jogo novo (ligados por omissão) e não se mudam a meio. Os jogos gravados antes desta versão continuam sem desastres.
+- **Fogo:** começa de vez em quando em casas, armazéns, mercado, alfaiate e ferreiro. Arde até destruir o edifício e tudo o que tem dentro; a pedra aguenta mais do que a madeira. Salta para os vizinhos, mais quanto mais perto, e para a floresta.
+- **Combater o fogo:** os aldeões saudáveis perto correm com baldes de água de um poço ou do rio, até 50 por fogo. Sem água perto, o edifício arde. Faça poços entre as casas.
+- **Tornado:** raro. Atravessa o mapa e leva árvores, edifícios, pessoas e veados no caminho.
+- **Pragas:** um campo ou pomar infestado perde a colheita do ano, e a praga passa aos campos vizinhos com a mesma cultura. Semear sempre a mesma coisa no mesmo campo aumenta o risco.
+- **Doença do gado:** um pasto doente perde animais durante uns dias e pode contagiar os pastos vizinhos com o mesmo animal.
+- No ecrã: chamas e fumo, chão queimado, aldeões com baldes, o tornado, campos e pastos doentes, e avisos de cada desastre.
+- As gravações das versões anteriores continuam a abrir.
+
 ## Fase 12 — Educação, nómadas e câmara, dezembro de 2026
 
 - **Escola:** com um professor, até 20 jovens dos 10 aos 15 anos vão às aulas em vez de trabalhar.

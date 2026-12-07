@@ -36,7 +36,7 @@ public partial class UiTour : Node
             await Shot("menu-novo-jogo");
 
             // Medium: the cart brings stone, so a house and a barn can be finished.
-            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "medium", "Vale da Prova"));
+            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "medium", "Vale da Prova", Disasters: true));
             await Frames(30);
             GameSession session = _app.Session ?? throw new InvalidOperationException("The game did not start.");
             await CheckCamera(session);
@@ -45,6 +45,7 @@ public partial class UiTour : Node
             await CheckTrade(session);
             await CheckTownHall(session);
             await CheckSound(session);
+            await CheckDisasters(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -713,6 +714,52 @@ public partial class UiTour : Node
         GD.Print("TOUR|options|ok");
 
         static string HelpPanelKeys(string action) => UI.HelpPanel.KeysOf(action);
+    }
+
+    /// <summary>
+    /// Disasters (task 13.4): a house set alight with trees beside it, a tornado crossing the map north of
+    /// the village, and blight in a field with a sick pasture. Each is photographed on the map and in its
+    /// building panel, and the fire is followed until it burns down or is put out.
+    /// </summary>
+    private async Task CheckDisasters(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        CameraRig camera = session.Camera;
+        Expect(sim.Params.Disasters, "this game was started with disasters");
+
+        int house = Sim.DevScenarios.StartFire(sim);
+        Expect(house >= 0 && sim.Fire.IsBurning(house), "a house catches fire");
+        (int x, int y, int w, int h) = sim.Buildings.RectOf(house);
+        sim.Run(120);
+        Expect(sim.Fire.IsBurning(house), "the fire is still burning a few seconds later");
+        camera.JumpTo(x + (w / 2f), y + (h / 2f), 26f, 20f);
+        await Frames(20);
+        await Shot("desastres-fogo");
+
+        (int tornadoX, int tornadoY) = Sim.DevScenarios.StartTornado(sim);
+        Expect(tornadoX >= 0 && sim.Tornado.Active, "a tornado crosses the map");
+        sim.Run(60);
+        camera.JumpTo(tornadoX + 8f, tornadoY + 2f, 42f, 20f);
+        await Frames(20);
+        await Shot("desastres-tornado");
+
+        (int field, int pasture) = Sim.DevScenarios.StartBlight(sim);
+        Expect(field >= 0 && sim.Blight.IsBlighted(field), "a field is struck by blight");
+        Expect(pasture >= 0 && sim.Blight.IsSick(pasture), "a pasture's animals fall sick");
+        await ShowBuildingPanel(session, field, "desastres-praga", distance: 30f);
+        await ShowBuildingPanel(session, pasture, "desastres-doentes", distance: 30f);
+
+        // The fire goes on until the house burns down or the villagers put it out.
+        for (int step = 0; step < 40 && sim.Fire.IsBurning(house); step++)
+        {
+            sim.Run(200);
+        }
+
+        Expect(!sim.Fire.IsBurning(house), "the fire ends (burnt down or put out)");
+        camera.JumpTo(x + (w / 2f), y + (h / 2f), 26f, 20f);
+        await Frames(20);
+        await Shot("desastres-ruinas");
+        GD.Print("TOUR|disasters|ok");
     }
 
     /// <summary>

@@ -627,4 +627,41 @@ public static partial class Texts
     public static string NomadsLeft(int size) => Lang.F("event.nomadsLeft", size);
 
     public static string NomadsJoined(int size) => Lang.F("event.nomadsJoined", size);
+
+    // --- Disasters ----------------------------------------------------------------------------
+
+    public static string NewGameDisasters => Lang.T("newGame.disasters");
+
+    public static string DisastersOn => Lang.T("newGame.disastersOn");
+
+    public static string DisastersOff => Lang.T("newGame.disastersOff");
+
+    public static string HudDisasters(bool on) => Lang.T(on ? "hud.disastersOn" : "hud.disastersOff");
+
+    public static string PanelBurning(int percent) => Lang.F("panel.burning", percent);
+
+    public static string PanelBlight => Lang.T("panel.blight");
+
+    public static string PanelBlightRepeat(int years) => Lang.F("panel.blightRepeat", Years(years));
+
+    public static string PanelSick => Lang.T("panel.sick");
+
+    public static string FireStarted(string building) => Lang.F("event.fireStarted", building);
+
+    public static string BuildingBurnt(string building) => Lang.F("event.buildingBurnt", building);
+
+    public static string FireOut(string building) => Lang.F("event.fireOut", building);
+
+    public static string TornadoStarted => Lang.T("event.tornadoStarted");
+
+    public static string TornadoEnded(int buildings, int killed) => Lang.F("event.tornadoEnded", Buildings(buildings), Villagers(killed));
+
+    public static string BlightField(string crop) => Lang.F("event.blightField", crop.ToLowerInvariant());
+
+    public static string BlightOrchard(string fruit) => Lang.F("event.blightOrchard", fruit.ToLowerInvariant());
+
+    public static string LivestockSick(string animals) => Lang.F("event.livestockSick", animals.ToLowerInvariant());
+
+    /// <summary>"1 edifício", "3 edifícios" (or "1 building", "3 buildings").</summary>
+    public static string Buildings(int count) => Lang.F(count == 1 ? "count.building" : "count.buildings", count);
 }

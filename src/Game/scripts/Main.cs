@@ -225,7 +225,9 @@ public partial class Main : Node3D, IMenuHost
             new MapGenParams(seed, Style: style),
             _options.GetValueOrDefault("climate", "fair"),
             _options.GetValueOrDefault("difficulty", "medium"),
-            Texts.TestVillage);
+            Texts.TestVillage,
+            // Benchmarks start without disasters, so random fires never spoil the photographs (--disasters=on to add them).
+            Disasters: _options.GetValueOrDefault("disasters", _options.ContainsKey("bench") ? "off" : "on") == "on");
     }
 
     private static Dictionary<string, string> ParseOptions(string[] arguments)

@@ -16,6 +16,7 @@ public partial class PastureView : Node3D
     private const int Floats = 16; // 3x4 transform + custom data
     private const float SegmentSeconds = 9f;
     private const float Margin = 0.8f;
+    private const float SickHeight = 0.5f;
 
     private Simulation _simulation = null!;
     private SimRunner _runner = null!;
@@ -86,11 +87,12 @@ public partial class PastureView : Node3D
 
             int animals = buildings.AnimalsIn(pasture);
             int kind = buildings.CropOf(pasture);
+            bool sick = _simulation.Blight.IsSick(pasture);
             EnsureCapacity(kind, _counts[kind] + animals);
             (int x, int y, int width, int height) = buildings.RectOf(pasture);
             for (int animal = 0; animal < animals; animal++)
             {
-                Write(kind, pasture, animal, x, y, width, height);
+                Write(kind, pasture, animal, x, y, width, height, sick);
             }
         }
 
@@ -105,8 +107,11 @@ public partial class PastureView : Node3D
         }
     }
 
-    /// <summary>One animal: half of each segment grazing at a spot, half walking to the next.</summary>
-    private void Write(int kind, int pasture, int animal, int x, int y, int width, int height)
+    /// <summary>
+    /// One animal: half of each segment grazing at a spot, half walking to the next. A sick animal
+    /// stays where it is, paler and squat, as if lying down (task 13.4).
+    /// </summary>
+    private void Write(int kind, int pasture, int animal, int x, int y, int width, int height, bool sick)
     {
         uint seed = ((uint)pasture * 73856093u) ^ ((uint)animal * 19349663u);
         float offset = Hash(seed, 0) * SegmentSeconds;
@@ -117,10 +122,10 @@ public partial class PastureView : Node3D
         Vector2 to = Spot(seed, segment + 1, x, y, width, height);
         float walk = Math.Clamp((t - 0.5f) * 2f, 0f, 1f);
         float eased = walk * walk * (3f - (2f * walk));
-        Vector2 at = from.Lerp(to, eased);
+        Vector2 at = sick ? from : from.Lerp(to, eased);
         Vector2 heading = to - from;
         float yaw = heading.LengthSquared() > 1e-4f ? MathF.Atan2(heading.X, heading.Y) : Hash(seed, 7) * MathF.Tau;
-        bool moving = walk > 0f && walk < 1f && !_runner.Paused;
+        bool moving = walk > 0f && walk < 1f && !_runner.Paused && !sick;
 
         float cos = MathF.Cos(yaw);
         float sin = MathF.Sin(yaw);
@@ -131,16 +136,16 @@ public partial class PastureView : Node3D
         buffer[o + 2] = sin;
         buffer[o + 3] = at.X;
         buffer[o + 4] = 0f;
-        buffer[o + 5] = 1f;
+        buffer[o + 5] = sick ? SickHeight : 1f;
         buffer[o + 6] = 0f;
         buffer[o + 7] = _picker.HeightAt(at.X, at.Y);
         buffer[o + 8] = -sin;
         buffer[o + 9] = 0f;
         buffer[o + 10] = cos;
         buffer[o + 11] = at.Y;
-        buffer[o + 12] = 1f;
-        buffer[o + 13] = 1f;
-        buffer[o + 14] = 1f;
+        buffer[o + 12] = sick ? 0.62f : 1f;
+        buffer[o + 13] = sick ? 0.66f : 1f;
+        buffer[o + 14] = sick ? 0.52f : 1f;
         buffer[o + 15] = moving ? (animal % 5) / 5f : -1f;
     }
 

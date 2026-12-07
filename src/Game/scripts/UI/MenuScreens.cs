@@ -98,6 +98,7 @@ public static class NewGameScreen
         OptionButton difficulty = Ui.Options(
             data.Difficulties.Select(d => Texts.DifficultyOption(Lang.Name(d), d.Families)),
             IndexOf(data.Difficulties.Select(d => d.Id), "medium"));
+        OptionButton disasters = Ui.Options([Texts.DisastersOn, Texts.DisastersOff]);
 
         Label error = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Danger);
 
@@ -115,7 +116,8 @@ public static class NewGameScreen
                 map,
                 data.Climates[climate.Selected].Id,
                 data.Difficulties[difficulty.Selected].Id,
-                village));
+                village,
+                Disasters: disasters.Selected == 0));
         }
 
         HBoxContainer seedRow = Ui.HBox(8, seed, randomSeed);
@@ -129,6 +131,7 @@ public static class NewGameScreen
             Ui.Field(Texts.NewGameTerrain, style),
             Ui.Field(Texts.NewGameClimate, climate),
             Ui.Field(Texts.NewGameDifficulty, difficulty),
+            Ui.Field(Texts.NewGameDisasters, disasters),
             error,
             Ui.HBox(10, Ui.Button(Texts.Back, host.ShowMainMenu, 150), Ui.Button(Texts.NewGameStart, Start, 150)));
         form.CustomMinimumSize = new Vector2(420, 0);

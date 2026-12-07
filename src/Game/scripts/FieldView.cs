@@ -26,6 +26,7 @@ public partial class FieldView : Node3D
 
     private static readonly Color Dead = new(0.42f, 0.32f, 0.20f);
     private static readonly Color Stubble = new(0.74f, 0.64f, 0.40f);
+    private static readonly Color Blighted = new(0.30f, 0.18f, 0.06f); // dark rust, unlike any ripe crop (task 13.4)
 
     /// <summary>How each crop looks: mesh, colour while growing, colour when ripe, full height.</summary>
     private static readonly Dictionary<string, (int Mesh, Color Young, Color Ripe, float Height)> Looks = new()
@@ -121,6 +122,11 @@ public partial class FieldView : Node3D
             Color colour = dead ? Dead : young.Lerp(ripe, Mathf.SmoothStep(0.6f, 1f, growth));
             float health = buildings.CropHealth(field) / 100f;
             colour = colour.Lerp(Dead, (1f - health) * 0.6f);
+            if (_simulation.Blight.IsBlighted(field))
+            {
+                colour = colour.Lerp(Blighted, 0.8f);
+            }
+
             EnsureCapacity(mesh, _counts[mesh] + planted);
             for (int number = 0; number < planted; number++)
             {

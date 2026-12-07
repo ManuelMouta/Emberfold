@@ -37,10 +37,11 @@ public partial class VillagerView : Node3D
     private readonly float[][] _bodyBuffers = new float[Bodies][];
     private readonly int[] _bodyCounts = new int[Bodies];
 
-    // Carried goods: 0 logs, 1 stone, 2 iron, 3 a sack (everything else).
-    private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[4];
-    private readonly float[][] _carryBuffers = new float[4][];
-    private readonly int[] _carryCounts = new int[4];
+    // Carried goods: 0 logs, 1 stone, 2 iron, 3 a sack (everything else), 4 a bucket (firefighters, task 13.4).
+    private const int BucketKind = 4;
+    private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[5];
+    private readonly float[][] _carryBuffers = new float[5][];
+    private readonly int[] _carryCounts = new int[5];
     private float[] _yaw = [];
     private Vector3[] _positions = [];
     private int _logIndex;
@@ -79,6 +80,7 @@ public partial class VillagerView : Node3D
         _carried[1] = CreateMultiMesh("CarriedStone", Art.PeopleModels.CarriedRock(new Color(0.6f, 0.59f, 0.56f)), useCustomData: false, bounds);
         _carried[2] = CreateMultiMesh("CarriedIron", Art.PeopleModels.CarriedRock(new Color(0.52f, 0.31f, 0.22f)), useCustomData: false, bounds);
         _carried[3] = CreateMultiMesh("CarriedSack", Art.PeopleModels.CarriedSack(), useCustomData: false, bounds);
+        _carried[BucketKind] = CreateMultiMesh("CarriedBucket", Art.PeopleModels.CarriedBucket(), useCustomData: false, bounds);
         foreach (MultiMeshInstance3D node in _carried)
         {
             node.MaterialOverride = Art.ArtMaterials.Model;
@@ -240,6 +242,11 @@ public partial class VillagerView : Node3D
                     WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position, size);
                     _carryCounts[kind]++;
                 }
+            }
+            else if (_simulation.Villagers.ActivityOf(slot) == Sim.Villagers.Activity.FightingFire)
+            {
+                WriteTransform(_carryBuffers[BucketKind], _carryCounts[BucketKind] * CarryFloats, cos, sin, position, size);
+                _carryCounts[BucketKind]++;
             }
         }
 

@@ -355,7 +355,7 @@ Ordem de trabalho: 12.1, 12.2, 12.3, 12.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói uma escola; constrói a câmara e aceita pelo menos um grupo de nómadas, sem mortes de frio nem de fome (a câmara chega por volta dos anos 4 a 6, por isso teste próprio de 8 anos, em Difícil e Médio); a faixa de população dos 5 anos conta só o crescimento da aldeia, sem os nómadas aceites; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** escola e nómadas medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
 
-### Fase 13 — Desastres (em curso)
+### Fase 13 — Desastres (concluída)
 
 **Objetivo:** os desastres do original (fogo, tornado, pragas nas culturas e pomares, doença do gado), que se podem desligar ao começar o jogo.
 

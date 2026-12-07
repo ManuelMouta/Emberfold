@@ -57,6 +57,11 @@ public partial class GameSession : Node3D
 
     private OverlayMode? _overlayBeforeField;
     private MoodOverlayView _moodOverlay = null!;
+    private FireView _fire = null!;
+    private TornadoView _tornado = null!;
+
+    /// <summary>Between a tornado's start and its end (events come in that order): buildings it takes leave scorch marks.</summary>
+    private bool _tornadoPassing;
 
     public VillagerView VillagerView { get; private set; } = null!;
 
@@ -154,6 +159,14 @@ public partial class GameSession : Node3D
         var roads = new RoadView { Name = "Roads" };
         AddChild(roads);
         roads.Setup(grid, _picker);
+
+        _fire = new FireView { Name = "Fire" };
+        AddChild(_fire);
+        _fire.Setup(simulation, _picker);
+
+        _tornado = new TornadoView { Name = "Tornado" };
+        AddChild(_tornado);
+        _tornado.Setup(simulation, _picker);
 
         VillagerView = new VillagerView { Name = "Villagers" };
         AddChild(VillagerView);
@@ -528,6 +541,49 @@ public partial class GameSession : Node3D
 
                 case SimEventType.BuildingCompleted when simEvent.A >= 0:
                     _ui.Notify(UI.Texts.Completed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
+                    break;
+
+                // Disasters (task 13.4).
+                case SimEventType.FireStarted:
+                    _ui.Notify(UI.Texts.FireStarted(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.BuildingBurnt:
+                    _fire.Scorch(simEvent.A, simEvent.Tick);
+                    _ui.Notify(UI.Texts.BuildingBurnt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.FireOut:
+                    _ui.Notify(UI.Texts.FireOut(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
+                    break;
+
+                case SimEventType.BuildingRemoved when _tornadoPassing:
+                    _fire.Scorch(simEvent.A, simEvent.Tick);
+                    break;
+
+                case SimEventType.TornadoStarted:
+                    _tornadoPassing = true;
+                    _ui.Notify(UI.Texts.TornadoStarted, toast: true);
+                    break;
+
+                case SimEventType.TornadoEnded:
+                    _tornadoPassing = false;
+                    _ui.Notify(UI.Texts.TornadoEnded(simEvent.A, simEvent.B), toast: true);
+                    break;
+
+                // A slot that is gone by now (demolished meanwhile) has no crop or animal to name.
+                case SimEventType.Blight when Simulation.Buildings.Slots.IsAlive(simEvent.A):
+                {
+                    bool orchard = Simulation.Buildings.DefOf(simEvent.A).IsOrchard;
+                    string crop = orchard
+                        ? Lang.Name(Simulation.Data.Resources[Simulation.Data.Config.Orchard.Trees[simEvent.B].ResourceIndex])
+                        : Lang.Name(Simulation.Data.Resources[Simulation.Data.Config.Farming.Crops[simEvent.B].ResourceIndex]);
+                    _ui.Notify(orchard ? UI.Texts.BlightOrchard(crop) : UI.Texts.BlightField(crop), toast: true);
+                    break;
+                }
+
+                case SimEventType.LivestockSick when Simulation.Buildings.Slots.IsAlive(simEvent.A):
+                    _ui.Notify(UI.Texts.LivestockSick(UI.Texts.Animals(Simulation.Data.Config.Livestock.Animals[simEvent.B].Id)), toast: true);
                     break;
             }
         }

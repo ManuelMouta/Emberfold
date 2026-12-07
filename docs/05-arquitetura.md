@@ -417,6 +417,24 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - pragas: frequência, dano por dia, propagação e o peso de repetir a cultura;
   - doença do gado: duração e perdas.
 
+### D30 — Desastres na interface (tarefa 13.4)
+
+- **Opção no jogo novo:** "Desastres", ligada por omissão, no ecrã de novo jogo. Vai para a simulação e fica na gravação. Não há comando para ligar ou desligar a meio do jogo. Os jogos antigos abrem desligados e a linha de estado mostra "Desastres desligados".
+- **Fogo:** chamas e fumo em cada edifício a arder, mais fortes à medida que a percentagem sobe. Árvores a arder ganham chamas pequenas, no máximo 32 de cada vez (com mais, mostra-se uma amostra). Os emissores são um conjunto fixo, reutilizado.
+- **Terreno queimado:** uma mancha escura onde um edifício ardeu ou foi levado pelo tornado. Desaparece ao fim de 90 dias. É só visual: não entra no jogo nem na gravação, por isso um jogo carregado começa sem manchas.
+- **Combate:** os aldeões que combatem levam um balde na mão.
+- **Tornado:** funil escuro e poeirento de 14 unidades de altura, que roda, com poeira e destroços à volta da base. Só aparece enquanto o tornado está no mapa.
+- **Pragas e doenças:** um campo infestado fica com um tom ocre; um pomar infestado perde o fruto e as folhas ficam amarelas; um pasto doente tem os animais mais pálidos, parados e agachados.
+- **Avisos:** incêndio, edifício destruído (aviso e registo), fogo apagado (só registo), tornado que entra e que sai (com contagens de edifícios e de mortos), praga e doença do gado. Os textos dos avisos estão nos dois idiomas.
+- **Painéis:** "A arder (N%)", "Praga" (com "Mesma cultura há N" quando se repete), "Doença: o pasto perde animais durante uns dias".
+- **Custo** (`tools/bench-render.sh 2560x1440`, sem e com um fogo, um tornado e uma praga ao mesmo tempo): 75 a 91 FPS com os desastres, 66 a 90 sem; a alocação é a mesma ordem de grandeza (11 a 37 KB/s). Dentro dos limites da D20.
+- **Decisões nossas, para o utilizador confirmar:**
+  - 24 edifícios e 32 árvores a arder ao mesmo tempo, no máximo;
+  - manchas que duram 90 dias;
+  - funil de 14 unidades de altura;
+  - chamas com brilho aditivo (pouco realistas de perto, mas legíveis de longe);
+  - o balde é um modelo simples, carregado no ombro como o saco.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -564,3 +582,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 13: opção de desastres, fogo e combate, tornado, pragas e doença do gado (D29), gravações v27 a v29. |
 | 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |
+| 2026-12-06 | Tarefa 13.4: desastres na interface, opção no jogo novo, percurso de interface com desastres e capturas (D30). |
