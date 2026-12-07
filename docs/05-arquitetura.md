@@ -577,12 +577,12 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   | Nível | Consumo | Surtos |
   |---|---|---|
   | Fácil | 100% | 100% |
-  | Médio | 120% | 125% |
-  | Difícil | 140% | 150% |
+  | Médio | 120% | 150% |
+  | Difícil | 140% | 200% |
 
   Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
 - **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
-- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois que os surtos descessem para **125% e 150%** (dos 180% e 220% da afinação inicial). Os surtos pesam pouco: com 125% e 150% os resultados mal mudaram.
+- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%** (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
 - **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
 
   | Nível | Perito: colapsos / população | Médio: colapsos / população |
