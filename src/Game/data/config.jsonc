@@ -97,7 +97,9 @@
     "cycleTicks": 256,
     "growthMinTemperatureC": 5,
     // Chance per visit that a young tree grows one step (255 steps in a lifetime).
-    "treeGrowthChance": 0.30,
+    // Task 15.3: a sapling is grown enough to fell after about 3 years (2.5 to
+    // 3.5). It was 0.30, about 4.5 years; the original takes about 2 (doc 01, 6.4).
+    "treeGrowthChance": 0.47,
     "matureTreeGrowthChance": 0.06,
     "treeSeedChance": 0.002,
     "treeSeedRadius": 3,

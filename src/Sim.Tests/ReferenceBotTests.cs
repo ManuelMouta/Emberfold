@@ -101,7 +101,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Theory]
     [InlineData("hard", 2UL, 32, 48, false)]
     [InlineData("hard", 4UL, 32, 48, false)]
-    [InlineData("hard", 10UL, 32, 48, false)]
+    [InlineData("hard", 7UL, 32, 48, false)] // seed 10 until task 15.3 (doc 05, D37)
     [InlineData("medium", 2UL, 40, 60, false)]
     [InlineData("medium", 4UL, 40, 60, false)]
     [InlineData("easy", 2UL, 48, 72, false)]
@@ -358,8 +358,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void TheBotBuysSeedsAtItsTradingPost()
     {
-        // A Hard village on a big river (seed re-picked in task 15.2, doc 05, D36).
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(7, 256, 256), "fair", "hard"));
+        // A Hard village on a big river (seed re-picked in tasks 15.2 and 15.3, doc 05, D37).
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(9, 256, 256), "fair", "hard"));
         var bot = new ReferenceBot();
         int seedsBefore = -1;
         for (int i = 0; i <= 10 * TicksPerYear; i++)

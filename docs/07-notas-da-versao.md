@@ -4,6 +4,7 @@
 
 - **Pais que não abandonam os filhos:** um pai ou mãe sozinho já não se muda para casar enquanto deixaria em casa um filho pequeno sem ninguém para ir buscar lenha. Antes, essas crianças podiam gelar com o armazém cheio.
 - **Doenças menos contagiosas:** um surto atinge agora cerca de 10 pessoas, em vez de quase a aldeia inteira. Numa aldeia com pouca saúde continua a alastrar com facilidade, por isso a variedade de comida, as ervas e o hospital continuam a contar.
+- **Árvores crescem mais depressa:** uma árvore plantada pode ser cortada ao fim de cerca de 3 anos (antes, 4 a 5). Vale também para os jogos já gravados.
 - **Comer ao lume:** quem chega a casa gelado e com fome come da comida da casa enquanto se aquece, em vez de morrer de fome junto do lume.
 
 ## Fase 14 — Mundo e polimento, dezembro de 2026

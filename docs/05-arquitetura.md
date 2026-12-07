@@ -518,7 +518,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
     - Cada nível só se desliga com mais um quinto de lenha, para não oscilar.
   - **Experimentado e posto de parte:**
     - Travar casas novas com pouca comida por pessoa e fazer campos extra: sem efeito medido.
-    - Tornar as árvores mais rápidas a crescer (`treeGrowthChance` 0,30 → 0,68). Hoje uma árvore plantada fica adulta em cerca de 4,5 anos; no original leva cerca de 2 (doc 01, 6.4). Com 0,68 fica adulta em 2 anos, mas a varrição piorou: 8 colapsos contra 5. Ficou o valor de antes. É uma diferença ao original, para o utilizador decidir.
+    - Tornar as árvores mais rápidas a crescer (`treeGrowthChance` 0,30 → 0,68). Hoje uma árvore plantada fica adulta em cerca de 4,5 anos; no original leva cerca de 2 (doc 01, 6.4). Com 0,68 fica adulta em 2 anos, mas a varrição piorou: 8 colapsos contra 5. Ficou o valor de antes nesta tarefa; depois o utilizador escolheu 3 anos (D37).
 - **Resultado** (120 aldeias, seeds 1 a 40):
   - **8 anos:** 6 colapsos em vez de 13; 254 mortes de frio e fome em vez de 739; câmara em 95 aldeias (antes 97); nómadas acolhidos em 44 (antes 44). Os colapsos que restam são todos nos anos 6 e 7.
   - **Contrato de 5 anos:** mortes de frio e fome em 1 aldeia (antes 3, e antes da correção dos casamentos 8). Os critérios de construção variam 3 ou 4 em 120 (mercado 24 contra 20, capela ou taberna 23 contra 19, escola 22 contra 23), o que está dentro do ruído de uma corrida caótica.
@@ -528,7 +528,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Limitações conhecidas:**
   - Com desastres, as mortes de frio são quase todas de pessoas sem casa depois de um fogo ou tornado; o bot não reconstrói casas para elas.
   - Restam mortes isoladas de adultos que gelam a trazer lenha de um armazém longe de casa.
-- **Decisões nossas, para o utilizador confirmar:** os limiares do bot (6 e 3 de lenha por pessoa, florestador a partir de 12 pessoas e de 30 células), a regra de quem não sai para casar e manter as árvores a crescer como antes.
+- **Decisões nossas, para o utilizador confirmar:** os limiares do bot (6 e 3 de lenha por pessoa, florestador a partir de 12 pessoas e de 30 células), a regra de quem não sai para casar.
 
 ### D36 — Doenças menos contagiosas e comer ao lume (tarefa 15.2)
 
@@ -558,6 +558,14 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - quem leva lenha de um armazém longe de casa pode gelar pelo caminho;
   - quem fica com fome e frio no limite ao mesmo tempo pode morrer de fome a caminho de casa.
 - **Decisões nossas, para o utilizador confirmar:** o contágio de 3% a 30%.
+
+### D37 — Árvores adultas em 3 anos (tarefa 15.3)
+
+- **Escolha do utilizador:** aproximar do original, com 3 anos. Disse também que a aldeia deve poder colapsar quando não se tomam decisões acertadas: o bot e o equilíbrio não precisam de eliminar todos os colapsos.
+- **Valor** (`config.jsonc`, `ecology.treeGrowthChance`): 0,30 → 0,47. Medido com 400 rebentos (`B2_TREE_GROWTH=1`): os primeiros ficam adultos aos 2,5 anos, mais de metade aos 2,75 e todos aos 3,5. Antes eram 3,75 a 5,5 anos.
+- Só o crescimento das árvores novas mudou; o envelhecimento das adultas, a queda e as sementes ficam iguais. Não há estado novo, por isso os jogos já gravados passam também a ter árvores a crescer a este ritmo.
+- **Efeito medido** (120 aldeias): no contrato de 5 anos, aldeias com algum critério em falta 54 → 48, com mortes de frio ou fome 5 → 1; em 8 anos, colapsos 7 → 5, mortes de frio e fome 296 → 226, mortes por doença 155 → 174, câmara em 98 (era 97) e nómadas em 46 (eram 52).
+- **Seeds dos testes escolhidas de novo:** corrida de 5 anos em Difícil 10 → 7; posto de comércio em Difícil 7 → 9; determinismo da Fase 11 em Fácil 12 → 2.
 
 ## 4. Orçamentos de desempenho
 
@@ -715,3 +723,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |
 | 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |
 | 2026-12-07 | Tarefa 15.2: contágio das doenças de 15–60% para 3–30% (33 → 10 infetados por surto, 539 → 155 mortes em 120 aldeias de 8 anos), comer ao lume, seeds de cinco testes escolhidas de novo (D36). Fase 15 concluída. |
+| 2026-12-07 | Tarefa 15.3: árvores adultas em cerca de 3 anos em vez de 4,5 (D37). |

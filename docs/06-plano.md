@@ -391,12 +391,13 @@ Ordem de trabalho: 14.1, 14.2, 14.3, 14.4.
 
 **Objetivo:** que o bot de referência (a rede de segurança dos testes de equilíbrio) aguente fora das seeds dos testes, e que os surtos deixem de matar 5 a 10 pessoas em cada 5 anos. Pedido do utilizador depois da Fase 14.
 
-Ordem de trabalho: 15.1, 15.2.
+Ordem de trabalho: 15.1, 15.2, 15.3.
 
 | # | Tarefa | Verificação |
 |---|---|---|
 | 15.1 | **S** Bot robusto: varrição de 120 aldeias (3 dificuldades, seeds 1 a 40) durante 8 anos, causas dos colapsos e correções no bot e no jogo | Varrição `BotSweepTests` (variáveis `B2_BOT_SWEEP`, `B2_BOT_CONTRACT`): menos colapsos por frio e fome, contrato de 5 anos não pior que antes; `tools/test.sh` e percursos de UI |
 | 15.2 | **S** Doenças: medir o contágio por surto e afinar para que um surto não leve a aldeia inteira | Varrição com mortes por doença por corrida antes e depois; testes das doenças; o hospital e as ervas continuam a reduzir as mortes |
+| 15.3 | **S** Árvores mais perto do original: ficam adultas em cerca de 3 anos (eram 4,5; no original cerca de 2). Pedido do utilizador | Medição do crescimento (`B2_TREE_GROWTH=1`), varrição do bot e `tools/test.sh` |
 
 **Pronto quando:** na varrição de 8 anos os colapsos por frio e fome descem de forma clara e o contrato de 5 anos não piora em nenhum critério; as mortes por doença descem para a ordem do original; os testes e os percursos de UI passam; as gravações das versões anteriores abrem.
 
