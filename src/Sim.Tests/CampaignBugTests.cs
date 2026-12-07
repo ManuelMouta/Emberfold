@@ -1,3 +1,5 @@
+using Banished2.Sim.Data;
+using Banished2.Sim.Villagers;
 using Banished2.Sim.World;
 
 namespace Banished2.Sim.Tests;
@@ -114,6 +116,37 @@ public sealed class CampaignBugTests : IDisposable
         Assert.Throws<ArgumentException>(() => new TradeCommand(0, 0, [1, 2, 3], [1], [], []));
         Assert.Throws<ArgumentException>(() => new TradeCommand(0, 0, [], [], [1], []));
         Assert.Throws<ArgumentException>(() => new TradeCommand(0, 0, new int[300], new int[300], [], []));
+    }
+
+    /// <summary>F-026: going for firewood with full hands, what was carried vanished.</summary>
+    [Fact]
+    public void GoingForFirewoodWithFullHandsLosesNothing()
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        int logs = simulation.Data.Resource("log").Index;
+        int firewood = simulation.Data.Resource("firewood").Index;
+        int stockpile = Scenario.Stockpile(simulation, 45, 5);
+        BuildingDef cartDef = simulation.Data.Building(GameData.SettlersCartId);
+        int cart = simulation.Buildings.Add(cartDef, 55, 5, cartDef.Width, cartDef.Height).Slot;
+        simulation.Buildings.Deposit(cart, firewood, 100);
+        BuildingDef houseDef = simulation.Data.Building("wooden_house");
+        int house = simulation.Buildings.Add(houseDef, 40, 40, houseDef.Width, houseDef.Height).Slot;
+        int villager = Scenario.Villager(simulation, 10, 10);
+        VillagerStore store = simulation.Villagers.Store;
+        store.Home[villager] = house;
+        store.HomeGeneration[villager] = simulation.Buildings.Slots.IdOf(house).Generation;
+        store.CarryResource[villager] = logs;
+        store.CarryAmount[villager] = 5;
+        store.Warmth[villager] = simulation.Data.Config.Needs.ColdAt - 100;
+
+        long start = simulation.Clock.Tick;
+        for (int i = 1; i <= 3000 && store.CarryResource[villager] != firewood; i++)
+        {
+            simulation.Villagers.Tick(start + i, false, 0f);
+        }
+
+        Assert.Equal(firewood, store.CarryResource[villager]);
+        Assert.Equal(5, simulation.Buildings.AmountOf(stockpile, logs) + simulation.Buildings.AmountOf(cart, logs));
     }
 
     /// <summary>F-019: a marked tree that died of old age left the mark behind for ever.</summary>

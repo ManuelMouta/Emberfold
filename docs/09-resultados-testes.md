@@ -447,7 +447,7 @@ Pelo menos um quarto das ruínas (53 de 207, 26%) é abandonado passados 120 dia
 
 ### F-026 · bug · baixa · Carga perdida ao ir buscar lenha
 
-Encontrado ao corrigir o F-001 e **ainda não corrigido**. Um aldeão com frio que leva alguma coisa nas mãos e vai buscar lenha para casa levanta a lenha por cima do que trazia: a carga desaparece. Reproduzido num cenário à mão (5 troncos na mão, passam a 20 de lenha). A frequência em jogo não foi medida. Correção proposta: guardar primeiro o que traz, ou só ir buscar de mãos vazias.
+Encontrado ao corrigir o F-001 e **corrigido na tarefa 18.2**. Um aldeão com frio que leva alguma coisa nas mãos e vai buscar lenha para casa levanta a lenha por cima do que trazia: a carga desaparece. Reproduzido num cenário à mão (5 troncos na mão, passam a 20 de lenha). A frequência em jogo não foi medida. Agora guarda primeiro o que traz.
 
 ## 5. Recomendações de dificuldade
 

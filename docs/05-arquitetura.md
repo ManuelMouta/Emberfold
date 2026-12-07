@@ -645,6 +645,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Aluno (F-007):** o painel do aldeão diz “Aluno” ou “Aluna”.
 - **Fora do mapa (F-017):** a verificação deixa de transbordar com coordenadas enormes.
 - **Troca desencontrada (F-018):** o comando recusa-se a nascer; recusá-lo ao aplicar não bastava, porque já estaria no registo.
+- **Carga perdida (F-026):** quem vai buscar lenha com as mãos cheias guarda primeiro o que traz, no armazém onde levanta a lenha ou no mais próximo com lugar. A correção está no ato de levantar, não no plano, para não criar outra pergunta que o plano e a interrupção tenham de partilhar (D42).
 - **Marcas órfãs (F-019):** uma árvore marcada que morre de velha leva a marca. O abate do florestador, também apontado no finding, não precisava de nada: o florestador não corta árvores marcadas.
 
 ## 4. Orçamentos de desempenho

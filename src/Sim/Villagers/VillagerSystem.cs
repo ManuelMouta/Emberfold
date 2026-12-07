@@ -1297,9 +1297,36 @@ public sealed partial class VillagerSystem
             store.SiteAmount[slot] = taken;
         }
 
+        // A cold villager may set out for firewood with its hands full.
+        PutAwayWhatIsCarried(slot, building);
         store.CarryResource[slot] = resource;
         store.CarryAmount[slot] = taken;
         return true;
+    }
+
+    /// <summary>
+    /// Empties the hands before taking something else: into the storage the
+    /// villager stands at, or the closest one with room (with none at all it is
+    /// lost, as when a villager dies).
+    /// </summary>
+    private void PutAwayWhatIsCarried(int slot, int storage)
+    {
+        VillagerStore store = Store;
+        int resource = store.CarryResource[slot];
+        int amount = store.CarryAmount[slot];
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        if (_buildings.DefOf(storage).ReceivesDeliveries && _buildings.Accepts(storage, resource))
+        {
+            amount -= _buildings.Deposit(storage, resource, amount);
+        }
+
+        _buildings.DistributeToStorage(resource, amount, store.FromCell[slot]);
+        store.CarryAmount[slot] = 0;
+        store.CarryResource[slot] = -1;
     }
 
     private void DeliverToSite(int slot, int site, int generation)
