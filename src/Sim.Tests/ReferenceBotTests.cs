@@ -99,8 +99,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// starting family), with nobody starving or freezing.
     /// </summary>
     [Theory]
-    [InlineData("hard", 2UL, 32, 48, false)]
-    [InlineData("hard", 4UL, 32, 48, false)]
+    [InlineData("hard", 6UL, 32, 48, false)]
+    [InlineData("hard", 12UL, 32, 48, false)]
     [InlineData("hard", 7UL, 32, 48, false)] // seed 10 until task 15.3 (doc 05, D37)
     [InlineData("medium", 2UL, 40, 60, false)]
     [InlineData("medium", 4UL, 40, 60, false)]
@@ -358,8 +358,9 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void TheBotBuysSeedsAtItsTradingPost()
     {
-        // A Hard village on a big river (seed re-picked in tasks 15.2 and 15.3, doc 05, D37).
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(13, 256, 256), "fair", "hard"));
+        // A Medium village on a big river: on Hard, with people eating more, almost no village trades by year 8
+        // (2 of 80 in the sweep), so the bot's trade is checked on Medium (doc 05, D38).
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(14, 256, 256), "fair", "medium"));
         var bot = new ReferenceBot();
         int seedsBefore = -1;
         for (int i = 0; i <= 10 * TicksPerYear; i++)

@@ -578,21 +578,22 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   |---|---|---|
   | Fácil | 100% | 100% |
   | Médio | 120% | 150% |
-  | Difícil | 140% | 200% |
+  | Difícil | 150% | 220% |
 
   Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
 - **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
-- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%** (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
+- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%**, com Difícil subido a pedido para **150% e 220%** (com 140% e 200% o jogador médio colapsava em 22% das aldeias em Difícil e 14% em Médio; agora 38% e 14%) (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
 - **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
 
   | Nível | Perito: colapsos / população | Médio: colapsos / população |
   |---|---|---|
-  | Fácil | 0% / 107 (102) | 7% / 74 (5% / 74) |
-  | Médio | 2–5% / 77 (5% / 74) | 15% / 59 (10% / 58) |
-  | Difícil | 17% / 53 (22% / 50) | 22% / 43 (32% / 41) |
+  | Fácil | 0% / 105 | 6% / 74 |
+  | Médio | 5% / 77 | 14% / 59 |
+  | Difícil | 32% / 43 | 38% / 35 |
 
-  Entre parêntesis, a segunda amostra de 40 seeds (41 a 80), que não serviu para afinar. A ordem entre níveis e entre jogadores mantém-se nas duas. Com 140% e 160% (a primeira afinação) as diferenças eram maiores: médio com 50% de colapsos em Médio e perito com 37% em Difícil. A medição com mapa grande e com desastres foi feita nessa primeira afinação; com desastres ligados todos os níveis pioraram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
-- **Limitação:** com 120% e 140% a diferença entre níveis nota-se sobretudo no tamanho da aldeia (perito 107, 77 e 53 pessoas) e menos nos colapsos: em Médio colapsam 5% (perito) e 15% (médio), em Difícil 17% e 22%. A diferença de colapsos entre Médio e Difícil para o jogador médio está dentro do ruído de 40 aldeias (cerca de 7 pontos).
+  Valores com 80 seeds (1 a 80). A ordem entre níveis e entre jogadores mantém-se nas duas. Com 140% e 160% (a primeira afinação) as diferenças eram maiores: médio com 50% de colapsos em Médio e perito com 37% em Difícil. A medição com mapa grande e com desastres foi feita nessa primeira afinação; com desastres ligados todos os níveis pioraram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
+- **Contraste entre Médio e Difícil:** com Difícil em 140% e 200% as diferenças eram curtas (jogador médio: 14% e 22% de colapsos em 80 seeds, 59 e 44 pessoas), o utilizador pediu que Difícil subisse ligeiramente e ficou 150% e 220%: perito 5% e 32%, médio 14% e 38%. O consumo pesa muito: de 140% para 150% a taxa de colapso do perito quase duplica.
+- **Comércio em Difícil:** com Difícil assim, só 2 de 80 aldeias do bot constroem o posto e comerciam em 8 anos; o teste do posto passou para Médio.
 - **Teste** (`DifficultyBalanceTests`): 30 seeds por nível e por jogador, 8 anos, em paralelo (cerca de 40 segundos, o teste mais pesado do conjunto). Verifica a ordem entre níveis, a ordem entre jogadores e bandas de colapso e de população com margem. Substitui, na prática, a exigência de zero mortes de fome em seeds fixas para dizer que o nível está certo; os testes fixos de 5 anos continuam e usam seeds em que o perito sobrevive.
 - **Testes revistos:** seeds escolhidas de novo na corrida de 5 anos em Médio com comida perecível (4 → 5), na câmara em Médio (4 → 15), no posto de comércio em Difícil (9 → 13) e na procura de sementes em Difícil (2 → 3). O teste "aldeia deixada sozinha" passa a aceitar a fome como causa (em Difícil comem mais e a fome chega antes do frio).
 - **Jogos já gravados:** não há estado novo, mas as regras vêm do nível guardado, por isso um jogo Médio ou Difícil já gravado passa a comer mais e a ter mais surtos quando é carregado.
