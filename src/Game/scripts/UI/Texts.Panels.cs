@@ -654,6 +654,20 @@ public static partial class Texts
 
     public static string FireOut(string building) => Lang.F("event.fireOut", building);
 
+    // --- Perishable food (task 14.4) -------------------------------------------------------
+
+    public static string NewGamePerishable => Lang.T("newGame.perishable");
+
+    public static string PerishableOn => Lang.T("newGame.perishableOn");
+
+    public static string PerishableOff => Lang.T("newGame.perishableOff");
+
+    public static string HudPerishable => Lang.T("hud.perishable");
+
+    public static string FoodSpoiled(int amount) => Lang.F("event.foodSpoiled", amount);
+
+    public static string PanelSpoilage(int percent, int lostLastMonth) => Lang.F("panel.spoilage", percent, lostLastMonth);
+
     public static string TornadoStarted => Lang.T("event.tornadoStarted");
 
     public static string TornadoEnded(int buildings, int killed) => Lang.F("event.tornadoEnded", Buildings(buildings), Villagers(killed));

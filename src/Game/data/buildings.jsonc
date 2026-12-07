@@ -38,6 +38,7 @@
     },
     {
       "id": "storage_barn", "name": "Celeiro", "nameEn": "Storage barn", "category": "Storage",
+      "spoilagePercent": 50, // a roof and walls: food lasts twice as long (task 14.4)
       "fireChance": 5, "flammability": 100,
       "width": 5, "height": 6,
       "cost": { "labor": 60, "items": { "log": 48, "stone": 16 } },

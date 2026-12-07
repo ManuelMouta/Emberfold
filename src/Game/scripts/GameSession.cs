@@ -577,6 +577,10 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.BuildingBurnt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
                     break;
 
+                case SimEventType.FoodSpoiled:
+                    _ui.Notify(UI.Texts.FoodSpoiled(simEvent.A), toast: false);
+                    break;
+
                 case SimEventType.FireOut:
                     _ui.Notify(UI.Texts.FireOut(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;

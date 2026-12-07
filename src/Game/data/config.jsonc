@@ -11,6 +11,10 @@
   // nothing in the game. Append only: saves keep them by position. Left out: the ones about
   // things this game does not have (steel-tool counts per person, long bridges, totals
   // produced over 100 years). Percent thresholds for "full" health and happiness are ours.
+  // Perishable food (task 14.4, an option on the new-game screen; our estimate, the original
+  // has no spoilage). Rates per food are in resources.jsonc (spoilPerMille), per building in
+  // buildings.jsonc (spoilagePercent). After a month below freezing food spoils at this percent.
+  "spoilage": { "coldPercent": 50 },
   "achievements": [
     { "id": "settlement", "kind": "Population", "count": 300, "name": "Povoado", "nameEn": "Settlement",
       "description": "Chegar aos 300 habitantes.", "descriptionEn": "Reach 300 people." },

@@ -461,6 +461,17 @@ public sealed class BuildingPanel
         {
             text.Append(Texts.PanelEmptyStorage).Append('\n');
         }
+
+        AppendSpoilage(text, slot);
+    }
+
+    /// <summary>With perishable food on (task 14.4): how fast food goes off in this building.</summary>
+    private void AppendSpoilage(StringBuilder text, int slot)
+    {
+        if (_simulation.Spoilage.Enabled && _simulation.Buildings.AmountOfCategory(slot, ResourceCategory.Food) > 0)
+        {
+            text.Append(Texts.PanelSpoilage(_simulation.Buildings.DefOf(slot).SpoilagePercent, _simulation.Spoilage.LostLastMonth)).Append('\n');
+        }
     }
 
     /// <summary>What a well, chapel, tavern or cemetery does for the village (task 10.4).</summary>
@@ -531,6 +542,7 @@ public sealed class BuildingPanel
         }
 
         text.Append(Texts.HouseSupplies(buildings.AmountOfCategory(slot, ResourceCategory.Food), buildings.AmountOfCategory(slot, ResourceCategory.Fuel))).Append('\n');
+        AppendSpoilage(text, slot);
         if (_simulation.Villagers.ColdDegrees > 0 && residents > 0)
         {
             text.Append(buildings.HeatOf(slot) > 0 ? Texts.HouseFireLit : Texts.HouseFireOut);

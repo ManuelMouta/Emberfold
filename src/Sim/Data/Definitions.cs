@@ -76,6 +76,9 @@ public sealed record ResourceDef
     /// <summary>For coats: the share of the cold a wearer still feels outdoors, in percent.</summary>
     public int CoatColdPercent { get; set; } = 100;
 
+    /// <summary>Food only, with perishable food on (task 14.4): parts per thousand lost a month on a stockpile in warm weather.</summary>
+    public int SpoilPerMille { get; set; }
+
     /// <summary>For coats: ticks out in the cold before the coat is worn out.</summary>
     public int CoatDurabilityTicks { get; set; }
 
@@ -409,6 +412,9 @@ public sealed record BuildingDef
 
     /// <summary>Total storage, in weight units.</summary>
     public int StorageCapacity { get; set; }
+
+    /// <summary>How fast food spoils here, in percent of the food's own rate (task 14.4): a barn keeps it longer.</summary>
+    public int SpoilagePercent { get; set; } = 100;
 
     /// <summary>Storage per covered cell, in weight units (resizable storage such as stockpiles).</summary>
     public int StorageCapacityPerCell { get; set; }
@@ -1559,6 +1565,13 @@ public sealed record AchievementDef
     public string? Climate { get; set; }
 }
 
+/// <summary>Perishable food (task 14.4). See config.jsonc.</summary>
+public sealed record SpoilageConfig
+{
+    /// <summary>Spoilage after a month with a mean temperature below freezing, in percent of the usual.</summary>
+    public int ColdPercent { get; set; } = 50;
+}
+
 /// <summary>A map size offered when starting a game (task 14.1). Square maps, a multiple of the chunk size.</summary>
 public sealed record MapSizeDef
 {
@@ -1576,6 +1589,9 @@ public sealed record SimConfig
 {
     /// <summary>The map sizes of the new-game screen, smallest first.</summary>
     public MapSizeDef[] MapSizes { get; set; } = [];
+
+    /// <summary>Perishable food (task 14.4).</summary>
+    public SpoilageConfig Spoilage { get; set; } = new();
 
     /// <summary>Optional goals (task 14.3). Append only: saves keep them by position.</summary>
     public AchievementDef[] Achievements { get; set; } = [];

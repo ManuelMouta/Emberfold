@@ -285,6 +285,9 @@ public enum SimEventType : ushort
     /// <summary>An achievement was won (task 14.3). A: achievement index.</summary>
     AchievementWon = 26,
 
+    /// <summary>Food spoiled this month (task 14.4). A: units lost across the village.</summary>
+    FoodSpoiled = 27,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

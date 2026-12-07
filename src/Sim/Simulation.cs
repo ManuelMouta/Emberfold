@@ -19,7 +19,8 @@ public sealed record NewGameParams(
     string ClimateId = "fair",
     string DifficultyId = "medium",
     string VillageName = "Nova Aldeia",
-    bool Disasters = false);
+    bool Disasters = false,
+    bool PerishableFood = false);
 
 /// <summary>
 /// The whole game state plus the fixed-step update that advances it.
@@ -64,6 +65,7 @@ public sealed class Simulation
         Tornado.Destroy = Construction.Destroy;
         Blight = new Disasters.BlightSystem(data, Buildings, parameters.Disasters, parameters.Map.Seed);
         Achievements = new Achievements.AchievementSystem(data);
+        Spoilage = new Buildings.SpoilageSystem(data, Buildings, data.Climate(parameters.ClimateId), parameters.PerishableFood);
         Nomads.Joined = Achievements.AddNomads;
         Villagers.Construction = Construction;
         Villagers.Events = Events;
@@ -115,6 +117,9 @@ public sealed class Simulation
 
     /// <summary>Nomads asking to join (task 12.3).</summary>
     public Villagers.NomadSystem Nomads { get; }
+
+    /// <summary>Food going off, when perishable food is on (task 14.4).</summary>
+    public Buildings.SpoilageSystem Spoilage { get; }
 
     /// <summary>Optional goals (task 14.3).</summary>
     public Achievements.AchievementSystem Achievements { get; }
@@ -193,9 +198,9 @@ public sealed class Simulation
     /// <summary>
     /// A simulation on a hand-made map with nobody on it, for exact scenario tests.
     /// </summary>
-    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false)
+    internal static Simulation CreateEmpty(GameData data, WorldGrid grid, string climateId = "mild", bool disasters = false, bool perishable = false)
     {
-        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste", disasters);
+        var parameters = new NewGameParams(new MapGenParams(1, grid.Width, grid.Height), climateId, "hard", "Teste", disasters, perishable);
         var simulation = new Simulation(data, parameters, grid, grid.Width / 2, grid.Height / 2);
         simulation.Ecology.SetCapacityFromMap(grid);
         simulation.Fish.Initialize(grid, fill: true);
@@ -260,6 +265,7 @@ public sealed class Simulation
 
             if (Clock.IsStartOfMonth)
             {
+                Spoilage.UpdateMonth(Clock.Tick, Clock.Month, Events);
                 Events.Add(new SimEvent(SimEventType.MonthStarted, Clock.Tick, Clock.Month));
                 Deer.StartMonth(Clock.Month, Climate.Winter == WinterSeverity.Harsh, Grid);
                 RecordStatistics();
@@ -348,6 +354,7 @@ public sealed class Simulation
         Blight.AddTo(ref hasher);
         Statistics.AddTo(ref hasher);
         Achievements.AddTo(ref hasher);
+        Spoilage.AddTo(ref hasher);
 
         return hasher;
     }

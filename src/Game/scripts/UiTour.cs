@@ -36,7 +36,7 @@ public partial class UiTour : Node
             await Shot("menu-novo-jogo");
 
             // Medium: the cart brings stone, so a house and a barn can be finished.
-            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "medium", "Vale da Prova", Disasters: true));
+            _app.StartNewGame(new Sim.NewGameParams(new Sim.World.MapGenParams(777), "harsh", "medium", "Vale da Prova", Disasters: true, PerishableFood: true));
             await Frames(30);
             GameSession session = _app.Session ?? throw new InvalidOperationException("The game did not start.");
             await CheckCamera(session);

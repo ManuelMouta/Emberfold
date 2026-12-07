@@ -235,7 +235,9 @@ public partial class Main : Node3D, IMenuHost
             _options.GetValueOrDefault("difficulty", "medium"),
             Texts.TestVillage,
             // Benchmarks start without disasters, so random fires never spoil the photographs (--disasters=on to add them).
-            Disasters: _options.GetValueOrDefault("disasters", _options.ContainsKey("bench") ? "off" : "on") == "on");
+            Disasters: _options.GetValueOrDefault("disasters", _options.ContainsKey("bench") ? "off" : "on") == "on",
+            // Perishable food (task 14.4): on in a normal game, off in benchmarks (--perishable=on|off).
+            PerishableFood: _options.GetValueOrDefault("perishable", _options.ContainsKey("bench") ? "off" : "on") == "on");
     }
 
     private static Dictionary<string, string> ParseOptions(string[] arguments)

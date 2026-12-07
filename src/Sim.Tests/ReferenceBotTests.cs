@@ -115,9 +115,13 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData("easy", 5UL, 48, 72, true)]
     [InlineData("medium", 2UL, 40, 60, false, 384)] // Phase 14: the medium and large maps too (the rest run on the small one)
     [InlineData("hard", 4UL, 32, 48, false, 512)]
-    public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most, bool disasters, int size = 256)
+    [InlineData("hard", 2UL, 32, 48, false, 256, true)] // task 14.4: perishable food
+    [InlineData("hard", 10UL, 32, 48, false, 256, true)]
+    [InlineData("medium", 4UL, 40, 60, false, 256, true)]
+    [InlineData("easy", 2UL, 48, 72, true, 256, true)]
+    public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most, bool disasters, int size = 256, bool perishable = false)
     {
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, size, size), "fair", difficulty, "Teste", disasters));
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, size, size), "fair", difficulty, "Teste", disasters, perishable));
         var bot = new ReferenceBot();
         int deaths = 0;
         int accidents = 0;
@@ -131,6 +135,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         int tornadoes = 0;
         int blights = 0;
         int otherProtein = 0;
+        long spoiled = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
         for (int i = 0; i <= 5 * TicksPerYear; i++)
         {
@@ -182,12 +187,14 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
                     output.WriteLine($"  death at year {i / (double)TicksPerYear:0.00}: {(DeathCause)e.B}");
                 }
                 births += e.Type == SimEventType.VillagerBorn ? 1 : 0;
+                spoiled += e.Type == SimEventType.FoodSpoiled ? e.A : 0;
                 joined += e.Type == SimEventType.NomadsJoined ? e.A : 0;
             }
 
             simulation.Events.Clear();
         }
 
+        output.WriteLine($"  perishable food {(perishable ? "on" : "off")}: {spoiled} spoiled in 5 years, {simulation.Statistics.Value(Statistics.StatSeries.Food, simulation.Statistics.Count - 1)} food at the end");
         output.WriteLine($"  disasters {(disasters ? "on" : "off")}: fires {fires} (burnt down {burnt}), tornadoes {tornadoes} ({tornadoDeaths} killed), blights and sick pastures {blights}");
         Assert.Equal(0, deaths);
         Assert.InRange(tornadoDeaths, 0, 6); // Phase 13: disasters kill, within limits
@@ -243,7 +250,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // sets the plan back (even the trees and deer a tornado takes change the course).
         // Phase 14: on the medium and large maps the village must get through and
         // grow; the building plan below is checked on the small map.
-        if (disasters || size != 256)
+        // Phase 14 (task 14.4): with perishable food, the same; the plan is checked without it.
+        if (disasters || size != 256 || perishable)
         {
             return;
         }

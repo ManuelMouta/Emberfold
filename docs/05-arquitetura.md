@@ -486,6 +486,20 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Percurso de interface** (pt e EN): abre a janela com C (`conquistas`), fixa uma vitória de outro jogo, força a vitória "Bombeiro" com vinte poços e a verificação mensal (`DevScenarios.WinFirefighter`), mostra o aviso (`conquista-aviso`) e a janela com a vitória (`conquistas-ganha`).
 - **Decisões nossas, para o utilizador confirmar:** os números dos limiares, a tecla C, e que as conquistas de uma aldeia são mostradas com a data mas não se apagam ao carregar outro jogo.
 
+### D34 — Comida perecível (tarefa 14.4)
+
+- **Escolha do utilizador:** das ideias em reserva da Fase 14, só a comida perecível. Ficam para depois o ciclo de dia e noite com rotinas, os laços familiares, as prioridades de construção e os alertas preditivos.
+- **Opção no jogo novo:** "Comida perecível", ligada por omissão no ecrã de jogo novo e desligada nas medições (`--perishable=on|off`). Fica nos parâmetros do jogo (gravação v31) e não se muda a meio. Os jogos antigos abrem com ela desligada. O original não tem comida que se estrague; tudo isto é nosso.
+- **Regra** (`Buildings/SpoilageSystem.cs`): no início de cada mês, cada edifício acabado perde parte de cada comida que guarda: `quantidade × ritmo × percentagem do edifício × frio`, em unidades inteiras (montes pequenos podem não perder nada).
+  - Ritmo por alimento (`spoilPerMille` em `resources.jsonc`, por mês): carne, peixe e bagas 4%; ovos, fruta e cogumelos 3%; legumes 2%; batata, raízes e feijão 1,5%; cereais e frutos secos 0,8%.
+  - Edifício (`spoilagePercent` em `buildings.jsonc`): o celeiro 50%, os outros 100%.
+  - Frio (`spoilage.coldPercent` em `config.jsonc`): 50% depois de um mês com média abaixo de 0 °C, pela tabela do clima.
+  - Um carregador a caminho leva o que lá estiver quando chegar.
+- **Estado:** só o que se perdeu no último mês (para a interface), gravado e no hash. Evento `FoodSpoiled` (27) com a quantidade.
+- **Interface:** opção no jogo novo, "comida perecível" na linha de estado, uma linha por mês no registo ("Estragaram-se N de comida este mês") e, nos armazéns e casas com comida, o ritmo desse edifício e a perda do último mês.
+- **Efeito medido** (bot, 5 anos, mapa pequeno): perdem-se 3 500 a 7 000 unidades e o stock final de comida fica cerca de um terço abaixo, sem mortes de fome. O plano de construção do bot não mudou.
+- **Decisões nossas, para o utilizador confirmar:** os ritmos por alimento, o celeiro a metade, o frio a metade, a opção ligada por omissão.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -639,3 +653,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 14.2: segunda passagem de arte e som: funil do tornado, chamas e fumo, pastos doentes, sons de fogo, tornado e alarme (D32). O `--size` do bench passa a `--window`. |
 | 2026-12-07 | Tarefa 14.3: conquistas, 26 objetivos opcionais do original, verificação mensal, gravação v30 (estado das conquistas), janela, perfil do jogador, aviso e registo (D33). |
 | 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |
+| 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |

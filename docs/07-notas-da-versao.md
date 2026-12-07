@@ -1,6 +1,6 @@
 # 07 — Notas da versão
 
-## Fase 14 — Mundo e polimento (em curso), dezembro de 2026
+## Fase 14 — Mundo e polimento, dezembro de 2026
 
 - **Tamanho do mapa:** pequeno, médio ou grande, no ecrã de jogo novo. O grande é o mapa de sempre.
 - **Lagos e afluentes:** os mapas novos têm lagos e rios mais estreitos que desaguam no rio principal. Os barcos dos mercadores não entram nos afluentes nem nos lagos; o posto de comércio continua a precisar do rio grande.
@@ -11,6 +11,7 @@
 - **Sons:** crepitar perto dos fogos, rugido enquanto há um tornado no mapa, e um sino de alarme quando começa um fogo.
 
 - **Conquistas:** 26 objetivos opcionais do original, numa janela (botão no topo e tecla C). Cada vitória mostra um aviso e uma linha no registo. As conquistas ganhas ficam no perfil do jogador, não na gravação, e as de outros jogos aparecem marcadas a verde.
+- **Comida perecível:** nova opção no jogo novo (ligada por omissão). A comida estraga-se um pouco todos os meses: carne, peixe e bagas depressa, cereais e frutos secos devagar. No celeiro dura o dobro e no frio também. Os jogos gravados antes desta versão continuam sem ela.
 
 ## Fase 13 — Desastres, dezembro de 2026
 

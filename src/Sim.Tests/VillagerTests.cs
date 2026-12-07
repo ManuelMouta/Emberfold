@@ -14,11 +14,11 @@ internal static class Scenario
     /// settlers' cart full of berries stands in a corner so that villagers can
     /// eat during long tests.
     /// </summary>
-    public static Simulation Flat(int size = 64, bool pantry = true, string climate = "mild", bool disasters = false)
+    public static Simulation Flat(int size = 64, bool pantry = true, string climate = "mild", bool disasters = false, bool perishable = false)
     {
         var grid = new WorldGrid(size, size);
         Array.Fill(grid.Fertility, (byte)50);
-        Simulation simulation = Simulation.CreateEmpty(TestWorld.Data, grid, climate, disasters);
+        Simulation simulation = Simulation.CreateEmpty(TestWorld.Data, grid, climate, disasters, perishable);
         if (pantry)
         {
             BuildingDef cart = simulation.Data.Building(GameData.SettlersCartId);
