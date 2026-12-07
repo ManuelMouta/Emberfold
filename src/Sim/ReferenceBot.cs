@@ -17,6 +17,9 @@ namespace Banished2.Sim;
 /// gatherer's hut (placed where the bushes are), with two gatherers, then a
 /// barn; once the barn stands, a 56-cell field on the most fertile ground and
 /// a hunting cabin by the closest herd (if one is within 55 cells), with one hunter. Whenever wood or stone runs short it marks more of the closest.
+/// As the village grows (task 15.1): a forester's lodge once the closest wood is far
+/// (its trees are left to its foresters), no new optional buildings while firewood is
+/// short, and the trades that can wait stopped while it is very short.
 /// </remarks>
 public sealed class ReferenceBot
 {
@@ -73,6 +76,12 @@ public sealed class ReferenceBot
     private const int PostSearchRadius = 70;
     private const int StoneHouseStone = 80; // stone in store before a house is built of stone
     private const int DockReach = 45;
+    private const int ForesterFromPeople = 12;
+    private const int PeoplePerForester = 40;
+    private const int MaxForesters = 3;
+    private const int ForestFarAway = 30; // cells from the village to the closest tree not a forester's
+    private const int FirewoodPerPersonToBuild = 6; // a winter's firewood and some to spare, before new buildings
+    private const int FirewoodPerPersonCritical = 3; // below it, trades that can wait stop
 
     private readonly List<(int Slot, int Generation)> _houses = [];
     private int _stage;
@@ -84,6 +93,8 @@ public sealed class ReferenceBot
     private bool _sawFire;
     private bool _postSearched;
     private int _hut = -1;
+    private bool _woodShort;
+    private bool _woodCritical;
 
     /// <summary>Call before every tick; issues the next commands of the plan when their time comes.</summary>
     public void Update(Simulation simulation)
@@ -155,6 +166,14 @@ public sealed class ReferenceBot
     {
         int people = simulation.Villagers.Store.Slots.Count;
         BuildingStore buildings = simulation.Buildings;
+
+        // Short of firewood for the next winter: logs are kept for the wood cutter,
+        // so no new building that is not needed to live (see AddVariety, PlaceOnce).
+        // Very short: the trades that can wait stop too, and their people labour.
+        // Each lasts until there is a fifth more, so it does not flicker.
+        int firewood = buildings.TotalStock(simulation.Data.Resource("firewood").Index);
+        _woodShort = firewood < Math.Max(LowFirewood, people * FirewoodPerPersonToBuild * (_woodShort ? 6 : 5) / 5);
+        _woodCritical = firewood < Math.Max(LowFirewood, people * FirewoodPerPersonCritical * (_woodCritical ? 6 : 5) / 5);
         int emptyHouses = 0;
         int houseSites = 0;
         for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
@@ -297,10 +316,14 @@ public sealed class ReferenceBot
             int staff = def.Id switch
             {
                 "fishing_dock" => 2,
-                "orchard" or "pasture" or "tailor" or "herbalist" or "tavern" or "chapel" or "hospital" or "trading_post" or "school" => 1,
-                "market" => 2,
-                "quarry" => simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index) < LowStone ? 4 : 2,
-                "mine" => 2,
+                "forester_lodge" => 2,
+                // Very short of firewood, like a player: the trades that can wait stop, and
+                // their people go back to labouring (felling the marked trees, carrying).
+                "tailor" or "tavern" or "chapel" or "trading_post" or "school" => _woodCritical ? 0 : 1,
+                "orchard" or "pasture" or "herbalist" or "hospital" => 1,
+                "market" => _woodCritical ? 0 : 2,
+                "quarry" => _woodCritical ? 0 : simulation.Buildings.TotalStock(simulation.Data.Resource("stone").Index) < LowStone ? 4 : 2,
+                "mine" => _woodCritical ? 0 : 2,
 
                 // Enough firewood put by: logs go to building instead.
                 "wood_cutter" => simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index) > Math.Max(HighFirewood, people * FirewoodPerPerson) ? 0 : buildings.MaxWorkers(slot),
@@ -312,28 +335,45 @@ public sealed class ReferenceBot
             }
         }
 
-        if (people >= DockFromPeople && Count(simulation, b => b.Fishing is not null, finishedOnly: false) == 0)
+        // Every adult ends up in a workplace, so few labourers are left to fell trees,
+        // and the forest by the village is cut back year by year: once the closest
+        // wood is far, a forester's lodge in the thickest wood near the village (and
+        // another as it grows) keeps logs coming.
+        int lodges = Count(simulation, b => b.Forestry is not null, finishedOnly: false);
+        if (people >= ForesterFromPeople && lodges < Math.Min(MaxForesters, 1 + (people / PeoplePerForester))
+            && lodges == Count(simulation, b => b.Forestry is not null, finishedOnly: true)
+            && ClosestTreeOutsideForestry(simulation) > ForestFarAway)
+        {
+            BuildingDef lodge = simulation.Data.Building("forester_lodge");
+            (int x, int y) = RichestSpot(simulation, lodge, [], Features.IsTree);
+            if (x >= 0)
+            {
+                simulation.Commands.Enqueue(new PlaceBuildingCommand(lodge.Id, x, y, lodge.Width, lodge.Height));
+            }
+        }
+
+        if (!_woodShort && people >= DockFromPeople && Count(simulation, b => b.Fishing is not null, finishedOnly: false) == 0)
         {
             PlaceDock(simulation);
         }
 
-        if (people >= OrchardFromPeople && seeds.TreeCount > 0 && Count(simulation, b => b.IsOrchard, finishedOnly: false) == 0)
+        if (!_woodShort && people >= OrchardFromPeople && seeds.TreeCount > 0 && Count(simulation, b => b.IsOrchard, finishedOnly: false) == 0)
         {
             Place(simulation, "orchard", 9, 8, 8, 30, []);
         }
 
-        if (people >= PastureFromPeople && seeds.AnimalCount > 0 && Count(simulation, b => b.IsPasture, finishedOnly: false) == 0)
+        if (!_woodShort && people >= PastureFromPeople && seeds.AnimalCount > 0 && Count(simulation, b => b.IsPasture, finishedOnly: false) == 0)
         {
             Place(simulation, "pasture", 10, 10, 8, 30, []);
         }
 
         // Phase 9: a quarry, a mine where a mountain is near, and a tailor once there is leather or wool.
-        if (people >= QuarryFromPeople && Count(simulation, b => b.Id == "quarry", finishedOnly: false) == 0)
+        if (!_woodShort && people >= QuarryFromPeople && Count(simulation, b => b.Id == "quarry", finishedOnly: false) == 0)
         {
             Place(simulation, "quarry", 0, 0, 10, 40, []);
         }
 
-        if (people >= MineFromPeople && Count(simulation, b => b.Id == "mine", finishedOnly: false) == 0)
+        if (!_woodShort && people >= MineFromPeople && Count(simulation, b => b.Id == "mine", finishedOnly: false) == 0)
         {
             Place(simulation, "mine", 0, 0, 8, 50, []);
         }
@@ -417,7 +457,7 @@ public sealed class ReferenceBot
     {
         // Iron and stone go to the first stone house first.
         bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
-        if (!_postSearched && stoneHouse && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
+        if (!_woodCritical && !_postSearched && stoneHouse && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
             && Count(simulation, b => b.IsTradingPost, finishedOnly: false) == 0 && IronFree(simulation))
         {
             _postSearched = true;
@@ -524,7 +564,7 @@ public sealed class ReferenceBot
     /// <summary>Places a building of this kind when the condition holds and there is none yet (built or being built).</summary>
     private void PlaceOnce(Simulation simulation, string id, bool when, int width, int height, int minRadius, int maxRadius)
     {
-        if (!when || Count(simulation, b => b.Id == id, finishedOnly: false) > 0)
+        if (!when || _woodCritical || Count(simulation, b => b.Id == id, finishedOnly: false) > 0)
         {
             return;
         }
@@ -898,6 +938,7 @@ public sealed class ReferenceBot
                     int cell = grid.Index(x, y);
                     if (IsWanted((FeatureKind)grid.Feature[cell], stone)
                         && !simulation.Tasks.IsMarked(cell)
+                        && (stone || !InForesterCircle(simulation, x, y))
                         && simulation.Buildings.Occupancy[cell] == 0
                         && simulation.Navigation.Reachable(center, cell))
                     {
@@ -908,6 +949,59 @@ public sealed class ReferenceBot
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Trees a forester's lodge looks after are left to its foresters: marked,
+    /// they would be kept for labourers, and the foresters would only plant.
+    /// The patch marked around a tree is kept clear of the circle too.
+    /// </summary>
+    private static bool InForesterCircle(Simulation simulation, int x, int y)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
+        {
+            if (buildings.Slots.IsAlive(b) && buildings.DefOf(b).Forestry is not null)
+            {
+                (int bx, int by, int width, int height) = buildings.RectOf(b);
+                int dx = x - (bx + (width / 2));
+                int dy = y - (by + (height / 2));
+                int radius = (int)(buildings.DefOf(b).WorkDiameter / 2) + ForestPatch + 1;
+                if ((dx * dx) + (dy * dy) <= radius * radius)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Rings out from the village to the closest tree outside the foresters' circles.</summary>
+    private static int ClosestTreeOutsideForestry(Simulation simulation)
+    {
+        WorldGrid grid = simulation.Grid;
+        int center = simulation.SettlementCell;
+        int cx = center % grid.Width;
+        int cy = center / grid.Width;
+        for (int r = 1; r <= ForestFarAway * 2; r++)
+        {
+            for (int dy = -r; dy <= r; dy++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int x = cx + dx;
+                    int y = cy + dy;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && grid.InBounds(x, y)
+                        && Features.IsTree((FeatureKind)grid.Feature[grid.Index(x, y)]) && !InForesterCircle(simulation, x, y))
+                    {
+                        return r;
+                    }
+                }
+            }
+        }
+
+        return int.MaxValue;
     }
 
     private static bool IsWanted(FeatureKind kind, bool stone) => stone ? kind == FeatureKind.Stone : Features.IsTree(kind);
@@ -1039,7 +1133,11 @@ public sealed class ReferenceBot
     }
 
     /// <summary>The spot within 40 cells of the start with the most berries in the hut's circle.</summary>
-    private static (int X, int Y) BushiestSpot(Simulation simulation, BuildingDef hut, List<(int X, int Y, int W, int H)> reserved)
+    private static (int X, int Y) BushiestSpot(Simulation simulation, BuildingDef hut, List<(int X, int Y, int W, int H)> reserved) =>
+        RichestSpot(simulation, hut, reserved, kind => kind == FeatureKind.BerryBush);
+
+    /// <summary>The spot within 40 cells of the start with the most of a feature in the building's circle.</summary>
+    private static (int X, int Y) RichestSpot(Simulation simulation, BuildingDef hut, List<(int X, int Y, int W, int H)> reserved, Func<FeatureKind, bool> wanted)
     {
         WorldGrid grid = simulation.Grid;
         int center = simulation.SettlementCell;
@@ -1063,7 +1161,7 @@ public sealed class ReferenceBot
                 {
                     for (int bx = Math.Max(0, x - radius); bx < Math.Min(grid.Width, x + radius); bx += 2)
                     {
-                        score += grid.Feature[grid.Index(bx, by)] == (byte)FeatureKind.BerryBush ? 1 : 0;
+                        score += wanted((FeatureKind)grid.Feature[grid.Index(bx, by)]) ? 1 : 0;
                     }
                 }
 

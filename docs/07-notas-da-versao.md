@@ -1,5 +1,9 @@
 # 07 — Notas da versão
 
+## Fase 15 — Robustez e doenças, dezembro de 2026
+
+- **Pais que não abandonam os filhos:** um pai ou mãe sozinho já não se muda para casar enquanto deixaria em casa um filho pequeno sem ninguém para ir buscar lenha. Antes, essas crianças podiam gelar com o armazém cheio.
+
 ## Fase 14 — Mundo e polimento, dezembro de 2026
 
 - **Tamanho do mapa:** pequeno, médio ou grande, no ecrã de jogo novo. O grande é o mapa de sempre.

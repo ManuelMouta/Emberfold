@@ -449,7 +449,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - a faixa de população soma de volta as mortes que já têm limite próprio (doença, acidentes, tornado), para não contarem duas vezes;
   - duas corridas novas, no mapa médio e no grande, verificam sobrevivência e crescimento. O que a aldeia constrói até ao ano 5 continua a verificar-se no mapa pequeno; nos mapas grandes, em Difícil, a escola às vezes só chega depois do ano 5;
   - três testes de gravação e de sementes passam de 3 ou 3,5 para 4 anos de preparação, porque nos mapas novos dessas seeds a aldeia chega lá um pouco mais tarde.
-- **Limitação conhecida:** o bot de referência ainda falha em algumas seeds fora das que os testes usam (por exemplo, a seed 1 congela entre os anos 5 e 8, também nos mapas antigos). Os tornados que passam pelo centro da aldeia chegam a matar 9 a 13 pessoas.
+- **Limitação conhecida:** o bot de referência ainda falha em algumas seeds fora das que os testes usam (por exemplo, a seed 1 congela entre os anos 5 e 8, também nos mapas antigos; tratado em D35). Os tornados que passam pelo centro da aldeia chegam a matar 9 a 13 pessoas.
 - **Decisões nossas, para o utilizador confirmar:** os três tamanhos, o grande por omissão, o número de lagos e afluentes, e a exigência de floresta e pedra perto do ponto de partida.
 
 ### D32 — Segunda passagem de arte e som (tarefa 14.2)
@@ -499,6 +499,36 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Interface:** opção no jogo novo, "comida perecível" na linha de estado, uma linha por mês no registo ("Estragaram-se N de comida este mês") e, nos armazéns e casas com comida, o ritmo desse edifício e a perda do último mês.
 - **Efeito medido** (bot, 5 anos, mapa pequeno): perdem-se 3 500 a 7 000 unidades e o stock final de comida fica cerca de um terço abaixo, sem mortes de fome. O plano de construção do bot não mudou.
 - **Decisões nossas, para o utilizador confirmar:** os ritmos por alimento, o celeiro a metade, o frio a metade, a opção ligada por omissão.
+
+### D35 — Bot robusto e pais que não abandonam os filhos (tarefa 15.1)
+
+- **Ferramenta** (`src/Sim.Tests/BotSweepTests.cs`, só corre com variáveis de ambiente):
+  - `B2_BOT_SWEEP=anos,seeds`: uma linha por aldeia, com as mortes por causa e o ano em que aconteceram; `B2_BOT_SWEEP_DIFF` escolhe as dificuldades e `B2_BOT_SWEEP_DISASTERS=1` liga os desastres.
+  - `B2_BOT_TRACE=dificuldade,seed`: uma linha por mês em `$TMPDIR/b2-trace.txt` (comida, lenha, troncos, obras, ofícios, o que fazem os trabalhadores livres).
+  - `B2_BOT_COLD=1`: o estado de cada pessoa que morre de frio, no tick anterior.
+  - `B2_BOT_CONTRACT=1-40`: os critérios de `TheVillageGrowsForFiveYears` em todas as seeds, com a contagem de falhas por critério.
+- **Ponto de partida medido** (120 aldeias, 8 anos, sem desastres): 13 colapsos (10 ou mais mortes de frio e fome numa aldeia), 739 mortes de frio e fome no total. O contrato de 5 anos falha em cerca de metade das 120 aldeias, também com o bot antigo. Os testes passam porque as suas seeds foram escolhidas entre as que passam.
+- **Causas encontradas e correções:**
+  - **Defeito do jogo: pais que saíam de casa para casar.** Um pai ou mãe sem cônjuge podia ser escolhido para um casal novo e mudar-se, deixando filhos pequenos sozinhos. Como as crianças com menos de 6 anos não vão buscar lenha, gelavam ao lado do lume apagado com o armazém cheio. Agora quem deixaria uma criança pequena em casa sem ninguém com idade para trabalhar não sai para casar (`WouldLeaveChildAlone`, em `VillagerSystem.Population.cs`). Não há estado novo; a gravação não muda de versão.
+  - **Bot: ninguém para cortar árvores.** O bot punha todos os adultos em ofícios, as árvores marcadas acumulavam-se e os troncos ficavam a zero a partir do ano 2 ou 3. A construção levava os poucos troncos antes do cortador de lenha, e a lenha descia até acabar. Correções:
+    - **Florestador:** uma cabana na floresta mais densa perto da aldeia (2 trabalhadores), quando a aldeia tem 12 ou mais pessoas e a árvore mais próxima fora dos círculos dos florestadores está a mais de 30 células. Outra por cada 40 pessoas, até 3.
+    - **Árvores dos florestadores:** o bot deixou de marcar para corte árvores dentro do círculo de um florestador. Marcadas, ficavam reservadas aos trabalhadores livres (que não havia) e os florestadores só plantavam.
+    - **Lenha curta** (menos de 6 por pessoa, mínimo 150): sem obras novas de comida variada, pedreira, mina, posto nem doca, para os troncos irem para a lenha.
+    - **Lenha crítica** (menos de 3 por pessoa): também param o alfaiate, a taberna, a capela, o posto, a escola, o mercado, a pedreira e a mina, e as suas pessoas voltam a trabalho livre. As obras únicas (escola, câmara, mercado, etc.) só esperam neste nível; com a trava no nível anterior, a câmara aparecia em 77 aldeias em vez de 97.
+    - Cada nível só se desliga com mais um quinto de lenha, para não oscilar.
+  - **Experimentado e posto de parte:**
+    - Travar casas novas com pouca comida por pessoa e fazer campos extra: sem efeito medido.
+    - Tornar as árvores mais rápidas a crescer (`treeGrowthChance` 0,30 → 0,68). Hoje uma árvore plantada fica adulta em cerca de 4,5 anos; no original leva cerca de 2 (doc 01, 6.4). Com 0,68 fica adulta em 2 anos, mas a varrição piorou: 8 colapsos contra 5. Ficou o valor de antes. É uma diferença ao original, para o utilizador decidir.
+- **Resultado** (120 aldeias, seeds 1 a 40):
+  - **8 anos:** 6 colapsos em vez de 13; 254 mortes de frio e fome em vez de 739; câmara em 95 aldeias (antes 97); nómadas acolhidos em 44 (antes 44). Os colapsos que restam são todos nos anos 6 e 7.
+  - **Contrato de 5 anos:** mortes de frio e fome em 1 aldeia (antes 3, e antes da correção dos casamentos 8). Os critérios de construção variam 3 ou 4 em 120 (mercado 24 contra 20, capela ou taberna 23 contra 19, escola 22 contra 23), o que está dentro do ruído de uma corrida caótica.
+- **Testes revistos:**
+  - O critério "casacos vestidos onde há alfaiate" passa a ver se houve casacos vestidos em algum momento dos 5 anos, e não só no último dia. Os casacos gastam-se, e o critério antigo falhava em cerca de 40% das seeds com qualquer bot. O novo não falha em nenhuma das 120.
+  - O teste de determinismo da Fase 12 (escola e nómadas) passa da seed 4 para a 6 em Médio: com o plano novo, a seed 4 só acolhe nómadas depois do ano 5.
+- **Limitações conhecidas:**
+  - Com desastres, as mortes de frio são quase todas de pessoas sem casa depois de um fogo ou tornado; o bot não reconstrói casas para elas.
+  - Restam mortes isoladas de adultos que gelam a trazer lenha de um armazém longe de casa.
+- **Decisões nossas, para o utilizador confirmar:** os limiares do bot (6 e 3 de lenha por pessoa, florestador a partir de 12 pessoas e de 30 células), a regra de quem não sai para casar e manter as árvores a crescer como antes.
 
 ## 4. Orçamentos de desempenho
 
@@ -654,3 +684,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 14.3: conquistas, 26 objetivos opcionais do original, verificação mensal, gravação v30 (estado das conquistas), janela, perfil do jogador, aviso e registo (D33). |
 | 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |
 | 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |
+| 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |

@@ -804,44 +804,66 @@ public partial class UiTour : Node
 
     /// <summary>
     /// Sound reaches the mixer (task 7.8): the ambience bus plays, and the work
-    /// bus peaks when the camera is next to someone working.
+    /// bus peaks when the camera is next to someone working. Work comes and goes
+    /// (a trip to storage, a meal, a quiet winter day), so the check has a few
+    /// tries: each waits for someone at work, takes the camera there and listens.
     /// </summary>
     private async Task CheckSound(GameSession session)
     {
         Sim.Simulation sim = session.Simulation;
         session.Runner.SetSpeedIndex(1);
-        int worker = -1;
-        for (int day = 0; day < 10 && worker < 0; day++)
-        {
-            for (int slot = 0; slot < sim.Villagers.Store.Slots.HighWater && worker < 0; slot++)
-            {
-                if (sim.Villagers.Store.Slots.IsAlive(slot) && WorkMotions.Of(sim, slot) != WorkMotion.None)
-                {
-                    worker = slot;
-                }
-            }
-
-            await Frames(30);
-        }
-
-        Expect(worker >= 0, "someone is working");
-        Vector3 at = session.VillagerView.PositionOf(worker);
-        session.Camera.JumpTo(at.X, at.Z, 20f, 20f);
         float ambience = -200f;
         float effects = -200f;
         int ambienceBus = AudioServer.GetBusIndex(Audio.GameAudio.BusName(Audio.AudioBus.Ambience));
         int effectsBus = AudioServer.GetBusIndex(Audio.GameAudio.BusName(Audio.AudioBus.Effects));
-        for (int frame = 0; frame < 240; frame++)
+        int heard = -1;
+        for (int attempt = 0; attempt < 6 && effects <= -60f; attempt++)
         {
-            await NextFrame();
-            ambience = Math.Max(ambience, AudioServer.GetBusPeakVolumeLeftDb(ambienceBus, 0));
-            effects = Math.Max(effects, AudioServer.GetBusPeakVolumeLeftDb(effectsBus, 0));
+            int worker = -1;
+            for (int wait = 0; wait < 10 && worker < 0; wait++)
+            {
+                worker = SomeoneAtWork(sim);
+                if (worker < 0)
+                {
+                    await Frames(30);
+                }
+            }
+
+            if (worker < 0)
+            {
+                continue;
+            }
+
+            Vector3 at = session.VillagerView.PositionOf(worker);
+            session.Camera.JumpTo(at.X, at.Z, 20f, 20f);
+            for (int frame = 0; frame < 120; frame++)
+            {
+                await NextFrame();
+                ambience = Math.Max(ambience, AudioServer.GetBusPeakVolumeLeftDb(ambienceBus, 0));
+                effects = Math.Max(effects, AudioServer.GetBusPeakVolumeLeftDb(effectsBus, 0));
+            }
+
+            heard = attempt;
         }
 
-        GD.Print($"TOUR|sound|driver={AudioServer.GetDriverName()}|ambience_db={ambience:F0}|effects_db={effects:F0}|work={WorkMotions.Of(sim, worker)}");
+        GD.Print($"TOUR|sound|driver={AudioServer.GetDriverName()}|ambience_db={ambience:F0}|effects_db={effects:F0}|try={heard}");
+        Expect(heard >= 0, "someone is working");
         Expect(ambience > -60f, "the ambience is audible");
         Expect(effects > -60f, "work near the camera is audible");
         session.Runner.SetSpeedIndex(0);
+    }
+
+    private static int SomeoneAtWork(Sim.Simulation sim)
+    {
+        for (int slot = 0; slot < sim.Villagers.Store.Slots.HighWater; slot++)
+        {
+            if (sim.Villagers.Store.Slots.IsAlive(slot) && WorkMotions.Of(sim, slot) != WorkMotion.None)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     private static T? FindChild<T>(Node node)

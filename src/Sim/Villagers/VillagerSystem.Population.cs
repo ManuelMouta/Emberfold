@@ -279,13 +279,47 @@ public sealed partial class VillagerSystem
                 && store.Family[slot] != notFamily
                 && SpouseOf(slot) < 0
                 && AgeOf(slot) >= Population.MarriageAge
-                && AgeOf(slot) < Population.ElderAge)
+                && AgeOf(slot) < Population.ElderAge
+                && !WouldLeaveChildAlone(slot))
             {
                 return slot;
             }
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// A single parent does not move out to marry while it would leave a
+    /// small child at home with nobody old enough to fetch firewood and food
+    /// (they froze by a cold hearth with the stores full).
+    /// </summary>
+    private bool WouldLeaveChildAlone(int slot)
+    {
+        VillagerStore store = Store;
+        int home = HomeOf(slot);
+        if (home < 0)
+        {
+            return false;
+        }
+
+        bool child = false;
+        for (int other = 0; other < store.Slots.HighWater; other++)
+        {
+            if (other == slot || !store.Slots.IsAlive(other) || HomeOf(other) != home)
+            {
+                continue;
+            }
+
+            if (AgeOf(other) >= Population.ChildWorkAge)
+            {
+                return false; // someone else at home looks after them
+            }
+
+            child = true;
+        }
+
+        return child;
     }
 
     private void WritePopulation(BinaryWriter writer) => _populationRng.Write(writer);

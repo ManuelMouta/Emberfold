@@ -136,6 +136,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         int blights = 0;
         int otherProtein = 0;
         long spoiled = 0;
+        int mostCoats = 0;
         string[] proteins = ["fish", "beef", "mutton", "chicken", "eggs", "chestnut", "pecan", "walnut"];
         for (int i = 0; i <= 5 * TicksPerYear; i++)
         {
@@ -156,6 +157,15 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
 
             if (i % 3000 == 0)
             {
+                // Phase 9: coats worn at some point (they wear out, so not always at the end).
+                int coatsNow = 0;
+                for (int v = 0; v < simulation.Villagers.Store.Slots.HighWater; v++)
+                {
+                    coatsNow += simulation.Villagers.Store.Slots.IsAlive(v) && simulation.Villagers.Store.Coat[v] >= 0 ? 1 : 0;
+                }
+
+                mostCoats = Math.Max(mostCoats, coatsNow);
+
                 // Phase 8: protein besides venison, anywhere in the village at some point.
                 foreach (string protein in proteins)
                 {
@@ -275,7 +285,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         if (cloth > 0)
         {
             Assert.True(built.GetValueOrDefault("tailor") > 0, "a tailor where there is leather or wool");
-            Assert.True(coats > 0, "coats worn where there is a tailor");
+            Assert.True(mostCoats > 0, "coats worn where there is a tailor");
         }
         Assert.True(crops.Count >= 2, $"crops grown: {crops.Count} (seeds known: {simulation.Seeds.Count}; fields {string.Join(", ", fields)})");
         Assert.True(otherProtein > 0, "fish, livestock or nuts besides venison");

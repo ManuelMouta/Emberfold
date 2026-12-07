@@ -387,6 +387,19 @@ Ordem de trabalho: 14.1, 14.2, 14.3, 14.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades nos mapas novos (as corridas principais no mapa pequeno, mais uma no médio e outra no grande), sem mortes de frio nem de fome, dentro da faixa de população, também com a comida perecível ligada; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
 **Desempenho:** gerar o mapa grande medido no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms; as conquistas sem custo por tick.
 
+### Fase 15 — Robustez do bot e doenças
+
+**Objetivo:** que o bot de referência (a rede de segurança dos testes de equilíbrio) aguente fora das seeds dos testes, e que os surtos deixem de matar 5 a 10 pessoas em cada 5 anos. Pedido do utilizador depois da Fase 14.
+
+Ordem de trabalho: 15.1, 15.2.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 15.1 | **S** Bot robusto: varrição de 120 aldeias (3 dificuldades, seeds 1 a 40) durante 8 anos, causas dos colapsos e correções no bot e no jogo | Varrição `BotSweepTests` (variáveis `B2_BOT_SWEEP`, `B2_BOT_CONTRACT`): menos colapsos por frio e fome, contrato de 5 anos não pior que antes; `tools/test.sh` e percursos de UI |
+| 15.2 | **S** Doenças: medir o contágio por surto e afinar para que um surto não leve a aldeia inteira | Varrição com mortes por doença por corrida antes e depois; testes das doenças; o hospital e as ervas continuam a reduzir as mortes |
+
+**Pronto quando:** na varrição de 8 anos os colapsos por frio e fome descem de forma clara e o contrato de 5 anos não piora em nenhum critério; as mortes por doença descem para a ordem do original; os testes e os percursos de UI passam; as gravações das versões anteriores abrem.
+
 ---
 
 ## Trabalho transversal (em todas as fases)
