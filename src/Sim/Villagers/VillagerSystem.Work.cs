@@ -650,6 +650,96 @@ public sealed partial class VillagerSystem
         return true;
     }
 
+    private long _busyTick = -1;
+    private bool[] _busy = [];
+
+    /// <summary>
+    /// Food nobody would come for, in a workplace with no workers, and food or
+    /// firewood in a house with no residents: free hands carry it to storage
+    /// (finding F-020). Other goods wait where they are: they are what the
+    /// workplace will work with when someone arrives.
+    /// </summary>
+    private bool PlanClearAbandoned(int slot, int cell, long tick)
+    {
+        if (_busyTick != tick)
+        {
+            _busyTick = tick;
+            if (_busy.Length < _buildings.Slots.HighWater)
+            {
+                _busy = new bool[Math.Max(_buildings.Slots.HighWater, _busy.Length * 2)];
+            }
+
+            Array.Clear(_busy);
+            for (int v = 0; v < Store.Slots.HighWater; v++)
+            {
+                int workplace = Store.Slots.IsAlive(v) ? WorkplaceOf(v) : -1;
+                if (workplace >= 0)
+                {
+                    _busy[workplace] = true;
+                }
+            }
+        }
+
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+        int best = -1;
+        int bestDistance = int.MaxValue;
+        for (int building = 0; building < _buildings.Slots.HighWater; building++)
+        {
+            if (!_buildings.Slots.IsAlive(building) || !_buildings.IsComplete(building) || _buildings.StoredWeight(building) == 0 || !IsAbandoned(building)
+                || !HasStrandedGoods(building))
+            {
+                continue;
+            }
+
+            (int bx, int by, _, _) = _buildings.RectOf(building);
+            int distance = Math.Max(Math.Abs(bx - x), Math.Abs(by - y));
+            if (distance < bestDistance)
+            {
+                best = building;
+                bestDistance = distance;
+            }
+        }
+
+        if (best < 0)
+        {
+            return false;
+        }
+
+        for (int resource = 0; resource < _data.Resources.Count; resource++)
+        {
+            if (IsStranded(best, resource) && PlanHaulOut(slot, cell, best, resource, evenPartLoad: true))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool HasStrandedGoods(int building) =>
+        _buildings.AmountOfCategory(building, ResourceCategory.Food) > 0
+        || (_buildings.IsHouse(building) && _buildings.AmountOfCategory(building, ResourceCategory.Fuel) > 0);
+
+    private bool IsStranded(int building, int resource)
+    {
+        ResourceCategory category = _data.Resources[resource].Category;
+        return _buildings.AmountOf(building, resource) > 0
+            && (category == ResourceCategory.Food || (category == ResourceCategory.Fuel && _buildings.IsHouse(building)));
+    }
+
+    private bool IsAbandoned(int building)
+    {
+        BuildingDef def = _buildings.DefOf(building);
+        if (_buildings.IsHouse(building))
+        {
+            return _residents[building] == 0;
+        }
+
+        // Markets keep their goods, a post's are the traders' business, and storage is where things go.
+        return _buildings.IsWorkplace(building) && !def.IsStorage && !def.IsMarket && !def.IsTradingPost && !_busy[building];
+    }
+
     // --- Hunting -----------------------------------------------------------------
 
     /// <summary>

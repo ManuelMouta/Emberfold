@@ -447,6 +447,8 @@ Pedido do utilizador: tratar dos erros identificados nos testes (a versão conti
 | 19.1 | **J** Interface, textos e gravação rápida (F-010, F-011, F-016, F-022, F-024) | `CampaignBugTests`; capturas a 1600×900; `tools/test.sh`; percursos de UI |
 | 19.2 | **S** Mortes ao lado de comida ou lenha e bens presos (F-013, F-014, F-020) | Testes de cenário; medições antes e depois; contrato de dificuldade |
 
+Fase 19 concluída. Por decidir: a conquista "Lavrador" (F-012), limites de produção (F-015), pousio automático e desgaste do solo (F-002).
+
 ---
 
 ## Trabalho transversal (em todas as fases)

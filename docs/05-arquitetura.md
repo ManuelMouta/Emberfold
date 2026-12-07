@@ -725,6 +725,14 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Textos (F-016):** tratamento por "tu" em todo o lado; "recoletor"; "toros"; receitas como "lenha ×3"; "A troca pode fazer-se" em vez de "Troca justa"; a dica da ferramenta com fundo.
 - **Percurso de UI (F-022):** aceita `--window=LARGURAxALTURA`; as capturas foram revistas a 1600×900, o tamanho base.
 
+### D48 — Fome a caminho de casa e comida presa (tarefa 19.2)
+
+- **Morrer de fome ao lado da comida (F-013):** quem ia a casa aquecer-se não podia ser interrompido, mesmo quase morto de fome e a passar junto a um celeiro. Agora, abaixo de `starvingAt` e ainda sem gelar, se houver uma refeição mais perto do que a de casa, come-a primeiro (a decisão seguinte escolhe o mesmo, por isso não há ciclo; D42).
+- **Comida presa (F-020):** os trabalhadores livres levam para o armazém a comida de locais sem trabalhadores e a comida e a lenha de casas sem moradores. As outras matérias ficam onde estão: são com o que o local vai trabalhar.
+- **Mortes de frio com lenha (F-014):** sem alteração. Com o código atual, 61% das mortes de frio são sem lenha em lado nenhum e 33% de gente sem casa (consequências de jogo); só 5% acontecem com lenha em armazém e casa, contra 15–37% antes da tarefa 18.1.
+- **Equilíbrio** (180 aldeias por caso, 12 anos, sem desastres), colapso antes → depois: perito 1/5/35% → 1/8/32%; jogador médio 2/11/39% → 2/11/41%. Dentro do ruído.
+- **Contrato:** saem duas verificações que, nos grupos de 30 aldeias, não se mantêm sempre (o jogador médio colapsar no Fácil não mais que no Médio, e colapsar pelo menos 3% no Médio): nas sementes do teste o Médio deu 0%. Três testes mudam de semente.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -892,3 +900,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.4: bots com ferreiro e pousio, contrato de dificuldade a 12 anos (D45). |
 | 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
 | 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
+| 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |

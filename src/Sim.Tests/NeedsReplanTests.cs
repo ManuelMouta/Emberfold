@@ -115,6 +115,27 @@ public class NeedsReplanTests
         AssertGetsOnWithIt(simulation, villager);
     }
 
+    /// <summary>F-013: nearly starved on the way home to warm up, a barn close by was walked past.</summary>
+    [Fact]
+    public void NearlyStarvedOnTheWayToTheFireAVillagerStopsAtACloserBarn()
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        Cart(simulation, 12, 14, berries: 100);
+        int house = House(simulation, 55, 55, berries: 50, firewood: 20);
+        int villager = Scenario.Villager(simulation, 10, 10);
+        Settle(simulation, villager, house, 10, 10);
+        VillagerStore store = simulation.Villagers.Store;
+        store.Fullness[villager] = Needs.StarvingAt - 1;
+        store.Warmth[villager] = Needs.ColdAt - 100;
+        store.Enqueue(villager, ActionType.MoveTo, simulation.Grid.Index(54, 55), 0);
+        store.Enqueue(villager, ActionType.WarmUp, house, simulation.Buildings.Slots.IdOf(house).Generation);
+
+        int replans = Replans(simulation, villager);
+
+        Assert.True(replans <= 3, $"the plan was made again {replans} times");
+        Assert.True(store.Fullness[villager] > Needs.StarvingAt, $"fullness {store.Fullness[villager]}");
+    }
+
     [Fact]
     public void AFreezingSmallChildWhoCannotFetchFirewoodStillGoesToEat()
     {

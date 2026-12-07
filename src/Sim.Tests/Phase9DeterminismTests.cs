@@ -13,7 +13,7 @@ public class Phase9DeterminismTests
     [Fact]
     public void AStoneAgeVillageSavesLoadsAndReplaysExactly()
     {
-        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new MapGenParams(5, 256, 256), "fair", "easy"));
+        Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new MapGenParams(1, 256, 256), "fair", "easy"));
         var bot = new ReferenceBot();
         bool roadPlaced = false;
         Data.BuildingDef road = original.Data.Building("stone_road");

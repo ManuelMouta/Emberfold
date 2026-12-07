@@ -506,9 +506,14 @@ public sealed partial class VillagerSystem
     {
         VillagerStore store = Store;
         ActionType last = store.LastKind(slot);
-        if (last is ActionType.WarmUp or ActionType.Treat)
+        if (last == ActionType.Treat)
         {
-            return false; // warming up, or in a hospital bed (fed and warm there)
+            return false; // in a hospital bed, fed and warm there
+        }
+
+        if (last == ActionType.WarmUp)
+        {
+            return MustEatOnTheWayHome(slot, tick);
         }
 
         // Freezing (counting the walk home, which in deep snow can take long):
@@ -562,6 +567,22 @@ public sealed partial class VillagerSystem
         }
 
         return !starving && CanPlanEat(slot, cell);
+    }
+
+    /// <summary>
+    /// Nearly starved while walking home to warm up, and not freezing yet, with
+    /// a meal closer than home's: eat there first. The walk used to go on past a
+    /// full barn to a house too far to reach alive (finding F-013). With the
+    /// meal at home the walk goes on, and the villager eats by the fire.
+    /// </summary>
+    private bool MustEatOnTheWayHome(int slot, long tick)
+    {
+        VillagerStore store = Store;
+        NeedsConfig needs = Needs;
+        return store.FrontKind(slot) == ActionType.MoveTo
+            && store.Fullness[slot] < needs.StarvingAt && store.Warmth[slot] > needs.FreezingAt
+            && FoodWithinReach(slot, tick)
+            && FindMeal(slot, CellAfterDrop(slot), out int source, out _) && source != HomeOf(slot);
     }
 
     /// <summary>Bringing firewood (or coal) home.</summary>

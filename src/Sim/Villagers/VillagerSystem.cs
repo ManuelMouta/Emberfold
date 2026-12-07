@@ -507,7 +507,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (PlanDelivery(slot, cell) || PlanGather(slot, cell, tick))
+        if (PlanDelivery(slot, cell) || PlanClearAbandoned(slot, cell, tick) || PlanGather(slot, cell, tick))
         {
             return;
         }

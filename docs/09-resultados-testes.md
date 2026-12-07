@@ -381,6 +381,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: comer primeiro quando a casa para onde se vai aquecer tem comida e a fome está a zero.
 
+**Corrigido na tarefa 19.2** (doc 05, D48).
+
 ### F-014 · equilíbrio · média · Mortes de frio com lenha em armazém
 
 **Reproduzir**: `tools/campaign-matrix.sh`; `storeFuel` e `homeFuel` em `core-deaths.txt` e `competent-deaths.txt`; casas vazias: `B2_YEARS=20 B2_SEEDS=201-216 tools/campaign.sh invariants` (secção `totals`).
@@ -390,6 +392,8 @@ private bool CouldFetchFuel(int slot, int home)
 **Hipótese**: um só morador vai buscar de cada vez (a reservada conta), a viagem é longa, e F-001 pára quem espera.
 
 **Correção proposta**: depois de F-001, voltar a medir; permitir que quem gela aqueça noutra casa com lume; esvaziar casas sem moradores.
+
+**Revisto na tarefa 19.2** (doc 05, D48): quase desapareceu com as correções anteriores; sem alteração própria.
 
 ### F-015 · melhoria · média · Não há limites de produção
 
@@ -434,6 +438,8 @@ Relacionado: há muitas marcas com mais de 2 anos em células não alcançáveis
 **Reproduzir**: o mesmo comando de F-019 (`food-stranded-a-year`).
 
 Em 100 de 144 aldeias, uma doca, taberna ou outro local ficou 12 meses ou mais com comida e sem ninguém. Ninguém a vai buscar. Correção: os carregadores esvaziarem locais sem trabalhadores.
+
+**Corrigido na tarefa 19.2** (doc 05, D48).
 
 ### F-021 · limitação · baixa · Gravações antigas não detetam danos
 
