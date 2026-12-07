@@ -604,6 +604,17 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - Ao lado do formulário (um segundo painel, para o formulário não crescer além do ecrã) aparece a descrição do nível escolhido, atualizada ao mudar a escolha. Tem uma frase escrita à mão por nível (`description` e `descriptionEn` em `difficulties.jsonc`) e, a seguir, linhas geradas a partir dos dados: famílias e crianças, comida, lenha e casacos, o que já está construído, sementes, árvores de fruto e tipos de animais, e as regras do nível (consumo e surtos). Assim os números nunca ficam desatualizados em relação aos dados.
 - Os textos fixos estão em `locale/*.jsonc` (`newGame.difficulty*`), e as frases por nível nos dados, como as das conquistas. O teste das línguas verifica que cada nível tem nome e descrição nas duas.
 
+### D40 — Anos de graça e reparação dos desastres (tarefas 17.1 e 17.2)
+
+- **Pedido do utilizador:** sem desastres naturais intensos nos primeiros anos, e depois de um desastre os danos devem ser reparados.
+- **Anos de graça** (`disasters.graceYears`, 3, em `config.jsonc`): antes do fim do 3.º ano nenhum fogo, tornado nem praga (campos e doença do gado) começa sozinho. Medido antes: um tornado no primeiro ano, com 18 pessoas, matava a aldeia em qualquer nível. As provocações à mão (testes, percurso de UI) continuam a funcionar. Não é estado novo.
+- **Reparação** (`Disasters/RuinsSystem.cs`; `disasters.ruins`): cada edifício acabado que um fogo ou um tornado destrói deixa uma ruína (sítio, tamanho, rotação). Uma vez por dia, a aldeia põe um estaleiro novo na mesma ruína se a ruína está livre e há em armazém todos os materiais do edifício, até 2 por dia e com no máximo 6 estaleiros abertos; as casas vão primeiro. Os materiais só se gastam quando os construtores os levam, como num estaleiro posto pelo jogador, que também o pode demolir. Uma ruína que fica 120 dias bloqueada ou sem materiais é esquecida; guardam-se no máximo 48.
+- **Estado:** a lista de ruínas, gravada (versão 32) e no hash. Evento `RuinRebuilt` (28) e uma linha no registo ("Reconstrução começada: X"). Gravação de referência v32.
+- **Não repara** (o jogo já recupera ou não há o que reparar): as árvores que o tornado ou o fogo levam (voltam a crescer), os campos com praga e os pastos doentes (recuperam com o tempo).
+- **Efeito medido** (bot, 40 seeds, 8 anos, desastres e comida perecível ligados; antes → depois): colapsos do perito 10% → 2% em Fácil, 27% → 10% em Médio, 55% → 50% em Difícil; do jogador médio 22% → 30% em Fácil, 70% → 45% em Médio, 70% → 72% em Difícil. Os desastres continuam a pesar nas aldeias que não têm poços nem variedade, e Difícil com desastres continua muito duro (o perito colapsa em metade).
+- **Testes:** `RuinsTests` (seis). O teste de determinismo da Fase 13 passa a jogar 5 anos (os primeiros 3 não têm fogos).
+- **Decisões nossas, para o utilizador confirmar:** 3 anos de graça, que a pragas e a doença do gado também esperem, e que a reconstrução seja automática (sem pedir ao jogador).
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -763,3 +774,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 15.3: árvores adultas em cerca de 3 anos em vez de 4,5 (D37). |
 | 2026-12-07 | Tarefa 16.1: três níveis de dificuldade com regras de consumo e de surtos, dois jogadores de referência, teste de dificuldade (D38). |
 | 2026-12-07 | Tarefa 16.2: descrição dos níveis no ecrã de jogo novo (D39). |
+| 2026-12-07 | Tarefas 17.1 e 17.2: três anos sem desastres e reconstrução do que o fogo e o tornado destroem, gravação v32 (D40). |

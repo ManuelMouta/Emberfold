@@ -98,7 +98,7 @@ public sealed class FireSystem
     /// <summary>Daily: fires start by chance in buildings that can catch fire by themselves.</summary>
     internal void UpdateDay(long tick, EventBuffer events)
     {
-        if (!Enabled)
+        if (!Enabled || tick < _data.Config.Disasters.GraceTicks(_data.Config.Time))
         {
             return;
         }

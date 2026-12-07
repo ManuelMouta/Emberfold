@@ -13,7 +13,7 @@ public class Phase13DeterminismTests
         Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "medium", "Teste", Disasters: true));
         var bot = new ReferenceBot();
         int fires = 0;
-        for (int i = 0; i < original.Clock.TicksPerYear * 3; i++)
+        for (int i = 0; i < original.Clock.TicksPerYear * 5; i++)
         {
             bot.Update(original);
             original.Tick();
@@ -25,7 +25,7 @@ public class Phase13DeterminismTests
             original.Events.Clear();
         }
 
-        Assert.True(fires > 0, "fires in three years");
+        Assert.True(fires > 0, "fires in the years after the grace years");
 
         // The saved log replays to the same game.
         Simulation replayed = Simulation.Replay(TestWorld.Data, original.Params, original.Commands.Log, original.Clock.Tick);

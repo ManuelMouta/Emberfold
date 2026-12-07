@@ -701,6 +701,8 @@ public static partial class Texts
 
     public static string HudPerishable => Lang.T("hud.perishable");
 
+    public static string RuinRebuilt(string building) => Lang.F("event.ruinRebuilt", building);
+
     public static string FoodSpoiled(int amount) => Lang.F("event.foodSpoiled", amount);
 
     public static string PanelSpoilage(int percent, int lostLastMonth) => Lang.F("panel.spoilage", percent, lostLastMonth);

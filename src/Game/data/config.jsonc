@@ -337,6 +337,16 @@
     "sizeMinPercent": 10, "sizeMaxPercent": 30, "afterRefusalPercent": 50,
     "skill": 20, "happiness": 90, "illnessPercent": 40
   },
+  "disasters": {
+    // Task 17.1: no fire, tornado or blight starts by itself in the first years.
+    // A village of a few families does not get through them (a tornado in the
+    // first year killed the whole village in every difficulty), and the player
+    // has no way to prepare for them. The original has no such rule (our improvement).
+    "graceYears": 3,
+    // Task 17.2: what a fire or a tornado destroys is rebuilt on the same spot by
+    // the village (a site once all the materials are in store; houses first).
+    "ruins": { "maxRuins": 48, "perDay": 2, "maxSites": 6, "giveUpDays": 120 }
+  },
   "fire": {
     // Task 13.1. Original: fire jumps between buildings up to about 4-5 tiles,
     // more easily when surrounded; wood burns faster than stone; up to 50

@@ -288,6 +288,9 @@ public enum SimEventType : ushort
     /// <summary>Food spoiled this month (task 14.4). A: units lost across the village.</summary>
     FoodSpoiled = 27,
 
+    /// <summary>The village put a site on the ruin of a building a disaster destroyed (task 17.2). A: building slot, B: building index.</summary>
+    RuinRebuilt = 28,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

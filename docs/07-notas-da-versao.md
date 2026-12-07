@@ -1,5 +1,10 @@
 # 07 — Notas da versão
 
+## Fase 17 — Desastres mais justos, dezembro de 2026
+
+- **Três anos de descanso:** nenhum fogo, tornado nem praga começa sozinho nos primeiros 3 anos de uma aldeia.
+- **Reconstrução:** o que um fogo ou um tornado destrói é reconstruído no mesmo sítio quando há materiais (as casas primeiro); aparece uma linha no registo. Pode demolir o estaleiro como qualquer outro. Gravação nova (v32); as anteriores abrem.
+
 ## Fase 16 — Níveis de dificuldade, dezembro de 2026
 
 - **Três níveis que se notam:** em Fácil, uma aldeia mantém-se sem grande esforço. Em Médio e em Difícil as pessoas comem mais (20% e 40%) e há mais surtos, por isso é preciso gerir a comida, a lenha e a saúde, e uma aldeia sem boas decisões colapsa. Fácil tem as regras de sempre.

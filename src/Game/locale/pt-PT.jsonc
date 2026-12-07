@@ -330,6 +330,7 @@
   "event.fireStarted": "Incêndio: {0}.",
   "event.buildingBurnt": "Ardeu: {0}.",
   "event.fireOut": "Fogo apagado: {0}.",
+  "event.ruinRebuilt": "Reconstrução começada: {0}.",
   "event.foodSpoiled": "Estragaram-se {0} de comida este mês.",
   "event.tornadoStarted": "Um tornado atravessa o mapa.",
   "event.tornadoEnded": "O tornado saiu do mapa. Destruiu {0} e matou {1}.",

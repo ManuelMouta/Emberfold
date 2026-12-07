@@ -56,14 +56,23 @@ public sealed class Simulation
         Villagers = new VillagerSystem(data, grid, Navigation, Coarse, Buildings, Tasks, parameters.Map.Seed);
         Villagers.SetDifficulty(data.Difficulty(parameters.DifficultyId));
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
+        Ruins = new Disasters.RuinsSystem(data, Buildings);
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
         Nomads = new Villagers.NomadSystem(data, Buildings, Villagers, parameters.Map.Seed);
         Fire = new Disasters.FireSystem(data, grid, Buildings, Tasks, parameters.Disasters, parameters.Map.Seed);
-        Fire.Destroy = Construction.Destroy;
+        Fire.Destroy = (slot, tick) =>
+        {
+            Ruins.Record(slot);
+            Construction.Destroy(slot, tick);
+        };
         Villagers.Fire = Fire;
         Tornado = new Disasters.TornadoSystem(data, grid, Buildings, Tasks, Villagers, Deer, parameters.Disasters, parameters.Map.Seed);
-        Tornado.Destroy = Construction.Destroy;
+        Tornado.Destroy = (slot, tick) =>
+        {
+            Ruins.Record(slot);
+            Construction.Destroy(slot, tick);
+        };
         Blight = new Disasters.BlightSystem(data, Buildings, parameters.Disasters, parameters.Map.Seed);
         Achievements = new Achievements.AchievementSystem(data);
         Spoilage = new Buildings.SpoilageSystem(data, Buildings, data.Climate(parameters.ClimateId), parameters.PerishableFood);
@@ -121,6 +130,8 @@ public sealed class Simulation
 
     /// <summary>Food going off, when perishable food is on (task 14.4).</summary>
     public Buildings.SpoilageSystem Spoilage { get; }
+
+    public Disasters.RuinsSystem Ruins { get; }
 
     /// <summary>Optional goals (task 14.3).</summary>
     public Achievements.AchievementSystem Achievements { get; }
@@ -282,6 +293,7 @@ public sealed class Simulation
             Nomads.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Events);
             Fire.UpdateDay(Clock.Tick, Events);
             Tornado.UpdateDay(Clock.Tick, Events);
+            Ruins.UpdateDay(Clock.Tick, Events, Construction);
         }
 
         Fire.Tick(Clock.Tick, Events);
@@ -356,6 +368,7 @@ public sealed class Simulation
         Statistics.AddTo(ref hasher);
         Achievements.AddTo(ref hasher);
         Spoilage.AddTo(ref hasher);
+        Ruins.AddTo(ref hasher);
 
         return hasher;
     }

@@ -1335,6 +1335,38 @@ public sealed record TradeConfig
     public int IllnessPer10000 { get; set; } = 500;
 }
 
+/// <summary>Rebuilding what a disaster destroyed (task 17.2). See config.jsonc.</summary>
+public sealed record RuinsConfig
+{
+    /// <summary>Ruins kept at most; the rest are forgotten.</summary>
+    public int MaxRuins { get; set; } = 48;
+
+    /// <summary>New sites put on ruins in a day.</summary>
+    public int PerDay { get; set; } = 2;
+
+    /// <summary>No ruin is rebuilt while this many sites are open.</summary>
+    public int MaxSites { get; set; } = 6;
+
+    /// <summary>Days a ruin waits (blocked, or too poor to afford) before it is given up.</summary>
+    public int GiveUpDays { get; set; } = 120;
+}
+
+/// <summary>What all the disasters share (task 17.1). See config.jsonc.</summary>
+public sealed record DisastersConfig
+{
+    /// <summary>
+    /// Years at the start of a village in which no fire, tornado or blight starts on its own:
+    /// a first village of a few families does not survive them (fires put out by hand,
+    /// forced in tests and in the tour, still work).
+    /// </summary>
+    public int GraceYears { get; set; } = 3;
+
+    public RuinsConfig Ruins { get; set; } = new();
+
+    /// <summary>The tick from which disasters may start.</summary>
+    public long GraceTicks(TimeConfig time) => (long)GraceYears * time.TicksPerYear;
+}
+
 /// <summary>Fire (task 13.1). See config.jsonc.</summary>
 public sealed record FireConfig
 {
@@ -1615,6 +1647,8 @@ public sealed record SimConfig
     public EducationConfig Education { get; set; } = new();
 
     public NomadConfig Nomads { get; set; } = new();
+
+    public DisastersConfig Disasters { get; set; } = new();
 
     public FireConfig Fire { get; set; } = new();
 

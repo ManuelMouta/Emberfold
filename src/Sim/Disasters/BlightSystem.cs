@@ -48,6 +48,9 @@ public sealed class BlightSystem
 
     public bool Enabled { get; }
 
+    /// <summary>Nothing starts by itself before this tick (task 17.1).</summary>
+    private long Grace => _data.Config.Disasters.GraceTicks(_data.Config.Time);
+
     private BlightConfig Config => _data.Config.Blight;
 
     public bool IsBlighted(int slot) => Owns(slot) && _blighted[slot] != 0;
@@ -131,7 +134,7 @@ public sealed class BlightSystem
             if (_blighted[b] == 0)
             {
                 long odds = (long)config.ChancePerDay * (100 + (config.RepeatPercent * _repeatYears[b])) / 100;
-                if (Enabled && _rng.NextInt(100_000) < odds)
+                if (Enabled && tick >= Grace && _rng.NextInt(100_000) < odds)
                 {
                     Infest(b, tick, events);
                 }
@@ -190,7 +193,7 @@ public sealed class BlightSystem
         int animals = _buildings.AnimalsIn(pasture);
         if (_sickDays[pasture] == 0)
         {
-            if (Enabled && animals > 0 && _rng.NextInt(100_000) < config.SicknessChancePerDay)
+            if (Enabled && tick >= Grace && animals > 0 && _rng.NextInt(100_000) < config.SicknessChancePerDay)
             {
                 Sicken(pasture, tick, events);
             }

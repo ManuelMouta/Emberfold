@@ -68,7 +68,7 @@ public sealed class TornadoSystem
 
     internal void UpdateDay(long tick, EventBuffer events)
     {
-        if (!Enabled || _active || _rng.NextInt(100_000) >= Config.ChancePerDay)
+        if (!Enabled || _active || tick < _data.Config.Disasters.GraceTicks(_data.Config.Time) || _rng.NextInt(100_000) >= Config.ChancePerDay)
         {
             return;
         }

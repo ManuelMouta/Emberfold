@@ -413,6 +413,17 @@ Ordem de trabalho: 15.1, 15.2, 15.3.
 
 **Pronto quando:** o teste de dificuldade passa com margem (as bandas valem também noutras seeds e noutros tamanhos de mapa, com a ordem mantida com desastres ligados); os testes do bot que dependiam de seeds fixas passam em seeds escolhidas de novo; os jogos gravados abrem.
 
+### Fase 17 — Desastres mais justos, ajuda e interface
+
+**Objetivo:** pedido do utilizador depois da Fase 16: sem desastres intensos nos primeiros anos; o que um desastre destrói deve ser reparado; depois, a ajuda (F1) em dia e uma interface e um tipo de letra mais modernos, no estilo do jogo.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 17.1 | **S** Anos de graça: nenhum fogo, tornado ou praga começa sozinho nos primeiros 3 anos | Testes: nada começa nos anos de graça e começa depois; medição com bot e desastres ligados |
+| 17.2 | **S** Reparação: os edifícios que um fogo ou tornado destrói deixam uma ruína, e a aldeia põe um estaleiro no mesmo sítio quando há os materiais (casas primeiro). Gravação v32 | Testes: reconstrói no mesmo sítio, espera pelos materiais, desiste ao fim de 120 dias, grava e carrega igual; gravação de referência v32 |
+| 17.3 | **J** Ajuda (F1) atualizada | Percurso de UI nas duas línguas |
+| 17.4 | **J** Interface e tipo de letra: tipo de letra moderno e tamanhos revistos, painéis mais atuais | Capturas do percurso de UI antes e depois, nas duas línguas |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
