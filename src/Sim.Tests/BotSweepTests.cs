@@ -15,6 +15,13 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void BotSweep()
     {
+        // The test campaign (docs/08) shares this entry point, so the test count stays the same.
+        if (Environment.GetEnvironmentVariable("B2_CAMPAIGN") is { Length: > 0 } campaign)
+        {
+            Campaign.CampaignRunner.Run(campaign, output.WriteLine);
+            return;
+        }
+
         string? setting = Environment.GetEnvironmentVariable("B2_BOT_SWEEP");
         if (string.IsNullOrEmpty(setting))
         {
