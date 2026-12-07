@@ -57,6 +57,8 @@ Medidas de cada aldeia (uma linha do CSV): população final, pico e média; mê
 
 Comando: `B2_SKILL=Expert B2_SEEDS=101-130 B2_STRATEGY=<lista> B2_NAME=strategies tools/campaign.sh matrix` (fair, vales, 256, 10 anos). As que dependem de nómadas ou fogos correm com `B2_DIS=1`. Cada estratégia é o bot de referência com um hábito por cima, só por comandos. O arranque do bot espera pelas primeiras casas e pelo primeiro celeiro, por isso nenhum hábito os remove antes de essa fase passar.
 
+Desde a tarefa 18.4, `smith`, `fallow` e `competent` são iguais a `ref`: os bots já fazem esses hábitos.
+
 | Id | Estratégia | O que faz | Resultado esperado |
 |---|---|---|---|
 | EST-01 | `nothing` | Não faz nada | Todos morrem |

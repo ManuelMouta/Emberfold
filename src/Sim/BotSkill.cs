@@ -7,8 +7,10 @@ public enum BotSkill
     Expert = 0,
 
     /// <summary>
-    /// The basics only: houses for new families, fields and gatherers as the village grows,
-    /// wood cutters. No food variety, no cloth, health or trade buildings, no foresight about firewood.
+    /// The basics, plus what the help and the warnings ask (chosen by the user, task 18.4):
+    /// houses for new families, fields and gatherers as the village grows, wood cutters, a
+    /// blacksmith, worn-out fields left fallow. No food variety, no cloth, health or trade
+    /// buildings, no foresight about firewood or food, and the smith is never stopped.
     /// </summary>
     Average = 1,
 }

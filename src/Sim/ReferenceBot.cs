@@ -17,6 +17,8 @@ namespace Banished2.Sim;
 /// gatherer's hut (placed where the bushes are), with two gatherers, then a
 /// barn; once the barn stands, a 56-cell field on the most fertile ground and
 /// a hunting cabin by the closest herd (if one is within 55 cells), with one hunter. Whenever wood or stone runs short it marks more of the closest.
+/// Every player does what the help and the warnings ask (task 18.4): a blacksmith with ore
+/// marked for it, a field for every seven villagers, and worn-out fields left fallow.
 /// The expert watches the food too (task 16.1): no new homes when food runs low, more fields.
 /// The average player (<see cref="BotSkill.Average"/>) does only the basics.
 /// As the village grows (task 15.1): a forester's lodge once the closest wood is far
@@ -58,7 +60,12 @@ public sealed class ReferenceBot
     private const int GrowCheckTicks = 1500;
     private const int MaxHouses = 14;
     private const int MaxHousesWithNomads = 24;
-    private const int PeoplePerField = 10;
+    private const int PeoplePerField = 7;
+    private const int ToolsKept = 8;
+    private const int IronToSpare = 80; // with this much iron a tool is put by for everyone, otherwise for one in five
+    private const int FieldReach = 30; // cells from the village searched for field ground
+    private const int FieldReachStep = 20;
+    private const int FieldReachMax = 90;
     private const int PeoplePerExtraGatherer = 12;
 
     // Phase 8: food variety, once the village has grown a little.
@@ -69,8 +76,8 @@ public sealed class ReferenceBot
     private const int MineFromPeople = 28;
     private const int TailorFromPeople = 28;
     private const int IronRadius = 60;
-    private const int IronRadiusMax = 100;
-    private const int LowIron = 30;
+    private const int IronRadiusMax = 140; // most of a 256 map: ore is finite and tools must keep coming
+    private const int LowIron = 40; // a blacksmith takes 32
     private const int LowStone = 100;
     private const int MaxBarns = 4;
     private const int CemeteryFromPeople = 14;
@@ -228,11 +235,17 @@ public sealed class ReferenceBot
             PlaceWells(simulation);
         }
 
+        // Only the fields in use count: those resting feed nobody this year.
+        int resting = _stage >= 4 ? RestWornFields(simulation) : 0;
         if (_stage >= 4
-            && Count(simulation, b => b.IsField, finishedOnly: false) < 1 + (people / PeoplePerField) + (foodPerPerson < FoodPerPersonLow ? ExtraFieldsWhenShort : 0)
+            && Count(simulation, b => b.IsField, finishedOnly: false) - resting
+                < 1 + (people / PeoplePerField) + (foodPerPerson < FoodPerPersonLow ? ExtraFieldsWhenShort : 0)
             && Count(simulation, b => b.IsField, finishedOnly: false) == Count(simulation, b => b.IsField, finishedOnly: true))
         {
-            PlaceField(simulation, []);
+            // Further out once the land near the village is taken.
+            for (int reach = FieldReach; !PlaceField(simulation, reach, []) && reach < FieldReachMax; reach += FieldReachStep)
+            {
+            }
         }
 
         if (_hut >= 0 && buildings.Slots.IsAlive(_hut) && buildings.IsComplete(_hut) && buildings.DefOf(_hut).Id == "gatherers_hut")
@@ -251,7 +264,8 @@ public sealed class ReferenceBot
         }
         else if (_stage >= 4)
         {
-            // The basics: another wood cutter as the village grows.
+            // The basics: a smithy, and another wood cutter as the village grows.
+            PlaceOnce(simulation, "blacksmith", Affords(simulation, "blacksmith"), 0, 0, 5, 40);
             int cutters = Count(simulation, b => b.Id == "wood_cutter", finishedOnly: false);
             if (people >= SecondWoodCutterFromPeople + ((cutters - 1) * PeoplePerExtraWoodCutter)
                 && cutters == Count(simulation, b => b.Id == "wood_cutter", finishedOnly: true))
@@ -270,14 +284,9 @@ public sealed class ReferenceBot
 
         // Phase 9: iron ore around the village is gathered too, for the tailor and stone houses.
         // When iron runs low and the marked ore is gone, the next ring out is marked.
-        if (_skill != BotSkill.Expert)
-        {
-            return;
-        }
-
         bool lowIron = buildings.TotalStock(simulation.Data.Resource("iron").Index) < LowIron
             && simulation.Clock.Tick - _ironMarkedAt > (long)simulation.Clock.TicksPerYear / 2;
-        if (_stage >= 4 && people >= QuarryFromPeople && (!_ironMarked || (lowIron && _ironRadius < IronRadiusMax)))
+        if (_stage >= 4 && (!_ironMarked || (lowIron && _ironRadius < IronRadiusMax)))
         {
             _ironMarkedAt = simulation.Clock.Tick;
             _ironRadius = _ironMarked ? _ironRadius + 20 : _ironRadius;
@@ -287,6 +296,45 @@ public sealed class ReferenceBot
             simulation.Commands.Enqueue(new MarkGatherCommand(cx - _ironRadius, cy - _ironRadius, cx + _ironRadius, cy + _ironRadius, GatherFilter.Iron));
             _ironMarked = true;
         }
+    }
+
+    private static int Tools(Simulation simulation) =>
+        simulation.Buildings.TotalStock(simulation.Data.Resource("tool").Index)
+        + simulation.Buildings.TotalStock(simulation.Data.Resource("steel_tool").Index);
+
+    /// <summary>
+    /// Once a year, when the soil warning comes: worn-out fields rest from next
+    /// spring and recovered ones go back to work. Returns how many rest.
+    /// </summary>
+    private static int RestWornFields(Simulation simulation)
+    {
+        BuildingStore buildings = simulation.Buildings;
+        FarmingConfig farming = simulation.Data.Config.Farming;
+        bool decide = simulation.Clock.Month == farming.SoilWarningMonth;
+        int resting = 0;
+        for (int field = 0; field < buildings.Slots.HighWater; field++)
+        {
+            if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.DefOf(field).IsField)
+            {
+                continue;
+            }
+
+            bool fallow = buildings.IsFallow(field);
+            if (decide)
+            {
+                int fertility = Farming.FarmingSystem.AverageFertility(buildings, simulation.Grid, field);
+                bool wanted = fertility < (fallow ? farming.RestedFertility : farming.TiredFertility);
+                if (wanted != fallow)
+                {
+                    simulation.Commands.Enqueue(new SetFallowCommand(field, buildings.Slots.IdOf(field).Generation, wanted));
+                    fallow = wanted;
+                }
+            }
+
+            resting += fallow ? 1 : 0;
+        }
+
+        return resting;
     }
 
     private static int FoodStock(Simulation simulation)
@@ -373,6 +421,8 @@ public sealed class ReferenceBot
                 "mine" => _woodCritical ? 0 : 2,
 
                 // Enough firewood put by: logs go to building instead.
+                // Enough tools put by: the smith's logs and iron are wanted elsewhere.
+                "blacksmith" => Tools(simulation) > Math.Max(ToolsKept, buildings.TotalStock(simulation.Data.Resource("iron").Index) >= IronToSpare ? people : people / 5) ? 0 : 1,
                 "wood_cutter" => simulation.Buildings.TotalStock(simulation.Data.Resource("firewood").Index) > Math.Max(HighFirewood, people * FirewoodPerPerson) ? 0 : buildings.MaxWorkers(slot),
                 _ => -1,
             };
@@ -424,6 +474,10 @@ public sealed class ReferenceBot
         {
             Place(simulation, "mine", 0, 0, 8, 50, []);
         }
+
+        // Task 18.4: tools wear out and everyone then works at half speed, so the
+        // smithy comes before the other buildings that need iron.
+        PlaceOnce(simulation, "blacksmith", Affords(simulation, "blacksmith"), 0, 0, 5, 40);
 
         int cloth = buildings.TotalStock(simulation.Data.Resource("leather").Index) + buildings.TotalStock(simulation.Data.Resource("wool").Index);
         // Placed as soon as its iron is in (stone follows): coats are wanted before winter.
@@ -836,8 +890,8 @@ public sealed class ReferenceBot
         }
     }
 
-    /// <summary>A 56-cell field on the most fertile free ground within 30 cells of the village.</summary>
-    private static void PlaceField(Simulation simulation, List<(int X, int Y, int W, int H)> reserved)
+    /// <summary>A 56-cell field on the most fertile free ground within reach of the village; false when there is none.</summary>
+    private static bool PlaceField(Simulation simulation, int reach, List<(int X, int Y, int W, int H)> reserved)
     {
         WorldGrid grid = simulation.Grid;
         int center = simulation.SettlementCell;
@@ -846,9 +900,9 @@ public sealed class ReferenceBot
         BuildingDef field = simulation.Data.Building("crop_field");
         (int X, int Y) best = (-1, -1);
         int bestFertility = -1;
-        for (int y = cy - 30; y <= cy + 30; y += 2)
+        for (int y = cy - reach; y <= cy + reach; y += 2)
         {
-            for (int x = cx - 30; x <= cx + 30; x += 2)
+            for (int x = cx - reach; x <= cx + reach; x += 2)
             {
                 if (!Fits(simulation, field, x, y, FieldWidth, FieldHeight, reserved) || !simulation.Navigation.Reachable(center, grid.Index(x - 1, y - 1)))
                 {
@@ -877,6 +931,8 @@ public sealed class ReferenceBot
             reserved.Add((best.X, best.Y, FieldWidth, FieldHeight));
             simulation.Commands.Enqueue(new PlaceBuildingCommand("crop_field", best.X, best.Y, FieldWidth, FieldHeight));
         }
+
+        return best.X >= 0;
     }
 
     private static void PlaceNear(Simulation simulation, string id, int x0, int y0, List<(int X, int Y, int W, int H)> reserved)
@@ -916,7 +972,7 @@ public sealed class ReferenceBot
         Place(simulation, GameData.StockpileId, StockpileSize, StockpileSize, 3, 12, reserved);
 
         // A field costs nothing but clearing: laid now, it is sown in the first spring.
-        PlaceField(simulation, reserved);
+        PlaceField(simulation, FieldReach, reserved);
         // One house per family, less those the difficulty starts with.
         int families = simulation.Data.Difficulty(simulation.Params.DifficultyId).Families;
         for (int i = Count(simulation, b => b.IsHouse, finishedOnly: false); i < families; i++)

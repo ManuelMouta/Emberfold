@@ -281,6 +281,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: ensinar o bot a usar ferreiro e pousio (o código está em `src/Sim.Tests/Campaign/Players.cs`), medir aos 12 anos e com mais sementes, e só depois reafinar.
 
+**Tratado na tarefa 18.4** (doc 05, D45): os dois bots usam ferreiro e pousio e o contrato mede aos 12 anos, com bandas tiradas de 180 aldeias por caso.
+
 ### F-004 · bug · alta (probabilidade baixa) · Um ficheiro estragado impede o menu de abrir
 
 **Reproduzir**: pôr na pasta de gravações um `.b2save` com os bytes 16–21 a `0xFF` e abrir o jogo.
@@ -452,6 +454,8 @@ Pelo menos um quarto das ruínas (53 de 207, 26%) é abandonado passados 120 dia
 Encontrado ao corrigir o F-001 e **corrigido na tarefa 18.2**. Um aldeão com frio que leva alguma coisa nas mãos e vai buscar lenha para casa levanta a lenha por cima do que trazia: a carga desaparece. Reproduzido num cenário à mão (5 troncos na mão, passam a 20 de lenha). A frequência em jogo não foi medida. Agora guarda primeiro o que traz.
 
 ## 5. Recomendações de dificuldade
+
+> **Desatualizado em parte desde a tarefa 18.4.** Estes números são do jogo 1.0.0 com o bot antigo e o “competente” da campanha. Os atuais estão no doc 05, D45: com eles já não se recomenda mexer no consumo do Difícil. Continuam válidas as observações sobre desastres (F-006) e clima duro (F-005).
 
 **Ordem de trabalho.** Reafinar agora seria afinar sobre um bug e um bot fraco:
 

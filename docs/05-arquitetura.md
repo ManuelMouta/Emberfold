@@ -658,6 +658,33 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **O número de pessoas** (`FarmingSystem.PeopleFedPerFarmer`) é o rendimento de 56 células de solo médio num verão normal, com `typicalHarvestPercent` (80%) para geadas e maus verões; o teste `AFarmerYieldsWhatTheHelpSays` compara-o com um campo a sério em três climas.
 - **Fica para decidir** (F-002, pontos c e d): pousio automático e o custo de 6 por colheita. Os valores 35, 50 e 80% são estimativas nossas.
 
+### D45 — Bot com ferreiro e pousio, contrato de dificuldade a 12 anos (tarefa 18.4)
+
+- **Problema (doc 09, F-003):** o bot de referência nunca fazia um ferreiro nem punha campos em pousio, e o contrato parava no ano 8. Media um jogador pior do que quem siga a ajuda.
+- **Os dois bots** fazem agora o que a ajuda e os avisos pedem: ferreiro (com o ferro marcado desde o primeiro ano), um campo por cada 7 pessoas e, no mês do aviso, pousio dos campos gastos, que voltam quando recuperam. Procuram terreno para campos até mais longe.
+- **Jogador médio (escolha do utilizador):** o básico mais o que a ajuda e os avisos pedem, sem variedade de comida, roupa, saúde, comércio nem previsão de lenha ou de comida. A alternativa (ignorar ferreiro e pousio) colapsava em 65 / 83 / 90% e teria obrigado a baixar a dificuldade do jogo.
+- **Ferramentas do perito:** o ferreiro descansa com uma ferramenta de reserva por pessoa quando há 80 de ferro, senão por cada cinco. Uma reserva sempre grande tirava o ferro a escola, câmara e comércio; sempre pequena piorava o Difícil.
+- **Contrato** (`DifficultyBalanceTests`): 30 aldeias por caso, **12 anos**, sementes 1–30. As bandas vêm de 180 aldeias por caso (sementes 1–60, 101–160, 201–260), e só se afirmam relações que se mantiveram nos seis grupos de 30. O teste demora cerca de 2 minutos (antes 40 s).
+- **Medido** (clima normal, vales, sem desastres, 180 aldeias, colapso no ano 12 / população):
+
+| | Fácil | Médio | Difícil |
+|---|---|---|---|
+| Perito | 1% / 131 | 5% / 111 | 35% / 60 |
+| Médio | 2% / 70 | 11% / 64 | 39% / 47 |
+
+- **Todos os climas** (120 aldeias por caso, mesmos 12 anos):
+
+| Colapso | Fácil | Médio | Difícil |
+|---|---|---|---|
+| Perito, sem / com desastres | 7 / 16% | 17 / 20% | 46 / 53% |
+| Médio, sem / com desastres | 8 / 48% | 27 / 60% | 43 / 80% |
+| Perito, clima duro sem desastres (40) | 20% | 50% | 78% |
+| Médio, clima duro sem desastres (40) | 15% | 48% | 62% |
+
+- **Leitura:** sem mudar um valor do jogo, os três níveis ficam distintos no clima normal. Continuam a pesar mais do que o nível o clima duro (F-005) e, para o jogador médio, os desastres (F-006). No Difícil, a habilidade nota-se pouco no colapso (35 contra 39%) e mais no tamanho da aldeia.
+- **Efeito nos testes do bot:** aos 5 anos, 49 de 120 aldeias falham algum critério (antes 58): há mais casacos, mas mercado e escola chegam mais tarde. As aldeias são maiores, encontram quase todas as sementes na natureza e quase não têm o que comprar: só 1 semente em 80 no Difícil comercia. Sementes de oito casos escolhidas de novo pela varrição.
+- **Campanha:** as estratégias `smith`, `fallow` e `competent` já não acrescentam nada aos bots.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -822,3 +849,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.1: fim dos aldeões parados a replanear (D42); seed do teste do posto de comércio escolhida de novo (14 → 7). |
 | 2026-12-07 | Tarefa 18.2: bugs pequenos da campanha (D43). |
 | 2026-12-07 | Tarefa 18.3: aviso anual do solo, linha no painel do campo e dicas na ajuda (D44). |
+| 2026-12-07 | Tarefa 18.4: bots com ferreiro e pousio, contrato de dificuldade a 12 anos (D45). |

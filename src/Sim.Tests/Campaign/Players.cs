@@ -78,29 +78,14 @@ internal sealed class Player
 
                 break;
 
-            case "fallow":
-                RestTiredFields(simulation, 10);
-                break;
-
-            case "smith":
-                KeepTools(simulation);
-                break;
+            // "fallow", "smith" and "competent" add nothing since task 18.4, when both bots
+            // took up those habits; the names stay so that the commands in doc 09 still run.
 
             case "farms":
                 // A field for every six villagers, not every ten.
                 if (Has(simulation, "storage_barn") && tick > TicksPerYear / 2)
                 {
                     KeepFields(simulation, 1 + (simulation.Villagers.Store.Slots.Count / 6));
-                }
-
-                break;
-
-            case "competent":
-                // What the help screen and the field panel ask for: tools, resting soil and food for everyone.
-                KeepTools(simulation);
-                if (Has(simulation, "storage_barn") && tick > TicksPerYear / 2)
-                {
-                    RestTiredFields(simulation, 7);
                 }
 
                 break;
@@ -292,69 +277,6 @@ internal sealed class Player
             {
                 simulation.Commands.Enqueue(new SetWorkersCommand(b, buildings.Slots.IdOf(b).Generation, staff));
             }
-        }
-    }
-
-    /// <summary>A blacksmith as soon as there is iron for one, with the ore around the village marked.</summary>
-    private static void KeepTools(Simulation simulation)
-    {
-        long tick = simulation.Clock.Tick;
-        if (tick % 6000 == 1007 && simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index) < 40)
-        {
-            int center = simulation.SettlementCell;
-            int x = center % simulation.Grid.Width;
-            int y = center / simulation.Grid.Width;
-            int radius = tick < TicksPerYear * 3 ? 60 : 100;
-            simulation.Commands.Enqueue(new MarkGatherCommand(x - radius, y - radius, x + radius, y + radius, GatherFilter.Iron));
-        }
-
-        if (tick % 1500 == 7 && Has(simulation, "wood_cutter") && CountOf(simulation, "blacksmith") == 0
-            && simulation.Buildings.TotalStock(simulation.Data.Resource("iron").Index) >= simulation.Data.Building("blacksmith").Cost.Items.GetValueOrDefault("iron"))
-        {
-            PlaceNear(simulation, "blacksmith", 5, 40);
-        }
-    }
-
-    /// <summary>
-    /// A player who watches the soil: a field below the fertility of ordinary grass is left
-    /// to rest (the order holds until it has recovered), and one more field is kept for it.
-    /// </summary>
-    private static void RestTiredFields(Simulation simulation, int peoplePerField)
-    {
-        BuildingStore buildings = simulation.Buildings;
-        int fields = 0;
-        int resting = 0;
-        for (int b = 0; b < buildings.Slots.HighWater; b++)
-        {
-            if (!buildings.Slots.IsAlive(b) || !buildings.IsComplete(b) || !buildings.DefOf(b).IsField)
-            {
-                continue;
-            }
-
-            (int x, int y, int width, int height) = buildings.RectOf(b);
-            int fertility = 0;
-            for (int fy = y; fy < y + height; fy++)
-            {
-                for (int fx = x; fx < x + width; fx++)
-                {
-                    fertility += simulation.Grid.Fertility[simulation.Grid.Index(fx, fy)];
-                }
-            }
-
-            fertility /= width * height;
-            bool fallow = buildings.IsFallow(b) ? fertility < 50 : fertility < 35;
-            fields++;
-            resting += fallow ? 1 : 0;
-            if (fallow != buildings.IsFallow(b))
-            {
-                simulation.Commands.Enqueue(new SetFallowCommand(b, buildings.Slots.IdOf(b).Generation, fallow));
-            }
-        }
-
-        // As many working fields as the bot's rule asks for, over and above the resting ones.
-        if (fields > 0 && simulation.Clock.Tick % 1500 == 7 && fields - resting < 1 + (simulation.Villagers.Store.Slots.Count / peoplePerField))
-        {
-            PlaceNear(simulation, "crop_field", 6, 45);
         }
     }
 

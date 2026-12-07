@@ -51,7 +51,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// which the test checks).
     /// </summary>
     [Theory]
-    [InlineData(6UL)]
+    [InlineData(8UL)]
     [InlineData(13UL)]
     [InlineData(20UL)]
     public void AVillageWithFieldsGetsThroughThreeYearsIncludingAHarshWinter(ulong seed)
@@ -101,12 +101,12 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Theory]
     [InlineData("hard", 6UL, 32, 48, false)]
     [InlineData("hard", 12UL, 32, 48, false)]
-    [InlineData("hard", 7UL, 32, 48, false)] // seed 10 until task 15.3 (doc 05, D37)
+    [InlineData("hard", 8UL, 32, 48, false)] // re-picked in tasks 15.3 and 18.4 (doc 05, D37, D45)
     [InlineData("medium", 2UL, 40, 60, false)]
     [InlineData("medium", 4UL, 40, 60, false)]
     [InlineData("easy", 2UL, 48, 72, false)]
-    [InlineData("easy", 5UL, 48, 72, false)]
-    [InlineData("hard", 2UL, 32, 48, true)]
+    [InlineData("easy", 3UL, 48, 72, false)]
+    [InlineData("hard", 5UL, 32, 48, true)]
     [InlineData("hard", 4UL, 32, 48, true)]
     [InlineData("hard", 3UL, 32, 48, true)]
     [InlineData("medium", 2UL, 40, 60, true)]
@@ -312,8 +312,8 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// the first groups arrive near the end of the five-year runs or after.
     /// </summary>
     [Theory]
-    [InlineData("hard", 13UL, 8)] // nomads come to few Hard villages by year 8 (12 of 40 in the sweep, doc 05, D36)
-    [InlineData("medium", 13UL, 8)]
+    [InlineData("hard", 4UL, 8)] // a town hall and nomads by year 8 without a death of hunger or cold come to few
+    [InlineData("medium", 4UL, 8)] // villages: 5 of 40 on Hard and 7 of 40 on Medium (doc 05, D45)
     public void TheBotBuildsATownHallAndTakesInNomads(string difficulty, ulong seed, int years)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));
@@ -358,10 +358,10 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [Fact]
     public void TheBotBuysSeedsAtItsTradingPost()
     {
-        // A Medium village on a big river: on Hard, with people eating more, almost no village trades by year 8
-        // (2 of 80 in the sweep), so the bot's trade is checked on Medium (doc 05, D38). Trading by year 10 is
-        // rare even there (2 or 3 seeds in 60), so this checks that the bot can do it, not how often.
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(7, 256, 256), "fair", "medium"));
+        // A Hard village on a big river. Since task 18.4 the villages are bigger and find nearly every
+        // seed in the wild, so few have anything left to buy: 1 seed in 80 on Hard and none in 60 on
+        // Medium. This checks that the bot can trade, not how often (doc 05, D45).
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(67, 256, 256), "fair", "hard"));
         var bot = new ReferenceBot();
         int seedsBefore = -1;
         for (int i = 0; i <= 10 * TicksPerYear; i++)
