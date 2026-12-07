@@ -86,7 +86,7 @@ Passa se as más decisões levam ao colapso e nenhuma estratégia simples for mu
 | BUG-04 | Isolar um caso | `B2_SEEDS=203 B2_CLIMATE=harsh B2_DIS=1 B2_YEARS=14 B2_WATCH=22 B2_EVERY=1 B2_WINDOW=13.0925,13.095 tools/campaign.sh trace` (ou `B2_WATCH=-2` para listar os imóveis) | Estado tick a tick | Informativo |
 | BUG-05 | Confirmar a causa | Correção experimental numa **cópia** do repositório fora dele (o `src/Sim` não é alterado), mesma matriz: 3 climas × 3 níveis × 2 habilidades × 40 sementes, 12 anos | Menos imóveis e mortes | Informativo |
 | BUG-06 | Mortes “evitáveis” | Colunas `coldStocked`, `coldHomeEmpty`, `hungerStocked`, `hungerHomeEmpty` e ficheiro `*-deaths.txt` | Poucas mortes com bens em armazém | Informativo |
-| BUG-08 | Aldeões parados, tick a tick (tarefa 18.1) | `tools/campaign.sh stuck` (54 aldeias de 12 anos; `B2_SKILL`, `B2_DIS`, `B2_SEEDS`) | Nenhum plano refeito 20 ticks seguidos; ninguém parado um dia a meio de uma caminhada | Nenhum `replan loop` nem `walking without moving` |
+| BUG-07 | Aldeões parados, tick a tick (tarefa 18.1) | `tools/campaign.sh stuck` (54 aldeias de 12 anos; `B2_SKILL`, `B2_DIS`, `B2_SEEDS`) | Nenhum plano refeito 20 ticks seguidos; ninguém parado um dia a meio de uma caminhada | Nenhum `replan loop` nem `walking without moving` |
 
 ## D. Determinismo e gravações
 
