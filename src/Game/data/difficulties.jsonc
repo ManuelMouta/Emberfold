@@ -24,7 +24,7 @@
     },
     {
       "id": "medium", "name": "Médio", "nameEn": "Medium", "families": 5, "children": 5,
-      "appetitePercent": 140, "outbreakPercent": 180,
+      "appetitePercent": 120, "outbreakPercent": 180,
       "description": "Pede boas decisões. Poucos recursos e só um armazém; as pessoas comem mais e há mais doenças, por isso é preciso gerir a comida, a lenha e a saúde.",
       "descriptionEn": "Takes good decisions. Few resources and only a barn; people eat more and illness is more common, so food, firewood and health need managing.",
       "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20, "hide_coat": 30 },
@@ -36,7 +36,7 @@
     {
       // Original: 8 adults and 5 children; 100 firewood, 1200 food, 20 tools, 20 coats.
       "id": "hard", "name": "Difícil", "nameEn": "Hard", "families": 4, "children": 5,
-      "appetitePercent": 160, "outbreakPercent": 220,
+      "appetitePercent": 140, "outbreakPercent": 220,
       "description": "O arranque do original: quatro famílias, nada construído, uma só semente. As pessoas comem ainda mais e os surtos são mais frequentes. Sem boas decisões a aldeia colapsa.",
       "descriptionEn": "The original's start: four families, nothing built, one seed. People eat even more and outbreaks are more frequent. Without good decisions the village collapses.",
       "resources": { "berries": 1200, "firewood": 100, "tool": 20, "hide_coat": 20 },

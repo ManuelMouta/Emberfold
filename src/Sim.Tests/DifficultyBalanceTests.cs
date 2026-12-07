@@ -10,7 +10,7 @@ namespace Banished2.Sim.Tests;
 /// no firewood foresight). What the user asked for:
 /// <list type="bullet">
 /// <item>Easy: a village is easy to keep, even for the average player.</item>
-/// <item>Medium: harder; it takes good decisions and management (the average player often fails, the expert almost never).</item>
+/// <item>Medium: harder; it takes good decisions and management (the average player's village stays smaller and collapses more often, the expert's seldom).</item>
 /// <item>Hard: harder still (the expert fails now and then, the average player more).</item>
 /// </list>
 /// The numbers are bands with a margin, not exact values: they hold for thirty seeds
@@ -80,7 +80,7 @@ public class DifficultyBalanceTests(Xunit.Abstractions.ITestOutputHelper output)
         // On every level the expert does clearly better than the average player.
         foreach (string level in levels)
         {
-            Assert.True(Get(level, BotSkill.Expert).MeanPopulation > Get(level, BotSkill.Average).MeanPopulation + 10, $"{level}: expert bigger than average");
+            Assert.True(Get(level, BotSkill.Expert).MeanPopulation > Get(level, BotSkill.Average).MeanPopulation + 5, $"{level}: expert bigger than average");
         }
 
         // Easy: kept without trouble, even by the average player.
@@ -88,14 +88,16 @@ public class DifficultyBalanceTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(Get("easy", BotSkill.Average).CollapsedPercent, 0, 15);
         Assert.True(Get("easy", BotSkill.Expert).MeanPopulation >= 90, "easy: the expert's village grows");
 
-        // Medium: it takes decisions. The average player collapses in a third to two thirds of the games, the expert seldom.
-        Assert.InRange(Get("medium", BotSkill.Expert).CollapsedPercent, 0, 25);
-        Assert.InRange(Get("medium", BotSkill.Average).CollapsedPercent, 30, 75);
+        // Medium: it takes decisions. The average player's village stays well below the expert's and now and then collapses.
+        Assert.InRange(Get("medium", BotSkill.Expert).CollapsedPercent, 0, 20);
+        Assert.InRange(Get("medium", BotSkill.Average).CollapsedPercent, 3, 35);
+        Assert.InRange(Get("medium", BotSkill.Average).MeanPopulation, 40, 70);
 
-        // Hard: harder still. The expert fails now and then; the average player at least as often as on medium's lower edge.
-        Assert.InRange(Get("hard", BotSkill.Expert).CollapsedPercent, 15, 55);
-        Assert.InRange(Get("hard", BotSkill.Average).CollapsedPercent, 30, 85);
-        Assert.True(Get("hard", BotSkill.Average).MeanPopulation <= 40, "hard: the average player's village stays small");
+        // Hard: harder still. The expert fails now and then; the average player more, with a smaller village.
+        Assert.InRange(Get("hard", BotSkill.Expert).CollapsedPercent, 5, 40);
+        Assert.InRange(Get("hard", BotSkill.Average).CollapsedPercent, 10, 55);
+        Assert.True(Get("hard", BotSkill.Average).MeanPopulation <= 55, "hard: the average player's village stays small");
+        Assert.True(Get("hard", BotSkill.Expert).MeanPopulation <= 65, "hard: even the expert's village stays below medium's");
     }
 
     /// <summary>Plays one village; returns its population at the end and at its peak.</summary>

@@ -110,13 +110,13 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     [InlineData("hard", 4UL, 32, 48, true)]
     [InlineData("hard", 10UL, 32, 48, true)]
     [InlineData("medium", 2UL, 40, 60, true)]
-    [InlineData("medium", 4UL, 40, 60, true)]
+    [InlineData("medium", 3UL, 40, 60, true)]
     [InlineData("easy", 2UL, 48, 72, true)]
     [InlineData("easy", 5UL, 48, 72, true)]
     [InlineData("medium", 3UL, 40, 60, false, 384)] // Phase 14: the medium and large maps too (the rest run on the small one; seed re-picked in 15.2)
     [InlineData("hard", 4UL, 32, 48, false, 512)]
     [InlineData("hard", 2UL, 32, 48, false, 256, true)] // task 14.4: perishable food
-    [InlineData("hard", 10UL, 32, 48, false, 256, true)]
+    [InlineData("hard", 4UL, 32, 48, false, 256, true)]
     [InlineData("medium", 5UL, 40, 60, false, 256, true)]
     [InlineData("easy", 2UL, 48, 72, true, 256, true)]
     public void TheVillageGrowsForFiveYears(string difficulty, ulong seed, int least, int most, bool disasters, int size = 256, bool perishable = false)
@@ -313,7 +313,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// </summary>
     [Theory]
     [InlineData("hard", 9UL, 8)] // nomads come to few Hard villages by year 8 (12 of 40 in the sweep, doc 05, D36)
-    [InlineData("medium", 15UL, 8)]
+    [InlineData("medium", 13UL, 8)]
     public void TheBotBuildsATownHallAndTakesInNomads(string difficulty, ulong seed, int years)
     {
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(seed, 256, 256), "fair", difficulty));

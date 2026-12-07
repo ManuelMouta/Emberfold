@@ -577,25 +577,26 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   | Nível | Consumo | Surtos |
   |---|---|---|
   | Fácil | 100% | 100% |
-  | Médio | 140% | 180% |
-  | Difícil | 160% | 220% |
+  | Médio | 120% | 180% |
+  | Difícil | 140% | 220% |
 
   Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
 - **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
+- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves. Os surtos ficaram em 180% e 220%.
 - **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
 
   | Nível | Perito: colapsos / população | Médio: colapsos / população |
   |---|---|---|
-  | Fácil | 0% / 107 (102) | 5–7% / 74 |
-  | Médio | 10–17% / 68 (63) | 50–52% / 37 (33) |
-  | Difícil | 37–40% / 40 (37) | 47–60% / 24 (23) |
+  | Fácil | 0% / 107 (102) | 7% / 74 (5% / 74) |
+  | Médio | 5% / 77 (5% / 74) | 15% / 59 (10% / 58) |
+  | Difícil | 17% / 53 (22% / 50) | 22% / 43 (32% / 41) |
 
-  Entre parêntesis, a segunda amostra de 40 seeds (41 a 80), que não serviu para afinar. No mapa grande (512, 16 seeds) a ordem mantém-se. Com os desastres ligados, todos os níveis pioram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
-- **Limitação:** em colapsos, Difícil e Médio parecem iguais para o jogador médio (cerca de metade das aldeias nos dois). A diferença está na dimensão da aldeia (24 contra 37 pessoas) e na gravidade (22% contra 17% ficam abaixo de um quarto do pico). Isto vem de o consumo ser o fator que decide: para lá de certo ponto a fome apanha os dois jogadores. O perito é que fica claramente à frente em todos os níveis.
+  Entre parêntesis, a segunda amostra de 40 seeds (41 a 80), que não serviu para afinar. A ordem entre níveis e entre jogadores mantém-se nas duas. Com 140% e 160% (a primeira afinação) as diferenças eram maiores: médio com 50% de colapsos em Médio e perito com 37% em Difícil. A medição com mapa grande e com desastres foi feita nessa primeira afinação; com desastres ligados todos os níveis pioraram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
+- **Limitação:** com 120% e 140% a diferença entre níveis nota-se sobretudo no tamanho da aldeia (perito 107, 77 e 53 pessoas) e menos nos colapsos: em Médio colapsam 5% (perito) e 15% (médio), em Difícil 17% e 22%. A diferença de colapsos entre Médio e Difícil para o jogador médio está dentro do ruído de 40 aldeias (cerca de 7 pontos).
 - **Teste** (`DifficultyBalanceTests`): 30 seeds por nível e por jogador, 8 anos, em paralelo (cerca de 40 segundos, o teste mais pesado do conjunto). Verifica a ordem entre níveis, a ordem entre jogadores e bandas de colapso e de população com margem. Substitui, na prática, a exigência de zero mortes de fome em seeds fixas para dizer que o nível está certo; os testes fixos de 5 anos continuam e usam seeds em que o perito sobrevive.
 - **Testes revistos:** seeds escolhidas de novo na corrida de 5 anos em Médio com comida perecível (4 → 5), na câmara em Médio (4 → 15), no posto de comércio em Difícil (9 → 13) e na procura de sementes em Difícil (2 → 3). O teste "aldeia deixada sozinha" passa a aceitar a fome como causa (em Difícil comem mais e a fome chega antes do frio).
 - **Jogos já gravados:** não há estado novo, mas as regras vêm do nível guardado, por isso um jogo Médio ou Difícil já gravado passa a comer mais e a ter mais surtos quando é carregado.
-- **Decisões nossas, para o utilizador confirmar:** os percentuais (100/140/160 de consumo e 100/180/220 de surtos), as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. O ecrã de jogo novo descreve os níveis e as regras que mudam (D39).
+- **Decisões nossas, para o utilizador confirmar:** os surtos (100/180/220), as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. O ecrã de jogo novo descreve os níveis e as regras que mudam (D39).
 
 ### D39 — Descrição dos níveis no ecrã de jogo novo (tarefa 16.2)
 
