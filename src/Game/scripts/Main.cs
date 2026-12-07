@@ -221,8 +221,16 @@ public partial class Main : Node3D, IMenuHost
         TerrainStyle style = _options.GetValueOrDefault("style", "valleys") == "mountains"
             ? TerrainStyle.Mountains
             : TerrainStyle.Valleys;
+        // --size=small|medium|large (the ids in config.jsonc); large by default.
+        string sizeId = _options.GetValueOrDefault("size", "large");
+        int cells = 512;
+        foreach (MapSizeDef size in _data!.Config.MapSizes)
+        {
+            cells = size.Id == sizeId ? size.Size : cells;
+        }
+
         return new NewGameParams(
-            new MapGenParams(seed, Style: style),
+            new MapGenParams(seed, cells, cells, style),
             _options.GetValueOrDefault("climate", "fair"),
             _options.GetValueOrDefault("difficulty", "medium"),
             Texts.TestVillage,

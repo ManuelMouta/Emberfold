@@ -80,6 +80,8 @@ public static class Lang
 
     public static string Name(ClimateDef def) => English ? def.NameEn : def.Name;
 
+    public static string Name(MapSizeDef def) => English ? def.NameEn : def.Name;
+
     public static string Name(DifficultyDef def) => English ? def.NameEn : def.Name;
 
     public static string Name(DiseaseDef def) => English ? def.NameEn : def.Name;

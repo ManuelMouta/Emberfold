@@ -33,6 +33,8 @@ public static partial class Texts
 
     public static string NewGameTerrain => Lang.T("newGame.terrain");
 
+    public static string NewGameSize => Lang.T("newGame.size");
+
     public static string NewGameClimate => Lang.T("newGame.climate");
 
     public static string NewGameDifficulty => Lang.T("newGame.difficulty");

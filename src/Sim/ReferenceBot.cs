@@ -437,11 +437,11 @@ public sealed class ReferenceBot
             }
 
             int generation = buildings.Slots.IdOf(post).Generation;
-            // Enough to pay for seeds ordered (2500 + 25%) even without leather or wool;
+            // Enough to pay for seeds ordered (2500 + 25% = 3125) with leather or wool alone, or with wood;
             // wood only while the village has it to spare (it heats and builds the village first).
             bool spareWood = buildings.TotalStock(simulation.Data.Resource("firewood").Index) >= Math.Max(HighFirewood, people * FirewoodPerPerson)
                 && buildings.TotalStock(simulation.Data.Resource("log").Index) >= LogsKeptHome;
-            foreach ((string id, int amount) in (ReadOnlySpan<(string, int)>)[("leather", 300), ("wool", 300), ("firewood", spareWood ? 400 : 0), ("log", spareWood ? 1000 : 0)])
+            foreach ((string id, int amount) in (ReadOnlySpan<(string, int)>)[("leather", 400), ("wool", 400), ("firewood", spareWood ? 400 : 0), ("log", spareWood ? 1000 : 0)])
             {
                 int resource = simulation.Data.Resource(id).Index;
                 if (trade.TargetOf(post, resource) != amount)

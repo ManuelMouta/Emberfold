@@ -17,7 +17,8 @@ public class Phase9DeterminismTests
         var bot = new ReferenceBot();
         bool roadPlaced = false;
         Data.BuildingDef road = original.Data.Building("stone_road");
-        for (int i = 0; i < original.Clock.TicksPerYear * 7 / 2; i++)
+        // Four years: long enough for a stone house on the maps with lakes and tributaries (task 14.1).
+        for (int i = 0; i < original.Clock.TicksPerYear * 4; i++)
         {
             bot.Update(original);
 

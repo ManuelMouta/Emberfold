@@ -218,6 +218,19 @@ public sealed class GameData
             errors.Add($"{ConfigFile}: ecology.cycleTicks must be positive.");
         }
 
+        if (config.MapSizes.Length == 0)
+        {
+            errors.Add($"{ConfigFile}: mapSizes must list at least one size.");
+        }
+
+        foreach (MapSizeDef size in config.MapSizes)
+        {
+            if (size.Size < World.WorldGrid.ChunkSize * 4 || size.Size % World.WorldGrid.ChunkSize != 0)
+            {
+                errors.Add($"{ConfigFile}: map size '{size.Id}' must be a multiple of {World.WorldGrid.ChunkSize}, at least {World.WorldGrid.ChunkSize * 4}.");
+            }
+        }
+
         VillagerConfig villagers = config.Villagers;
         if (villagers.CarryCapacity <= 0 || villagers.TicksPerCell <= 0 || villagers.IdleRecheckTicks <= 0
             || villagers.PathExpansionBudgetPerTick <= 0 || villagers.CandidatesToRank <= 0 || villagers.TaskSearchRadius <= 0)

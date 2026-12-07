@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds and starts the game. Extra arguments go to the game, for example:
-#   tools/run.sh --seed=42 --climate=harsh --style=mountains
+#   tools/run.sh --seed=42 --climate=harsh --style=mountains --size=small
 set -e
 source "${0:A:h}/env.sh"
 

@@ -435,6 +435,23 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
   - chamas com brilho aditivo (pouco realistas de perto, mas legíveis de longe);
   - o balde é um modelo simples, carregado no ombro como o saco.
 
+### D31 — Tamanhos de mapa, lagos e afluentes (tarefa 14.1)
+
+- **Tamanhos:** pequeno 256, médio 384 e grande 512 células. A lista e os nomes nas duas línguas estão em `config.jsonc` (`mapSizes`); cada tamanho tem de ser múltiplo de 32. O grande é o mapa do MVP e é o tamanho por omissão no ecrã de jogo novo (`--size=small|medium|large` na linha de comando). O tamanho já ia nos parâmetros do mapa (`MapGenParams`), por isso a gravação não muda de versão.
+- **Gravações antigas:** guardam o terreno, não o regeneram. Mudar o gerador não toca nos jogos gravados. Só a repetição a partir da seed (usada nos testes) gera o mapa novo.
+- **Afluentes:** um no mapa pequeno e no médio, dois no grande. Cada um nasce na borda oeste ou leste e serpenteia até ao rio principal. A água tem exatamente a largura do leito (cerca de 3 células) e as margens descem até pouco acima da água. As montanhas afastam-se dele, como do rio principal.
+- **Lagos:** cerca de 1 a 2 no mapa pequeno, 2 a 3 no médio e 3 a 4 no grande, com raio de 8 a 20 células e contorno irregular. Ficam longe das bordas, do rio principal, dos afluentes e uns dos outros, por isso nunca se juntam à água grande.
+- **Posto de comércio:** os barcos precisam de um canal com um quadrado de água de 5 × 5 (`bigRiverHalfWidth` 2) ligado à borda do mapa sem interrupção. O rio principal passa em todo o comprimento; os afluentes e os lagos, mesmo que um afluente os ligue ao rio, não recebem barcos. É o que o original diz: rios pequenos e lagos isolados não recebem barcos (doc 01, 4.4).
+- **Ponto de partida:** numa zona de terra andável com pelo menos 15% do mapa (nunca numa bolsa fechada por rios e montanhas), e com pelo menos 200 árvores e 15 pedras a 32 células, do mesmo lado da água. Se nenhum sítio cumprir, fica o melhor pelo critério antigo. Esta regra nasceu de uma varrição do bot: as seeds que morriam de frio (também nos mapas antigos) começavam sem floresta à volta, e com os afluentes uma delas ficou separada da única floresta perto.
+- **Custo:** gerar o mapa grande passou para cerca de 39 ms (orçamento 400 ms).
+- **Testes do bot revistos (contrato de equilíbrio):** uma varrição de 60 corridas de 5 anos (3 dificuldades, 10 seeds, desastres ligados e desligados), nos mapas antigos e nos novos, mostrou que os limites anteriores tinham sido afinados em amostras com sorte:
+  - mortes por acidente até 3 (eram 2) e por doença até 10 (eram 4) em 5 anos. Os surtos matam 5 a 10 com frequência nos dois tipos de mapa, com ou sem desastres;
+  - a faixa de população soma de volta as mortes que já têm limite próprio (doença, acidentes, tornado), para não contarem duas vezes;
+  - duas corridas novas, no mapa médio e no grande, verificam sobrevivência e crescimento. O que a aldeia constrói até ao ano 5 continua a verificar-se no mapa pequeno; nos mapas grandes, em Difícil, a escola às vezes só chega depois do ano 5;
+  - três testes de gravação e de sementes passam de 3 ou 3,5 para 4 anos de preparação, porque nos mapas novos dessas seeds a aldeia chega lá um pouco mais tarde.
+- **Limitação conhecida:** o bot de referência ainda falha em algumas seeds fora das que os testes usam (por exemplo, a seed 1 congela entre os anos 5 e 8, também nos mapas antigos). Os tornados que passam pelo centro da aldeia chegam a matar 9 a 13 pessoas.
+- **Decisões nossas, para o utilizador confirmar:** os três tamanhos, o grande por omissão, o número de lagos e afluentes, e a exigência de floresta e pedra perto do ponto de partida.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -583,3 +600,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
 | 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |
 | 2026-12-06 | Tarefa 13.4: desastres na interface, opção no jogo novo, percurso de interface com desastres e capturas (D30). |
+| 2026-12-07 | Tarefa 14.1: tamanhos de mapa, lagos, afluentes, posto só em água larga, ponto de partida com floresta, limites dos testes do bot revistos (D31). Gerar o mapa grande: 39 ms. |

@@ -1280,6 +1280,13 @@ public sealed record TradeConfig
     /// <summary>Water cells a river joined to the map's edge must have to bring boats.</summary>
     public int BigRiverCells { get; set; } = 1500;
 
+    /// <summary>
+    /// Half the width (in cells) a channel needs for boats: the river must hold
+    /// a square of water this far each way, all the way to the edge (task 14.1).
+    /// Narrow tributaries and lakes reached only through them get no boats.
+    /// </summary>
+    public int BigRiverHalfWidth { get; set; } = 2;
+
     /// <summary>Days after a post is finished before the first merchant calls.</summary>
     public int FirstVisitDays { get; set; } = 60;
 
@@ -1459,8 +1466,24 @@ public sealed record MarketConfig
     public int WeightPerGood { get; set; } = 250;
 }
 
+/// <summary>A map size offered when starting a game (task 14.1). Square maps, a multiple of the chunk size.</summary>
+public sealed record MapSizeDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    /// <summary>Cells along each side.</summary>
+    public required int Size { get; init; }
+}
+
 public sealed record SimConfig
 {
+    /// <summary>The map sizes of the new-game screen, smallest first.</summary>
+    public MapSizeDef[] MapSizes { get; set; } = [];
+
     public MarketConfig Market { get; set; } = new();
 
     public EducationConfig Education { get; set; } = new();

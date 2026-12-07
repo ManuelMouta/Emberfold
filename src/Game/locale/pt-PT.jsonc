@@ -28,6 +28,7 @@
   "newGame.seed": "Semente do mapa",
   "newGame.randomSeed": "Aleatória",
   "newGame.terrain": "Terreno",
+  "newGame.size": "Tamanho do mapa",
   "newGame.climate": "Clima",
   "newGame.difficulty": "Dificuldade",
   "newGame.start": "Começar",

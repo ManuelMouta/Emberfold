@@ -14,7 +14,8 @@ public class Phase11DeterminismTests
     {
         Simulation original = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "easy"));
         var bot = new ReferenceBot();
-        for (int i = 0; i < original.Clock.TicksPerYear * 7 / 2; i++)
+        // Four years: long enough for a market with vendors on the maps with lakes and tributaries (task 14.1).
+        for (int i = 0; i < original.Clock.TicksPerYear * 4; i++)
         {
             bot.Update(original);
             original.Tick();

@@ -651,9 +651,17 @@ public sealed class BuildingStore
         return count;
     }
 
+    /// <summary>Whether boats reach this water cell (the trading post's test).</summary>
+    public bool IsBigRiver(int x, int y) => IsBigRiver(BigRiver(), x, y) == 1;
+
     private int IsBigRiver(bool[] river, int x, int y) => _grid.InBounds(x, y) && river[_grid.Index(x, y)] ? 1 : 0;
 
-    /// <summary>Water regions (4-connected) that touch the map's edge and have enough cells.</summary>
+    /// <summary>
+    /// Water boats can reach: regions (4-connected) that touch the map's edge
+    /// and have enough cells, and within those only the cells next to a channel
+    /// wide enough all the way from the edge (task 14.1). Narrow tributaries,
+    /// and lakes reached only through them, do not count.
+    /// </summary>
     private bool[] BigRiver()
     {
         if (_bigRiver is not null)
@@ -661,12 +669,16 @@ public sealed class BuildingStore
             return _bigRiver;
         }
 
-        var river = new bool[_grid.CellCount];
-        int[] region = new int[_grid.CellCount];
-        var queue = new int[_grid.CellCount];
+        int width = _grid.Width;
+        int height = _grid.Height;
+        int cells = _grid.CellCount;
+        bool[] wide = WideChannelFromEdge(_data.Config.Trade.BigRiverHalfWidth);
+        var river = new bool[cells];
+        int[] region = new int[cells];
+        var queue = new int[cells];
         var members = new List<int>();
         int next = 0;
-        for (int start = 0; start < _grid.CellCount; start++)
+        for (int start = 0; start < cells; start++)
         {
             if (region[start] != 0 || _grid.Terrain[start] != (byte)TerrainType.Water)
             {
@@ -684,9 +696,9 @@ public sealed class BuildingStore
             {
                 int cell = queue[head++];
                 members.Add(cell);
-                int cx = cell % _grid.Width;
-                int cy = cell / _grid.Width;
-                edge |= cx == 0 || cy == 0 || cx == _grid.Width - 1 || cy == _grid.Height - 1;
+                int cx = cell % width;
+                int cy = cell / width;
+                edge |= cx == 0 || cy == 0 || cx == width - 1 || cy == height - 1;
                 foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
                 {
                     int nx = cx + dx;
@@ -707,13 +719,118 @@ public sealed class BuildingStore
             {
                 foreach (int cell in members)
                 {
-                    river[cell] = true;
+                    river[cell] = wide[cell];
                 }
             }
         }
 
         _bigRiver = river;
         return river;
+    }
+
+    /// <summary>
+    /// Cells within <paramref name="half"/> of a "core" cell: one whose square
+    /// of side 2·half+1 is all water (outside the map counts as water), where
+    /// the cores join up (8-connected) with a core on the map's edge.
+    /// </summary>
+    private bool[] WideChannelFromEdge(int half)
+    {
+        int width = _grid.Width;
+        int height = _grid.Height;
+        int cells = _grid.CellCount;
+        int stride = width + 1;
+
+        // Summed-area table of land cells: a square is all water when it holds no land.
+        int[] land = new int[stride * (height + 1)];
+        for (int y = 0; y < height; y++)
+        {
+            int rowSum = 0;
+            for (int x = 0; x < width; x++)
+            {
+                rowSum += _grid.Terrain[(y * width) + x] == (byte)TerrainType.Water ? 0 : 1;
+                land[((y + 1) * stride) + x + 1] = land[(y * stride) + x + 1] + rowSum;
+            }
+        }
+
+        var core = new bool[cells];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                core[(y * width) + x] = SquareSum(land, x, y, half) == 0;
+            }
+        }
+
+        // Cores reached from the edge.
+        var reached = new bool[cells];
+        var queue = new int[cells];
+        int tail = 0;
+        for (int i = 0; i < cells; i++)
+        {
+            int x = i % width;
+            int y = i / width;
+            if (core[i] && (x == 0 || y == 0 || x == width - 1 || y == height - 1))
+            {
+                reached[i] = true;
+                queue[tail++] = i;
+            }
+        }
+
+        for (int head = 0; head < tail; head++)
+        {
+            int cell = queue[head];
+            int cx = cell % width;
+            int cy = cell / width;
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (_grid.InBounds(nx, ny))
+                    {
+                        int n = _grid.Index(nx, ny);
+                        if (core[n] && !reached[n])
+                        {
+                            reached[n] = true;
+                            queue[tail++] = n;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Grow the reached cores back out to the channel's banks.
+        int[] reachedSum = new int[stride * (height + 1)];
+        for (int y = 0; y < height; y++)
+        {
+            int rowSum = 0;
+            for (int x = 0; x < width; x++)
+            {
+                rowSum += reached[(y * width) + x] ? 1 : 0;
+                reachedSum[((y + 1) * stride) + x + 1] = reachedSum[(y * stride) + x + 1] + rowSum;
+            }
+        }
+
+        var wide = new bool[cells];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                wide[(y * width) + x] = SquareSum(reachedSum, x, y, half) > 0;
+            }
+        }
+
+        return wide;
+
+        int SquareSum(int[] sums, int x, int y, int r)
+        {
+            int x0 = Math.Max(0, x - r);
+            int y0 = Math.Max(0, y - r);
+            int x1 = Math.Min(width, x + r + 1);
+            int y1 = Math.Min(height, y + r + 1);
+            return sums[(y1 * stride) + x1] - sums[(y0 * stride) + x1] - sums[(y1 * stride) + x0] + sums[(y0 * stride) + x0];
+        }
     }
 
     /// <summary>Mountain cells touching the outside of a rectangle (its four sides, not the corners).</summary>

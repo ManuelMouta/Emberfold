@@ -577,7 +577,14 @@ public class VillagerDeterminismTests
         BuildingDef pile = simulation.Data.Building(GameData.StockpileId);
         (int x, int y) = FindClear(simulation, pile);
         simulation.Commands.Enqueue(new PlaceBuildingCommand(GameData.StockpileId, x, y, 6, 6));
-        simulation.Run(200);
+        simulation.Run(10);
+        int built = simulation.Buildings.BuildingAt(simulation.Grid.Index(x, y));
+        for (int i = 0; i < 2000 && !simulation.Buildings.IsComplete(built); i++)
+        {
+            simulation.Tick();
+        }
+
+        simulation.Run(100); // logs already in hand when it was finished may still go to the cart
         inCart = simulation.Buildings.AmountOf(0, log);
         simulation.Run(simulation.Clock.TicksPerYear / 6);
 

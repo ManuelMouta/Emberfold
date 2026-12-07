@@ -74,6 +74,34 @@ public class TradeTests
     }
 
     [Fact]
+    public void NarrowTributariesAndTheLakesBehindThemBringNoBoats()
+    {
+        Simulation simulation = RiverMap();
+        WorldGrid grid = simulation.Grid;
+        for (int y = 29; y < 32; y++)
+        {
+            for (int x = 12; x < 38; x++)
+            {
+                grid.Terrain[grid.Index(x, y)] = (byte)TerrainType.Water; // a tributary, three cells wide, into the river
+            }
+        }
+
+        for (int y = 20; y < 32; y++)
+        {
+            for (int x = 2; x < 12; x++)
+            {
+                grid.Terrain[grid.Index(x, y)] = (byte)TerrainType.Water; // a wide lake at its head
+            }
+        }
+
+        simulation.Navigation.InvalidateRegions();
+        BuildingDef def = simulation.Data.Building("trading_post");
+        Assert.Equal(PlacementResult.NeedsBigRiver, simulation.Buildings.CheckPlacement(def, 18, 32, def.Width, def.Height)); // by the tributary
+        Assert.Equal(PlacementResult.NeedsBigRiver, simulation.Buildings.CheckPlacement(def, 3, 14, def.Width, def.Height)); // by the lake
+        Assert.Equal(PlacementResult.Ok, simulation.Buildings.CheckPlacement(def, 32, 10, def.Width, def.Height)); // the river itself
+    }
+
+    [Fact]
     public void TradersFillThePostUpToTheTarget()
     {
         Simulation simulation = RiverMap();

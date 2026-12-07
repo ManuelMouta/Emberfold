@@ -122,7 +122,7 @@ public class CropTests
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
         var bot = new ReferenceBot();
         int found = 0;
-        for (int i = 0; i < 3 * simulation.Clock.TicksPerYear; i++)
+        for (int i = 0; i < 4 * simulation.Clock.TicksPerYear; i++) // four years since the maps with lakes and tributaries (task 14.1)
         {
             bot.Update(simulation);
             simulation.Tick();
@@ -134,7 +134,7 @@ public class CropTests
             simulation.Events.Clear();
         }
 
-        Assert.True(found > 0, "three years of gathering turn up some seeds");
+        Assert.True(found > 0, "four years of gathering turn up some seeds");
         Assert.Equal(1 + found, simulation.Seeds.Count);
 
         Simulation replayed = Simulation.Replay(TestWorld.Data, simulation.Params, simulation.Commands.Log, simulation.Clock.Tick);

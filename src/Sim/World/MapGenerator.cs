@@ -30,6 +30,20 @@ public static class MapGenerator
     private const float MountainSlope = 0.75f;
     private const float ShoreElevation = 0.6f;
     private const int MaxWaterDistance = 32;
+    private const float TributaryBedElevation = -1.2f;
+    private const float TributaryBankWidth = 5f;
+    private const float TributaryBankElevation = 0.25f;
+    private const float LakeBedElevation = -1.5f;
+
+    /// <summary>The settlers start on a stretch of walkable land with at least this share of the map.</summary>
+    private const float MinStartRegion = 0.15f;
+
+    /// <summary>The settlers start with a forest and some stone this close, on their side of any water.</summary>
+    private const int StartMaterialsRadius = 32;
+
+    private const int MinStartTrees = 200;
+
+    private const int MinStartStone = 15;
 
     public static GeneratedMap Generate(MapGenParams parameters)
     {
@@ -74,6 +88,10 @@ public static class MapGenerator
             riverHalfWidth[y] = 3.2f + (1.4f * riverNoise.Sample(5.5f, y / 55f));
         }
 
+        Tributary[] tributaries = PlanTributaries(width, height, seed, riverCentre);
+        Lake[] lakes = PlanLakes(width, height, seed, riverCentre, tributaries);
+        var lakeNoise = new Noise2D(seed + 6);
+
         Parallel.For(0, height, y =>
         {
             float centre = riverCentre[y];
@@ -85,10 +103,42 @@ public static class MapGenerator
             {
                 float riverDistance = MathF.Abs(x - centre);
 
+                // Distance to the nearest tributary, and how far inside each lake the cell is.
+                float tributaryDistance = float.MaxValue;
+                float tributaryHalfWidth = 0f;
+                foreach (Tributary tributary in tributaries)
+                {
+                    float c = tributary.CentreY[x];
+                    if (!float.IsNaN(c))
+                    {
+                        float d = MathF.Abs(y - c) * tributary.Across[x];
+                        if (d < tributaryDistance)
+                        {
+                            tributaryDistance = d;
+                            tributaryHalfWidth = tributary.HalfWidth[x];
+                        }
+                    }
+                }
+
+                float lakeDepth = float.MaxValue; // < 1 inside a lake, in lake radii
+                foreach (Lake lake in lakes)
+                {
+                    float dx = x - lake.X;
+                    float dy = y - lake.Y;
+                    float reach = lake.Radius * 2.6f;
+                    if ((dx * dx) + (dy * dy) < reach * reach)
+                    {
+                        float d = (MathF.Sqrt((dx * dx) + (dy * dy)) / lake.Radius) + (0.28f * lakeNoise.Fbm(x / 16f, y / 16f, 2));
+                        lakeDepth = MathF.Min(lakeDepth, d);
+                    }
+                }
+
                 float rolling = baseNoise.Fbm(x / 170f, y / 170f, 5);
                 float detail = detailNoise.Fbm(x / 28f, y / 28f, 3) * 0.35f;
                 float mask = MathUtil.SmoothStep(maskLow, maskHigh, maskNoise.Fbm(x / 240f, y / 240f, 3))
-                    * MathUtil.SmoothStep(14f, 70f, riverDistance);
+                    * MathUtil.SmoothStep(14f, 70f, riverDistance)
+                    * MathUtil.SmoothStep(8f, 45f, tributaryDistance)
+                    * MathUtil.SmoothStep(1.1f, 2.5f, lakeDepth);
                 float mountains = mask * (7f + (20f * ridgeNoise.Ridged(x / 75f, y / 75f, 4)));
 
                 float value = 1.6f + (rolling * 2.6f) + detail + mountains;
@@ -99,9 +149,132 @@ public static class MapGenerator
                     value = MathF.Min(value, MathUtil.Lerp(RiverBedElevation, value, t));
                 }
 
+                // A tributary's water is exactly its width; its banks slope down to just above the water.
+                if (tributaryDistance < tributaryHalfWidth)
+                {
+                    value = MathF.Min(value, TributaryBedElevation);
+                }
+                else if (tributaryDistance < tributaryHalfWidth + TributaryBankWidth)
+                {
+                    float t = MathUtil.SmoothStep(tributaryHalfWidth, tributaryHalfWidth + TributaryBankWidth, tributaryDistance);
+                    value = MathF.Min(value, MathUtil.Lerp(TributaryBankElevation, value, t));
+                }
+
+                if (lakeDepth < 1.4f)
+                {
+                    float t = MathUtil.SmoothStep(0.7f, 1.4f, lakeDepth);
+                    value = MathF.Min(value, MathUtil.Lerp(LakeBedElevation, value, t));
+                }
+
                 elevation[row + x] = value;
             }
         });
+    }
+
+    /// <summary>A narrow river from one side of the map to the main river: its centre row per column (NaN where it does not run).</summary>
+    private sealed record Tributary(float[] CentreY, float[] Across, float[] HalfWidth);
+
+    private readonly record struct Lake(float X, float Y, float Radius);
+
+    /// <summary>Area of the map in large maps (512 × 512): tributaries and lakes scale with it.</summary>
+    private static float AreaRatio(int width, int height) => width * height / (512f * 512f);
+
+    /// <summary>
+    /// One tributary on small and medium maps, two on large ones. Each rises at
+    /// the west or east edge and wanders into the main river.
+    /// </summary>
+    private static Tributary[] PlanTributaries(int width, int height, uint seed, float[] riverCentre)
+    {
+        int count = AreaRatio(width, height) > 0.75f ? 2 : 1;
+        var noise = new Noise2D(seed + 7);
+        bool firstFromWest = (Hashing.Cell(0, 0, seed + 40) & 1) == 0;
+        var tributaries = new Tributary[count];
+        for (int i = 0; i < count; i++)
+        {
+            bool fromWest = firstFromWest == (i % 2 == 0);
+            float band = (i + 0.2f + (0.6f * Hashing.Cell01(i, 1, seed + 40))) / count;
+            float start = height * band;
+            float[] centre = new float[width];
+            float[] across = new float[width];
+            float[] halfWidth = new float[width];
+            float margin = 12f;
+            for (int x = 0; x < width; x++)
+            {
+                centre[x] = Math.Clamp(
+                    start + (height * 0.07f * noise.Fbm((x / 130f) + (i * 31.7f), 3.1f, 3)) + (3f * noise.Sample(x / 23f, 11.3f + i)),
+                    margin,
+                    height - 1 - margin);
+                halfWidth[x] = 1.5f + (0.3f * noise.Sample(x / 40f, 57.1f + i));
+            }
+
+            for (int x = 0; x < width; x++)
+            {
+                float slope = (centre[Math.Min(width - 1, x + 1)] - centre[Math.Max(0, x - 1)]) * 0.5f;
+                across[x] = 1f / MathF.Sqrt(1f + (slope * slope));
+            }
+
+            // It runs from its edge until it reaches the main river.
+            for (int x = 0; x < width; x++)
+            {
+                int row = (int)centre[x];
+                bool beyondRiver = fromWest ? x > riverCentre[row] : x < riverCentre[row];
+                if (beyondRiver)
+                {
+                    centre[x] = float.NaN;
+                }
+            }
+
+            tributaries[i] = new Tributary(centre, across, halfWidth);
+        }
+
+        return tributaries;
+    }
+
+    /// <summary>
+    /// A few lakes, more on bigger maps, away from the edges, the main river,
+    /// the tributaries and each other (so a lake never joins the big water).
+    /// </summary>
+    private static Lake[] PlanLakes(int width, int height, uint seed, float[] riverCentre, Tributary[] tributaries)
+    {
+        int wanted = (int)((AreaRatio(width, height) * 3f) + 0.5f) + (int)(Hashing.Cell(1, 0, seed + 41) & 1);
+        var lakes = new List<Lake>(wanted);
+        for (int attempt = 0; attempt < 200 && lakes.Count < wanted; attempt++)
+        {
+            float radius = 8f + (12f * Hashing.Cell01(attempt, 2, seed + 41));
+            float clearance = radius * 1.6f;
+            if (width <= 2f * (clearance + 12f) || height <= 2f * (clearance + 12f))
+            {
+                continue; // a test map too small for this lake
+            }
+
+            float x = clearance + 12f + ((width - (2f * (clearance + 12f))) * Hashing.Cell01(attempt, 0, seed + 42));
+            float y = clearance + 12f + ((height - (2f * (clearance + 12f))) * Hashing.Cell01(attempt, 1, seed + 42));
+            bool clear = MathF.Abs(x - riverCentre[(int)y]) > clearance + 30f;
+            foreach (Tributary tributary in tributaries)
+            {
+                int from = Math.Max(0, (int)(x - clearance - 25f));
+                int to = Math.Min(width - 1, (int)(x + clearance + 25f));
+                for (int column = from; column <= to && clear; column++)
+                {
+                    float c = tributary.CentreY[column];
+                    clear = float.IsNaN(c) || MathF.Abs(y - c) > clearance + 25f;
+                }
+            }
+
+            foreach (Lake other in lakes)
+            {
+                float dx = x - other.X;
+                float dy = y - other.Y;
+                clear &= MathF.Sqrt((dx * dx) + (dy * dy)) > (radius + other.Radius) * 1.6f + 30f;
+            }
+
+            if (clear)
+            {
+                lakes.Add(new Lake(x, y, radius));
+            }
+        }
+
+        return [.. lakes];
     }
 
     private static void ClassifyTerrain(WorldGrid grid)
@@ -311,9 +484,15 @@ public static class MapGenerator
             }
         }
 
-        float bestScore = float.NegativeInfinity;
-        int bestX = width / 2;
-        int bestY = height / 2;
+        int[] regionSize = LandRegions(grid, out int[] region);
+        int minRegion = (int)(grid.CellCount * MinStartRegion);
+        bool anyLargeRegion = false;
+        foreach (int size in regionSize)
+        {
+            anyLargeRegion |= size >= minRegion;
+        }
+
+        var candidates = new List<(float Score, int Index)>();
         float windowArea = ((2 * Radius) + 1) * ((2 * Radius) + 1);
 
         for (int y = Radius; y < height - Radius; y += Step)
@@ -321,9 +500,9 @@ public static class MapGenerator
             for (int x = Radius; x < width - Radius; x += Step)
             {
                 int index = (y * width) + x;
-                if (grid.Terrain[index] != (byte)TerrainType.Grass)
+                if (grid.Terrain[index] != (byte)TerrainType.Grass || (anyLargeRegion && regionSize[region[index]] < minRegion))
                 {
-                    continue;
+                    continue; // never in a pocket closed off by rivers and mountains
                 }
 
                 int x0 = x - Radius;
@@ -339,16 +518,118 @@ public static class MapGenerator
                 float dy = (y - (height * 0.5f)) / height;
                 float centreScore = -MathF.Sqrt((dx * dx) + (dy * dy)) * 0.6f;
 
-                float score = grassRatio + waterScore + centreScore;
-                if (score > bestScore)
+                candidates.Add((grassRatio + waterScore + centreScore, index));
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return (width / 2, height / 2);
+        }
+
+        // Best first; the first with a forest and some stone within reach on its own
+        // side of the water wins (else simply the best).
+        candidates.Sort((a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Index.CompareTo(b.Index));
+        foreach ((float _, int index) in candidates)
+        {
+            if (HasMaterialsNearby(grid, region, index))
+            {
+                return (index % width, index / width);
+            }
+        }
+
+        return (candidates[0].Index % width, candidates[0].Index / width);
+    }
+
+    /// <summary>Trees and stone within <see cref="StartMaterialsRadius"/> cells, on the same stretch of land.</summary>
+    private static bool HasMaterialsNearby(WorldGrid grid, int[] region, int index)
+    {
+        int width = grid.Width;
+        int cx = index % width;
+        int cy = index / width;
+        int label = region[index];
+        int trees = 0;
+        int stone = 0;
+        for (int y = Math.Max(0, cy - StartMaterialsRadius); y <= Math.Min(grid.Height - 1, cy + StartMaterialsRadius); y++)
+        {
+            for (int x = Math.Max(0, cx - StartMaterialsRadius); x <= Math.Min(width - 1, cx + StartMaterialsRadius); x++)
+            {
+                int cell = (y * width) + x;
+                if (region[cell] != label)
                 {
-                    bestScore = score;
-                    bestX = x;
-                    bestY = y;
+                    continue;
+                }
+
+                var feature = (FeatureKind)grid.Feature[cell];
+                trees += Features.IsTree(feature) ? 1 : 0;
+                stone += feature == FeatureKind.Stone ? 1 : 0;
+            }
+        }
+
+        return trees >= MinStartTrees && stone >= MinStartStone;
+    }
+
+    /// <summary>
+    /// Labels the 4-connected stretches of walkable land (grass and shore) and
+    /// returns the size of each; label 0 is water and rock.
+    /// </summary>
+    private static int[] LandRegions(WorldGrid grid, out int[] region)
+    {
+        int width = grid.Width;
+        region = new int[grid.CellCount];
+        var sizes = new List<int> { 0 };
+        int[] queue = new int[grid.CellCount];
+        for (int start = 0; start < grid.CellCount; start++)
+        {
+            if (region[start] != 0 || !Walkable(grid.Terrain[start]))
+            {
+                continue;
+            }
+
+            int label = sizes.Count;
+            int head = 0;
+            int tail = 0;
+            queue[tail++] = start;
+            region[start] = label;
+            while (head < tail)
+            {
+                int cell = queue[head++];
+                int x = cell % width;
+                if (x > 0)
+                {
+                    Visit(cell - 1, region);
+                }
+
+                if (x < width - 1)
+                {
+                    Visit(cell + 1, region);
+                }
+
+                if (cell >= width)
+                {
+                    Visit(cell - width, region);
+                }
+
+                if (cell + width < grid.CellCount)
+                {
+                    Visit(cell + width, region);
+                }
+            }
+
+            sizes.Add(tail);
+
+            void Visit(int neighbour, int[] labels)
+            {
+                if (labels[neighbour] == 0 && Walkable(grid.Terrain[neighbour]))
+                {
+                    labels[neighbour] = label;
+                    queue[tail++] = neighbour;
                 }
             }
         }
 
-        return (bestX, bestY);
+        return [.. sizes];
+
+        static bool Walkable(byte terrain) => terrain is (byte)TerrainType.Grass or (byte)TerrainType.Shore;
     }
 }

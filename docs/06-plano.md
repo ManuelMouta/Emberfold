@@ -371,13 +371,21 @@ Ordem de trabalho: 13.1, 13.2, 13.3, 13.4.
 **Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome, dentro da faixa de população; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas depois do primeiro fogo; o que a aldeia constrói até ao ano 5 verifica-se com os desastres desligados, e aí tudo fica como antes; as gravações das versões anteriores abrem.
 **Desempenho:** no `Sim.Bench`, um fogo num edifício com 50 a combatê-lo, o pior tick de um fogo na floresta e um tornado; tick médio com 300 aldeões abaixo de 0,3 ms e nenhum custo sem desastres ativos.
 
-### Fase 14 — Mundo e polimento
-| # | Tarefa |
-|---|---|
-| 14.1 | **S** Tamanhos de mapa (pequeno, médio, grande); lagos e afluentes |
-| 14.2 | **J** Segunda passagem de arte e de som |
-| 14.3 | **J** Conquistas e objetivos opcionais |
-| 14.4 | **S+J** Ideias em reserva: ciclo de dia e noite com rotinas, laços familiares, comida perecível, prioridades de construção, alertas preditivos |
+### Fase 14 — Mundo e polimento (em curso: 14.1 feita)
+
+**Objetivo:** mapas mais variados (três tamanhos, lagos e afluentes), a segunda passagem de arte e de som sobre o que ficou fraco, e as conquistas do original como objetivos opcionais. As conquistas estavam fora do MVP (doc 04); este plano substitui essa decisão.
+
+Ordem de trabalho: 14.1, 14.2, 14.3, 14.4.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 14.1 | **S** Tamanhos de mapa no jogo novo: pequeno 256, médio 384 e grande 512 células (a lista e os nomes ficam nos dados; o grande é o mapa atual). Lagos: alguns por mapa, conforme a área, longe do rio principal e das bordas. Afluentes: rios estreitos que nascem numa borda e se juntam ao rio principal. O posto de comércio só aceita água larga ligada à borda; não aceita afluentes nem lagos. O ponto de partida fica numa zona de terra grande, nunca numa bolsa fechada por rios | Testes: cada tamanho gera um mapa jogável com lagos e afluentes; a mesma seed dá o mesmo mapa; o posto aceita o rio principal e recusa lagos e afluentes; o ponto de partida tem terra suficiente à volta; as gravações antigas abrem com o terreno que tinham |
+| 14.2 | **J** Segunda passagem de arte e de som: funil do tornado, chamas nos edifícios, pastos doentes, sons do fogo, do tornado e do sino de alarme, lagos e afluentes no ecrã | Capturas `--art` e `tools/bench-render.sh` revistas; percurso de UI nas duas línguas |
+| 14.3 | **S+J** Conquistas do original (só as que fazem sentido aqui) como objetivos opcionais, sem efeito no jogo. Os contadores que duram anos são estado do jogo (gravados, avaliados uma vez por mês); as conquistas já ganhas ficam no perfil do jogador, fora das gravações. Janela de conquistas e aviso quando se ganha uma | Testes: cada conquista ganha-se no cenário certo e não antes; os contadores gravam-se, carregam-se e repetem-se; percurso de UI nas duas línguas |
+| 14.4 | **S+J** Ideias em reserva, escolhidas pelo utilizador depois da 14.3: ciclo de dia e noite com rotinas, laços familiares, comida perecível, prioridades de construção, alertas preditivos | A definir com a escolha |
+
+**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades nos mapas novos (as corridas principais no mapa pequeno, mais uma no médio e outra no grande), sem mortes de frio nem de fome, dentro da faixa de população; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
+**Desempenho:** gerar o mapa grande medido no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms; as conquistas sem custo por tick.
 
 ---
 

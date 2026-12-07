@@ -1,5 +1,12 @@
 # 07 — Notas da versão
 
+## Fase 14 — Mundo e polimento (em curso), dezembro de 2026
+
+- **Tamanho do mapa:** pequeno, médio ou grande, no ecrã de jogo novo. O grande é o mapa de sempre.
+- **Lagos e afluentes:** os mapas novos têm lagos e rios mais estreitos que desaguam no rio principal. Os barcos dos mercadores não entram nos afluentes nem nos lagos; o posto de comércio continua a precisar do rio grande.
+- **Melhor sítio para começar:** os colonos começam sempre com floresta e pedra por perto, do mesmo lado da água.
+- Os jogos gravados mantêm o terreno que tinham.
+
 ## Fase 13 — Desastres, dezembro de 2026
 
 - **Desastres:** escolhem-se ao começar um jogo novo (ligados por omissão) e não se mudam a meio. Os jogos gravados antes desta versão continuam sem desastres.

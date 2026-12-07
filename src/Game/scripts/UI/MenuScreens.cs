@@ -94,6 +94,8 @@ public static class NewGameScreen
         Button randomSeed = Ui.Button(Texts.NewGameRandomSeed, () => seed.Text = RandomSeed(random));
 
         OptionButton style = Ui.Options([Texts.Style(TerrainStyle.Valleys), Texts.Style(TerrainStyle.Mountains)]);
+        MapSizeDef[] sizes = data.Config.MapSizes;
+        OptionButton size = Ui.Options(sizes.Select(s => Lang.Name(s)), IndexOf(sizes.Select(s => s.Id), "large"));
         OptionButton climate = Ui.Options(data.Climates.Select(c => Lang.Name(c)), IndexOf(data.Climates.Select(c => c.Id), "fair"));
         OptionButton difficulty = Ui.Options(
             data.Difficulties.Select(d => Texts.DifficultyOption(Lang.Name(d), d.Families)),
@@ -111,7 +113,8 @@ public static class NewGameScreen
             }
 
             string village = string.IsNullOrWhiteSpace(name.Text) ? Texts.RandomVillageName(random) : name.Text.Trim();
-            var map = new MapGenParams(seedValue, Style: style.Selected == 1 ? TerrainStyle.Mountains : TerrainStyle.Valleys);
+            int cells = sizes[size.Selected].Size;
+            var map = new MapGenParams(seedValue, cells, cells, style.Selected == 1 ? TerrainStyle.Mountains : TerrainStyle.Valleys);
             host.StartNewGame(new NewGameParams(
                 map,
                 data.Climates[climate.Selected].Id,
@@ -129,6 +132,7 @@ public static class NewGameScreen
             Ui.Field(Texts.NewGameName, name),
             Ui.Field(Texts.NewGameSeed, seedRow),
             Ui.Field(Texts.NewGameTerrain, style),
+            Ui.Field(Texts.NewGameSize, size),
             Ui.Field(Texts.NewGameClimate, climate),
             Ui.Field(Texts.NewGameDifficulty, difficulty),
             Ui.Field(Texts.NewGameDisasters, disasters),

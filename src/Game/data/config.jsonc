@@ -1,5 +1,12 @@
 {
   // Global simulation settings. Balance values live here, never in code.
+  // Map sizes on the new-game screen (task 14.1). Large is the original MVP map
+  // (doc 04: equivalent to the original's large map); the others are our estimate.
+  "mapSizes": [
+    { "id": "small", "name": "Pequeno", "nameEn": "Small", "size": 256 },
+    { "id": "medium", "name": "Médio", "nameEn": "Medium", "size": 384 },
+    { "id": "large", "name": "Grande", "nameEn": "Large", "size": 512 }
+  ],
   "time": {
     // Simulation steps per real second at 1x speed. Only the pace of the clock:
     // every rate is per tick, so changing it does not touch the balance (task 7.10).
@@ -239,7 +246,7 @@
       { "id": "livestock", "name": "Mercador de gado", "nameEn": "Livestock merchant", "weight": 15,
         "sellsLivestock": true, "buys": ["Material", "Fuel", "Tool", "Clothing"] }
     ],
-    "bigRiverCells": 1500, "firstVisitDays": 60, "visitEveryDaysMin": 270, "visitEveryDaysMax": 450, "stayDays": 90,
+    "bigRiverCells": 1500, "bigRiverHalfWidth": 2, "firstVisitDays": 60, "visitEveryDaysMin": 270, "visitEveryDaysMax": 450, "stayDays": 90,
     "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
     "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
