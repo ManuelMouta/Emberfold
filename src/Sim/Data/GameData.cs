@@ -366,6 +366,20 @@ public sealed class GameData
             buildingIds.Add(building.Id);
             building.ResolvedCost = ResolveCost(building, building.Cost, resourceIndex, errors);
             building.ResolvedCostPerCell = ResolveCost(building, building.CostPerCell, resourceIndex, errors);
+            if (building.Unlock is { } unlock)
+            {
+                var built = new int[unlock.Built.Length];
+                for (int b = 0; b < built.Length; b++)
+                {
+                    built[b] = Array.FindIndex(buildings, other => other.Id == unlock.Built[b]);
+                    if (built[b] < 0)
+                    {
+                        errors.Add($"{BuildingsFileName}: '{building.Id}' is unlocked by '{unlock.Built[b]}', which is not a building.");
+                    }
+                }
+
+                unlock.BuiltIndices = built;
+            }
 
             if (building.Shape != PlacementShape.Area && !building.Resizable)
             {

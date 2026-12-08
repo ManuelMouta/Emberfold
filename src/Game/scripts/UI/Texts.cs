@@ -70,6 +70,7 @@ public static partial class Texts
     [
         Lang.T("help.tip.winter"),
         Lang.T("help.tip.limits"),
+        Lang.T("help.tip.unlock"),
         Lang.T("help.tip.workers"),
         Lang.T("help.tip.inspect"),
         Lang.T("help.tip.food"),
@@ -92,7 +93,6 @@ public static partial class Texts
         (InputActions.Speed1, Lang.T("action.speed1")),
         (InputActions.Speed2, Lang.T("action.speed2")),
         (InputActions.Speed3, Lang.T("action.speed3")),
-        (InputActions.Speed4, Lang.T("action.speed4")),
         (InputActions.ToolGather, Lang.T("action.gather")),
         (InputActions.ToolCancelGather, Lang.T("action.cancelGather")),
         (InputActions.ToolStockpile, Lang.T("action.stockpile")),

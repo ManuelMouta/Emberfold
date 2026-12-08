@@ -21,7 +21,6 @@ public static class InputActions
     public const string Speed1 = "game_speed_1";
     public const string Speed2 = "game_speed_2";
     public const string Speed3 = "game_speed_3";
-    public const string Speed4 = "game_speed_4";
     public const string CycleOverlay = "view_cycle_overlay";
     public const string ToggleGrid = "view_toggle_grid";
     public const string ToggleDebug = "view_toggle_debug";
@@ -56,7 +55,6 @@ public static class InputActions
         Add(Speed1, Key.Key1);
         Add(Speed2, Key.Key2);
         Add(Speed3, Key.Key3);
-        Add(Speed4, Key.Key4);
         Add(CycleOverlay, Key.O);
         Add(ToggleGrid, Key.G);
         Add(ToggleDebug, Key.F3);

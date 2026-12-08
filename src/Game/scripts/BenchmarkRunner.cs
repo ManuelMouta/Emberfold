@@ -230,7 +230,7 @@ public partial class BenchmarkRunner : Node
         _steps.Add(Step.Measure("medio", startX, startZ, 80f, 1));
         _steps.Add(Step.Measure("longe", centreX, centreZ, 160f, 1));
         _steps.Add(Step.Measure("maximo", centreX, centreZ, CameraRig.MaxDistance, 1));
-        _steps.Add(Step.Measure("maximo-10x", centreX, centreZ, CameraRig.MaxDistance, 4));
+        _steps.Add(Step.Measure("maximo-10x", centreX, centreZ, CameraRig.MaxDistance, SimRunner.Speeds.Length - 1));
 
         int ticksPerMonth = session.Simulation.Clock.TicksPerYear / 12;
         _steps.Add(Step.Photo("estacao-verao", startX, startZ, 70f, toMonth: 4.5f * ticksPerMonth, OverlayMode.None));

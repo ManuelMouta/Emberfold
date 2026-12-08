@@ -58,6 +58,7 @@ public sealed class Simulation
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Ruins = new Disasters.RuinsSystem(data, Buildings);
         Limits = new Buildings.ProductionLimits(data, Buildings);
+        Unlocks = new Buildings.UnlockSystem(data, Buildings, data.Difficulty(parameters.DifficultyId).UnlockPercent);
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
         Nomads = new Villagers.NomadSystem(data, Buildings, Villagers, parameters.Map.Seed);
@@ -140,6 +141,9 @@ public sealed class Simulation
     /// <summary>The production limits the player set.</summary>
     public Buildings.ProductionLimits Limits { get; }
 
+    /// <summary>Which buildings the village can build (task 21.4).</summary>
+    public Buildings.UnlockSystem Unlocks { get; }
+
     /// <summary>Optional goals (task 14.3).</summary>
     public Achievements.AchievementSystem Achievements { get; }
 
@@ -211,6 +215,7 @@ public sealed class Simulation
         simulation.Fish.Initialize(simulation.Grid, fill: true);
         simulation.Seeds.StartWith(data.Config, data.Difficulty(parameters.DifficultyId));
         simulation.RecordStatistics(); // month 0: what the settlers brought
+        simulation.Unlocks.UpdateDay(simulation.Villagers.Store.Slots.Count, 0, null); // what the start already meets, quietly
         return simulation;
     }
 
@@ -226,6 +231,7 @@ public sealed class Simulation
         simulation.Fish.Initialize(grid, fill: true);
         simulation.Climate.StartYear();
         simulation.Climate.UpdateDay(simulation.Clock);
+        simulation.Unlocks.OpenAll();
         return simulation;
     }
 
@@ -322,6 +328,7 @@ public sealed class Simulation
             Fire.UpdateDay(Clock.Tick, Events);
             Tornado.UpdateDay(Clock.Tick, Events);
             Ruins.UpdateDay(Clock.Tick, Events, Construction);
+            Unlocks.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
         }
 
         Fire.Tick(Clock.Tick, Events);
@@ -398,6 +405,7 @@ public sealed class Simulation
         Spoilage.AddTo(ref hasher);
         Ruins.AddTo(ref hasher);
         Limits.AddTo(ref hasher);
+        Unlocks.AddTo(ref hasher);
 
         return hasher;
     }

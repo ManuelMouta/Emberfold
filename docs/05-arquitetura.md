@@ -59,7 +59,7 @@ Banished 2/
 ## 3. Decisões de arquitetura
 
 ### D1 — Simulação determinística de passo fixo
-- A Sim avança em passos ("ticks") de duração fixa: 10 por segundo a velocidade 1×. As velocidades 2×, 5× e 10× correm mais ticks por fotograma.
+- A Sim avança em passos ("ticks") de duração fixa: 10 por segundo a velocidade 1×. As velocidades 3× e 10× correm mais ticks por fotograma (D57).
 - A mesma seed e os mesmos comandos dão sempre exatamente o mesmo jogo.
 - **Porquê:** torna os bugs reproduzíveis, permite testes automáticos da economia e deixa a gravação ser verificada por hash.
 - **Regras que isto impõe:**
@@ -790,6 +790,32 @@ Também: o Escape fecha a janela de comércio.
 - **Caixas de seleção:** sem o botão à volta, com caixas desenhadas pelo jogo (as do motor quase não se viam vazias).
 - **Profissões:** a lista desenha-se logo ao abrir (antes ficava vazia até ao refrescamento seguinte).
 - **Decisões nossas, para o utilizador confirmar:** os tamanhos e o alinhamento à direita.
+
+### D57 — Desbloqueios, cartão de construção e velocidade (tarefas 21.4 e 21.5)
+
+- **Pedido do utilizador:** ver com facilidade os materiais e requisitos de cada edifício; regras para construir certos edifícios, com mais desbloqueios à medida que a população cresce, ajustadas à dificuldade; um controlo de velocidade no ecrã com três níveis.
+- **Regras** (`buildings.jsonc`, campo `unlock`; regra nossa, o original tem tudo desde o início): habitantes e edifícios acabados. Por omissão (Médio):
+
+  | Edifício | Habitantes | Edifício acabado |
+  |---|---|---|
+  | Pedreira, Ervanário | 15 | — |
+  | Mina, Alfaiate | 20 | — |
+  | Posto de comércio | 20 | — |
+  | Escola, Taberna, Câmara municipal | 25 | — |
+  | Mercado | 25 | Celeiro |
+  | Casa de pedra | 25 | Pedreira |
+  | Estrada de pedra | — | Pedreira |
+  | Túnel | — | Mina |
+  | Pensão, Capela | 40 | — |
+  | Hospital | 50 | Ervanário |
+
+  O resto (casas de madeira, armazéns, comida, lenha, ferreiro, estradas de terra, pontes, poço, cemitério) está disponível desde o início.
+- **Dificuldade** (`difficulties.jsonc`, `unlockPercent`): Fácil 75%, Médio 100%, Difícil 125% dos habitantes (a capela pede 30, 40 e 50).
+- **Comportamento:** verifica-se uma vez por dia; um edifício desbloqueado fica disponível mesmo que a aldeia encolha. Aviso "Já podes construir: X". A ordem de construir recusa o que está bloqueado (`PlacementResult.Locked`); o jogador automático espera pelo desbloqueio.
+- **Estado:** `UnlockSystem`, gravado (versão 35) e no hash; evento `BuildingUnlocked` (30). Gravações antigas ficam com tudo o que já construíram e com o que cumprem. Mundos de teste feitos à mão têm tudo desbloqueado.
+- **Ajuste:** câmara, posto de comércio e mercado começaram em 30 a 40 habitantes. Desceram (25, 20 e 25) porque, no Difícil, a câmara (que traz os nómadas) e o mercado ficavam fora do alcance de uma aldeia de 5 anos, e o posto, aberto ao mesmo tempo que o mercado, perdia para ele o ferro.
+- **Cartão de construção:** ao apontar para um edifício do menu (ou enquanto se coloca) aparece por cima da barra: materiais com o que há em armazém (a vermelho o que falta), trabalho de construção, trabalhadores e, se bloqueado, o que falta (✓ cumprido, ○ por cumprir). Os edifícios bloqueados aparecem esbatidos.
+- **Velocidade:** pausa, 1×, 3× e 10× (antes 1×, 2×, 5× e 10×), em botões debaixo da data; teclas 1 a 3 e Espaço. A tecla 4 deixou de existir.
 
 ## 4. Orçamentos de desempenho
 

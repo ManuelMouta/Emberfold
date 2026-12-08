@@ -347,6 +347,6 @@ public static class GameTheme
         theme.SetColor("font_color", type, Text);
         theme.SetColor("font_hover_color", type, Accent);
         theme.SetColor("font_pressed_color", type, Accent);
-        theme.SetColor("font_disabled_color", type, TextDim with { A = 0.5f });
+        theme.SetColor("font_disabled_color", type, TextDim with { A = 0.6f });
     }
 }

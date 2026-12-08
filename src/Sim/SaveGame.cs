@@ -44,7 +44,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 34;
+    public const int Version = 35;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -133,6 +133,7 @@ public static class SaveGame
             simulation.Spoilage.Write(writer);
             simulation.Ruins.Write(writer);
             simulation.Limits.Write(writer);
+            simulation.Unlocks.Write(writer);
         }
 
         var summary = new SaveSummary(
@@ -282,6 +283,17 @@ public static class SaveGame
             if (version >= 34)
             {
                 simulation.Limits.Read(reader);
+            }
+
+            if (version >= 35)
+            {
+                simulation.Unlocks.Read(reader);
+            }
+            else
+            {
+                // Saved before the rules (task 21.4): what the village has stays open, and so does what it meets.
+                simulation.Unlocks.OpenWhatIsBuilt();
+                simulation.Unlocks.UpdateDay(simulation.Villagers.Store.Slots.Count, simulation.Clock.Tick, null);
             }
 
             grid.GetLayers().ReadFrom(zlib);

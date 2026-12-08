@@ -4,6 +4,9 @@
   // were not found in the sources and are our own choice.
   // Storage capacities are in weight units (a log weighs 11, a stone 15).
   // "inactive": true marks buildings whose function arrives in a later phase.
+  // "unlock" (task 21.4, our rule; the original has everything from the start): the
+  // people the village needs (scaled by the level's "unlockPercent") and the buildings
+  // it must have finished before this one can be built. None: from the start.
   // Fire (task 13.1): "fireChance" is the chance a fire starts on a given day,
   // per 100 000 (our estimate; the original only says fires start in houses,
   // barns, markets, tailors and blacksmiths); "flammability" (percent) is how
@@ -154,6 +157,7 @@
       // default); the stone runs out; removing it leaves a pit. Size, staff,
       // deposit and pace are our estimates: 8000 stone, 2 per cycle.
       "id": "quarry", "name": "Pedreira", "nameEn": "Quarry", "category": "Production",
+      "unlock": { "population": 15 },
       "width": 6, "height": 6, "leavesPit": true,
       "cost": { "labor": 100, "items": { "log": 80, "stone": 40 } },
       "workers": 6, "profession": "Stonecutter",
@@ -165,6 +169,7 @@
       // cycle) or coal (3 a cycle) until the deposit is spent (3500 iron or
       // 7000 coal); removing it leaves a pit. Staff and pace are our estimates.
       "id": "mine", "name": "Mina", "nameEn": "Mine", "category": "Production",
+      "unlock": { "population": 20 },
       "width": 5, "height": 4, "needsMountain": true, "leavesPit": true,
       "cost": { "labor": 100, "items": { "log": 48, "stone": 68 } },
       "workers": 6, "profession": "Miner",
@@ -181,6 +186,7 @@
       // Original: 80 labour, 32 logs, 48 stone, 16 iron; 1 tailor; hide coat
       // (2 leather), wool coat (2 wool) or warm coat (2 leather + 2 wool).
       "id": "tailor", "name": "Alfaiate", "nameEn": "Tailor", "category": "Production",
+      "unlock": { "population": 20 },
       "fireChance": 8, "flammability": 100,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 80, "items": { "log": 32, "stone": 48, "iron": 16 } },
@@ -196,6 +202,7 @@
       // Original: 10 labour, 24 logs, 40 stone, 10 iron; one family; stays warm
       // with about half the firewood (our figure: 55% of a wooden house's).
       "id": "stone_house", "name": "Casa de pedra", "nameEn": "Stone house", "category": "Housing",
+      "unlock": { "population": 25, "built": ["quarry"] },
       "fireChance": 3, "flammability": 40,
       "width": 4, "height": 4, // estimate
       "cost": { "labor": 10, "items": { "log": 24, "stone": 40, "iron": 10 } },
@@ -206,6 +213,7 @@
       // house of their own. No births there (our reading); families move out to
       // an empty house as soon as one exists. Size and room are our estimates.
       "id": "boarding_house", "name": "Pensão", "nameEn": "Boarding house", "category": "Housing",
+      "unlock": { "population": 40 },
       "fireChance": 6, "flammability": 100,
       "width": 6, "height": 5,
       "cost": { "labor": 150, "items": { "log": 100, "stone": 45 } },
@@ -215,6 +223,7 @@
       // Original: 1 stone and a little labour per cell; faster than dirt. Can be
       // laid over a dirt road to upgrade it. Speed: our figure (+33%, dirt +17%).
       "id": "stone_road", "name": "Estrada de pedra", "nameEn": "Stone road", "category": "Infrastructure",
+      "unlock": { "built": ["quarry"] },
       "resizable": true, "minSize": 1, "maxSize": 64, "walkable": true,
       "shape": "Line", "becomesRoad": "Stone",
       "costPerCell": { "labor": 2, "items": { "stone": 1 } }
@@ -222,6 +231,7 @@
     {
       // Original: 4 stone and 5 labour per unit of length; crosses mountain only.
       "id": "tunnel", "name": "Túnel", "nameEn": "Tunnel", "category": "Infrastructure",
+      "unlock": { "built": ["mine"] },
       "resizable": true, "minSize": 3, "maxSize": 40,
       "shape": "Tunnel", "becomesRoad": "Tunnel",
       "costPerCell": { "labor": 5, "items": { "stone": 4 } }
@@ -239,6 +249,7 @@
       // Original: 150 labour, 50 logs, 130 stone, 30 iron; 1 cleric; happiness
       // for up to 200 villagers. Size: our estimate.
       "id": "chapel", "name": "Capela", "nameEn": "Chapel", "category": "Services",
+      "unlock": { "population": 40 },
       "flammability": 40,
       "width": 5, "height": 7,
       "cost": { "labor": 150, "items": { "log": 50, "stone": 130, "iron": 30 } },
@@ -249,6 +260,7 @@
       // 100 wheat, 60 berries or 30 of an orchard fruit; cheers the homes around.
       // Brewing time (as long as a coat, so meals do not cut it short) and reach: our estimates.
       "id": "tavern", "name": "Taberna", "nameEn": "Tavern", "category": "Services",
+      "unlock": { "population": 25 },
       "flammability": 100,
       "width": 5, "height": 5,
       "cost": { "labor": 90, "items": { "log": 52, "stone": 12, "iron": 20 } },
@@ -279,6 +291,7 @@
       // herbs only under grown trees, more where the forest is dense. A herb
       // gives back half a heart (uneducated). Trip size and pace: our estimates.
       "id": "herbalist", "name": "Ervanário", "nameEn": "Herbalist", "category": "Services",
+      "unlock": { "population": 15 },
       "flammability": 100,
       "width": 4, "height": 4,
       "cost": { "labor": 45, "items": { "log": 30, "stone": 12 } },
@@ -290,6 +303,7 @@
       // Original: 150 labour, 52 logs, 78 stone, 32 iron; 1 physician; 30
       // patients; cures better with herbs; the sick inside do not spread it.
       "id": "hospital", "name": "Hospital", "nameEn": "Hospital", "category": "Services",
+      "unlock": { "population": 50, "built": ["herbalist"] },
       "flammability": 60,
       "width": 6, "height": 6,
       "cost": { "labor": 150, "items": { "log": 52, "stone": 78, "iron": 32 } },
@@ -301,6 +315,7 @@
       // it take what they consume there; counts as "shopping" for happiness.
       // Size and starting vendors (4): our estimates.
       "id": "market", "name": "Mercado", "nameEn": "Market", "category": "Storage",
+      "unlock": { "population": 25, "built": ["storage_barn"] },
       "fireChance": 5, "flammability": 100,
       "width": 8, "height": 8,
       "cost": { "labor": 100, "items": { "log": 58, "stone": 62, "iron": 40 } },
@@ -314,6 +329,7 @@
       // carry goods there up to the targets set; 60 000 of room; counts as
       // "shopping" for happiness. Labour, size, traders and room: our estimates.
       "id": "trading_post", "name": "Posto de comércio", "nameEn": "Trading post", "category": "Storage",
+      "unlock": { "population": 20 },
       "flammability": 100,
       "width": 6, "height": 6, "needsShore": true, "needsBigRiver": true,
       "cost": { "labor": 120, "items": { "log": 82, "stone": 80, "iron": 40 } },
@@ -325,6 +341,7 @@
       // Phase 12. Original: 80 labour, 50 logs, 16 stone, 16 iron; 1 teacher;
       // 20 pupils. Size: our estimate.
       "id": "school", "name": "Escola", "nameEn": "School", "category": "Services",
+      "unlock": { "population": 25 },
       "flammability": 80,
       "width": 5, "height": 5,
       "cost": { "labor": 80, "items": { "log": 50, "stone": 16, "iron": 16 } },
@@ -334,6 +351,7 @@
       // Original: 160 labour, 63 logs, 124 stone, 48 iron; no workers; the
       // village's records, and nomads wait at its door. Size: our estimate.
       "id": "town_hall", "name": "Câmara municipal", "nameEn": "Town hall", "category": "Services",
+      "unlock": { "population": 25 },
       "flammability": 40,
       "width": 7, "height": 6,
       "cost": { "labor": 160, "items": { "log": 63, "stone": 124, "iron": 48 } },

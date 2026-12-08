@@ -298,6 +298,9 @@ public enum SimEventType : ushort
     /// <summary>The yearly soil warning (task 18.3). A: fields that should rest, B: fallow fields that have recovered.</summary>
     SoilWarning = 29,
 
+    /// <summary>A building can now be built (task 21.4). A: definition index.</summary>
+    BuildingUnlocked = 30,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

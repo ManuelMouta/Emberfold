@@ -99,7 +99,7 @@ public sealed record PlaceBuildingCommand(string BuildingId, int X, int Y, int W
         }
 
         BuildingDef def = simulation.Data.Building(BuildingId);
-        PlacementResult result = simulation.Buildings.CheckPlacement(def, X, Y, Width, Height);
+        PlacementResult result = simulation.Unlocks.IsOpen(def.Index) ? simulation.Buildings.CheckPlacement(def, X, Y, Width, Height) : PlacementResult.Locked;
         if (result != PlacementResult.Ok)
         {
             simulation.Events.Add(new SimEvent(SimEventType.PlacementRejected, tick, (int)result));

@@ -194,6 +194,52 @@ public partial class GameUi : CanvasLayer
         }
     }
 
+    private readonly Button[] _speedButtons = new Button[SimRunner.Speeds.Length];
+    private int _speedShown = -1;
+
+    /// <summary>Pause and the three speeds (task 21.5); the one in use is lit.</summary>
+    private HBoxContainer SpeedControl()
+    {
+        string[] marks = ["‖", "▶", "▶▶", "▶▶▶"];
+        HBoxContainer row = Ui.HBox(4);
+        for (int i = 0; i < _speedButtons.Length; i++)
+        {
+            int index = i;
+            Button button = Ui.Button(marks[Math.Min(i, marks.Length - 1)], () => _session.Runner.SetSpeedIndex(index), 44);
+            button.ToggleMode = true;
+            button.FocusMode = Control.FocusModeEnum.None;
+            button.CustomMinimumSize = new Vector2(44, 26);
+            button.AddThemeFontSizeOverride(FontSizeName, GameTheme.SmallFontSize - 1);
+            button.TooltipText = i == 0 ? Texts.SpeedPause : Texts.SpeedTip(i, SimRunner.Speeds[i]);
+            _speedButtons[i] = button;
+            row.AddChild(button);
+        }
+
+        return row;
+    }
+
+    /// <summary>The button of the speed in use, for the interface tour.</summary>
+    public Button SpeedButton(int index) => _speedButtons[index];
+
+    public BuildMenu BuildMenu => _buildMenu;
+
+    public Control BuildingPanelRoot => _buildingPanel.Root;
+
+    private void RefreshSpeed()
+    {
+        int index = _session.Runner.SpeedIndex;
+        if (index == _speedShown)
+        {
+            return;
+        }
+
+        _speedShown = index;
+        for (int i = 0; i < _speedButtons.Length; i++)
+        {
+            _speedButtons[i].SetPressedNoSignal(i == index);
+        }
+    }
+
     /// <summary>Height kept free under the panels at the right, for the toolbar's row of buttons.</summary>
     private const float ToolbarClearance = 56f;
 
@@ -206,7 +252,7 @@ public partial class GameUi : CanvasLayer
         _status = Ui.Label(string.Empty, GameTheme.FontSize);
         _professions = new ProfessionPanel(session.Simulation);
         _log = new EventLog();
-        _statusPanel = Ui.PassivePanel(_status);
+        _statusPanel = Ui.PassivePanel(Ui.VBox(6, _status, SpeedControl()));
         _logHolder = Ui.VBox(0, _log.Root);
         _logHolder.MouseFilter = Control.MouseFilterEnum.Ignore;
         VBoxContainer left = Ui.VBox(8, _statusPanel, _professions.Root, _logHolder);
@@ -333,6 +379,8 @@ public partial class GameUi : CanvasLayer
         _rightColumn.Visible = !window;
         _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
 
+        RefreshSpeed();
+
         // The profession list takes the left side down to the toolbar: the log waits.
         _logHolder.Visible = !_professions.Root.Visible;
 
@@ -383,10 +431,10 @@ public partial class GameUi : CanvasLayer
     {
         Simulation sim = _session.Simulation;
         SimRunner runner = _session.Runner;
-        string speed = runner.Paused ? Texts.HudPaused : $"{runner.Speed}×";
+        string speed = runner.Paused ? " · " + Texts.HudPaused : string.Empty; // the speed control shows the rest
         string throttled = runner.Throttled ? " " + Texts.HudSlowed : string.Empty;
         _status.Text = sim.Params.VillageName + "\n" + Texts.HudDate(sim.Clock.Year, sim.Clock.Month, sim.Clock.DayOfMonth) + "\n"
-            + Texts.HudClimate(sim.Climate.TemperatureC, sim.Climate.Winter, sim.Climate.Summer) + " · " + speed + throttled
+            + Texts.HudClimate(sim.Climate.TemperatureC, sim.Climate.Winter, sim.Climate.Summer) + speed + throttled
             + "\n" + Texts.HudDisasters(sim.Params.Disasters) + (sim.Params.PerishableFood ? " · " + Texts.HudPerishable : string.Empty);
 
         _overlay.Text = Texts.Overlay(_session.Overlay);

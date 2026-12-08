@@ -26,7 +26,7 @@ public partial class UiTour
         foreach (string line in await Mouse.Unreachable(root))
         {
             // A window open in the middle lies over the HUD, as windows do.
-            if (!line.Contains("<- GameUi/GameUi/CenterContainer/PanelContainer", StringComparison.Ordinal))
+            if (!line.Contains("CenterContainer/PanelContainer", StringComparison.Ordinal) || !line.Contains("<- GameUi/", StringComparison.Ordinal))
             {
                 Check(false, $"{screen}: {line}");
             }
@@ -383,9 +383,48 @@ public partial class UiTour
         Check(camera.TargetYaw != yaw, "the middle button turns it");
     }
 
+    /// <summary>Task 21.5: the speed control on screen.</summary>
+    private async Task CheckSpeedWithMouse(GameSession session)
+    {
+        await Mouse.Click(session.Hud.SpeedButton(2));
+        Check(session.Runner.SpeedIndex == 2, "the speed control speeds the game up");
+        await Mouse.Click(session.Hud.SpeedButton(3));
+        Check(session.Runner.Speed == 10, "the fastest speed is 10×");
+        await Frames(15);
+        Check(session.Hud.SpeedButton(3).ButtonPressed && !session.Hud.SpeedButton(1).ButtonPressed, "the speed in use is lit");
+        await Shot("velocidade");
+        await Mouse.Click(session.Hud.SpeedButton(0));
+        Check(session.Runner.Paused, "and pauses it");
+    }
+
+    /// <summary>Task 21.4: pointing at a building shows its card; one not yet unlocked is greyed out.</summary>
+    private async Task CheckBuildCardWithMouse(GameSession session)
+    {
+        Simulation sim = session.Simulation;
+        BuildingDef chapel = sim.Data.Building("chapel");
+        await ClickText(Texts.Category(BuildingCategory.Services));
+        Button? button = ButtonSaying(Lang.Name(chapel));
+        Check(button is not null, "the chapel is in the services row");
+        if (button is not null)
+        {
+            Check(button.Disabled == !sim.Unlocks.IsOpen(chapel.Index), "a building not yet unlocked is greyed out");
+            await Mouse.Move(button.GetGlobalRect().GetCenter());
+            await Frames(10);
+            Check(session.Hud.BuildMenu.CardShows == chapel, "pointing at it shows its card");
+            await Shot("menu-construcao-cartao");
+            await Mouse.Move(ScreenCentre);
+            await Frames(5);
+            Check(session.Hud.BuildMenu.CardShows is null, "the card goes away");
+        }
+
+        await ClickText(Texts.Category(BuildingCategory.Services));
+    }
+
     private async Task CheckPlacingWithMouse(GameSession session)
     {
         Simulation sim = session.Simulation;
+        await CheckSpeedWithMouse(session);
+        await CheckBuildCardWithMouse(session);
 
         // Every category opens, and every button in its row can be reached.
         foreach (BuildingCategory category in Enum.GetValues<BuildingCategory>())
@@ -527,7 +566,7 @@ public partial class UiTour
         if (slot >= 0)
         {
             int crop = buildings.NextCropOf(slot);
-            await ClickText("▶");
+            await ClickText("▶", session.Hud.BuildingPanelRoot);
             Check(sim.Seeds.Count < 2 || buildings.NextCropOf(slot) != crop, "the next crop changes");
             bool fallow = buildings.IsFallow(slot);
             await ClickText(fallow ? Texts.PanelSowAgain : Texts.PanelFallow);
@@ -553,7 +592,7 @@ public partial class UiTour
         if (slot >= 0)
         {
             int made = buildings.CropOf(slot);
-            await ClickText("▶");
+            await ClickText("▶", session.Hud.BuildingPanelRoot);
             Check(buildings.CropOf(slot) != made, "what is made changes");
         }
 

@@ -277,6 +277,9 @@ public sealed record BuildingDef
     /// <summary>True while the building has no function yet (it arrives in a later phase of development).</summary>
     public bool Inactive { get; set; }
 
+    /// <summary>What the village needs before it can build this (task 21.4); none: from the start.</summary>
+    public UnlockDef? Unlock { get; set; }
+
     /// <summary>Most workers the building takes; it starts with all of them wanted.</summary>
     public int Workers { get; set; }
 
@@ -522,6 +525,22 @@ public sealed record ClimateDef
     public float WetSummerChance { get; set; } = 0.2f;
 }
 
+/// <summary>
+/// When a building becomes available (task 21.4): enough people in the village, and
+/// some buildings finished. Once met, it stays available for the rest of the game.
+/// </summary>
+public sealed record UnlockDef
+{
+    /// <summary>People in the village, before the level's <see cref="DifficultyDef.UnlockPercent"/>.</summary>
+    public int Population { get; set; }
+
+    /// <summary>Ids of buildings the village must have finished.</summary>
+    public string[] Built { get; set; } = [];
+
+    [JsonIgnore]
+    public int[] BuiltIndices { get; internal set; } = [];
+}
+
 public sealed record DifficultyDef
 {
     public required string Id { get; init; }
@@ -570,6 +589,12 @@ public sealed record DifficultyDef
     /// chance (task 18.5). What they do once started, and how they spread, is the same on all levels.
     /// </summary>
     public int DisasterPercent { get; set; } = 100;
+
+    /// <summary>
+    /// The people each building needs before it is available, in percent of the number in
+    /// the data (task 21.4): fewer on Easy, more on Hard.
+    /// </summary>
+    public int UnlockPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig

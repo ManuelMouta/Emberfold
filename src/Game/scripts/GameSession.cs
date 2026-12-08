@@ -91,6 +91,8 @@ public partial class GameSession : Node3D
 
     public Control? PauseMenu => _ui.PauseMenu;
 
+    public UI.GameUi Hud => _ui;
+
     public UI.LimitsPanel LimitsWindow => _ui.Limits;
 
     public void ToggleLimits() => _ui.ToggleLimits();
@@ -377,10 +379,6 @@ public partial class GameSession : Node3D
         {
             Runner.SetSpeedIndex(3);
         }
-        else if (@event.IsActionPressed(InputActions.Speed4))
-        {
-            Runner.SetSpeedIndex(4);
-        }
         else if (@event.IsActionPressed(InputActions.CycleOverlay))
         {
             SetOverlay((OverlayMode)(((int)Overlay + 1) % 4));
@@ -595,6 +593,9 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.BuildingBurnt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
                     break;
 
+                case SimEventType.BuildingUnlocked:
+                    _ui.Notify(UI.Texts.BuildingUnlocked(Lang.Name(Simulation.Data.Buildings[simEvent.A])), toast: true);
+                    break;
                 case SimEventType.RuinRebuilt:
                     _ui.Notify(UI.Texts.RuinRebuilt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
                     break;

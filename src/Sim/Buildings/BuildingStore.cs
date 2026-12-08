@@ -27,6 +27,9 @@ public enum PlacementResult
     Pit,
     NeedsRock,
     NeedsBigRiver,
+
+    /// <summary>The village does not meet the building's rule yet (task 21.4).</summary>
+    Locked,
 }
 
 /// <summary>Life of a building. Values are part of the save format.</summary>

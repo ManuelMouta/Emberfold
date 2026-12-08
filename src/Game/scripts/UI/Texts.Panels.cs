@@ -378,14 +378,38 @@ public static partial class Texts
 
     public static string LaterPhase => Lang.T("build.laterPhase");
 
+    public static string CardMaterials => Lang.T("card.materials");
+
+    public static string CardMaterialsPerCell => Lang.T("card.materialsPerCell");
+
+    public static string CardNoMaterials => Lang.T("card.noMaterials");
+
+    public static string CardInStore(int amount) => Lang.F("card.inStore", amount);
+
+    public static string CardLabor(int labor, bool perCell) =>
+        labor == 0 ? Lang.T("card.noLabor") : Lang.F(perCell ? "card.laborPerCell" : "card.labor", labor);
+
+    public static string CardWorkers(int workers) => Lang.F(workers == 1 ? "card.worker" : "card.workers", workers);
+
+    public static string CardUnlocked => Lang.T("card.unlocked");
+
+    public static string CardNeeds => Lang.T("card.needs");
+
+    public static string CardPeople(int needed, int people) => Lang.F("card.people", needed, people);
+
+    public static string CardBuilt(string building) => Lang.F("card.built", building);
+
+    public static string BuildingUnlocked(string building) => Lang.F("event.buildingUnlocked", building);
+
+    public static string SpeedPause => Lang.T("speed.pause");
+
+    public static string SpeedTip(int level, int times) => Lang.F("speed.level" + level, times);
+
     public static string GatherHint => Lang.T("hint.gather");
 
     public static string CancelGatherHint => Lang.T("hint.cancelGather");
 
     /// <summary>The hint above the toolbar while a building is being placed.</summary>
-    public static string PlaceHint(string name, string cost, string status, bool laterPhase) =>
-        laterPhase ? Lang.F("hint.placeLater", name, cost, status) : Lang.F("hint.place", name, cost, status);
-
     public static string PlaceStraight => Lang.T("place.line");
 
     public static string PlaceArea => Lang.T("place.area");
@@ -421,6 +445,7 @@ public static partial class Texts
         PlacementResult.NeedsShore => Lang.T("placement.needsShore"),
         PlacementResult.NeedsMountain => Lang.T("placement.needsMountain"),
         PlacementResult.Pit => Lang.T("placement.pit"),
+        PlacementResult.Locked => Lang.T("placement.locked"),
         _ => string.Empty,
     };
 

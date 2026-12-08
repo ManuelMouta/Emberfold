@@ -470,6 +470,8 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 7.12 | **J** Exportar a `.app` (adiada desde a Fase 7) | A app abre fora do repositório e carrega dados, modelos e gravações · **feito** (D54) |
 | 21.2 | **J** Testar todas as ações com o rato e corrigir o que falhar (pedido do utilizador) | Passeio com cliques verdadeiros nos botões · **feito** (D55) |
 | 21.3 | **J** Janelas e menus mais densos e atuais (pedido do utilizador: espaços vazios e letra um pouco grande) | Capturas do passeio a 1280×720 e 1600×900, nas duas línguas · **feito** (D56) |
+| 21.4 | **S+J** Desbloqueio de edifícios pela população e por edifícios construídos, ajustado à dificuldade; cartão no menu de construção com materiais, o que há em armazém e o que falta; gravação v35 (D57) | `UnlockTests`; testes do jogador automático; passeio com o cartão · **feito** |
+| 21.5 | **J** Controlo de velocidade no ecrã: pausa e três níveis (1×, 3×, 10×) (D57) | Passeio clica nos botões · **feito** |
 
 ---
 

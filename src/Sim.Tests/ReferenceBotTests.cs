@@ -361,7 +361,10 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // A Hard village on a big river. Since task 18.4 the villages are bigger and find nearly every
         // seed in the wild, so few have anything left to buy: 1 or 2 seeds in 80 on Hard and none in 60 on
         // Medium. This checks that the bot can trade, not how often (doc 05, D45).
+        // Task 21.4: everything unlocked, so the post comes when the bot wants it; when buildings unlock is
+        // checked in UnlockTests and by the growth tests above.
         Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
+        simulation.Unlocks.OpenAll();
         var bot = new ReferenceBot();
         int seedsBefore = -1;
         for (int i = 0; i <= 10 * TicksPerYear; i++)

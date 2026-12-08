@@ -10,8 +10,8 @@ namespace Banished2.Game;
 /// </summary>
 public sealed class SimRunner(Simulation simulation)
 {
-    /// <summary>Speed multipliers offered to the player. Index 0 is pause.</summary>
-    public static readonly int[] Speeds = [0, 1, 2, 5, 10];
+    /// <summary>Speed multipliers offered to the player (task 21.5: three levels). Index 0 is pause.</summary>
+    public static readonly int[] Speeds = [0, 1, 3, 10];
 
     /// <summary>If ticking takes longer than this in one frame, the game slows down instead of freezing.</summary>
     private const double FrameBudgetMs = 8.0;
@@ -23,6 +23,8 @@ public sealed class SimRunner(Simulation simulation)
     public int Speed => Speeds[_speedIndex];
 
     public bool Paused => _speedIndex == 0;
+
+    public int SpeedIndex => _speedIndex;
 
     /// <summary>
     /// How far the display is between the last tick and the next one (0..1).

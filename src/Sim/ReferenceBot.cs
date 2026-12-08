@@ -558,7 +558,7 @@ public sealed class ReferenceBot
     {
         // Iron and stone go to the first stone house first.
         bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
-        if (!_woodCritical && !_postSearched && stoneHouse && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
+        if (!_woodCritical && !_postSearched && stoneHouse && simulation.Unlocks.IsOpen(simulation.Data.Building("trading_post").Index) && people >= TradingPostFromPeople && Affords(simulation, "trading_post")
             && Count(simulation, b => b.IsTradingPost, finishedOnly: false) == 0 && IronFree(simulation))
         {
             _postSearched = true;
@@ -1166,6 +1166,11 @@ public sealed class ReferenceBot
     private static bool PlaceAround(Simulation simulation, string id, int cx, int cy, int width, int height, int minRadius, int maxRadius, List<(int X, int Y, int W, int H)> reserved)
     {
         BuildingDef def = simulation.Data.Building(id);
+        if (!simulation.Unlocks.IsOpen(def.Index))
+        {
+            return false; // not yet: the rules of task 21.4 apply to the bot too
+        }
+
         width = width > 0 ? width : def.Width;
         height = height > 0 ? height : def.Height;
         for (int r = minRadius; r <= maxRadius + 20; r++)
