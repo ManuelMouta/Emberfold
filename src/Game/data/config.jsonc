@@ -460,7 +460,7 @@
   // the chance at happiness 0, rising to all of it at content. Nothing is saved: a
   // village that shrinks expects less again.
   "demands": {
-    "penalty": 10, "birthsAtZeroPercent": 25,
+    "penalty": 10, "birthsAtZeroPercent": 60,
     "list": [
       { "id": "diet", "name": "Comida variada (3 grupos)", "nameEn": "Varied food (3 groups)", "kind": "Diet", "amount": 3, "from": 20 },
       { "id": "coat", "name": "Casaco", "nameEn": "A coat", "kind": "Coat", "from": 20 },

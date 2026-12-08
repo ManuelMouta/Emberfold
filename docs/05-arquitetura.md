@@ -833,7 +833,7 @@ Também: o Escape fecha a janela de comércio.
   | 60 | Hospital | um hospital com médico |
   | 60 | Ervas | ervas em armazém |
 
-- **Efeito:** cada exigência em vigor e por satisfazer tira 10 de felicidade a cada adulto que não a tem (a soma pode passar os 80). O descontentamento já abrandava o trabalho; agora também os nascimentos: a probabilidade de conceber desce de 100% (contente) até 25% (felicidade 0).
+- **Efeito:** cada exigência em vigor e por satisfazer tira 10 de felicidade a cada adulto que não a tem (a soma pode passar os 80). O descontentamento já abrandava o trabalho; agora também os nascimentos: a probabilidade de conceber desce de 100% (contente) até 60% (felicidade 0; começou em 25%, ver D59).
 - **Por nível** (`difficulties.jsonc`, `demandPercent`): as exigências chegam aos 140% dos habitantes em Fácil, 100% em Médio e 80% em Difícil — ao contrário dos desbloqueios, que em Fácil chegam mais cedo. Com a mesma escala dos desbloqueios, o Fácil pedia mais cedo do que o Médio e ficava com aldeias mais pequenas.
 - **Casaco:** só falta a quem não o tem quando está frio.
 - **Sem estado novo:** as exigências calculam-se a partir da população e da aldeia, e a gravação não muda. Uma aldeia que encolhe pede logo menos. O sorteio da conceção é o mesmo; só muda a probabilidade, por isso o determinismo mantém-se.
@@ -842,7 +842,23 @@ Também: o Escape fecha a janela de comércio.
 - **Jogador automático:** faz o poço e a taberna seis habitantes antes de serem exigidos, sem esperar pela primeira casa de pedra.
 - **Testes revistos:** o chão de felicidade dos testes de crescimento desceu de 55 para 50 (o limiar de descontentamento); uma semente de Difícil (6 → 13) e a do comércio (2 → 13) foram trocadas. Em Difícil, o contrato de 5 anos cumpre-se agora em poucas sementes (1 de 9 candidatas), em boa parte porque a casa de pedra só desbloqueia aos 32 habitantes.
 - **Interface:** janela "Exigências" na barra de cima (cada exigência, a partir de quantos habitantes e quantos adultos a têm); o painel do aldeão diz o que lhe falta; uma dica na ajuda.
-- **Decisões nossas, para o utilizador confirmar:** a lista, os limiares, a penalização de 10 e os 25% de nascimentos.
+- **Decisões nossas, para o utilizador confirmar:** a lista, os limiares, a penalização de 10 e os 60% de nascimentos.
+
+### D59 — O Médio volta a exigir boas decisões (tarefa 21.7)
+
+- **Pedido do utilizador:** com as exigências, quase não havia colapsos em Médio. Alvo acordado: jogador Médio com 15 a 25% de colapsos em Médio, Perito até 10%, Difícil como estava.
+- **Medido** (Médio, 90 aldeias por jogador, 12 anos, comida perecível, sem desastres; colapsos Perito / Médio):
+
+  | Configuração | Colapsos |
+  |---|---|
+  | Como estava (consumo 120%, nascimentos 25%) | 7% / 7% |
+  | Consumo 130% | 22% / 34% |
+  | Sem a regra dos nascimentos | 7% / 29% |
+  | Nascimentos 60% (**escolhido**) | 8% / 16% |
+  | Nascimentos 75% | 8% / 14% |
+
+- **Causa:** a regra dos nascimentos com 25% protegia quem ignorava as exigências: a aldeia descontente crescia menos e passava menos fome. O consumo de comida não mudou.
+- **Três níveis depois** (`DifficultyBalanceTests`, 30 aldeias; habitantes e colapsos, Perito / Médio): Fácil 132 e 3% / 68 e 3%; Médio 121 e 7% / 60 e 13%; Difícil 61 e 43% / 42 e 50% (o jogador Médio em Difícil subiu de 37% para 50%, dentro dos limites do teste).
 
 ## 4. Orçamentos de desempenho
 
