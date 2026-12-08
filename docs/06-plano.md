@@ -477,6 +477,19 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 21.8 | **S+J** Árvore de competências: fichas pelo crescimento, dois ramos, 34 bónus, gravação v36 (D60) | `SkillTreeTests`; passeio com a árvore · **feito**; baralhada em cada jogo novo (v37) |
 | 21.9 | **S+J** Pares de competências com bónus extra; Médio com consumo a 125% (D61) | `SkillTreeTests`; 90 aldeias por jogador · **feito** |
 
+### Fase 22 — Windows (ramo à parte, ainda não fundido no `main`)
+
+Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação continua a fazer-se no Mac.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 22.1 | Fins de linha fixos no repositório (`.gitattributes`) | `git ls-files --eol` sem alterações aos ficheiros atuais |
+| 22.2 | **S** Nomes de gravações válidos nos dois sistemas | Testes de `SaveStore` |
+| 22.3 | **J** Tipo de letra do texto em Windows (Segoe UI) | `LanguageTests`; no Mac nada muda |
+| 22.4 | **S** Impressão digital da simulação, para comparar ARM64 e x64 (`Sim.Bench --fingerprint`) | Mesma saída em duas corridas; comparar com x64 |
+| 22.5 | **J** Preset de exportação Windows x86_64 e `tools/export-windows.sh` | `Banished2.exe` com `.pck` e pasta de dados; a exportação macOS continua a funcionar |
+| 22.6 | Documentação: como compilar e jogar em Windows (doc 10, D62) | Revisão |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
