@@ -1,0 +1,8 @@
+# The same line endings on every system. Without this, Git for Windows rewrites
+# text files with CRLF on checkout, including the shell scripts run by macOS.
+* text=auto eol=lf
+
+# Never touch these bytes: reference saves (verified by hash) and generated meshes.
+*.b2save binary
+*.mdl binary
+*.png binary
