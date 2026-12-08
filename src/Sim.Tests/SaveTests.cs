@@ -204,6 +204,31 @@ public class SaveStoreTests : IDisposable
         Assert.NotNull(entry.Error);
     }
 
+    [Theory]
+    [InlineData("Vila: \"Nova\" <1>?*|", "Vila_ _Nova_ _1____")]
+    [InlineData("a\\b/c.d\te", "a_b_c_d_e")]
+    [InlineData("con", "con_")]
+    [InlineData("LPT9", "LPT9_")]
+    [InlineData("Com", "Com")]
+    [InlineData("Constança", "Constança")]
+    [InlineData("   ", "jogo")]
+    public void NamesSuitWindowsOnEverySystem(string village, string file) =>
+        Assert.Equal(file, SaveStore.Sanitize(village));
+
+    [Fact]
+    public void AFileNamedByHandStillLoadsAndDeletes()
+    {
+        var store = new SaveStore(_directory);
+        Simulation simulation = TestWorld.NewSimulation(seed: 63);
+        store.Write(SaveGame.Capture(simulation), "copia");
+        File.Move(store.PathFor("copia"), Path.Combine(_directory, "copia.do.mac" + SaveStore.Extension));
+
+        string listed = Assert.Single(store.List()).Name;
+        Assert.Equal(simulation.ComputeStateHash(), store.Load(listed, TestWorld.Data).ComputeStateHash());
+        store.Delete(listed);
+        Assert.Empty(store.List());
+    }
+
     [Fact]
     public void OverwritingKeepsOnlyTheNewestVersion()
     {
