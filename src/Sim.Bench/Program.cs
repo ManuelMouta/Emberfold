@@ -11,11 +11,18 @@ using Banished2.Sim.World;
 //
 //   dotnet run -c Release --project src/Sim.Bench            print measurements
 //   dotnet run -c Release --project src/Sim.Bench -- --check also fail if a budget is exceeded
+//   dotnet run -c Release --project src/Sim.Bench -- --fingerprint   state hashes to compare computers
 //
 // The budgets are the performance contract of the project (docs/05-arquitetura.md).
 // Raise one only on purpose, and write down why.
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+
+if (args.Contains("--fingerprint"))
+{
+    Banished2.Sim.Bench.Fingerprint.Print(GameData.LoadFromDirectory(DataLocator.FindDataDirectory()));
+    return 0;
+}
 
 bool check = args.Contains("--check");
 ulong seed = 12345;
