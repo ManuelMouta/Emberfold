@@ -734,6 +734,10 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Com desastres e em clima rigoroso** (medições da D46 repetidas): dentro da margem de erro de 40 a 60 aldeias; as escolhas da D46 mantêm-se.
 - **Contrato:** saem duas verificações que, nos grupos de 30 aldeias, não se mantêm sempre (o jogador médio colapsar no Fácil não mais que no Médio, e colapsar pelo menos 3% no Médio): nas sementes do teste o Médio deu 0%. Três testes mudam de semente.
 
+### D49 — Gravações antigas detetam danos (tarefa 20.1)
+
+- **F-021:** o hash do estado só se confere na versão atual, e uma troca de byte no corpo de uma gravação antiga carregava um jogo diferente (49 em 300 na v31). O zlib guarda no fim do corpo a sua própria soma (Adler-32), mas só a confere quem lê até ao fim; o carregamento parava antes. Agora lê até ao fim e exige que nada sobre: a soma confere-se em todas as versões, também nas gravações que já existem. Sem formato novo.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

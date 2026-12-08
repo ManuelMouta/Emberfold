@@ -33,7 +33,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); a damaged body is still caught by
-/// zlib or by the reader (tested on the v12 reference file).
+/// zlib's own checksum, read to the end on every load (F-021, tested on the v12 and v31 reference files).
 /// Every supported version has a reference file checked by the compatibility tests.
 /// </para>
 /// <para>
@@ -279,6 +279,14 @@ public static class SaveGame
             }
 
             grid.GetLayers().ReadFrom(zlib);
+
+            // Reading on to the end makes zlib check the body's own checksum (Adler-32),
+            // which catches damage in every version, also those whose hash is not checked.
+            if (zlib.ReadByte() != -1)
+            {
+                throw new InvalidDataException("The save file has data after the end of the game.");
+            }
+
             grid.RecountRoads();
             simulation.Fish.Initialize(grid, fill: version < 9);
             grid.MarkAllChanged();

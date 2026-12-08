@@ -447,6 +447,8 @@ Em 100 de 144 aldeias, uma doca, taberna ou outro local ficou 12 meses ou mais c
 
 Num ficheiro v31, 633 de 2000 trocas de um byte carregam sem erro com um estado diferente. O `SaveGame` explica porquê (o hash só se verifica na versão atual). Correção possível: guardar um CRC do corpo a partir de agora.
 
+**Corrigido na tarefa 20.1** (doc 05, D49): o carregamento lê o corpo até ao fim e o zlib confere a sua soma, em todas as versões.
+
 ### F-022 · limitação · baixa · O tamanho da janela não se pode escolher no passeio
 
 `--window` só funciona com `--bench`; a janela abre sempre maximizada (`window/size/mode=2`), mesmo com `--resolution`. As capturas do passeio são sempre 1920×1018.

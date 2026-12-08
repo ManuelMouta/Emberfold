@@ -58,6 +58,47 @@ public sealed class CampaignBugTests : IDisposable
         }
     }
 
+    /// <summary>F-021: an old save has no hash check; a wrong byte in its body loaded a different game.</summary>
+    [Theory]
+    [InlineData("v12.b2save")]
+    [InlineData("v31.b2save")]
+    public void AWrongByteInAnOldSaveNeverLoadsADifferentGame(string file)
+    {
+        byte[] bytes = File.ReadAllBytes(Path.Combine(CompatibilityTests.SavesDirectory(), file));
+        ulong expected = SaveGame.Load(new MemoryStream(bytes), TestWorld.Data).ComputeStateHash();
+        int body = HeaderLength(bytes);
+        int changed = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            byte[] damaged = (byte[])bytes.Clone();
+            int at = body + (int)((i * 7919L) % (bytes.Length - body));
+            damaged[at] ^= (byte)(1 << (i % 8));
+            try
+            {
+                changed += SaveGame.Load(new MemoryStream(damaged), TestWorld.Data).ComputeStateHash() != expected ? 1 : 0;
+            }
+            catch (InvalidDataException)
+            {
+            }
+        }
+
+        Assert.Equal(0, changed);
+    }
+
+    /// <summary>Where the compressed body starts: after magic, version, hash and the summary.</summary>
+    private static int HeaderLength(byte[] bytes)
+    {
+        using var reader = new BinaryReader(new MemoryStream(bytes));
+        reader.ReadBytes(16);
+        reader.ReadString();
+        reader.ReadInt32();
+        reader.ReadInt32();
+        reader.ReadString();
+        reader.ReadString();
+        reader.ReadUInt64();
+        return (int)reader.BaseStream.Position;
+    }
+
     private static NewGameParams Game(string village, ulong seed = 33, string difficulty = "hard") =>
         TestWorld.Params(seed) with { VillageName = village, DifficultyId = difficulty };
 

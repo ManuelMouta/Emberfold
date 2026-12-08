@@ -72,7 +72,7 @@ public class CompatibilityTests
     }
 
     /// <summary>The source folder (not the build output), so new reference files land in the repository.</summary>
-    private static string SavesDirectory()
+    internal static string SavesDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)

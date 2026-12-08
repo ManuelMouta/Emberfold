@@ -449,6 +449,17 @@ Pedido do utilizador: tratar dos erros identificados nos testes (a versão conti
 
 Fase 19 concluída. Por decidir: a conquista "Lavrador" (F-012), limites de produção (F-015), pousio automático e desgaste do solo (F-002).
 
+### Fase 20 — Decisões pendentes da campanha
+
+Pedido do utilizador: "Lavrador" mais exigente, pousio automático, melhorar a arte e resolver as gravações antigas.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 20.1 | **S** Gravações antigas detetam danos (F-021) | `CampaignBugTests` com as referências v12 e v31; `CompatibilityTests` |
+| 20.2 | **S** "Lavrador": cultivar tudo ao mesmo tempo (F-012) | `AchievementTests` |
+| 20.3 | **S** Pousio automático por campo (F-002 c) | Testes de cenário, repetição do comando, determinismo e gravação v33 |
+| 20.4 | **J** Arte: relevo das montanhas e foz do rio (F-023) | Capturas de `tools/bench-render.sh` e `tools/art-shots.sh` |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
