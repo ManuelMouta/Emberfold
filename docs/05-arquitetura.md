@@ -1058,3 +1058,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
 | 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
 | 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
+| 2026-12-08 | Fase 22: o jogo passa a exportar também para Windows (D62). Substitui o "só para Mac" de D41 e D54. |

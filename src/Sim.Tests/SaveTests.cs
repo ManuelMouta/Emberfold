@@ -229,6 +229,24 @@ public class SaveStoreTests : IDisposable
         Assert.Empty(store.List());
     }
 
+    [Theory]
+    [InlineData("Vila: Nova")]
+    [InlineData("Vila: Nova-2")]
+    public void AGameSavedUnderItsOldNameKeepsThatFile(string oldName)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // such a file name never existed there
+        }
+
+        var store = new SaveStore(_directory);
+        var parameters = new NewGameParams(new World.MapGenParams(64, 128, 128), "fair", "hard", "Vila: Nova");
+        store.Write(SaveGame.Capture(Simulation.CreateNew(TestWorld.Data, parameters)), "x");
+        File.Move(store.PathFor("x"), Path.Combine(_directory, oldName + SaveStore.Extension));
+
+        Assert.Equal(oldName, store.NameFor(parameters));
+    }
+
     [Fact]
     public void OverwritingKeepsOnlyTheNewestVersion()
     {

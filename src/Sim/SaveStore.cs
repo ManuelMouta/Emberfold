@@ -80,6 +80,7 @@ public sealed class SaveStore
     {
         ArgumentNullException.ThrowIfNull(game);
         string wanted = Sanitize(game.VillageName);
+        string before = NameBeforeWindowsRules(game.VillageName);
         string? free = null;
 
         // The game's own file may have a number even after the plain name was freed.
@@ -89,6 +90,13 @@ public sealed class SaveStore
             if (string.Equals(name, AutosaveName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
+            }
+
+            // A game saved before names had to suit Windows keeps its file.
+            string old = number == 1 ? before : $"{before}-{number}";
+            if (old != name && File.Exists(System.IO.Path.Combine(Directory, old + Extension)) && Holds(old, game))
+            {
+                return old;
             }
 
             if (!Exists(name))
@@ -162,6 +170,14 @@ public sealed class SaveStore
         }
 
         return IsDeviceName(result) ? result + "_" : result;
+    }
+
+    /// <summary>The file name of version 1.0.0, which only replaced what this system refuses.</summary>
+    private static string NameBeforeWindowsRules(string name)
+    {
+        char[] invalid = System.IO.Path.GetInvalidFileNameChars();
+        string result = new(name.Trim().Select(c => invalid.Contains(c) || c == '.' ? '_' : c).ToArray());
+        return result.Length == 0 ? "jogo" : result;
     }
 
     /// <summary>CON, NUL, COM1 and the like are devices to Windows, even with an extension.</summary>
