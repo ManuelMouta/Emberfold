@@ -567,7 +567,7 @@
   "trade.orderKind": "Kind",
   "trade.orderItem": "Item",
   "trade.orderAmount": "Amount",
-  "trade.orderCurrent": "Order for the next visit: {0} {1}.",
+  "trade.orderCurrent": "Order for the next visit: {1} ×{0}.",
   "trade.orderNone": "No order for the next visit.",
   "trade.orderPrice": "{0} each, with a {1}% surcharge: {2} in total.",
   "trade.orderNote": "The order comes with this post's next merchant, at a higher price.",

@@ -731,6 +731,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Comida presa (F-020):** os trabalhadores livres levam para o armazém a comida de locais sem trabalhadores e a comida e a lenha de casas sem moradores. As outras matérias ficam onde estão: são com o que o local vai trabalhar.
 - **Mortes de frio com lenha (F-014):** sem alteração. Com o código atual, 61% das mortes de frio são sem lenha em lado nenhum e 33% de gente sem casa (consequências de jogo); só 5% acontecem com lenha em armazém e casa, contra 15–37% antes da tarefa 18.1.
 - **Equilíbrio** (180 aldeias por caso, 12 anos, sem desastres), colapso antes → depois: perito 1/5/35% → 1/8/32%; jogador médio 2/11/39% → 2/11/41%. Dentro do ruído.
+- **Com desastres e em clima rigoroso** (medições da D46 repetidas): dentro da margem de erro de 40 a 60 aldeias; as escolhas da D46 mantêm-se.
 - **Contrato:** saem duas verificações que, nos grupos de 30 aldeias, não se mantêm sempre (o jogador médio colapsar no Fácil não mais que no Médio, e colapsar pelo menos 3% no Médio): nas sementes do teste o Médio deu 0%. Três testes mudam de semente.
 
 ## 4. Orçamentos de desempenho

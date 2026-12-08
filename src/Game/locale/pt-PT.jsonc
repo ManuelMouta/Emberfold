@@ -567,7 +567,7 @@
   "trade.orderKind": "Tipo",
   "trade.orderItem": "Item",
   "trade.orderAmount": "Quantidade",
-  "trade.orderCurrent": "Encomenda para a próxima visita: {0} {1}.",
+  "trade.orderCurrent": "Encomenda para a próxima visita: {1} ×{0}.",
   "trade.orderNone": "Sem encomenda para a próxima visita.",
   "trade.orderPrice": "{0} cada, com acréscimo de {1}%: {2} no total.",
   "trade.orderNote": "A encomenda chega com o próximo mercador deste posto, a um preço mais alto.",
