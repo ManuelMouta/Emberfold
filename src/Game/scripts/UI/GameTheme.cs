@@ -41,13 +41,12 @@ public static class GameTheme
     public static Theme Theme => _theme ??= Build();
 
     /// <summary>
-    /// Text everywhere: Avenir Next, a clean humanist sans that ships with macOS (the game
-    /// is for the Mac only), regular weight. The names after it
-    /// are what is used if it is not there.
+    /// Text everywhere: San Francisco, read from its macOS system file, with Avenir Next
+    /// or Helvetica Neue if it is not there. Windows has none of these and uses Segoe UI.
     /// </summary>
-    public static Font BodyFont => _body ??= VariableSystemFont("/System/Library/Fonts/SFNS.ttf", 450) ?? SystemFont(["Avenir Next", "Helvetica Neue"], 400); // font names and a system file, not texts
+    public static Font BodyFont => _body ??= VariableSystemFont("/System/Library/Fonts/SFNS.ttf", 450) ?? SystemFont(["Avenir Next", "Helvetica Neue", "Segoe UI"], 400); // font names and a system file, not texts
 
-    /// <summary>Titles and headings: Iowan Old Style bold, a warm serif in keeping with the game's look.</summary>
+    /// <summary>Titles and headings: Iowan Old Style bold (Georgia on Windows), a warm serif in keeping with the game's look.</summary>
     public static Font HeadingFont => _heading ??= SystemFont(["Iowan Old Style", "New York", "Georgia"], 700); // font names, not texts
 
     /// <summary>The name of the game on the main menu: the heading font, a little spaced out.</summary>
