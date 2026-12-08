@@ -1842,8 +1842,37 @@ public sealed record SkillNodeDef
     public int ParentIndex { get; internal set; } = -1;
 }
 
+/// <summary>Two skills that pay more together (task 21.9): with both, an extra bonus.</summary>
+public sealed record SkillComboDef
+{
+    public required string First { get; init; }
+
+    public required string Second { get; init; }
+
+    public required SkillEffect Effect { get; init; }
+
+    public required int Amount { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    /// <summary>The extra bonus, in words.</summary>
+    public required string Text { get; init; }
+
+    public required string TextEn { get; init; }
+
+    [JsonIgnore]
+    public int FirstIndex { get; internal set; } = -1;
+
+    [JsonIgnore]
+    public int SecondIndex { get; internal set; } = -1;
+}
+
 public sealed record SkillTreeConfig
 {
+    public SkillComboDef[] Combos { get; set; } = [];
+
     public int PeoplePerToken { get; set; } = 8;
 
     public SkillNodeDef[] Nodes { get; set; } = [];

@@ -29,7 +29,7 @@
     },
     {
       "id": "medium", "name": "Médio", "nameEn": "Medium", "families": 5, "children": 5,
-      "appetitePercent": 120, "outbreakPercent": 150, "disasterPercent": 50, "unlockPercent": 100, "demandPercent": 100,
+      "appetitePercent": 125, "outbreakPercent": 150, "disasterPercent": 50, "unlockPercent": 100, "demandPercent": 100,
       "description": "Pede boas decisões. Poucos recursos e só um armazém; as pessoas comem mais e há mais doenças, por isso é preciso gerir a comida, a lenha e a saúde.",
       "descriptionEn": "Takes good decisions. Few resources and only a barn; people eat more and illness is more common, so food, firewood and health need managing.",
       "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20, "hide_coat": 30 },

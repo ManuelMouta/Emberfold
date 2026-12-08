@@ -872,6 +872,14 @@ Também: o Escape fecha a janela de comércio.
 - **Interface:** botão "Competências" (com as fichas livres) e aviso ao ganhar ficha. A janela (pedido do utilizador: "design mais bonito") tem um separador por ramo, com a árvore em cartões ligados por linhas (douradas no que já tens) numa área que desliza. Cada cartão tem nome próprio, ícone, efeito curto, custo e um "i". Um cabeçalho mostra as fichas livres, gastas e ganhas, com uma barra até à próxima, e um painel lateral os pormenores (descrição, efeito, estado, botão de compra; o ramo inicial pede confirmação). Os 34 ícones são desenhados em código (`UI/SkillIcon.cs`); nomes e descrições estão nos dados, nas duas línguas.
 - **Efeito no equilíbrio** (Médio, 90 aldeias por jogador, o jogador automático a comprar um caminho; colapsos Perito / Médio): sem árvore 8% / 16%; ramo A, lavoura e gado, 3% / 8%; ramo B, pedra e forja, 7% / 14%. Eram caminhos fixos da árvore original. Com a árvore, o Médio fica abaixo do alvo de colapsos da D59 (sem árvore 16%). Os testes de equilíbrio não usam a árvore.
 
+### D61 — Pares de competências e Médio um pouco mais difícil (tarefa 21.9)
+
+- **Pedido do utilizador:** combinações que beneficiem mais do que outras a partir do mesmo ponto, para o jogador ter de analisar a árvore; e dificultar o Médio, com o jogador básico a perder mais 5 a 10 pontos de aldeias e o perito metade disso.
+- **Pares** (`config.jsonc`, `skillTree.combos`): 5 por ramo; com as duas competências, um bónus extra. São entre competências, não entre lugares, por isso a árvore baralhada junta-os no mesmo caminho nuns jogos e em caminhos diferentes noutros (em pelo menos 7 de 10 jogos há caminhos com mais pares que outros). Sem estado novo: o bónus calcula-se dos nós comprados.
+- **Interface:** o painel de pormenores diz o par, o bónus e se o parceiro está no mesmo caminho; o parceiro fica contornado a verde; o cabeçalho conta os pares ativos.
+- **Médio:** consumo de comida de 120% para 125%. Medido (90 aldeias por jogador, árvore com pares, metade em cada ramo; colapsos Perito / Médio): 120% 6% / 9%; 123% 6% / 11%; **125% 7% / 17%**; 127% 10% / 26%. O básico sobe 8 pontos; o perito só 1, abaixo do pedido, porque nenhum valor acerta nos dois.
+- **Três níveis sem árvore** (`DifficultyBalanceTests`, 30 aldeias; Perito / Médio): Fácil 3% / 3%; Médio 3% / 20%; Difícil 43% / 50%.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -890,7 +898,7 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Gravar: cópia no fio do jogo | 0,1 ms | 2 ms |
 | Gravar: escrita em segundo plano | 24 ms (1,1 MB) | 100 ms (2 MB) |
 | Carregar jogo | 3,8 ms | 100 ms |
-| Carregar dados (a frio, com compilação) | 101 ms | 120 ms (era 100 até à tarefa 14.3) |
+| Carregar dados (a frio, com compilação) | 124 ms | 150 ms (era 100 até à tarefa 14.3 e 120 até à 21.9) |
 | Mapa de conectividade | 1,8 ms | 20 ms |
 | Caminho curto (até 60 células), médio | 67 µs | 150 µs |
 | Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
@@ -1024,6 +1032,7 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 14.1: tamanhos de mapa, lagos, afluentes, posto só em água larga, ponto de partida com floresta, limites dos testes do bot revistos (D31). Gerar o mapa grande: 39 ms. |
 | 2026-12-07 | Tarefa 14.2: segunda passagem de arte e som: funil do tornado, chamas e fumo, pastos doentes, sons de fogo, tornado e alarme (D32). O `--size` do bench passa a `--window`. |
 | 2026-12-07 | Tarefa 14.3: conquistas, 26 objetivos opcionais do original, verificação mensal, gravação v30 (estado das conquistas), janela, perfil do jogador, aviso e registo (D33). |
+| 2026-12-08 | Orçamento de "Carregar dados" sobe de 120 para 150 ms: as exigências, a árvore de competências e os pares em `config.jsonc` (com os seus tipos novos no leitor de JSON) puseram a carga a frio em 120 a 128 ms (antes 107 a 118). Só acontece uma vez, ao abrir o jogo. |
 | 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |
 | 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |
 | 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |

@@ -475,6 +475,7 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 21.6 | **S+J** Exigências que crescem com a população e menos nascimentos com descontentamento; janela "Exigências" (D58) | `DemandTests`; 60 aldeias antes e depois · **feito** |
 | 21.7 | **S** Afinar o Médio: jogador médio com 15 a 25% de colapsos, perito até 10% (D59) | 90 aldeias por jogador; `DifficultyBalanceTests` · **feito** |
 | 21.8 | **S+J** Árvore de competências: fichas pelo crescimento, dois ramos, 34 bónus, gravação v36 (D60) | `SkillTreeTests`; passeio com a árvore · **feito**; baralhada em cada jogo novo (v37) |
+| 21.9 | **S+J** Pares de competências com bónus extra; Médio com consumo a 125% (D61) | `SkillTreeTests`; 90 aldeias por jogador · **feito** |
 
 ---
 

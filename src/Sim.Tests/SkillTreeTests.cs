@@ -358,6 +358,74 @@ public class SkillTreeTests
     }
 
     [Fact]
+    public void APairPaysExtraOnlyWithBothSkills()
+    {
+        Simulation simulation = Scenario.Flat();
+        SkillTree tree = simulation.SkillTree;
+        SkillComboDef combo = tree.Combo(0); // good seed + preserves
+        tree.Grant(combo.FirstIndex);
+        Assert.False(tree.ComboActive(0));
+        int alone = tree.Of(combo.Effect);
+
+        tree.Grant(combo.SecondIndex);
+
+        Assert.True(tree.ComboActive(0));
+        int second = tree.Content(combo.SecondIndex).Effect == combo.Effect ? tree.Content(combo.SecondIndex).Amount : 0;
+        Assert.Equal(alone + second + combo.Amount, tree.Of(combo.Effect));
+    }
+
+    [Fact]
+    public void EveryPairIsWithinOneRootAndBothRootsHaveAsMany()
+    {
+        Simulation simulation = Scenario.Flat();
+        SkillTree tree = simulation.SkillTree;
+        var perRoot = new Dictionary<int, int>();
+        for (int c = 0; c < tree.ComboCount; c++)
+        {
+            SkillComboDef combo = tree.Combo(c);
+            int root = tree.RootOf(combo.FirstIndex);
+            Assert.Equal(root, tree.RootOf(combo.SecondIndex));
+            perRoot[root] = perRoot.GetValueOrDefault(root) + 1;
+        }
+
+        Assert.Equal(2, perRoot.Count);
+        Assert.Single(perRoot.Values.Distinct());
+    }
+
+    /// <summary>The point of the pairs: from the same start, some paths of a game hold more of them than others.</summary>
+    [Fact]
+    public void SomePathsArePaidBetterThanOthers()
+    {
+        int gamesWithADifference = 0;
+        for (ulong seed = 90; seed < 100; seed++)
+        {
+            SkillTree tree = Game(seed).SkillTree;
+            var pairsPerPath = new List<int>();
+            for (int leaf = 0; leaf < tree.Count; leaf++)
+            {
+                if (tree.Node(leaf).Level != 6 || tree.RootOf(leaf) != 0)
+                {
+                    continue;
+                }
+
+                int pairs = 0;
+                for (int c = 0; c < tree.ComboCount; c++)
+                {
+                    int first = tree.PlaceOf(tree.Combo(c).FirstIndex);
+                    int second = tree.PlaceOf(tree.Combo(c).SecondIndex);
+                    pairs += tree.RootOf(first) == 0 && tree.OnOnePath(first, leaf) && tree.OnOnePath(second, leaf) ? 1 : 0;
+                }
+
+                pairsPerPath.Add(pairs);
+            }
+
+            gamesWithADifference += pairsPerPath.Max() > pairsPerPath.Min() ? 1 : 0;
+        }
+
+        Assert.True(gamesWithADifference >= 7, $"{gamesWithADifference} of 10 games");
+    }
+
+    [Fact]
     public void AnOldSaveEarnsTokensForTheGrowthItAlreadyHas()
     {
         using FileStream stream = File.OpenRead(Path.Combine(CompatibilityTests.SavesDirectory(), "v35.b2save"));

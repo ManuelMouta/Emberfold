@@ -377,6 +377,12 @@ public partial class UiTour
         await Frames(10);
         Check(session.Hud.Skills.BuyButton.IsVisibleInTree(), "the i shows the details of a skill");
         await Shot("competencias-pormenor");
+        int paired = sim.SkillTree.PlaceOf(sim.SkillTree.Combo(0).FirstIndex);
+        await Mouse.Click(session.Hud.Skills.InfoButton(paired));
+        await Frames(10);
+        await Shot("competencias-par");
+        await Mouse.Click(session.Hud.Skills.InfoButton(0));
+        await Frames(10);
         if (sim.SkillTree.TokensFree > 0)
         {
             await Mouse.Click(session.Hud.Skills.BuyButton);

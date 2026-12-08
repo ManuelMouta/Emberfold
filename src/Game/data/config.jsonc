@@ -502,6 +502,20 @@
       { "id": "b4b", "parent": "b3c", "level": 4, "cost": 2, "effect": "Ale", "amount": 50, "skill": "Mestre cervejeiro", "skillEn": "Master brewer", "icon": "Mug", "description": "Cada fornada de cerveja rende mais 50%.", "descriptionEn": "Each batch of ale yields 50% more.", "name": "A cerveja rende +50%", "nameEn": "Brewing yields +50%" },
       { "id": "b5b", "parent": "b4b", "level": 5, "cost": 3, "effect": "Contentment", "amount": 30, "skill": "Gente contente", "skillEn": "Content folk", "icon": "Smile", "description": "As exigências por cumprir pesam menos 30%.", "descriptionEn": "Unmet demands weigh 30% less.", "name": "As exigências pesam menos", "nameEn": "Unmet demands weigh less" },
       { "id": "b6b", "parent": "b5b", "level": 6, "cost": 3, "effect": "Births", "amount": 25, "skill": "Casa cheia", "skillEn": "Full house", "icon": "Cradle", "description": "Nascem mais 25% de crianças.", "descriptionEn": "25% more children are born.", "name": "Nascimentos +25%", "nameEn": "Births +25%" }
+    ],
+    // Pairs that pay more together: with both skills (wherever this game put them), the
+    // extra "amount" is added to "effect". Both are in the same root, at different levels.
+    "combos": [
+      { "first": "a2l", "second": "a4c", "effect": "FieldYield", "amount": 10, "name": "Despensa cheia", "nameEn": "Full larder", "text": "campos rendem mais 10%", "textEn": "fields yield another 10%" },
+      { "first": "a2f", "second": "a4t", "effect": "ForageHunt", "amount": 10, "name": "Peles da caça", "nameEn": "Hunters' pelts", "text": "recoletores e caçadores trazem mais 10%", "textEn": "gatherers and hunters bring another 10%" },
+      { "first": "a3l", "second": "a5g", "effect": "PastureYield", "amount": 15, "name": "Estrume e pasto", "nameEn": "Muck and pasture", "text": "pastos dão mais 15%", "textEn": "pastures give another 15%" },
+      { "first": "a3f", "second": "a6h", "effect": "Firewood", "amount": 17, "name": "Mata gerida", "nameEn": "Managed woods", "text": "cada toro dá ainda mais lenha (+17%)", "textEn": "each log makes even more firewood (+17%)" },
+      { "first": "a4g", "second": "a6g", "effect": "Appetite", "amount": 5, "name": "Fumeiro", "nameEn": "Smokehouse", "text": "come-se menos 5% ainda", "textEn": "people eat another 5% less" },
+      { "first": "b2p", "second": "b4f", "effect": "Smithing", "amount": 15, "name": "Ferro em brasa", "nameEn": "Hot iron", "text": "ferreiro mais 15% rápido", "textEn": "blacksmith another 15% faster" },
+      { "first": "b2c", "second": "b5o", "effect": "BuildSpeed", "amount": 15, "name": "Estaleiro arrumado", "nameEn": "Tidy yard", "text": "construção mais 15% rápida", "textEn": "building another 15% faster" },
+      { "first": "b3p", "second": "b6f", "effect": "Digging", "amount": 15, "name": "Mestres da rocha", "nameEn": "Masters of stone", "text": "pedreira e mina mais 15% rápidas", "textEn": "quarry and mine another 15% faster" },
+      { "first": "b3c", "second": "b5b", "effect": "WorkSpeed", "amount": 5, "name": "Aldeia instruída", "nameEn": "Learned village", "text": "todos trabalham mais 5% depressa", "textEn": "everyone works another 5% faster" },
+      { "first": "b4b", "second": "b6b", "effect": "Contentment", "amount": 15, "name": "Serão na taberna", "nameEn": "Evenings at the tavern", "text": "as exigências pesam ainda menos (-15%)", "textEn": "unmet demands weigh even less (-15%)" }
     ]
   },
   "demands": {

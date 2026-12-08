@@ -57,6 +57,32 @@ public sealed class SkillTree
         _peak = startingPeople;
     }
 
+    public int ComboCount => _config.Combos.Length;
+
+    public SkillComboDef Combo(int combo) => _config.Combos[combo];
+
+    /// <summary>The skill held at a place, as an index of the data.</summary>
+    public int SkillAt(int node) => _content[node];
+
+    /// <summary>The place holding a skill in this game (the skill as an index of the data).</summary>
+    public int PlaceOf(int skill) => Array.IndexOf(_content, skill);
+
+    public bool ComboActive(int combo) =>
+        _owned[PlaceOf(_config.Combos[combo].FirstIndex)] && _owned[PlaceOf(_config.Combos[combo].SecondIndex)];
+
+    /// <summary>Whether one place is above the other on the same path (so one path buys both).</summary>
+    public bool OnOnePath(int first, int second)
+    {
+        int low = _config.Nodes[first].Level > _config.Nodes[second].Level ? first : second;
+        int high = low == first ? second : first;
+        while (low >= 0 && low != high)
+        {
+            low = _config.Nodes[low].ParentIndex;
+        }
+
+        return low == high;
+    }
+
     /// <summary>The skill a place in the tree holds in this game (its effect, amount, name and icon).</summary>
     public SkillNodeDef Content(int node) => _config.Nodes[_content[node]];
 
@@ -279,6 +305,14 @@ public sealed class SkillTree
             {
                 SkillNodeDef skill = Content(i);
                 _bonus[(int)skill.Effect] += skill.Amount;
+            }
+        }
+
+        for (int c = 0; c < _config.Combos.Length; c++)
+        {
+            if (ComboActive(c))
+            {
+                _bonus[(int)_config.Combos[c].Effect] += _config.Combos[c].Amount;
             }
         }
     }

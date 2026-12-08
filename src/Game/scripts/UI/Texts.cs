@@ -177,6 +177,16 @@ public static partial class Texts
 
     public static string SkillsInfo => Lang.T("skills.info");
 
+    public static string SkillsPairsActive(int pairs) => Lang.F("skills.pairsActive", pairs);
+
+    public static string SkillsPair(string name, string partner, string bonus, string where) => Lang.F("skills.pair", name, partner, bonus, where);
+
+    public static string SkillsPairOn => Lang.T("skills.pairOn");
+
+    public static string SkillsPairSamePath => Lang.T("skills.pairSamePath");
+
+    public static string SkillsPairOtherPath => Lang.T("skills.pairOtherPath");
+
     public static string SkillsConfirm => Lang.T("skills.confirm");
 
     public static string SkillsReason(Sim.Progress.SkillBuyResult reason) => reason switch

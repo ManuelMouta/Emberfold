@@ -14,9 +14,9 @@ namespace Banished2.Game.UI;
 public sealed class SkillTreePanel
 {
     private const int CardWidth = 204;
-    private const int CardHeight = 78;
+    private const int CardHeight = 92; // three lines of effect: nothing cut in either language
     private const int ColumnWidth = 218;
-    private const int RowHeight = 104;
+    private const int RowHeight = 116;
     private const int DetailsWidth = 290;
 
     private readonly Simulation _simulation;
@@ -39,6 +39,7 @@ public sealed class SkillTreePanel
     private readonly Label _detailText;
     private readonly Label _detailEffect;
     private readonly Label _detailState;
+    private readonly Label _detailPairs;
     private readonly Button _buy;
     private readonly Control _detail;
     private readonly Label _detailEmpty;
@@ -81,9 +82,10 @@ public sealed class SkillTreePanel
         _detailText = Wrapped(GameTheme.SmallFontSize + 1, GameTheme.Text);
         _detailEffect = Wrapped(GameTheme.SmallFontSize, GameTheme.Good);
         _detailState = Wrapped(GameTheme.SmallFontSize, GameTheme.TextDim);
+        _detailPairs = Wrapped(GameTheme.SmallFontSize, GameTheme.Good);
         _buy = Ui.Button(string.Empty, Buy, 0);
         _buy.FocusMode = Control.FocusModeEnum.None;
-        _detail = Ui.VBox(8, Centre(_detailIcon), _detailTitle, _detailLevel, new HSeparator(), _detailText, _detailEffect, _detailState, Ui.Spacer(4, expand: true), _buy);
+        _detail = Ui.VBox(8, Centre(_detailIcon), _detailTitle, _detailLevel, new HSeparator(), _detailText, _detailEffect, _detailPairs, _detailState, Ui.Spacer(4, expand: true), _buy);
         _detailEmpty = Wrapped(GameTheme.SmallFontSize, GameTheme.TextDim);
         _detailEmpty.Text = Texts.SkillsPick;
         PanelContainer details = Ui.Panel(Ui.VBox(0, _detail, _detailEmpty), DetailsStyle());
@@ -199,7 +201,7 @@ public sealed class SkillTreePanel
     {
         SkillNodeDef def = _simulation.SkillTree.Content(node); // this game's skill at this place
         _icons[node] = new SkillIcon(40);
-        _titles[node] = Ui.Label(Lang.Skill(def), GameTheme.SmallFontSize + 1);
+        _titles[node] = Ui.Label(Lang.Skill(def), GameTheme.SmallFontSize);
         _titles[node].TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _titles[node].SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _titles[node].CustomMinimumSize = new Vector2(CardWidth - 104, 0);
@@ -207,7 +209,7 @@ public sealed class SkillTreePanel
         _effects[node].AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _effects[node].SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _effects[node].CustomMinimumSize = new Vector2(CardWidth - 104, 0);
-        _effects[node].MaxLinesVisible = 2;
+        _effects[node].MaxLinesVisible = 3;
         _costs[node] = Ui.Label(string.Empty, GameTheme.SmallFontSize - 2, GameTheme.Accent);
         _info[node] = Ui.Button("i", () => Select(node), 22);
         _info[node].CustomMinimumSize = new Vector2(22, 22);
@@ -307,7 +309,13 @@ public sealed class SkillTreePanel
         int people = _simulation.Villagers.Store.Slots.Count;
         int next = tree.PeopleForNextToken;
         int previous = next - tree.PeoplePerToken;
-        _tokens.Text = Texts.SkillsTokens(tree.TokensFree, tree.TokensSpent, tree.TokensEarned);
+        int pairs = 0;
+        for (int c = 0; c < tree.ComboCount; c++)
+        {
+            pairs += tree.ComboActive(c) ? 1 : 0;
+        }
+
+        _tokens.Text = Texts.SkillsTokens(tree.TokensFree, tree.TokensSpent, tree.TokensEarned) + " · " + Texts.SkillsPairsActive(pairs);
         _next.Text = Texts.SkillsNext(next, people);
         _progress.MaxValue = tree.PeoplePerToken;
         _progress.Value = Math.Clamp(Math.Max(people, previous) - previous, 0, tree.PeoplePerToken);
@@ -354,10 +362,11 @@ public sealed class SkillTreePanel
         bool open = state == SkillBuyResult.Ok;
         bool closed = state == SkillBuyResult.OtherBranch;
         Color background = owned ? new Color(0.30f, 0.23f, 0.12f, 0.98f) : open ? GameTheme.BackgroundLight : new Color(0.10f, 0.09f, 0.075f, 0.95f);
-        Color border = node == _selected ? GameTheme.Accent : owned ? GameTheme.Accent with { A = 0.8f } : open ? GameTheme.Text with { A = 0.55f } : GameTheme.Border with { A = 0.4f };
+        bool partner = PairsWithSelected(node);
+        Color border = node == _selected ? GameTheme.Accent : partner ? GameTheme.Good : owned ? GameTheme.Accent with { A = 0.8f } : open ? GameTheme.Text with { A = 0.55f } : GameTheme.Border with { A = 0.4f };
         var style = new StyleBoxFlat { BgColor = background, BorderColor = border, ContentMarginLeft = 10, ContentMarginRight = 8, ContentMarginTop = 7, ContentMarginBottom = 7 };
         style.SetCornerRadiusAll(10);
-        style.SetBorderWidthAll(node == _selected ? 3 : owned || open ? 2 : 1);
+        style.SetBorderWidthAll(node == _selected || partner ? 3 : owned || open ? 2 : 1);
         if (open)
         {
             style.ShadowColor = GameTheme.Accent with { A = 0.25f };
@@ -397,9 +406,57 @@ public sealed class SkillTreePanel
         _detailEffect.Text = Texts.SkillsEffect(Lang.Name(def));
         _detailState.Text = owned ? Texts.SkillsOwned : state == SkillBuyResult.Ok ? Texts.SkillsAvailable(place.Cost, tree.TokensFree) : Texts.SkillsReason(state);
         _detailState.AddThemeColorOverride("font_color", owned ? GameTheme.Good : state == SkillBuyResult.Ok ? GameTheme.Text : GameTheme.Danger);
+        _detailPairs.Text = PairsOf(_selected);
+        _detailPairs.Visible = _detailPairs.Text.Length > 0;
         _buy.Visible = !owned;
         _buy.Disabled = state != SkillBuyResult.Ok;
         _buy.Text = _confirming == _selected ? Texts.SkillsConfirm : Texts.SkillsBuy(place.Cost);
+    }
+
+    private bool PairsWithSelected(int node)
+    {
+        SkillTree tree = _simulation.SkillTree;
+        if (_selected < 0)
+        {
+            return false;
+        }
+
+        for (int c = 0; c < tree.ComboCount; c++)
+        {
+            SkillComboDef combo = tree.Combo(c);
+            int first = tree.PlaceOf(combo.FirstIndex);
+            int second = tree.PlaceOf(combo.SecondIndex);
+            if ((first == _selected && second == node) || (second == _selected && first == node))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The pairs of the skill at a place: with what, for what, and whether one path holds both.</summary>
+    private string PairsOf(int node)
+    {
+        SkillTree tree = _simulation.SkillTree;
+        var text = new System.Text.StringBuilder();
+        for (int c = 0; c < tree.ComboCount; c++)
+        {
+            SkillComboDef combo = tree.Combo(c);
+            int first = tree.PlaceOf(combo.FirstIndex);
+            int second = tree.PlaceOf(combo.SecondIndex);
+            if (first != node && second != node)
+            {
+                continue;
+            }
+
+            int other = first == node ? second : first;
+            string where = tree.ComboActive(c) ? Texts.SkillsPairOn : tree.OnOnePath(first, second) ? Texts.SkillsPairSamePath : Texts.SkillsPairOtherPath;
+            text.Append(text.Length > 0 ? "\n" : string.Empty)
+                .Append(Texts.SkillsPair(Lang.Name(combo), Lang.Skill(tree.Content(other)), Lang.Text(combo), where));
+        }
+
+        return text.ToString();
     }
 
     /// <summary>The lines from each card to the ones that grow from it: gold where both are owned.</summary>

@@ -272,6 +272,16 @@ public sealed class GameData
             }
         }
 
+        foreach (SkillComboDef combo in config.SkillTree.Combos)
+        {
+            combo.FirstIndex = Array.FindIndex(nodes, n => n.Id == combo.First);
+            combo.SecondIndex = Array.FindIndex(nodes, n => n.Id == combo.Second);
+            if (combo.FirstIndex < 0 || combo.SecondIndex < 0 || combo.Amount <= 0 || nodes[combo.FirstIndex].Level == nodes[combo.SecondIndex].Level)
+            {
+                errors.Add($"{ConfigFile}: skill pair '{combo.First}' + '{combo.Second}' must name two skills of different levels.");
+            }
+        }
+
         foreach (DemandDef demand in config.Demands.List)
         {
             if (demand.Kind == DemandKind.Near)
