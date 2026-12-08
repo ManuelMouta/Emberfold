@@ -20,6 +20,12 @@ Jogar:
 tools/run.sh
 ```
 
+Criar a aplicação (`build/Banished2.app`, depois abre-se com duplo clique):
+
+```bash
+tools/export.sh
+```
+
 Verificar tudo (compilação, testes, desempenho):
 
 ```bash

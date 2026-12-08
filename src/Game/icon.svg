@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2b3f5c"/><stop offset="1" stop-color="#7d93ab"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath></defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <path d="M60 640 L340 300 L500 480 L680 250 L980 660 Z" fill="#5b6878"/>
+    <path d="M590 365 L680 250 L772 376 L722 356 L690 396 L650 350 Z" fill="#eef3f8"/>
+    <path d="M0 660 Q300 580 540 650 T1024 630 V1024 H0 Z" fill="#e8eef4"/>
+    <path d="M220 430 L130 600 H175 L105 740 H335 L265 600 H310 Z" fill="#24463a"/>
+    <rect x="202" y="738" width="36" height="55" fill="#4a3524"/>
+    <rect x="450" y="570" width="340" height="220" fill="#8a5a36"/>
+    <path d="M415 590 L620 420 L825 590 Z" fill="#5d3a24"/>
+    <path d="M415 590 L620 420 L825 590 L790 590 L620 455 L450 590 Z" fill="#f4f7fa"/>
+    <rect x="690" y="440" width="44" height="90" fill="#6e6a66"/>
+    <rect x="505" y="640" width="88" height="82" rx="6" fill="#ffc95e"/>
+    <rect x="648" y="648" width="82" height="142" rx="8" fill="#3c2616"/>
+  </g>
+</svg>

@@ -764,6 +764,13 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Estado:** `ProductionLimits`, gravado (versão 34) e no hash; comando `SetProductionLimit` (18). As quantidades contam-se no máximo uma vez por tick, só quando alguém pergunta.
 - **Interface:** botão "Limites" na barra de recursos; o painel do edifício diz "Parado: já há o suficiente".
 
+### D54 — A aplicação para macOS (tarefa 7.12)
+
+- `tools/export.sh` cria `build/Banished2.app` (universal, cerca de 335 MB, leva o .NET consigo). Pede o modelo de exportação de macOS do Godot 4.7.2 .NET (instalado só o `macos.zip`).
+- `export_presets.cfg` passa a estar no repositório; `data/`, `locale/` e `models/` vão no filtro de inclusão. Ícone próprio em `src/Game/icon.svg`.
+- **Assinatura:** a assinatura ad hoc do Godot escreve permissões que o macOS não consegue ler e a app é morta ao arrancar; o script volta a assinar com o `codesign` da Apple.
+- **Verificado:** copiada para fora do repositório e sem `DOTNET_ROOT`, faz o passeio completo (`TOUR ok`). Usa as mesmas gravações que o jogo corrido do projeto. Não é notarizada: é só para este Mac.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -890,7 +897,7 @@ Uma tarefa só está concluída quando:
 ## 7. Limitações conhecidas e registo de alterações
 
 - **Documentação do Godot:** a quota do Context7 esgotou-se. A referência das classes do Godot 4.7.2 está localmente em `GodotSharp.xml` (dentro da app) e pode ser gerada com `Godot --doctool`. As chamadas são confirmadas por compilação e execução.
-- **Exportação adiada (tarefa 7.12):** o jogo corre a partir do projeto (`tools/run.sh`). Para exportar a `.app`: instalar os modelos de exportação do Godot 4.7.2 .NET (cerca de 1,2 GB), incluir `data/*.jsonc` e `models/*.mdl` no filtro de exportação (o Godot não conhece estas extensões e `ModelFile.Load` lê os `.mdl` diretamente), assinar localmente e abrir a app fora do repositório.
+- **Exportação (tarefa 7.12):** feita (D54).
 - **Rio sem travessia:** o rio divide o mapa em duas regiões e as pontes estão fora do MVP. Ver questão em aberto no plano.
 - **Florestas a crescer:** no mapa de teste, as árvores aumentam cerca de 17% em 3 anos. Aceitável por agora; será afinado quando houver lenhadores.
 - **Tempo de GPU:** o Metal não devolve o tempo de GPU pela API de medição do Godot. Usamos FPS, tempo de CPU e triângulos.
