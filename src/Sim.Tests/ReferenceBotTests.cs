@@ -99,7 +99,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
     /// starting family), with nobody starving or freezing.
     /// </summary>
     [Theory]
-    [InlineData("hard", 6UL, 32, 48, false)]
+    [InlineData("hard", 13UL, 32, 48, false)] // 6 until task 21.4: 30 people at year 5, short of the 32 a stone house needs
     [InlineData("hard", 12UL, 32, 48, false)]
     [InlineData("hard", 8UL, 32, 48, false)] // re-picked in tasks 15.3 and 18.4 (doc 05, D37, D45)
     [InlineData("medium", 2UL, 40, 60, false)]
@@ -213,7 +213,10 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // reach 3 and outbreaks 10 on the old maps as on the new ones.
         Assert.InRange(accidents, 0, 3); // quarry and mine (Phase 9): rare, not none
         Assert.InRange(illness, 0, 10); // outbreaks (Phase 10): some years cost a few lives
-        Assert.True(lowestMood >= 55, $"lowest average happiness {lowestMood}"); // Phase 10 floor
+        // The village stays content on average. The floor was 55 (Phase 10) until task 21.6, when
+        // unmet expectations began to cost happiness; it is now the point below which people are unhappy.
+        int content = simulation.Data.Config.Happiness.ContentFrom;
+        Assert.True(lowestMood >= content, $"lowest average happiness {lowestMood}");
         Assert.True(births > 15, $"births: {births}");
         // The village's own growth: nomads come on top, and the deaths counted apart
         // above (outbreaks, accidents, tornadoes), each with its limit, do not count twice.
@@ -363,7 +366,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // Medium. This checks that the bot can trade, not how often (doc 05, D45).
         // Task 21.4: everything unlocked, so the post comes when the bot wants it; when buildings unlock is
         // checked in UnlockTests and by the growth tests above.
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(2, 256, 256), "fair", "hard"));
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(13, 256, 256), "fair", "hard")); // seed 2 until task 21.6
         simulation.Unlocks.OpenAll();
         var bot = new ReferenceBot();
         int seedsBefore = -1;

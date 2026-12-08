@@ -56,6 +56,7 @@ public sealed partial class VillagerSystem
         target += tick < store.AleUntil[slot] ? mood.Ale : 0;
         target += store.Disease[slot] != 0 ? mood.Sick : 0;
         target += ChapelHappiness();
+        target -= DemandPenalty(slot);
 
         int home = HomeOf(slot);
         target += home >= 0 ? AroundHome(home)

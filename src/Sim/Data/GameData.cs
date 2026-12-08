@@ -259,6 +259,18 @@ public sealed class GameData
             }
         }
 
+        foreach (DemandDef demand in config.Demands.List)
+        {
+            if (demand.Kind == DemandKind.Near)
+            {
+                demand.BuildingIndex = Array.FindIndex(buildings, b => b.Id == demand.Building);
+                if (demand.BuildingIndex < 0 || buildings[demand.BuildingIndex].HappinessRadius <= 0)
+                {
+                    errors.Add($"{ConfigFile}: demand '{demand.Id}' names '{demand.Building}', which is not a building with a radius.");
+                }
+            }
+        }
+
         foreach (MapSizeDef size in config.MapSizes)
         {
             if (size.Size < World.WorldGrid.ChunkSize * 4 || size.Size % World.WorldGrid.ChunkSize != 0)

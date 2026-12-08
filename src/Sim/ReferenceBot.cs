@@ -489,11 +489,12 @@ public sealed class ReferenceBot
         bool stoneHouse = Count(simulation, b => b.Id == "stone_house", finishedOnly: false) > 0;
         PlaceOnce(simulation, "cemetery", people >= CemeteryFromPeople, 7, 7, 10, 35);
         PlaceOnce(simulation, "herbalist", people >= HerbalistFromPeople, 0, 0, 8, 40);
-        PlaceOnce(simulation, "well", stoneHouse && people >= WellFromPeople, 0, 0, 3, 20);
+        // Task 21.6: a well and a tavern before the village comes to expect them, stone house or not.
+        PlaceOnce(simulation, "well", (stoneHouse || DemandSoon(simulation, "well")) && people >= WellFromPeople, 0, 0, 3, 20);
         // Buildings that need iron, one at a time (see IronFree), in this order of priority
         // (Phases 10 to 12): market, tavern, school, chapel, town hall, hospital.
         PlaceOnce(simulation, "market", stoneHouse && people >= MarketFromPeople && Affords(simulation, "market"), 0, 0, 6, 30);
-        PlaceOnce(simulation, "tavern", stoneHouse && people >= TavernFromPeople && Affords(simulation, "tavern"), 0, 0, 4, 30);
+        PlaceOnce(simulation, "tavern", (stoneHouse || DemandSoon(simulation, "ale")) && people >= TavernFromPeople && Affords(simulation, "tavern"), 0, 0, 4, 30);
         PlaceOnce(simulation, "school", stoneHouse && people >= SchoolFromPeople && Affords(simulation, "school"), 0, 0, 4, 30);
         PlaceOnce(simulation, "chapel", stoneHouse && people >= ChapelFromPeople && Affords(simulation, "chapel"), 0, 0, 4, 30);
         PlaceOnce(simulation, "town_hall", stoneHouse && people >= TownHallFromPeople && Affords(simulation, "town_hall"), 0, 0, 4, 30);
@@ -760,6 +761,23 @@ public sealed class ReferenceBot
     }
 
     /// <summary>Whether the village has the iron and stone a building costs.</summary>
+    /// <summary>The village is a few people short of expecting this (task 21.6), or already does.</summary>
+    private static bool DemandSoon(Simulation simulation, string id)
+    {
+        Villagers.VillagerSystem villagers = simulation.Villagers;
+        for (int d = 0; d < villagers.DemandCount; d++)
+        {
+            if (villagers.Demand(d).Id == id)
+            {
+                return villagers.Store.Slots.Count + DemandLookahead >= villagers.DemandFrom(d);
+            }
+        }
+
+        return false;
+    }
+
+    private const int DemandLookahead = 6;
+
     private static bool Affords(Simulation simulation, string id)
     {
         BuildingDef def = simulation.Data.Building(id);

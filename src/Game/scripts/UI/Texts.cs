@@ -71,6 +71,7 @@ public static partial class Texts
         Lang.T("help.tip.winter"),
         Lang.T("help.tip.limits"),
         Lang.T("help.tip.unlock"),
+        Lang.T("help.tip.demands"),
         Lang.T("help.tip.workers"),
         Lang.T("help.tip.inspect"),
         Lang.T("help.tip.food"),
@@ -147,6 +148,24 @@ public static partial class Texts
     public static string StatisticsNote => Lang.T("stats.note");
 
     // Achievements (task 14.3): the window, its notice and the time of each win.
+    public static string DemandsButton => Lang.T("demands.button");
+
+    public static string DemandsTitle => Lang.T("demands.title");
+
+    public static string DemandsClose => Lang.T("demands.close");
+
+    public static string DemandsNote(int penalty) => Lang.F("demands.note", penalty);
+
+    public static string DemandsSummary(int people, int unhappy) => Lang.F("demands.summary", people, unhappy);
+
+    public static string DemandsFrom(int people) => Lang.F("demands.from", people);
+
+    public static string DemandsMet(int met, int adults) => Lang.F("demands.met", met, adults);
+
+    public static string DemandsNotYet => Lang.T("demands.notYet");
+
+    public static string VillagerUnmet(string demands) => Lang.F("villager.unmet", demands);
+
     public static string LimitsButton => Lang.T("limits.button");
 
     public static string LimitsTitle => Lang.T("limits.title");

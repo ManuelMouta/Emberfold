@@ -176,7 +176,8 @@ public sealed partial class VillagerSystem
                 }
             }
 
-            if (enoughFood && CanConceive(slot, age) && _populationRng.Chance(population.ConceptionChancePerMonth))
+            // Task 21.6: an unhappy mother is less likely to have a child (the same draw, a smaller chance).
+            if (enoughFood && CanConceive(slot, age) && _populationRng.Chance(population.ConceptionChancePerMonth * BirthPercent(store.Happiness[slot]) / 100f))
             {
                 store.DueTick[slot] = tick + (population.PregnancyMonths * TicksPerMonth);
             }

@@ -817,6 +817,33 @@ Também: o Escape fecha a janela de comércio.
 - **Cartão de construção:** ao apontar para um edifício do menu (ou enquanto se coloca) aparece por cima da barra: materiais com o que há em armazém (a vermelho o que falta), trabalho de construção, trabalhadores e, se bloqueado, o que falta (✓ cumprido, ○ por cumprir). Os edifícios bloqueados aparecem esbatidos.
 - **Velocidade:** pausa, 1×, 3× e 10× (antes 1×, 2×, 5× e 10×), em botões debaixo da data; teclas 1 a 3 e Espaço. A tecla 4 deixou de existir.
 
+### D58 — Exigências de uma aldeia que cresce (tarefa 21.6)
+
+- **Pedido do utilizador:** à medida que a população cresce, as exigências devem aumentar, sobretudo de bens não essenciais. Antes, uma aldeia com comida e casa ficava contente (felicidade média de 76 a 94 nas aldeias automáticas) e os bens não essenciais eram um extra.
+- **Exigências** (`config.jsonc`, `demands`; regra nossa). Contam a partir de um número de habitantes, ajustado ao nível como os desbloqueios (`unlockPercent`), e sempre depois de o edifício de que precisam estar desbloqueado:
+
+  | Habitantes (Médio) | Exigência | Quando está satisfeita |
+  |---|---|---|
+  | 20 | Comida variada | 3 grupos de comida na janela da dieta |
+  | 20 | Casaco | o aldeão tem casaco |
+  | 30 | Poço perto de casa | um poço no raio de felicidade da casa |
+  | 30 | Cerveja | bebeu cerveja nos últimos 90 dias |
+  | 45 | Lugar na capela | lugares em capelas com clérigo para toda a aldeia |
+  | 45 | Escola | todas as crianças em idade escolar na escola |
+  | 60 | Hospital | um hospital com médico |
+  | 60 | Ervas | ervas em armazém |
+
+- **Efeito:** cada exigência em vigor e por satisfazer tira 10 de felicidade a cada adulto que não a tem (a soma pode passar os 80). O descontentamento já abrandava o trabalho; agora também os nascimentos: a probabilidade de conceber desce de 100% (contente) até 25% (felicidade 0).
+- **Por nível** (`difficulties.jsonc`, `demandPercent`): as exigências chegam aos 140% dos habitantes em Fácil, 100% em Médio e 80% em Difícil — ao contrário dos desbloqueios, que em Fácil chegam mais cedo. Com a mesma escala dos desbloqueios, o Fácil pedia mais cedo do que o Médio e ficava com aldeias mais pequenas.
+- **Casaco:** só falta a quem não o tem quando está frio.
+- **Sem estado novo:** as exigências calculam-se a partir da população e da aldeia, e a gravação não muda. Uma aldeia que encolhe pede logo menos. O sorteio da conceção é o mesmo; só muda a probabilidade, por isso o determinismo mantém-se.
+- **Medido** (60 aldeias, jogador Perito, 20 por nível, 10 anos; antes → depois): habitantes 128 → 126 (Fácil), 103 → 105 (Médio), 62 → 59 (Difícil); colapsos iguais (1, 1 e 6); felicidade média 94 → 80, 89 → 73, 76 → 67.
+- **Dois jogadores** (`DifficultyBalanceTests`, 30 aldeias, 12 anos; habitantes e colapsos): Fácil 134 e 3% (Perito), 68 e 3% (Médio); Médio 121 e 7%, 61 e 3%; Difícil 60 e 40%, 41 e 37%.
+- **Jogador automático:** faz o poço e a taberna seis habitantes antes de serem exigidos, sem esperar pela primeira casa de pedra.
+- **Testes revistos:** o chão de felicidade dos testes de crescimento desceu de 55 para 50 (o limiar de descontentamento); uma semente de Difícil (6 → 13) e a do comércio (2 → 13) foram trocadas. Em Difícil, o contrato de 5 anos cumpre-se agora em poucas sementes (1 de 9 candidatas), em boa parte porque a casa de pedra só desbloqueia aos 32 habitantes.
+- **Interface:** janela "Exigências" na barra de cima (cada exigência, a partir de quantos habitantes e quantos adultos a têm); o painel do aldeão diz o que lhe falta; uma dica na ajuda.
+- **Decisões nossas, para o utilizador confirmar:** a lista, os limiares, a penalização de 10 e os 25% de nascimentos.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

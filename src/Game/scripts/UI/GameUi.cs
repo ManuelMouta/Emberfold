@@ -76,6 +76,7 @@ public partial class GameUi : CanvasLayer
     private TradePanel _trade = null!;
     private TownHallPanel _townHall = null!;
     private LimitsPanel _limits = null!;
+    private DemandsPanel _demands = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -124,6 +125,15 @@ public partial class GameUi : CanvasLayer
 
     public LimitsPanel Limits => _limits;
 
+    /// <summary>The village demands window (task 21.6).</summary>
+    public void ToggleDemands()
+    {
+        HideWindowsExcept(_demands.Root);
+        _demands.Toggle();
+    }
+
+    public DemandsPanel Demands => _demands;
+
     /// <summary>The trade window of a trading post (task 11.4).</summary>
     public TradePanel Trade => _trade;
 
@@ -169,6 +179,11 @@ public partial class GameUi : CanvasLayer
         if (window != _limits.Root)
         {
             _limits.Hide();
+        }
+
+        if (window != _demands.Root)
+        {
+            _demands.Hide();
         }
 
         if (window != _trade.Root)
@@ -270,7 +285,9 @@ public partial class GameUi : CanvasLayer
         achievements.FocusMode = Control.FocusModeEnum.None;
         Button limits = Ui.Button(Texts.LimitsButton, ToggleLimits);
         limits.FocusMode = Control.FocusModeEnum.None;
-        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, limits, achievements));
+        Button demands = Ui.Button(Texts.DemandsButton, ToggleDemands);
+        demands.FocusMode = Control.FocusModeEnum.None;
+        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, demands, limits, achievements));
         _resourceBar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         VBoxContainer top = Ui.VBox(6, _resourceBar, _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -307,6 +324,8 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_townHall.Root));
         _limits = new LimitsPanel(session.Simulation, ToggleLimits);
         root.AddChild(Ui.Centered(_limits.Root));
+        _demands = new DemandsPanel(session.Simulation, ToggleDemands);
+        root.AddChild(Ui.Centered(_demands.Root));
 
         _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _cellText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -375,7 +394,7 @@ public partial class GameUi : CanvasLayer
     public override void _Process(double delta)
     {
         // A window in the middle has the screen: the notes at the right would lie on top of it.
-        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible;
+        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible || _demands.Visible;
         _rightColumn.Visible = !window;
         _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
 
@@ -407,6 +426,7 @@ public partial class GameUi : CanvasLayer
         _trade.Refresh();
         _townHall.Refresh();
         _limits.Refresh();
+        _demands.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();
@@ -478,6 +498,26 @@ public partial class GameUi : CanvasLayer
         _buildMenu.Refresh();
         _toolHint.Text = _buildMenu.Hint;
         _toolHintPanel.Visible = _toolHint.Text.Length > 0;
+    }
+
+    /// <summary>The demands in force that this villager lacks, as a line; nothing when none.</summary>
+    private static string Unmet(Sim.Villagers.VillagerSystem villagers, int slot)
+    {
+        if (!villagers.HasDemands(slot))
+        {
+            return string.Empty;
+        }
+
+        var lacking = new StringBuilder();
+        for (int d = 0; d < villagers.DemandCount; d++)
+        {
+            if (villagers.DemandActive(d) && !villagers.DemandMet(slot, d))
+            {
+                lacking.Append(lacking.Length > 0 ? ", " : string.Empty).Append(Lang.Name(villagers.Demand(d)).ToLowerInvariant());
+            }
+        }
+
+        return lacking.Length > 0 ? Texts.VillagerUnmet(lacking.ToString()) + "\n" : string.Empty;
     }
 
     /// <summary>A resource in every finished building that holds goods (storage, houses, workplaces).</summary>
@@ -653,6 +693,7 @@ public partial class GameUi : CanvasLayer
                 store.GriefUntil[slot] > sim.Clock.Tick,
                 store.JoyUntil[slot] > sim.Clock.Tick,
                 villagers.EyesoreNearHome(slot)) + "\n"
+            + Unmet(villagers, slot)
             + (villagers.DiseaseOf(slot) is int illness && illness >= 0
                 ? Texts.Illness(
                     Lang.Name(sim.Data.Config.Disease.Diseases[illness]),

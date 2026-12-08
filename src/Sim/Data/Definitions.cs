@@ -595,6 +595,12 @@ public sealed record DifficultyDef
     /// the data (task 21.4): fewer on Easy, more on Hard.
     /// </summary>
     public int UnlockPercent { get; set; } = 100;
+
+    /// <summary>
+    /// The people from which each expectation counts, in percent of the number in config.jsonc
+    /// (task 21.6): later on Easy, sooner on Hard (the other way round from the unlocks).
+    /// </summary>
+    public int DemandPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig
@@ -1691,8 +1697,76 @@ public sealed record LimitDef
     public bool Covers(ResourceDef resource) => resource.Id == Of || resource.Category.ToString() == Of;
 }
 
+/// <summary>What a villager can come to expect (task 21.6).</summary>
+public enum DemandKind
+{
+    /// <summary>Food from at least <see cref="DemandDef.Amount"/> groups in the diet window.</summary>
+    Diet,
+
+    /// <summary>A coat to wear, while it is cold.</summary>
+    Coat,
+
+    /// <summary>A building of <see cref="DemandDef.Building"/> within its happiness radius of home.</summary>
+    Near,
+
+    /// <summary>Ale drunk not long ago.</summary>
+    Ale,
+
+    /// <summary>A seat in a staffed chapel for everyone.</summary>
+    Chapel,
+
+    /// <summary>Every child of school age at school.</summary>
+    School,
+
+    /// <summary>A staffed hospital.</summary>
+    Hospital,
+
+    /// <summary>Herbs in store.</summary>
+    Herbs,
+}
+
+/// <summary>One expectation of a growing village (task 21.6): it starts to count from a number of people.</summary>
+public sealed record DemandDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    public required DemandKind Kind { get; init; }
+
+    /// <summary>People in the village from which it counts, before the level's <see cref="DifficultyDef.UnlockPercent"/>.</summary>
+    public required int From { get; init; }
+
+    /// <summary>For <see cref="DemandKind.Diet"/>: how many food groups.</summary>
+    public int Amount { get; set; }
+
+    /// <summary>For <see cref="DemandKind.Near"/>: the building id.</summary>
+    public string Building { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public int BuildingIndex { get; internal set; } = -1;
+}
+
+/// <summary>A growing village expects more (task 21.6); an unhappy one has fewer children.</summary>
+public sealed record DemandsConfig
+{
+    /// <summary>Happiness lost for each expectation not met.</summary>
+    public int Penalty { get; set; } = 10;
+
+    /// <summary>Chance of conceiving at happiness 0, in percent of a content mother's; it rises to 100% at content.</summary>
+    public int BirthsAtZeroPercent { get; set; } = 100;
+
+    /// <summary>In the order they come.</summary>
+    public DemandDef[] List { get; set; } = [];
+}
+
 public sealed record SimConfig
 {
+    /// <summary>A growing village's expectations (task 21.6).</summary>
+    public DemandsConfig Demands { get; set; } = new();
+
     /// <summary>Production limits (task 21.1). Append only: saves keep them by position.</summary>
     public LimitDef[] Limits { get; set; } = [];
 

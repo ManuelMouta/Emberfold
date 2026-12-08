@@ -289,6 +289,12 @@ public partial class UiTour
         await ClickText(Texts.LimitsClose);
         Check(!session.LimitsWindow.Visible, "the limits window closes by click");
 
+        await ClickText(Texts.DemandsButton);
+        Check(session.Hud.Demands.Visible, "the demands window opens by click");
+        await Shot("exigencias");
+        await ClickText(Texts.DemandsClose);
+        Check(!session.Hud.Demands.Visible, "the demands window closes by click");
+
         await ClickText(Texts.AchievementsButton);
         Check(session.AchievementsVisible, "the achievements open by click");
         await ClickText(Texts.AchievementsClose);

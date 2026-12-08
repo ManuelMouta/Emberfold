@@ -13,10 +13,12 @@
   // Task 18.5: "disasterPercent" is how often fires, tornadoes, blights and livestock
   // sickness start (only with disasters on). The user chose 25, 50 and 75 (doc 05, D46); 100 is the base chance.
   // Task 21.4: "unlockPercent" scales the people each building needs (buildings.jsonc, "unlock").
+  // Task 21.6: "demandPercent" scales the people from which each expectation counts (config.jsonc,
+  // "demands"): later on Easy, sooner on Hard.
   "difficulties": [
     {
       "id": "easy", "name": "Fácil", "nameEn": "Easy", "families": 6, "children": 6,
-      "appetitePercent": 100, "outbreakPercent": 100, "disasterPercent": 25, "unlockPercent": 75,
+      "appetitePercent": 100, "outbreakPercent": 100, "disasterPercent": 25, "unlockPercent": 75, "demandPercent": 140,
       "description": "Para aprender e para descontrair. Casas e armazém já feitos, comida e lenha de sobra, sementes e animais: uma aldeia fácil de manter.",
       "descriptionEn": "To learn on and to relax. Homes and storage already built, plenty of food and firewood, seeds and animals: a village that is easy to keep.",
       "resources": { "berries": 2400, "firewood": 300, "tool": 40, "log": 120, "stone": 60, "iron": 20, "hide_coat": 60 },
@@ -27,7 +29,7 @@
     },
     {
       "id": "medium", "name": "Médio", "nameEn": "Medium", "families": 5, "children": 5,
-      "appetitePercent": 120, "outbreakPercent": 150, "disasterPercent": 50, "unlockPercent": 100,
+      "appetitePercent": 120, "outbreakPercent": 150, "disasterPercent": 50, "unlockPercent": 100, "demandPercent": 100,
       "description": "Pede boas decisões. Poucos recursos e só um armazém; as pessoas comem mais e há mais doenças, por isso é preciso gerir a comida, a lenha e a saúde.",
       "descriptionEn": "Takes good decisions. Few resources and only a barn; people eat more and illness is more common, so food, firewood and health need managing.",
       "resources": { "berries": 1800, "firewood": 200, "tool": 30, "log": 40, "stone": 20, "hide_coat": 30 },
@@ -39,7 +41,7 @@
     {
       // Original: 8 adults and 5 children; 100 firewood, 1200 food, 20 tools, 20 coats.
       "id": "hard", "name": "Difícil", "nameEn": "Hard", "families": 4, "children": 5,
-      "appetitePercent": 140, "outbreakPercent": 220, "disasterPercent": 75, "unlockPercent": 125,
+      "appetitePercent": 140, "outbreakPercent": 220, "disasterPercent": 75, "unlockPercent": 125, "demandPercent": 80,
       "description": "O arranque do original: quatro famílias, nada construído, uma só semente. As pessoas comem ainda mais e os surtos são mais frequentes. Sem boas decisões a aldeia colapsa.",
       "descriptionEn": "The original's start: four families, nothing built, one seed. People eat even more and outbreaks are more frequent. Without good decisions the village collapses.",
       "resources": { "berries": 1200, "firewood": 100, "tool": 20, "hide_coat": 20 },

@@ -472,6 +472,7 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 21.3 | **J** Janelas e menus mais densos e atuais (pedido do utilizador: espaços vazios e letra um pouco grande) | Capturas do passeio a 1280×720 e 1600×900, nas duas línguas · **feito** (D56) |
 | 21.4 | **S+J** Desbloqueio de edifícios pela população e por edifícios construídos, ajustado à dificuldade; cartão no menu de construção com materiais, o que há em armazém e o que falta; gravação v35 (D57) | `UnlockTests`; testes do jogador automático; passeio com o cartão · **feito** |
 | 21.5 | **J** Controlo de velocidade no ecrã: pausa e três níveis (1×, 3×, 10×) (D57) | Passeio clica nos botões · **feito** |
+| 21.6 | **S+J** Exigências que crescem com a população e menos nascimentos com descontentamento; janela "Exigências" (D58) | `DemandTests`; 60 aldeias antes e depois · **feito** |
 
 ---
 

@@ -453,6 +453,25 @@
     "catchPercentHealthy": 3, "catchPercentWeak": 30, "immuneDays": 360,
     "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
   },
+  // Task 21.6 (our rule): a growing village expects more. Each expectation counts from
+  // "from" people (scaled by the level's "demandPercent": later on Easy, sooner on Hard;
+  // on Medium always after the building it needs unlocks), and every adult without it loses "penalty"
+  // happiness. An unhappy mother is less likely to conceive: "birthsAtZeroPercent" of
+  // the chance at happiness 0, rising to all of it at content. Nothing is saved: a
+  // village that shrinks expects less again.
+  "demands": {
+    "penalty": 10, "birthsAtZeroPercent": 25,
+    "list": [
+      { "id": "diet", "name": "Comida variada (3 grupos)", "nameEn": "Varied food (3 groups)", "kind": "Diet", "amount": 3, "from": 20 },
+      { "id": "coat", "name": "Casaco", "nameEn": "A coat", "kind": "Coat", "from": 20 },
+      { "id": "well", "name": "Poço perto de casa", "nameEn": "A well near home", "kind": "Near", "building": "well", "from": 30 },
+      { "id": "ale", "name": "Cerveja", "nameEn": "Ale", "kind": "Ale", "from": 30 },
+      { "id": "chapel", "name": "Lugar na capela", "nameEn": "A seat in a chapel", "kind": "Chapel", "from": 45 },
+      { "id": "school", "name": "Escola para as crianças", "nameEn": "School for the children", "kind": "School", "from": 45 },
+      { "id": "hospital", "name": "Hospital", "nameEn": "A hospital", "kind": "Hospital", "from": 60 },
+      { "id": "herbs", "name": "Ervas em armazém", "nameEn": "Herbs in store", "kind": "Herbs", "from": 60 }
+    ]
+  },
   "happiness": {
     // Phase 10 (our estimates; the original gives no numbers). Points out of
     // 100: a target from the villager's life, approached 4 points a day.

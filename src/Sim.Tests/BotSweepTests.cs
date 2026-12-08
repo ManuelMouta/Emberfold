@@ -484,8 +484,19 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
             halls += simulation.Buildings.Slots.IsAlive(b) && simulation.Buildings.IsComplete(b) && simulation.Buildings.DefOf(b).IsTownHall ? 1 : 0;
         }
 
+        int happiness = 0;
+        int counted = 0;
+        for (int v = 0; v < simulation.Villagers.Store.Slots.HighWater; v++)
+        {
+            if (simulation.Villagers.Store.Slots.IsAlive(v))
+            {
+                happiness += simulation.Villagers.HappinessOf(v);
+                counted++;
+            }
+        }
+
         bool nomads = simulation.Commands.Log.Any(logged => logged.Command is AcceptNomadsCommand);
         bool traded = simulation.Commands.Log.Any(logged => logged.Command is TradeCommand);
-        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, collapsed {(simulation.Villagers.Store.Slots.Count * 2 < peak ? 1 : 0)} outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} | {deaths}";
+        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, collapsed {(simulation.Villagers.Store.Slots.Count * 2 < peak ? 1 : 0)} outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} happy {(counted == 0 ? 0 : happiness / counted),3} | {deaths}";
     }
 }

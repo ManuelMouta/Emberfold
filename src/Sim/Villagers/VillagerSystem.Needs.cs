@@ -315,6 +315,7 @@ public sealed partial class VillagerSystem
     {
         _appetitePercent = difficulty.AppetitePercent;
         _outbreakPercent = difficulty.OutbreakPercent;
+        _demandPercent = difficulty.DemandPercent;
     }
 
     /// <summary>
