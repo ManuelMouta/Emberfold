@@ -462,6 +462,14 @@ Pedido do utilizador: "Lavrador" mais exigente, pousio automático, melhorar a a
 
 Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fertilidade por colheita (F-002 d).
 
+### Fase 21 — Limites, aplicação e rato
+
+| # | Tarefa | Critério |
+|---|---|---|
+| 21.1 | **S+J** Limites de produção por categoria (F-015), com janela própria; gravação v34 (D53) | `ProductionLimitTests`; passeio com o passo `limites` · **feito** |
+| 7.12 | **J** Exportar a `.app` (adiada desde a Fase 7) | A app abre fora do repositório e carrega dados, modelos e gravações |
+| 21.2 | **J** Testar todas as ações com o rato e corrigir o que falhar (pedido do utilizador) | Passeio com cliques verdadeiros nos botões |
+
 ---
 
 ## Trabalho transversal (em todas as fases)

@@ -78,6 +78,8 @@ public static class Lang
 
     public static string Name(BuildingDef def) => English ? def.NameEn : def.Name;
 
+    public static string Name(LimitDef def) => English ? def.NameEn : def.Name;
+
     public static string Name(ClimateDef def) => English ? def.NameEn : def.Name;
 
     public static string Name(MapSizeDef def) => English ? def.NameEn : def.Name;

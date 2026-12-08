@@ -260,6 +260,74 @@ public sealed partial class VillagerSystem
 
     // --- Production --------------------------------------------------------------
 
+    /// <summary>The player's production limits (task 21.1).</summary>
+    internal Buildings.ProductionLimits? Limits { get; set; }
+
+    /// <summary>Whether a production limit has this workplace stopped (for the interface).</summary>
+    public bool StoppedByLimit(int workplace)
+    {
+        if (Limits is not { } limits || !_buildings.Slots.IsAlive(workplace) || !_buildings.IsComplete(workplace))
+        {
+            return false;
+        }
+
+        BuildingDef def = _buildings.DefOf(workplace);
+        if (_buildings.RecipeOf(workplace) is { } recipe)
+        {
+            bool all = recipe.ResolvedOutputs.Length > 0;
+            foreach (ResourceAmount output in recipe.ResolvedOutputs)
+            {
+                all &= limits.IsReached(output.ResourceIndex);
+            }
+
+            return all;
+        }
+
+        if (def.Extraction is { } extraction)
+        {
+            return limits.IsReached(extraction.Outputs[_buildings.CropOf(workplace)].ResourceIndex);
+        }
+
+        if (def.Fishing is { } fishing)
+        {
+            return limits.IsReached(fishing.ResourceIndex);
+        }
+
+        if (def.Hunt is { } hunt)
+        {
+            return limits.IsReached(hunt.ResourceIndex);
+        }
+
+        if (def.Herbalism is { } herbalism)
+        {
+            return limits.IsReached(herbalism.ResourceIndex);
+        }
+
+        if (def.Forestry is not null)
+        {
+            return limits.IsReached(_data.Feature(FeatureKind.Conifer)!.ResourceIndex);
+        }
+
+        return def.Profession == Profession.Gatherer && _data.Feature(FeatureKind.BerryBush) is { } bush && limits.IsReached(bush.ResourceIndex);
+    }
+
+    /// <summary>No more of this is wanted: the workplace stops making it.</summary>
+    private bool Enough(int resource) => Limits?.ReachedThisTick(resource) == true;
+
+    /// <summary>A recipe stops only when nothing it makes is wanted.</summary>
+    private bool Enough(RecipeDef recipe)
+    {
+        foreach (ResourceAmount output in recipe.ResolvedOutputs)
+        {
+            if (!Enough(output.ResourceIndex))
+            {
+                return false;
+            }
+        }
+
+        return recipe.ResolvedOutputs.Length > 0;
+    }
+
     private bool PlanWorkplace(int slot, int cell, int workplace, long tick)
     {
         BuildingDef def = _buildings.DefOf(workplace);
@@ -442,7 +510,7 @@ public sealed partial class VillagerSystem
     private bool PlanForage(int slot, int cell, int workplace)
     {
         FeatureDef? bush = _data.Feature(FeatureKind.BerryBush);
-        if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent)
+        if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent || Enough(bush.ResourceIndex))
         {
             return false;
         }
@@ -580,7 +648,8 @@ public sealed partial class VillagerSystem
             return false;
         }
 
-        bool canCraft = HasInputs(workplace, recipe) && HasRoomForOutputs(workplace, recipe);
+        bool wanted = !Enough(recipe);
+        bool canCraft = wanted && HasInputs(workplace, recipe) && HasRoomForOutputs(workplace, recipe);
         foreach (ResourceAmount output in recipe.ResolvedOutputs)
         {
             if (PlanHaulOut(slot, cell, workplace, output.ResourceIndex, evenPartLoad: !canCraft))
@@ -594,6 +663,11 @@ public sealed partial class VillagerSystem
             store.Enqueue(slot, ActionType.MoveTo, access, 0);
             store.Enqueue(slot, ActionType.Craft, workplace, generation, recipe.WorkTicks);
             return true;
+        }
+
+        if (!wanted)
+        {
+            return false; // no inputs are fetched for what will not be made
         }
 
         // Room is shared between the inputs, keeping space for one batch of outputs.
@@ -748,7 +822,7 @@ public sealed partial class VillagerSystem
     /// </summary>
     private bool PlanHunt(int slot, int cell, int cabin, HuntDef hunt, long tick)
     {
-        bool ready = tick >= _buildings.ReadyAt(cabin);
+        bool ready = !Enough(hunt.ResourceIndex) && tick >= _buildings.ReadyAt(cabin);
         if (PlanHaulOut(slot, cell, cabin, hunt.ResourceIndex, evenPartLoad: !ready)
             || (hunt.HideIndex >= 0 && PlanHaulOut(slot, cell, cabin, hunt.HideIndex, evenPartLoad: !ready)))
         {
@@ -927,7 +1001,7 @@ public sealed partial class VillagerSystem
     {
         ExtractionOutputDef output = extraction.Outputs[_buildings.CropOf(site)];
         int weight = _data.Resources[output.ResourceIndex].Weight;
-        bool canDig = _buildings.ReserveOf(site) >= output.ReserveCost && _buildings.FreeWeight(site) >= output.AmountPerCycle * weight;
+        bool canDig = !Enough(output.ResourceIndex) && _buildings.ReserveOf(site) >= output.ReserveCost && _buildings.FreeWeight(site) >= output.AmountPerCycle * weight;
         if (PlanHaulOut(slot, cell, site, output.ResourceIndex, evenPartLoad: !canDig))
         {
             return true;
@@ -992,7 +1066,7 @@ public sealed partial class VillagerSystem
     private bool PlanFish(int slot, int cell, int dock, FishingDef fishing)
     {
         int weight = _data.Resources[fishing.ResourceIndex].Weight;
-        bool room = _buildings.FreeWeight(dock) >= fishing.CatchPerTrip * weight;
+        bool room = !Enough(fishing.ResourceIndex) && _buildings.FreeWeight(dock) >= fishing.CatchPerTrip * weight;
         if (PlanHaulOut(slot, cell, dock, fishing.ResourceIndex, evenPartLoad: !room))
         {
             return true;

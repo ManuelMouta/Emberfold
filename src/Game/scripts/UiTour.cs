@@ -47,6 +47,7 @@ public partial class UiTour : Node
             await CheckSound(session);
             await CheckDisasters(session);
             await CheckAchievements(session);
+            await CheckLimits(session);
             session.Runner.SetSpeedIndex(4);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -792,6 +793,25 @@ public partial class UiTour : Node
         await Frames(20);
         await Shot("desastres-ruinas");
         GD.Print("TOUR|disasters|ok");
+    }
+
+    /// <summary>Task 21.1: the limits window opens, a press sets a limit just above the stock, Escape closes it.</summary>
+    private async Task CheckLimits(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        int tools = Array.FindIndex(sim.Data.Config.Limits, l => l.Id == "tool");
+        session.ToggleLimits();
+        await Frames(10);
+        Expect(session.LimitsWindow.Visible, "the limits window opens");
+        session.LimitsWindow.Change(tools, 1);
+        session.Runner.SetSpeedIndex(1);
+        await Frames(30);
+        Expect(sim.Limits.LimitOf(tools) > sim.Limits.StoredOf(tools), "a first press sets a limit above the stock");
+        await Shot("limites");
+        session.ToggleLimits();
+        await Frames(5);
+        Expect(!session.LimitsWindow.Visible, "the limits window closes");
+        GD.Print("TOUR|limits|ok");
     }
 
     /// <summary>

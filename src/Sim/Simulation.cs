@@ -57,6 +57,7 @@ public sealed class Simulation
         Villagers.SetDifficulty(data.Difficulty(parameters.DifficultyId));
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Ruins = new Disasters.RuinsSystem(data, Buildings);
+        Limits = new Buildings.ProductionLimits(data, Buildings);
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
         Nomads = new Villagers.NomadSystem(data, Buildings, Villagers, parameters.Map.Seed);
@@ -83,6 +84,7 @@ public sealed class Simulation
         Villagers.Deer = Deer;
         Villagers.Fish = Fish;
         Villagers.Seeds = Seeds;
+        Villagers.Limits = Limits;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
         Ecology.GatherMarks = Tasks;
@@ -134,6 +136,9 @@ public sealed class Simulation
     public Buildings.SpoilageSystem Spoilage { get; }
 
     public Disasters.RuinsSystem Ruins { get; }
+
+    /// <summary>The production limits the player set.</summary>
+    public Buildings.ProductionLimits Limits { get; }
 
     /// <summary>Optional goals (task 14.3).</summary>
     public Achievements.AchievementSystem Achievements { get; }
@@ -377,6 +382,7 @@ public sealed class Simulation
         Achievements.AddTo(ref hasher);
         Spoilage.AddTo(ref hasher);
         Ruins.AddTo(ref hasher);
+        Limits.AddTo(ref hasher);
 
         return hasher;
     }

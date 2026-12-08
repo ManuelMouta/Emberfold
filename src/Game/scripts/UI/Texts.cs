@@ -69,6 +69,7 @@ public static partial class Texts
     public static string[] HelpTipLines =>
     [
         Lang.T("help.tip.winter"),
+        Lang.T("help.tip.limits"),
         Lang.T("help.tip.workers"),
         Lang.T("help.tip.inspect"),
         Lang.T("help.tip.food"),
@@ -146,6 +147,22 @@ public static partial class Texts
     public static string StatisticsNote => Lang.T("stats.note");
 
     // Achievements (task 14.3): the window, its notice and the time of each win.
+    public static string LimitsButton => Lang.T("limits.button");
+
+    public static string LimitsTitle => Lang.T("limits.title");
+
+    public static string LimitsNote => Lang.T("limits.note");
+
+    public static string LimitsNone => Lang.T("limits.none");
+
+    public static string LimitsRemove => Lang.T("limits.remove");
+
+    public static string LimitsClose => Lang.T("limits.close");
+
+    public static string LimitsStored(int amount) => Lang.F("limits.stored", amount);
+
+    public static string PanelAtLimit => Lang.T("panel.atLimit");
+
     public static string AchievementsButton => Lang.T("achievements.button");
 
     public static string AchievementsTitle => Lang.T("achievements.title");

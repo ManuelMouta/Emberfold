@@ -89,6 +89,10 @@ public partial class GameSession : Node3D
 
     public bool TownHallVisible => _ui.TownHallVisible;
 
+    public UI.LimitsPanel LimitsWindow => _ui.Limits;
+
+    public void ToggleLimits() => _ui.ToggleLimits();
+
     /// <summary>When false, a new game opens with the help panel (first steps).</summary>
     public static bool HelpAtStartDisabled { get; set; }
 
@@ -337,6 +341,10 @@ public partial class GameSession : Node3D
             else if (_ui.AchievementsVisible)
             {
                 _ui.ToggleAchievements();
+            }
+            else if (_ui.Limits.Visible)
+            {
+                _ui.ToggleLimits();
             }
             else if (_ui.TownHallVisible)
             {

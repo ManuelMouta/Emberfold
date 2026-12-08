@@ -754,6 +754,16 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **"Cunha" clara junto ao rio (F-023):** não era o rio, era a sombra. Com as duas cascatas usadas de longe, as sombras suaves (sol com largura, `LightAngularDistance`) clareavam uma zona do mapa com aresta reta. Agora a largura do sol desce a zero entre as distâncias 30 e 44, antes de se passar para duas cascatas; de perto mantêm-se as sombras suaves.
 - **Desempenho:** sem mudança mensurável em `tools/bench-render.sh` (120 fps nas quatro vistas). `--no-shadows` junta-se às opções de diagnóstico.
 
+### D53 — Limites de produção (tarefa 21.1)
+
+- **Pedido do utilizador**, a partir do F-015. Como no original (doc 01, secção 3.3): um limite por categoria (toros, pedra, ferro, carvão, lenha, ferramentas, casacos, comida, cerveja, ervas), em `config.jsonc` (`limits`; só se acrescenta no fim).
+- **Regra:** com o limite em armazém, o local de trabalho não começa mais um ciclo (e o ofício não vai buscar matérias-primas). O que já está feito continua a ser levado para o armazém. Quem fica sem que fazer segue para obras, transportes e recolhas.
+- **Não param:** campos, pomares e pastos (uma colheita madura ou um animal adulto perdiam-se) nem a recolha marcada pelo jogador.
+- **O que conta:** pilhas, celeiros, mercados e carroça. O posto de comércio não conta (são bens para trocar); casas e locais de trabalho também não.
+- **Por omissão não há limites**, por isso o equilíbrio e os jogadores automáticos não mudam. Escolha nossa.
+- **Estado:** `ProductionLimits`, gravado (versão 34) e no hash; comando `SetProductionLimit` (18). As quantidades contam-se no máximo uma vez por tick, só quando alguém pergunta.
+- **Interface:** botão "Limites" na barra de recursos; o painel do edifício diz "Parado: já há o suficiente".
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

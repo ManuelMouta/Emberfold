@@ -297,6 +297,7 @@ public sealed partial class VillagerSystem
     {
         _now = tick;
         _paths.BeginTick();
+        Limits?.BeginTick();
         SetWeather(temperatureC);
         if (startOfDay)
         {

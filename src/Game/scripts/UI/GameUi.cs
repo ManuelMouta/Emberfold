@@ -75,6 +75,7 @@ public partial class GameUi : CanvasLayer
     private AchievementsPanel _achievements = null!;
     private TradePanel _trade = null!;
     private TownHallPanel _townHall = null!;
+    private LimitsPanel _limits = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -91,6 +92,7 @@ public partial class GameUi : CanvasLayer
     {
         _statistics.Hide();
         _achievements.Hide();
+        _limits.Hide();
         _help.Toggle();
     }
 
@@ -100,6 +102,7 @@ public partial class GameUi : CanvasLayer
     {
         _help.Hide();
         _achievements.Hide();
+        _limits.Hide();
         _statistics.Toggle();
     }
 
@@ -115,6 +118,19 @@ public partial class GameUi : CanvasLayer
 
     public bool AchievementsVisible => _achievements.Visible;
 
+    /// <summary>The production limits window (task 21.1).</summary>
+    public void ToggleLimits()
+    {
+        _help.Hide();
+        _statistics.Hide();
+        _achievements.Hide();
+        _trade.Hide();
+        _townHall.Hide();
+        _limits.Toggle();
+    }
+
+    public LimitsPanel Limits => _limits;
+
     /// <summary>The trade window of a trading post (task 11.4).</summary>
     public TradePanel Trade => _trade;
 
@@ -125,6 +141,7 @@ public partial class GameUi : CanvasLayer
         _help.Hide();
         _statistics.Hide();
         _achievements.Hide();
+        _limits.Hide();
         _townHall.Hide();
         _trade.Show(post);
     }
@@ -141,6 +158,7 @@ public partial class GameUi : CanvasLayer
         _help.Hide();
         _statistics.Hide();
         _achievements.Hide();
+        _limits.Hide();
         _trade.Hide();
         _townHall.Show(hall);
     }
@@ -185,7 +203,9 @@ public partial class GameUi : CanvasLayer
         professions.FocusMode = Control.FocusModeEnum.None;
         Button achievements = Ui.Button(Texts.AchievementsButton, ToggleAchievements);
         achievements.FocusMode = Control.FocusModeEnum.None;
-        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, achievements));
+        Button limits = Ui.Button(Texts.LimitsButton, ToggleLimits);
+        limits.FocusMode = Control.FocusModeEnum.None;
+        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, limits, achievements));
         _resourceBar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         VBoxContainer top = Ui.VBox(6, _resourceBar, _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -220,6 +240,8 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_trade.Root));
         _townHall = new TownHallPanel(session.Simulation);
         root.AddChild(Ui.Centered(_townHall.Root));
+        _limits = new LimitsPanel(session.Simulation, ToggleLimits);
+        root.AddChild(Ui.Centered(_limits.Root));
 
         _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _cellText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -288,7 +310,7 @@ public partial class GameUi : CanvasLayer
     public override void _Process(double delta)
     {
         // A window in the middle has the screen: the notes at the right would lie on top of it.
-        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible;
+        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible;
         _rightColumn.Visible = !window;
         _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
 
@@ -317,6 +339,7 @@ public partial class GameUi : CanvasLayer
         _achievements.Refresh();
         _trade.Refresh();
         _townHall.Refresh();
+        _limits.Refresh();
         if (_debugPanel.Visible)
         {
             RefreshDebug();

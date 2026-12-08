@@ -407,6 +407,8 @@ O ponto (c), pousio automático opcional por campo, **foi feito na tarefa 20.3**
 
 **Correção proposta**: limite por recurso (comando e painel novos).
 
+**Corrigido na tarefa 21.1** (doc 05, D53): limite por categoria, como no original.
+
 ### F-016 · melhoria · média · Textos
 
 **Evidência** (revisão dos ficheiros e capturas): plurais e “de” em falta (“3 lenha a partir de 1 toros”, “1 ferramentas”, “1 vazias”); tratamento misturado (“Clica” e “Clique”); “toros” e “troncos”; “Recolector” (norma antiga) junto de “selecionado”; “Troca justa” quando a aldeia dá 40 e recebe 3; separador “Armazém” ao lado de “O posto não é armazém”; dica de recolha em texto pequeno sem fundo.

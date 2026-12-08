@@ -571,6 +571,11 @@ public sealed class BuildingPanel
         BuildingStore buildings = _simulation.Buildings;
         AppendProduction(text, def);
         AppendWorkers(text, slot);
+        if (_simulation.Villagers.StoppedByLimit(slot))
+        {
+            text.Append(Texts.PanelAtLimit).Append('\n');
+        }
+
         bool header = false;
         if (def.Hunt is not null && buildings.ReadyAt(slot) > _simulation.Clock.Tick)
         {

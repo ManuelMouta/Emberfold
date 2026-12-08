@@ -1648,8 +1648,29 @@ public sealed record MapSizeDef
     public required int Size { get; init; }
 }
 
+/// <summary>A category of goods the player can limit (task 21.1).</summary>
+public sealed record LimitDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    /// <summary>A resource id, or the name of a resource category.</summary>
+    public required string Of { get; init; }
+
+    /// <summary>How much one press of a button changes the limit.</summary>
+    public required int Step { get; init; }
+
+    public bool Covers(ResourceDef resource) => resource.Id == Of || resource.Category.ToString() == Of;
+}
+
 public sealed record SimConfig
 {
+    /// <summary>Production limits (task 21.1). Append only: saves keep them by position.</summary>
+    public LimitDef[] Limits { get; set; } = [];
+
     /// <summary>The map sizes of the new-game screen, smallest first.</summary>
     public MapSizeDef[] MapSizes { get; set; } = [];
 

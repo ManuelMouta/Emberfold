@@ -266,6 +266,28 @@ public sealed record SetAutoFallowCommand(int Slot, int Generation, bool Auto) :
     internal static SetAutoFallowCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
 }
 
+/// <summary>Sets how much of a category of goods the village wants in store (0: no limit).</summary>
+public sealed record SetProductionLimitCommand(int Group, int Limit) : SimCommand
+{
+    public override CommandType Type => CommandType.SetProductionLimit;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (Group >= 0 && Group < simulation.Limits.Count)
+        {
+            simulation.Limits.Set(Group, Limit);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Group);
+        writer.Write(Limit);
+    }
+
+    internal static SetProductionLimitCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32());
+}
+
 /// <summary>
 /// Chooses the crop a field sows (task 8.1), or the tree an orchard grows
 /// (task 8.2), or the animals a pasture keeps (task 8.4: the herders slaughter

@@ -251,6 +251,14 @@ public sealed class GameData
             }
         }
 
+        foreach (LimitDef limit in config.Limits)
+        {
+            if (!resources.Any(limit.Covers) || limit.Step <= 0)
+            {
+                errors.Add($"{ConfigFile}: limit '{limit.Id}' covers no resource or has no step.");
+            }
+        }
+
         foreach (MapSizeDef size in config.MapSizes)
         {
             if (size.Size < World.WorldGrid.ChunkSize * 4 || size.Size % World.WorldGrid.ChunkSize != 0)
