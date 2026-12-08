@@ -350,6 +350,10 @@ public partial class GameSession : Node3D
             {
                 _ui.ToggleLimits();
             }
+            else if (_ui.Demands.Visible)
+            {
+                _ui.ToggleDemands();
+            }
             else if (_ui.TradeVisible)
             {
                 _ui.Trade.Hide();
@@ -461,10 +465,9 @@ public partial class GameSession : Node3D
     /// </summary>
     public void Save(string name, bool quiet = false)
     {
-        if (_saveTask is { IsCompleted: false })
-        {
-            return;
-        }
+        // A save still being written (the autosave) finishes first: dropping this one
+        // would lose what the player asked to keep, without a word.
+        FinishPendingSave();
 
         SaveGame.Snapshot snapshot = SaveGame.Capture(Simulation);
         _saveMessage = quiet ? string.Empty : UI.Texts.SaveDone;

@@ -49,7 +49,7 @@ public partial class UiTour : Node
             await CheckDisasters(session);
             await CheckAchievements(session);
             await CheckLimits(session);
-            session.Runner.SetSpeedIndex(4);
+            session.Runner.SetSpeedIndex(SimRunner.Speeds.Length - 1);
             await Frames(60);
             Press(InputActions.ToggleDebug);
             Click(session, new Vector2(0.55f, 0.6f));
@@ -62,9 +62,12 @@ public partial class UiTour : Node
             Press(InputActions.ToggleHelp);
             Press(InputActions.ToggleDebug);
 
+            // Asked for while another save is still being written: it must not be dropped.
+            session.Save(TourSave + "-first", quiet: true);
             session.Save(TourSave);
             session.FinishPendingSave();
             await Frames(2);
+            _app.Store.Delete(TourSave + "-first");
             if (!_app.Store.Exists(TourSave))
             {
                 throw new InvalidOperationException("Saving did not create a file.");
