@@ -462,6 +462,9 @@ public static class DevScenarios
 
     private static int PlaceFinished(Simulation simulation, BuildingDef def)
     {
+        // Buildings the player sizes by dragging (fields, pastures) have no size of their own.
+        int width = def.Resizable ? Math.Clamp(8, def.MinSize, def.MaxSize) : def.Width;
+        int height = def.Resizable ? Math.Clamp(8, def.MinSize, def.MaxSize) : def.Height;
         for (int r = 6; r < 80; r++)
         {
             for (int dy = -r; dy <= r; dy++)
@@ -471,10 +474,10 @@ public static class DevScenarios
                     int x = simulation.StartX + dx;
                     int y = simulation.StartY + dy;
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r
-                        && simulation.Buildings.CheckPlacement(def, x, y, def.Width, def.Height) == PlacementResult.Ok
-                        && IsClear(simulation, x, y, def.Width, def.Height))
+                        && simulation.Buildings.CheckPlacement(def, x, y, width, height) == PlacementResult.Ok
+                        && IsClear(simulation, x, y, width, height))
                     {
-                        return simulation.Buildings.Add(def, x, y, def.Width, def.Height).Slot;
+                        return simulation.Buildings.Add(def, x, y, width, height).Slot;
                     }
                 }
             }
@@ -759,7 +762,8 @@ public static class DevScenarios
         {
             for (int slot = 0; slot < buildings.Slots.HighWater && field < 0; slot++)
             {
-                if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsField && buildings.CropStageOf(slot) == wanted)
+                if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsField && buildings.CropStageOf(slot) == wanted
+                    && buildings.CropPlanted(slot) > buildings.CropHarvested(slot)) // blight takes only a standing crop
                 {
                     field = slot;
                 }
@@ -768,10 +772,22 @@ public static class DevScenarios
 
         if (field < 0)
         {
-            field = PlaceFinished(simulation, simulation.Data.Building("crop_field"));
-            if (field >= 0)
+            // No crop standing (nothing sown yet, or all harvested): give a field one, or place a field.
+            for (int slot = 0; slot < buildings.Slots.HighWater && field < 0; slot++)
+            {
+                if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).IsField)
+                {
+                    field = slot;
+                }
+            }
+
+            if (field < 0 && (field = PlaceFinished(simulation, simulation.Data.Building("crop_field"))) >= 0)
             {
                 PlantCrop(simulation, field, simulation.Data.Config.Farming.Crops[0].Id);
+            }
+
+            if (field >= 0)
+            {
                 ShowCrop(simulation, field, Buildings.CropStage.Growing, 60, 0);
             }
         }

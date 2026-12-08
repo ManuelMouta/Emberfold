@@ -15,6 +15,30 @@ public class BlightTests
         return slot;
     }
 
+    /// <summary>The tour's scenario failed when the only field was in sowing with nothing planted yet.</summary>
+    [Fact]
+    public void TheTourScenarioInfestsACropEvenWhenTheOnlyFieldIsNotSownYet()
+    {
+        Simulation simulation = Scenario.Flat();
+        int bare = Field(simulation, 10, 10, 0);
+        simulation.Buildings.SetCrop(bare, CropStage.Sowing, 0, 0, 0, 100);
+
+        (int field, _) = DevScenarios.StartBlight(simulation);
+
+        Assert.True(field >= 0 && simulation.Blight.IsBlighted(field));
+    }
+
+    [Fact]
+    public void TheTourScenarioPlacesAFieldAndAPastureWhenThereAreNone()
+    {
+        Simulation simulation = Scenario.Flat();
+
+        (int field, int pasture) = DevScenarios.StartBlight(simulation);
+
+        Assert.True(field >= 0 && simulation.Blight.IsBlighted(field));
+        Assert.True(pasture >= 0 && simulation.Blight.IsSick(pasture));
+    }
+
     private static int Pasture(Simulation simulation, int x, int y, int animal, int animals)
     {
         BuildingDef def = simulation.Data.Building("pasture");
