@@ -463,6 +463,8 @@ Num ficheiro v31, 633 de 2000 trocas de um byte carregam sem erro com um estado 
 
 Confirmados nas capturas (CON-05, CON-06): montanhas como manchas cinzentas sem relevo no zoom afastado (melhor no inverno) e uma faixa mais clara de aresta reta onde o rio sai do mapa (`bench-longe.png`).
 
+**Corrigido na tarefa 20.4** (doc 05, D52): relevo visual nas montanhas; a faixa era um defeito das sombras suaves de longe, não do rio.
+
 ### F-024 · melhoria · baixa · Outros pormenores da interface
 
 Eixos dos gráficos com marcas repetidas ou truncadas; listas sem barra de deslizamento visível; “Carregar jogo” corta a data e a dificuldade; toasts por baixo dos diálogos; “Língua” no separador “Gráficos”.

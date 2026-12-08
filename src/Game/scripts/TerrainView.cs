@@ -50,12 +50,29 @@ public partial class TerrainView : Node3D
                     Mesh = BuildChunkMesh(chunkX, chunkY),
                     MaterialOverride = material,
                     Position = new Vector3(chunkX * WorldGrid.ChunkSize, 0f, chunkY * WorldGrid.ChunkSize),
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    // Only mountains are tall enough to throw a shadow worth drawing.
+                    CastShadow = HasMountain(chunkX, chunkY) ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                 });
             }
         }
 
         AddChild(BuildWater());
+    }
+
+    private bool HasMountain(int chunkX, int chunkY)
+    {
+        for (int y = chunkY * WorldGrid.ChunkSize; y < (chunkY + 1) * WorldGrid.ChunkSize; y++)
+        {
+            for (int x = chunkX * WorldGrid.ChunkSize; x < (chunkX + 1) * WorldGrid.ChunkSize; x++)
+            {
+                if (_grid.InBounds(x, y) && _grid.Terrain[_grid.Index(x, y)] == (byte)TerrainType.Mountain)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Ground height at a world position, interpolated between cell corners.</summary>
@@ -119,6 +136,83 @@ public partial class TerrainView : Node3D
                 _cornerColor[corner] = new Color(r / count, g / count, b / count);
             }
         }
+
+        AddMountainRelief(visualSeed);
+    }
+
+    /// <summary>
+    /// The simulation's mountains are smooth domes, which read as flat grey
+    /// patches from afar (F-023). Ridges and gullies are added for display only,
+    /// growing from nothing at the foot (where mines stand and people walk) to
+    /// full height a few cells in. <see cref="HeightAt"/> includes them.
+    /// </summary>
+    private void AddMountainRelief(uint visualSeed)
+    {
+        const int Ramp = 6;
+        const float Amplitude = 7f;
+        int width = _grid.Width;
+        int height = _grid.Height;
+
+        // Cells from the nearest cell that is not mountain, up to Ramp (two passes of a chamfer distance).
+        var depth = new byte[width * height];
+        for (int pass = 0; pass < 2; pass++)
+        {
+            bool forward = pass == 0;
+            for (int k = 0; k < width * height; k++)
+            {
+                int index = forward ? k : (width * height) - 1 - k;
+                int x = index % width;
+                int y = index / width;
+                if (_grid.Terrain[index] != (byte)TerrainType.Mountain)
+                {
+                    depth[index] = 0;
+                    continue;
+                }
+
+                int best = pass == 0 ? Ramp : depth[index];
+                int step = forward ? -1 : 1;
+                best = Math.Min(best, Neighbour(depth, x + step, y, width, height) + 1);
+                best = Math.Min(best, Neighbour(depth, x, y + step, width, height) + 1);
+                depth[index] = (byte)Math.Min(best, Ramp);
+            }
+        }
+
+        for (int cornerY = 1; cornerY < height; cornerY++)
+        {
+            for (int cornerX = 1; cornerX < width; cornerX++)
+            {
+                int cell = _grid.Index(cornerX, cornerY);
+                int inside = Math.Min(Math.Min(depth[cell], depth[cell - 1]), Math.Min(depth[cell - width], depth[cell - width - 1]));
+                if (inside <= 1)
+                {
+                    continue;
+                }
+
+                // Ridged noise: sharp crests where the smooth noise crosses its middle.
+                float broad = 1f - MathF.Abs((ValueNoise(cornerX / 11f, cornerY / 11f, visualSeed) * 2f) - 1f);
+                float narrow = 1f - MathF.Abs((ValueNoise(cornerX / 4.5f, cornerY / 4.5f, visualSeed + 17u) * 2f) - 1f);
+                float grit = ValueNoise(cornerX / 1.7f, cornerY / 1.7f, visualSeed + 31u);
+                float relief = (broad * broad * 0.62f) + (narrow * narrow * 0.28f) + (grit * 0.10f);
+                float ramp = Mathf.SmoothStep(1f, Ramp, inside);
+                _cornerHeight[(cornerY * _cornerStride) + cornerX] += (relief - 0.25f) * Amplitude * ramp;
+            }
+        }
+    }
+
+    private static int Neighbour(byte[] depth, int x, int y, int width, int height) =>
+        x < 0 || y < 0 || x >= width || y >= height ? 0 : depth[(y * width) + x];
+
+    private static float ValueNoise(float x, float y, uint seed)
+    {
+        int x0 = (int)MathF.Floor(x);
+        int y0 = (int)MathF.Floor(y);
+        float fx = x - x0;
+        float fy = y - y0;
+        fx = fx * fx * (3f - (2f * fx));
+        fy = fy * fy * (3f - (2f * fy));
+        float top = Mathf.Lerp(Hashing.Cell01(x0, y0, seed), Hashing.Cell01(x0 + 1, y0, seed), fx);
+        float bottom = Mathf.Lerp(Hashing.Cell01(x0, y0 + 1, seed), Hashing.Cell01(x0 + 1, y0 + 1, seed), fx);
+        return Mathf.Lerp(top, bottom, fy);
     }
 
     private Color CellColor(int index, int x, int y, uint visualSeed)
@@ -135,8 +229,8 @@ public partial class TerrainView : Node3D
             case TerrainType.Pit:
                 return new Color(0.24f, 0.20f, 0.16f).Lightened(variation);
             case TerrainType.Mountain:
-                float grey = Mathf.Lerp(0.40f, 0.60f, Math.Clamp((elevation - 5f) / 18f, 0f, 1f)) + variation;
-                var rock = new Color(grey, grey * 0.98f, grey * 0.95f);
+                float grey = Mathf.Lerp(0.34f, 0.48f, Math.Clamp((elevation - 5f) / 18f, 0f, 1f)) + variation;
+                var rock = new Color(grey, grey * 0.97f, grey * 0.92f);
                 return rock.Lerp(Snow, Mathf.SmoothStep(20f, 26f, elevation));
             default:
                 Color grass = DryGrass.Lerp(LushGrass, _grid.Fertility[index] / 100f);

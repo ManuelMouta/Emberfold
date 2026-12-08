@@ -246,6 +246,10 @@ public partial class GameSession : Node3D
         // range close up means sharper shadows and far fewer trees to draw.
         _sun.DirectionalShadowMaxDistance = Math.Clamp((_camera.Distance * 2.2f) + 30f, 60f, 420f);
 
+        // Soft shadows (a sun of some width) only with the four cascades used close up:
+        // with two, any width lightened a wedge of the map with a straight edge (F-023).
+        _sun.LightAngularDistance = SunWidth * (1f - Mathf.SmoothStep(30f, 44f, _camera.Distance));
+
         // Four cascades close up (crisp shadows on few objects), two from further
         // away, where every cascade means drawing thousands of trees again.
         GraphicsQuality quality = GameSettings.Current.Quality;
@@ -767,13 +771,16 @@ public partial class GameSession : Node3D
         },
     };
 
+    /// <summary>Apparent width of the sun in degrees: how soft shadows are close up.</summary>
+    private const float SunWidth = 0.6f;
+
     private static DirectionalLight3D CreateSun() => new()
     {
         Name = "Sun",
         RotationDegrees = new Vector3(-46f, -38f, 0f),
         LightColor = new Color(1.0f, 0.93f, 0.80f),
         LightEnergy = 1.55f,
-        LightAngularDistance = 0.6f,
+        LightAngularDistance = SunWidth,
         ShadowEnabled = true,
         ShadowBlur = 1.2f,
         DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel4Splits,

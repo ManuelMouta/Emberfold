@@ -81,6 +81,18 @@ void fragment() {
 	meadow = mix(meadow, vec3(0.16, 0.13, 0.07), smoothstep(0.70, 0.78, n_mid.g) * 0.35);
 	vec3 bare = base * (0.8 + 0.35 * n_mid.r + 0.12 * (n_near.b - 0.5));
 	base = mix(bare, meadow, grassiness);
+
+	// Rock (F-023): grey, unsaturated ground above the water. Steep faces are darker
+	// and warmer, with strata along the height; lichen on the gentler ledges.
+	float saturation = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
+	float rock = (1.0 - grassiness) * (1.0 - smoothstep(0.03, 0.08, saturation)) * smoothstep(0.3, 1.2, world_pos.y);
+	float steep = smoothstep(0.12, 0.55, 1.0 - world_normal.y);
+	float strata = 0.5 + 0.5 * sin(world_pos.y * 2.4 + n_mid.r * 4.0 + n_far.g * 6.0);
+	vec3 rock_color = base * (0.82 + 0.36 * n_mid.r) * mix(1.0, 0.45 + 0.25 * strata, steep);
+	rock_color *= mix(vec3(1.0), vec3(1.1, 0.97, 0.82), steep * 0.7);
+	float lichen = (1.0 - steep) * smoothstep(0.55, 0.75, n_mid.g) * (1.0 - smoothstep(0.25, 0.45, dot(base, vec3(0.33))));
+	rock_color = mix(rock_color, vec3(0.040, 0.050, 0.026), lichen * 0.45);
+	base = mix(base, rock_color, rock);
 	vec3 autumn_tint = base * vec3(1.35, 1.0, 0.55);
 	vec3 winter_tint = mix(base, vec3(dot(base, vec3(0.3, 0.55, 0.15))), 0.55) * vec3(0.95, 0.92, 0.85);
 	vec3 color = mix(base, autumn_tint, autumn_amount * grassiness);

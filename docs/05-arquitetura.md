@@ -748,6 +748,12 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Estado e formato:** um booleano por edifício, no hash e na gravação (versão 33; as anteriores carregam com a opção desligada). Comando novo `SetAutoFallow = 17`.
 - **Equilíbrio:** sem efeito nos bots, que já faziam o mesmo por conta própria (D45).
 
+### D52 — Relevo das montanhas e fim das sombras (tarefa 20.4)
+
+- **Montanhas lisas (F-023):** a altitude da simulação é uma cúpula suave. O `TerrainView` junta-lhe, só para mostrar, cristas e ravinas (ruído "ridged" em três escalas, até 7 de altura), que crescem do zero no sopé (onde ficam minas e caminhos) até à altura toda seis células para dentro; o `HeightAt` inclui-as. Os pedaços de terreno com montanha projetam sombra. No shader, a rocha (chão cinzento sem saturação) escurece e aquece nas faces íngremes, com estratos ao longo da altura e líquenes nos patamares. A câmara sobe o olho quando uma crista se mete entre ele e o ponto para onde olha.
+- **"Cunha" clara junto ao rio (F-023):** não era o rio, era a sombra. Com as duas cascatas usadas de longe, as sombras suaves (sol com largura, `LightAngularDistance`) clareavam uma zona do mapa com aresta reta. Agora a largura do sol desce a zero entre as distâncias 30 e 44, antes de se passar para duas cascatas; de perto mantêm-se as sombras suaves.
+- **Desempenho:** sem mudança mensurável em `tools/bench-render.sh` (120 fps nas quatro vistas). `--no-shadows` junta-se às opções de diagnóstico.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

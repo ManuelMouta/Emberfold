@@ -80,6 +80,11 @@ public partial class BenchmarkRunner : Node
             session.GetNode<WorldEnvironment>("Environment").Environment.FogEnabled = false;
         }
 
+        if (options.ContainsKey("no-shadows"))
+        {
+            session.GetNode<DirectionalLight3D>("Sun").ShadowEnabled = false;
+        }
+
         // --crowd: 300 labourers working on a large marked area, to measure
         // drawing and simulation under the MVP's target load.
         if (options.ContainsKey("crowd"))

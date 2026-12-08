@@ -205,7 +205,23 @@ public partial class CameraRig : Node3D
         float pitch = Mathf.DegToRad(Mathf.Lerp(MinPitchDegrees, MaxPitchDegrees, Mathf.Sqrt(zoom)));
 
         var offset = new Vector3(0f, Mathf.Sin(pitch), Mathf.Cos(pitch)) * _distance;
-        _camera.Position = _focus + offset.Rotated(Vector3.Up, _yaw);
+        Vector3 eye = _focus + offset.Rotated(Vector3.Up, _yaw);
+
+        // Mountain ridges can stand between the eye and the ground it looks at:
+        // the eye rises until the line of sight clears them.
+        const float Clearance = 1.5f;
+        for (int step = 1; step <= 4; step++)
+        {
+            float t = step * 0.25f;
+            Vector3 along = _focus.Lerp(eye, t);
+            float needed = _picker.HeightAt(along.X, along.Z) + Clearance;
+            if (along.Y < needed)
+            {
+                eye.Y = _focus.Y + ((needed - _focus.Y) / t);
+            }
+        }
+
+        _camera.Position = eye;
         _camera.LookAt(_focus, Vector3.Up);
     }
 }

@@ -458,7 +458,9 @@ Pedido do utilizador: "Lavrador" mais exigente, pousio automático, melhorar a a
 | 20.1 | **S** Gravações antigas detetam danos (F-021) | `CampaignBugTests` com as referências v12 e v31; `CompatibilityTests` |
 | 20.2 | **S** "Lavrador": cultivar tudo ao mesmo tempo (F-012) | `AchievementTests` |
 | 20.3 | **S** Pousio automático por campo (F-002 c) | Testes de cenário, repetição do comando, determinismo e gravação v33 |
-| 20.4 | **J** Arte: relevo das montanhas e foz do rio (F-023) | Capturas de `tools/bench-render.sh` e `tools/art-shots.sh` |
+| 20.4 | **J** Arte: relevo das montanhas e faixa clara das sombras (F-023) | Capturas de `tools/bench-render.sh` e `tools/art-shots.sh` |
+
+Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fertilidade por colheita (F-002 d).
 
 ---
 
