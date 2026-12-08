@@ -371,6 +371,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Correção proposta**: excluir o que a aldeia trouxe de início (ou não contar no Fácil); rever “Campo santo” para sepulturas acumuladas.
 
+**“Lavrador” corrigido na tarefa 20.2** (doc 05, D50): pede cultivar tudo ao mesmo tempo. “Campo santo” e “Gente da serra” sem alteração.
+
 ### F-013 · equilíbrio · média · Morrer de fome ao lado da comida
 
 **Reproduzir**: `tools/campaign-matrix.sh`; as mortes amostradas estão em `out/campaign/core-deaths.txt` (colunas `homeFood`, `warmth`). O exemplo: `B2_DIFF=easy B2_SEEDS=109 B2_YEARS=12 B2_AT=4.78 tools/campaign.sh trace`.

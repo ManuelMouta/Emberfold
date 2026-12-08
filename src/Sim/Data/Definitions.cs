@@ -1547,8 +1547,8 @@ public enum AchievementKind
     /// <summary>Goods worth Count traded at the trading posts, in all.</summary>
     TradedValue = 2,
 
-    /// <summary>Every crop, fruit tree and animal known.</summary>
-    KnowsEverything = 3,
+    /// <summary>A field of every crop, an orchard of every fruit tree and a pasture of every animal, at once.</summary>
+    GrowsEverything = 3,
 
     /// <summary>Needs: animals by id (cow, sheep, chicken), in the pastures at once.</summary>
     Animals = 4,

@@ -36,6 +36,49 @@ public class AchievementTests
             || string.IsNullOrWhiteSpace(a.Description) || string.IsNullOrWhiteSpace(a.DescriptionEn)));
     }
 
+    /// <summary>F-012: knowing every seed was won at the start on Easy; now everything must be grown at once.</summary>
+    [Fact]
+    public void AFarmerGrowsEveryCropTreeAndAnimalAtOnce()
+    {
+        Simulation simulation = Scenario.Flat(256, pantry: false);
+        int farmer = Index(simulation, "farmer");
+        simulation.Achievements.UpdateMonth(simulation);
+        Assert.False(simulation.Achievements.IsWon(farmer)); // the start alone is not enough, on any level
+
+        var slots = new List<int>();
+        int place = 0;
+        void Grow(string id, int kinds, int animals)
+        {
+            for (int kind = 0; kind < kinds; kind++, place++)
+            {
+                int slot = Add(simulation, id, 4 + ((place % 12) * 20), 4 + ((place / 12) * 20));
+                simulation.Buildings.ChooseCrop(slot, kind);
+                simulation.Buildings.SetLivestock(slot, animals, 0, 0);
+                slots.Add(slot);
+            }
+        }
+
+        SimConfig config = simulation.Data.Config;
+        Grow("crop_field", config.Farming.Crops.Length, 0);
+        Grow("orchard", config.Orchard.Trees.Length, 0);
+        Grow("pasture", config.Livestock.Animals.Length, 4);
+
+        int lastField = slots[config.Farming.Crops.Length - 1];
+        simulation.Buildings.SetFallow(lastField, true); // a field left to rest grows nothing
+        simulation.Achievements.UpdateMonth(simulation);
+        Assert.False(simulation.Achievements.IsWon(farmer));
+
+        int lastPasture = slots[^1];
+        simulation.Buildings.SetFallow(lastField, false);
+        simulation.Buildings.SetLivestock(lastPasture, 0, 0, 0); // an empty pasture keeps no animal
+        simulation.Achievements.UpdateMonth(simulation);
+        Assert.False(simulation.Achievements.IsWon(farmer));
+
+        simulation.Buildings.SetLivestock(lastPasture, 4, 0, 0);
+        simulation.Achievements.UpdateMonth(simulation);
+        Assert.True(simulation.Achievements.IsWon(farmer));
+    }
+
     [Fact]
     public void TwentyWellsMakeAFirefighterOnTheNextMonthNotBefore()
     {

@@ -25,6 +25,9 @@ public sealed class AchievementSystem
     // Scratch for the monthly check (no allocation after the first month).
     private readonly int[] _buildingCount;
     private readonly bool[] _profession = new bool[VillagerStore.ProfessionKinds];
+    private readonly bool[] _cropGrown;
+    private readonly bool[] _treeGrown;
+    private readonly bool[] _animalKept;
 
     public AchievementSystem(GameData data)
     {
@@ -35,6 +38,9 @@ public sealed class AchievementSystem
         _months = new int[_defs.Length];
         _everBuilt = new bool[data.Buildings.Count];
         _buildingCount = new int[data.Buildings.Count];
+        _cropGrown = new bool[data.Config.Farming.Crops.Length];
+        _treeGrown = new bool[data.Config.Orchard.Trees.Length];
+        _animalKept = new bool[data.Config.Livestock.Animals.Length];
     }
 
     public int Count => _defs.Length;
@@ -126,8 +132,8 @@ public sealed class AchievementSystem
                 return NomadsJoined >= def.Count;
             case AchievementKind.TradedValue:
                 return ValueTraded >= def.Count;
-            case AchievementKind.KnowsEverything:
-                return KnowsEverything(simulation);
+            case AchievementKind.GrowsEverything:
+                return GrowsEverything(simulation.Buildings);
             case AchievementKind.Animals:
                 foreach (AchievementNeed need in def.Needs)
                 {
@@ -179,34 +185,38 @@ public sealed class AchievementSystem
         }
     }
 
-    private bool KnowsEverything(Simulation simulation)
+    /// <summary>
+    /// A field sowing every crop, an orchard of every tree and a pasture with
+    /// every animal, at once (F-012: knowing them was won at the start on Easy).
+    /// </summary>
+    private bool GrowsEverything(Buildings.BuildingStore buildings)
     {
-        Farming.SeedBank seeds = simulation.Seeds;
-        for (int i = 0; i < _data.Config.Farming.Crops.Length; i++)
+        Array.Clear(_cropGrown);
+        Array.Clear(_treeGrown);
+        Array.Clear(_animalKept);
+        for (int b = 0; b < buildings.Slots.HighWater; b++)
         {
-            if (!seeds.Knows(i))
+            if (!buildings.Slots.IsAlive(b) || !buildings.IsComplete(b))
             {
-                return false;
+                continue;
+            }
+
+            BuildingDef def = buildings.DefOf(b);
+            if (def.IsField && !buildings.IsFallow(b))
+            {
+                _cropGrown[buildings.CropOf(b)] = true;
+            }
+            else if (def.IsOrchard)
+            {
+                _treeGrown[buildings.CropOf(b)] = true;
+            }
+            else if (def.IsPasture && buildings.AnimalsIn(b) > 0)
+            {
+                _animalKept[buildings.CropOf(b)] = true;
             }
         }
 
-        for (int i = 0; i < _data.Config.Orchard.Trees.Length; i++)
-        {
-            if (!seeds.KnowsTree(i))
-            {
-                return false;
-            }
-        }
-
-        for (int i = 0; i < _data.Config.Livestock.Animals.Length; i++)
-        {
-            if (!seeds.KnowsAnimal(i))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return Array.IndexOf(_cropGrown, false) < 0 && Array.IndexOf(_treeGrown, false) < 0 && Array.IndexOf(_animalKept, false) < 0;
     }
 
     private int AnimalIndex(string id) => Array.FindIndex(_data.Config.Livestock.Animals, a => a.Id == id);

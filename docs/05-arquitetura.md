@@ -738,6 +738,10 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 - **F-021:** o hash do estado só se confere na versão atual, e uma troca de byte no corpo de uma gravação antiga carregava um jogo diferente (49 em 300 na v31). O zlib guarda no fim do corpo a sua própria soma (Adler-32), mas só a confere quem lê até ao fim; o carregamento parava antes. Agora lê até ao fim e exige que nada sobre: a soma confere-se em todas as versões, também nas gravações que já existem. Sem formato novo.
 
+### D50 — "Lavrador" pede cultivar tudo (tarefa 20.2)
+
+- **F-012:** "Lavrador" pedia conhecer todas as sementes, árvores e animais, e no Fácil o arranque já os traz: ganhava-se no primeiro mês. Agora pede, ao mesmo tempo, um campo a semear cada cultura (em pousio não conta), um pomar de cada árvore e um pasto com cada animal: 8 + 8 + 3 edifícios. Os níveis mais difíceis continuam a ter de comprar primeiro o que falta. Conquistas já ganhas mantêm-se.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
