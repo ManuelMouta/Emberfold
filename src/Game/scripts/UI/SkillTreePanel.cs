@@ -197,7 +197,7 @@ public sealed class SkillTreePanel
 
     private PanelContainer Card(int node)
     {
-        SkillNodeDef def = _simulation.SkillTree.Node(node);
+        SkillNodeDef def = _simulation.SkillTree.Content(node); // this game's skill at this place
         _icons[node] = new SkillIcon(40);
         _titles[node] = Ui.Label(Lang.Skill(def), GameTheme.SmallFontSize + 1);
         _titles[node].TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -349,7 +349,7 @@ public sealed class SkillTreePanel
 
     private void DrawCard(int node, SkillBuyResult state)
     {
-        SkillNodeDef def = _simulation.SkillTree.Node(node);
+        SkillNodeDef def = _simulation.SkillTree.Content(node);
         bool owned = state == SkillBuyResult.Owned;
         bool open = state == SkillBuyResult.Ok;
         bool closed = state == SkillBuyResult.OtherBranch;
@@ -370,7 +370,7 @@ public sealed class SkillTreePanel
         Color badge = owned ? GameTheme.Accent : open ? new Color(0.22f, 0.19f, 0.14f) : new Color(0.14f, 0.13f, 0.11f);
         _icons[node].Set(def.Icon, ink, badge, owned ? GameTheme.Accent : GameTheme.Border with { A = open ? 0.9f : 0.5f });
         _titles[node].AddThemeColorOverride("font_color", owned ? GameTheme.Accent : open ? GameTheme.Text : GameTheme.TextDim);
-        _costs[node].Text = owned ? "✓" : Texts.SkillsCostShort(def.Cost);
+        _costs[node].Text = owned ? "✓" : Texts.SkillsCostShort(_simulation.SkillTree.Node(node).Cost);
         _costs[node].AddThemeColorOverride("font_color", owned ? GameTheme.Good : open ? GameTheme.Accent : GameTheme.TextDim);
     }
 
@@ -384,40 +384,22 @@ public sealed class SkillTreePanel
         }
 
         SkillTree tree = _simulation.SkillTree;
-        SkillNodeDef def = tree.Node(_selected);
+        SkillNodeDef place = tree.Node(_selected);
+        SkillNodeDef def = tree.Content(_selected);
         SkillBuyResult state = tree.CanBuy(_selected);
-        int root = _selected;
-        while (tree.Node(root).ParentIndex >= 0)
-        {
-            root = tree.Node(root).ParentIndex;
-        }
+        int root = tree.RootOf(_selected);
 
         bool owned = state == SkillBuyResult.Owned;
         _detailIcon.Set(def.Icon, owned ? new Color(0.16f, 0.11f, 0.05f) : GameTheme.Text, owned ? GameTheme.Accent : new Color(0.22f, 0.19f, 0.14f), GameTheme.Accent);
         _detailTitle.Text = Lang.Skill(def);
-        _detailLevel.Text = Texts.SkillsLevel(def.Level, Lang.Title(tree.Node(root)), PathOf(_selected));
+        _detailLevel.Text = Texts.SkillsLevel(place.Level, Lang.Title(tree.Node(root)));
         _detailText.Text = Lang.Description(def);
         _detailEffect.Text = Texts.SkillsEffect(Lang.Name(def));
-        _detailState.Text = owned ? Texts.SkillsOwned : state == SkillBuyResult.Ok ? Texts.SkillsAvailable(def.Cost, tree.TokensFree) : Texts.SkillsReason(state);
+        _detailState.Text = owned ? Texts.SkillsOwned : state == SkillBuyResult.Ok ? Texts.SkillsAvailable(place.Cost, tree.TokensFree) : Texts.SkillsReason(state);
         _detailState.AddThemeColorOverride("font_color", owned ? GameTheme.Good : state == SkillBuyResult.Ok ? GameTheme.Text : GameTheme.Danger);
         _buy.Visible = !owned;
         _buy.Disabled = state != SkillBuyResult.Ok;
-        _buy.Text = _confirming == _selected ? Texts.SkillsConfirm : Texts.SkillsBuy(def.Cost);
-    }
-
-    /// <summary>The name of the path a node is on (the nearest node above it that starts one).</summary>
-    private string PathOf(int node)
-    {
-        SkillTree tree = _simulation.SkillTree;
-        for (int n = node; n >= 0; n = tree.Node(n).ParentIndex)
-        {
-            if (tree.Node(n).ParentIndex >= 0 && tree.Node(n).Title.Length > 0)
-            {
-                return Lang.Title(tree.Node(n));
-            }
-        }
-
-        return string.Empty;
+        _buy.Text = _confirming == _selected ? Texts.SkillsConfirm : Texts.SkillsBuy(place.Cost);
     }
 
     /// <summary>The lines from each card to the ones that grow from it: gold where both are owned.</summary>

@@ -226,6 +226,7 @@ public sealed class Simulation
         simulation.Deer.Populate(simulation.Grid, simulation.Navigation, simulation.SettlementCell);
         simulation.Fish.Initialize(simulation.Grid, fill: true);
         simulation.Seeds.StartWith(data.Config, data.Difficulty(parameters.DifficultyId));
+        simulation.SkillTree.Shuffle(parameters.Map.Seed); // a different tree in every game
         simulation.RecordStatistics(); // month 0: what the settlers brought
         simulation.Unlocks.UpdateDay(simulation.Villagers.Store.Slots.Count, 0, null); // what the start already meets, quietly
         return simulation;

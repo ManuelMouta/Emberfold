@@ -288,7 +288,8 @@ public class SkillTreeTests
         stream.Position = 0;
         Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
         Assert.True(Owns(loaded, "a2f"));
-        Assert.Equal(15, loaded.SkillTree.Of(SkillEffect.ForageHunt));
+        SkillNodeDef held = loaded.SkillTree.Content(Node(loaded, "a2f"));
+        Assert.Equal(held.Amount, loaded.SkillTree.Of(held.Effect));
         Assert.Equal(original.SkillTree.TokensFree, loaded.SkillTree.TokensFree);
         Assert.Equal(original.ComputeStateHash(), loaded.ComputeStateHash());
         Assert.Contains(loaded.Commands.Log, c => c.Command is BuySkillCommand);
@@ -299,6 +300,61 @@ public class SkillTreeTests
         played.Run(100);
         Simulation replayed = Simulation.Replay(TestWorld.Data, played.Params, played.Commands.Log, played.Clock.Tick);
         Assert.Equal(played.ComputeStateHash(), replayed.ComputeStateHash());
+    }
+
+    [Fact]
+    public void EveryNewGameShufflesTheTreeWithinEachRootAndLevel()
+    {
+        Simulation first = Game(seed: 83);
+        Simulation again = Game(seed: 83);
+        SkillTree tree = first.SkillTree;
+        int differentGames = 0;
+        for (ulong seed = 84; seed < 90; seed++)
+        {
+            Simulation other = Game(seed);
+            for (int i = 0; i < tree.Count; i++)
+            {
+                if (other.SkillTree.Content(i) != tree.Content(i))
+                {
+                    differentGames++;
+                    break;
+                }
+            }
+        }
+
+        Assert.Equal(6, differentGames); // another map, another tree
+        var held = new HashSet<string>();
+        for (int i = 0; i < tree.Count; i++)
+        {
+            SkillNodeDef place = tree.Node(i);
+            SkillNodeDef skill = tree.Content(i);
+            Assert.Same(skill, again.SkillTree.Content(i)); // the same seed, the same tree
+            Assert.Equal(place.Level, skill.Level);
+            Assert.Equal(place.Cost, skill.Cost);
+            Assert.Equal(tree.RootOf(i), tree.RootOf(Array.IndexOf(first.Data.Config.SkillTree.Nodes, skill)));
+            Assert.True(held.Add(skill.Id), $"{skill.Id} twice");
+            if (place.ParentIndex < 0)
+            {
+                Assert.Same(place, skill); // the roots stay
+            }
+        }
+    }
+
+    [Fact]
+    public void BuyingAPlaceGivesTheSkillItHoldsInThisGame()
+    {
+        Simulation simulation = Game(seed: 85);
+        Tokens(simulation, 3);
+        Buy(simulation, "a1", "a2l");
+        SkillNodeDef held = simulation.SkillTree.Content(Node(simulation, "a2l"));
+
+        Assert.Equal(held.Amount, simulation.SkillTree.Of(held.Effect));
+
+        using var stream = new MemoryStream();
+        SaveGame.Save(simulation, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        Assert.Same(held, loaded.SkillTree.Content(Node(loaded, "a2l")));
     }
 
     [Fact]

@@ -44,7 +44,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 36;
+    public const int Version = 37;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -299,7 +299,7 @@ public static class SaveGame
 
             if (version >= 36)
             {
-                simulation.SkillTree.Read(reader);
+                simulation.SkillTree.Read(reader, version);
             }
             else
             {

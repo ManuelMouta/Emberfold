@@ -165,8 +165,7 @@ public static partial class Texts
 
     public static string SkillsBuy(int cost) => Lang.F(cost == 1 ? "skills.buy1" : "skills.buy", cost);
 
-    public static string SkillsLevel(int level, string branch, string path) =>
-        path.Length > 0 ? Lang.F("skills.levelPath", level, branch, path) : Lang.F("skills.level", level, branch);
+    public static string SkillsLevel(int level, string branch) => Lang.F("skills.level", level, branch);
 
     public static string SkillsEffect(string effect) => Lang.F("skills.effect", effect);
 

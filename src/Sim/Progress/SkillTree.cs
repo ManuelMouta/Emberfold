@@ -27,7 +27,11 @@ public enum SkillBuyResult
 /// tokens buy nodes that improve something for good.
 /// </summary>
 /// <remarks>
-/// Saved state: the nodes owned and the highest population. Tokens are worked out from
+/// Every new game shuffles the tree (user's request): the shape, the costs and the two roots
+/// stay, but the skills of each level swap places within their root, so the paths come
+/// out differently. <see cref="Node"/> is a place in the tree, <see cref="Content"/> the skill
+/// it holds in this game.
+/// Saved state: the nodes owned, the highest population and the shuffle. Tokens are worked out from
 /// those, and the bonuses are a table rebuilt from the nodes owned.
 /// </remarks>
 public sealed class SkillTree
@@ -35,6 +39,7 @@ public sealed class SkillTree
     private readonly SkillTreeConfig _config;
     private readonly int _startingPeople;
     private readonly bool[] _owned;
+    private readonly int[] _content;
     private readonly int[] _bonus = new int[Enum.GetValues<SkillEffect>().Length];
     private int _peak;
 
@@ -43,7 +48,63 @@ public sealed class SkillTree
         _config = config;
         _startingPeople = startingPeople;
         _owned = new bool[config.Nodes.Length];
+        _content = new int[config.Nodes.Length];
+        for (int i = 0; i < _content.Length; i++)
+        {
+            _content[i] = i;
+        }
+
         _peak = startingPeople;
+    }
+
+    /// <summary>The skill a place in the tree holds in this game (its effect, amount, name and icon).</summary>
+    public SkillNodeDef Content(int node) => _config.Nodes[_content[node]];
+
+    /// <summary>
+    /// A new game's tree: within each root, the skills of each level from 2 on swap places
+    /// at random (the same seed, the same tree). The roots, the shape and the costs stay.
+    /// </summary>
+    internal void Shuffle(ulong seed)
+    {
+        Rng rng = Rng.ForStream(seed, RngStream.SkillTree);
+        Span<int> places = stackalloc int[_content.Length];
+        for (int root = 0; root < _content.Length; root++)
+        {
+            if (_config.Nodes[root].ParentIndex >= 0)
+            {
+                continue;
+            }
+
+            for (int level = 2; level <= 6; level++)
+            {
+                int count = 0;
+                for (int i = 0; i < _content.Length; i++)
+                {
+                    if (_config.Nodes[i].Level == level && RootOf(i) == root)
+                    {
+                        places[count++] = i;
+                    }
+                }
+
+                for (int k = count - 1; k > 0; k--)
+                {
+                    int j = rng.NextInt(k + 1);
+                    (_content[places[k]], _content[places[j]]) = (_content[places[j]], _content[places[k]]);
+                }
+            }
+        }
+
+        Rebuild();
+    }
+
+    public int RootOf(int node)
+    {
+        while (_config.Nodes[node].ParentIndex >= 0)
+        {
+            node = _config.Nodes[node].ParentIndex;
+        }
+
+        return node;
     }
 
     public int Count => _owned.Length;
@@ -133,12 +194,7 @@ public sealed class SkillTree
     /// <summary>Whether the node hangs from the root that was not chosen.</summary>
     public bool ClosedRoot(int node)
     {
-        int root = node;
-        while (_config.Nodes[root].ParentIndex >= 0)
-        {
-            root = _config.Nodes[root].ParentIndex;
-        }
-
+        int root = RootOf(node);
         for (int i = 0; i < _owned.Length; i++)
         {
             if (_owned[i] && _config.Nodes[i].ParentIndex < 0 && i != root)
@@ -221,7 +277,8 @@ public sealed class SkillTree
         {
             if (_owned[i])
             {
-                _bonus[(int)_config.Nodes[i].Effect] += _config.Nodes[i].Amount;
+                SkillNodeDef skill = Content(i);
+                _bonus[(int)skill.Effect] += skill.Amount;
             }
         }
     }
@@ -234,9 +291,14 @@ public sealed class SkillTree
         {
             writer.Write(owned);
         }
+
+        foreach (int content in _content)
+        {
+            writer.Write(content);
+        }
     }
 
-    internal void Read(BinaryReader reader)
+    internal void Read(BinaryReader reader, int version)
     {
         _peak = reader.ReadInt32();
         int count = reader.ReadInt32();
@@ -254,6 +316,16 @@ public sealed class SkillTree
             }
         }
 
+        // From version 37 the shuffle is kept; before it, the tree was the same in every game.
+        for (int i = 0; version >= 37 && i < count; i++)
+        {
+            int content = reader.ReadInt32();
+            if (i < _content.Length)
+            {
+                _content[i] = content >= 0 && content < _content.Length ? content : i;
+            }
+        }
+
         Rebuild();
     }
 
@@ -263,6 +335,11 @@ public sealed class SkillTree
         foreach (bool owned in _owned)
         {
             hasher.Add(owned ? 1 : 0);
+        }
+
+        foreach (int content in _content)
+        {
+            hasher.Add(content);
         }
     }
 }
