@@ -99,6 +99,8 @@ public sealed class FireSystem
     public bool IsBurning(int slot) => IndexOf(slot) >= 0;
 
     /// <summary>Daily: fires start by chance in buildings that can catch fire by themselves.</summary>
+    internal Progress.SkillTree? Tree { get; set; }
+
     internal void UpdateDay(long tick, EventBuffer events)
     {
         if (!Enabled || tick < _data.Config.Disasters.GraceTicks(_data.Config.Time))
@@ -286,6 +288,7 @@ public sealed class FireSystem
             // less with each cell of gap (the original: spacing lowers the risk) and with water.
             int gap = Math.Max(gapX, gapY);
             int odds = config.SpreadPercent * flammability * dry * (config.SpreadRadius + 1 - gap) / (100 * (config.SpreadRadius + 1));
+            odds = odds * (100 - (Tree?.Of(SkillEffect.FireSpread) ?? 0)) / 100;
             if (_rng.NextInt(10_000) < odds && !IsBurning(b))
             {
                 Ignite(b, tick, events);
@@ -341,7 +344,7 @@ public sealed class FireSystem
                 int next = _grid.Index(x + dx, y + dy);
                 if (Features.IsTree((FeatureKind)_grid.Feature[next]))
                 {
-                    if (_rng.NextInt(100) < config.TreeSpreadPercent)
+                    if (_rng.NextInt(100) < config.TreeSpreadPercent * (100 - (Tree?.Of(SkillEffect.FireSpread) ?? 0)) / 100)
                     {
                         IgniteTree(next);
                     }
@@ -351,7 +354,7 @@ public sealed class FireSystem
 
                 int building = _buildings.BuildingAt(next);
                 if (building >= 0 && _buildings.IsComplete(building) && _buildings.DefOf(building).Flammability > 0
-                    && _rng.NextInt(10_000) < config.TreeSpreadPercent * _buildings.DefOf(building).Flammability)
+                    && _rng.NextInt(10_000) < config.TreeSpreadPercent * _buildings.DefOf(building).Flammability * (100 - (Tree?.Of(SkillEffect.FireSpread) ?? 0)) / 100)
                 {
                     Ignite(building, tick, events);
                 }

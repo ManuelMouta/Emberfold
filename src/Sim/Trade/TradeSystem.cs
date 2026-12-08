@@ -78,6 +78,8 @@ public sealed class TradeSystem
     /// <summary>Tick of the next merchant's visit (when none is moored).</summary>
     public long NextVisit(int post) => _nextVisit[post];
 
+    internal Progress.SkillTree? Tree { get; set; }
+
     public OfferKind OfferKindOf(int post, int line) => Current(post) ? (OfferKind)_offerKind[(post * MaxOffers) + line] : OfferKind.None;
 
     public int OfferIndex(int post, int line) => _offerIndex[(post * MaxOffers) + line];
@@ -101,7 +103,10 @@ public sealed class TradeSystem
             OfferKind.Animals => _data.Config.Livestock.Animals[index].TradeValue,
             _ => 0,
         };
-        return ordered ? value * (100 + Config.OrderMarkupPercent) / 100 : value;
+        // Task 21.8: better prices, and orders without the surcharge.
+        value = ((value * (100 - (Tree?.Of(SkillEffect.Prices) ?? 0))) + 99) / 100;
+        int markup = Config.OrderMarkupPercent * (100 - (Tree?.Of(SkillEffect.OrderMarkup) ?? 0)) / 100;
+        return ordered ? value * (100 + markup) / 100 : value;
     }
 
     /// <summary>Whether the merchant at a post takes a resource in payment.</summary>
@@ -218,7 +223,7 @@ public sealed class TradeSystem
         Array.Clear(_offerAmount, post * MaxOffers, MaxOffers);
         Array.Clear(_offerMarkup, post * MaxOffers, MaxOffers);
         int ticksPerDay = _data.Config.Time.TicksPerDay;
-        _nextVisit[post] = tick + ((long)_rng.NextInt(Config.VisitEveryDaysMin, Config.VisitEveryDaysMax + 1) * ticksPerDay);
+        _nextVisit[post] = tick + ((long)_rng.NextInt(Config.VisitEveryDaysMin, Config.VisitEveryDaysMax + 1) * ticksPerDay * 100 / (100 + (Tree?.Of(SkillEffect.Merchants) ?? 0)));
         events.Add(new SimEvent(SimEventType.MerchantLeft, tick, kind, post));
     }
 

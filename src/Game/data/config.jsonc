@@ -459,6 +459,49 @@
   // happiness. An unhappy mother is less likely to conceive: "birthsAtZeroPercent" of
   // the chance at happiness 0, rising to all of it at content. Nothing is saved: a
   // village that shrinks expects less again.
+  // Task 21.8 (our rule): the village's skill tree. A token for every "peoplePerToken"
+  // people above the starting number (the highest ever counts). Two roots, of which only
+  // one can ever be taken; until a level-6 node is owned, one child per node. A node's
+  // "amount" is the percent of its effect. Append only: saves keep nodes by position.
+  "skillTree": {
+    "peoplePerToken": 8,
+    "nodes": [
+      { "id": "a1", "level": 1, "cost": 1, "effect": "HarvestSpeed", "amount": 10, "name": "Colheita 10% mais rápida", "nameEn": "Harvesting 10% faster", "title": "Filhos da Terra", "titleEn": "Children of the Land" },
+      { "id": "a2l", "parent": "a1", "level": 2, "cost": 1, "effect": "FieldYield", "amount": 10, "name": "Campos rendem +10%", "nameEn": "Fields yield +10%", "title": "Lavoura", "titleEn": "Farming" },
+      { "id": "a3l", "parent": "a2l", "level": 3, "cost": 2, "effect": "SoilWear", "amount": 33, "name": "O solo gasta-se menos um terço", "nameEn": "Soil wears a third less" },
+      { "id": "a4g", "parent": "a3l", "level": 4, "cost": 2, "effect": "Breeding", "amount": 25, "name": "Animais reproduzem +25%", "nameEn": "Animals breed +25%", "title": "Gado", "titleEn": "Livestock" },
+      { "id": "a5g", "parent": "a4g", "level": 5, "cost": 3, "effect": "PastureYield", "amount": 25, "name": "Pastos dão +25%", "nameEn": "Pastures give +25%" },
+      { "id": "a6g", "parent": "a5g", "level": 6, "cost": 3, "effect": "Appetite", "amount": 10, "name": "Come-se menos 10%", "nameEn": "People eat 10% less" },
+      { "id": "a4c", "parent": "a3l", "level": 4, "cost": 2, "effect": "Spoilage", "amount": 50, "name": "A comida estraga-se metade", "nameEn": "Food spoils half as fast", "title": "Celeiro", "titleEn": "Storage" },
+      { "id": "a5c", "parent": "a4c", "level": 5, "cost": 3, "effect": "BarnCapacity", "amount": 25, "name": "Celeiros levam +25%", "nameEn": "Barns hold +25%" },
+      { "id": "a6c", "parent": "a5c", "level": 6, "cost": 3, "effect": "NoFieldBlight", "amount": 100, "name": "Campos sem pragas", "nameEn": "No blight on fields" },
+      { "id": "a2f", "parent": "a1", "level": 2, "cost": 1, "effect": "ForageHunt", "amount": 15, "name": "Recoletores e caçadores trazem +15%", "nameEn": "Gatherers and hunters bring +15%", "title": "Floresta", "titleEn": "Forest" },
+      { "id": "a3f", "parent": "a2f", "level": 3, "cost": 2, "effect": "Firewood", "amount": 33, "name": "Cada toro dá mais um terço de lenha", "nameEn": "Each log gives a third more firewood" },
+      { "id": "a4t", "parent": "a3f", "level": 4, "cost": 2, "effect": "Tailoring", "amount": 50, "name": "Alfaiate 50% mais rápido", "nameEn": "Tailor 50% faster", "title": "Curtumes", "titleEn": "Leatherwork" },
+      { "id": "a5t", "parent": "a4t", "level": 5, "cost": 3, "effect": "CoatLife", "amount": 100, "name": "Casacos novos duram o dobro", "nameEn": "New coats last twice as long" },
+      { "id": "a6t", "parent": "a5t", "level": 6, "cost": 3, "effect": "WarmCoats", "amount": 15, "name": "Casacos quentes protegem mais", "nameEn": "Warm coats protect more" },
+      { "id": "a4h", "parent": "a3f", "level": 4, "cost": 2, "effect": "Herbs", "amount": 50, "name": "Ervanário traz +50%", "nameEn": "Herbalist brings +50%", "title": "Saber da mata", "titleEn": "Woodlore" },
+      { "id": "a5h", "parent": "a4h", "level": 5, "cost": 3, "effect": "DiseaseDeath", "amount": 33, "name": "As doenças matam menos um terço", "nameEn": "Illness kills a third less" },
+      { "id": "a6h", "parent": "a5h", "level": 6, "cost": 3, "effect": "TreeGrowth", "amount": 25, "name": "Florestas crescem +25%", "nameEn": "Forests grow +25%" },
+      { "id": "b1", "level": 1, "cost": 1, "effect": "BuildSpeed", "amount": 15, "name": "Construção 15% mais rápida", "nameEn": "Building 15% faster", "title": "Mestres de Ofício", "titleEn": "Master Crafts" },
+      { "id": "b2p", "parent": "b1", "level": 2, "cost": 1, "effect": "Digging", "amount": 15, "name": "Pedreira e mina 15% mais rápidas", "nameEn": "Quarry and mine 15% faster", "title": "Pedra e metal", "titleEn": "Stone and metal" },
+      { "id": "b3p", "parent": "b2p", "level": 3, "cost": 2, "effect": "Deposits", "amount": 50, "name": "Jazidas duram +50%", "nameEn": "Deposits last +50%" },
+      { "id": "b4f", "parent": "b3p", "level": 4, "cost": 2, "effect": "Smithing", "amount": 25, "name": "Ferreiro 25% mais rápido", "nameEn": "Blacksmith 25% faster", "title": "Forja", "titleEn": "Forge" },
+      { "id": "b5f", "parent": "b4f", "level": 5, "cost": 3, "effect": "ToolLife", "amount": 50, "name": "Ferramentas novas duram +50%", "nameEn": "New tools last +50%" },
+      { "id": "b6f", "parent": "b5f", "level": 6, "cost": 3, "effect": "WorkSpeed", "amount": 10, "name": "Todos trabalham 10% mais depressa", "nameEn": "Everyone works 10% faster" },
+      { "id": "b4o", "parent": "b3p", "level": 4, "cost": 2, "effect": "HouseFuel", "amount": 20, "name": "Casas gastam menos 20% de lenha", "nameEn": "Houses burn 20% less", "title": "Obras", "titleEn": "Works" },
+      { "id": "b5o", "parent": "b4o", "level": 5, "cost": 3, "effect": "Materials", "amount": 20, "name": "Obras pedem menos 20% de material", "nameEn": "Building takes 20% less material" },
+      { "id": "b6o", "parent": "b5o", "level": 6, "cost": 3, "effect": "FireSpread", "amount": 50, "name": "O fogo alastra metade", "nameEn": "Fire spreads half as much" },
+      { "id": "b2c", "parent": "b1", "level": 2, "cost": 1, "effect": "Carry", "amount": 20, "name": "Carregam +20%", "nameEn": "People carry +20%", "title": "Comunidade", "titleEn": "Community" },
+      { "id": "b3c", "parent": "b2c", "level": 3, "cost": 2, "effect": "Schooling", "amount": 50, "name": "Alunos aprendem +50%", "nameEn": "Pupils learn +50%" },
+      { "id": "b4m", "parent": "b3c", "level": 4, "cost": 2, "effect": "Merchants", "amount": 50, "name": "O mercador vem mais vezes", "nameEn": "Merchants call more often", "title": "Mercadores", "titleEn": "Merchants" },
+      { "id": "b5m", "parent": "b4m", "level": 5, "cost": 3, "effect": "Prices", "amount": 15, "name": "Preços 15% melhores", "nameEn": "Prices 15% better" },
+      { "id": "b6m", "parent": "b5m", "level": 6, "cost": 3, "effect": "OrderMarkup", "amount": 100, "name": "Encomendas sem agravamento", "nameEn": "No surcharge on orders" },
+      { "id": "b4b", "parent": "b3c", "level": 4, "cost": 2, "effect": "Ale", "amount": 50, "name": "A cerveja rende +50%", "nameEn": "Brewing yields +50%", "title": "Bem-estar", "titleEn": "Well-being" },
+      { "id": "b5b", "parent": "b4b", "level": 5, "cost": 3, "effect": "Contentment", "amount": 30, "name": "As exigências pesam menos", "nameEn": "Unmet demands weigh less" },
+      { "id": "b6b", "parent": "b5b", "level": 6, "cost": 3, "effect": "Births", "amount": 25, "name": "Nascimentos +25%", "nameEn": "Births +25%" }
+    ]
+  },
   "demands": {
     "penalty": 10, "birthsAtZeroPercent": 60,
     "list": [

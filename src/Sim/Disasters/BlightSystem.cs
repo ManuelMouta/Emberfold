@@ -94,6 +94,8 @@ public sealed class BlightSystem
     /// The years of the same crop are counted even with disasters off, so
     /// the state does not depend on the option.
     /// </summary>
+    internal Progress.SkillTree? Tree { get; set; }
+
     internal void UpdateDay(long tick, bool startOfYear, EventBuffer events)
     {
         BlightConfig config = Config;
@@ -165,7 +167,8 @@ public sealed class BlightSystem
     /// <summary>Sets a field or orchard's crop withering (also used by tests and the tour).</summary>
     internal bool Infest(int slot, long tick, EventBuffer events)
     {
-        if (!_buildings.Slots.IsAlive(slot) || !Standing(slot))
+        // Task 21.8: fields that no longer catch blight.
+        if (!_buildings.Slots.IsAlive(slot) || !Standing(slot) || (_buildings.DefOf(slot).IsField && Tree?.Of(SkillEffect.NoFieldBlight) > 0))
         {
             return false;
         }

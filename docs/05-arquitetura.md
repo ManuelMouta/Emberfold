@@ -860,6 +860,17 @@ Também: o Escape fecha a janela de comércio.
 - **Causa:** a regra dos nascimentos com 25% protegia quem ignorava as exigências: a aldeia descontente crescia menos e passava menos fome. O consumo de comida não mudou.
 - **Três níveis depois** (`DifficultyBalanceTests`, 30 aldeias; habitantes e colapsos, Perito / Médio): Fácil 132 e 3% / 68 e 3%; Médio 121 e 7% / 60 e 13%; Difícil 61 e 43% / 42 e 50% (o jogador Médio em Difícil subiu de 37% para 50%, dentro dos limites do teste).
 
+### D60 — Árvore de competências (tarefa 21.8)
+
+- **Pedido do utilizador:** uma ficha a cada X habitantes novos; uma árvore de 6 níveis com dois ramos iniciais exclusivos, vários caminhos dentro do escolhido, 12 fichas para um caminho completo. Bónus à nossa escolha (proposta aprovada).
+- **Dados** (`config.jsonc`, `skillTree`): 34 nós, um efeito por nó (`SkillEffect`), custos 1, 1, 2, 2, 3, 3. Só se acrescenta no fim.
+- **Fichas:** uma por cada 8 habitantes acima do número de partida (2 × famílias + crianças), contando o máximo que a aldeia já teve. Não se guardam: calculam-se desse máximo e dos nós comprados.
+- **Regras:** só um dos dois ramos iniciais, para sempre; um nó precisa do anterior; enquanto não houver um caminho completo, um só filho por nó.
+- **Estado:** `Progress/SkillTree` (nós comprados e máximo de habitantes), gravado (versão 36) e no hash; comando `BuySkill` (19); evento `SkillTokenEarned` (31). Gravações antigas ganham as fichas do crescimento que já têm.
+- **Bónus:** os de velocidade passam por `WorkUnits`; quantidades pequenas arredondam-se repartidas no tempo (`SkillTree.Spread`), para a percentagem ser certa em média. Ferramentas e casacos mais duradouros valem para os que se vão buscar depois da compra.
+- **Interface:** botão "Competências" (com as fichas livres), um separador por ramo, segundo clique para confirmar o ramo, aviso ao ganhar ficha.
+- **Efeito no equilíbrio** (Médio, 90 aldeias por jogador, o jogador automático a comprar um caminho; colapsos Perito / Médio): sem árvore 8% / 16%; ramo A, lavoura e gado, 3% / 8%; ramo B, pedra e forja, 7% / 14%. O ramo A pesa bem mais que o B, e com ele o Médio fica abaixo do alvo da D59. **Por decidir com o utilizador.** Os testes de equilíbrio não usam a árvore.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

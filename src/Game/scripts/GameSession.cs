@@ -354,6 +354,10 @@ public partial class GameSession : Node3D
             {
                 _ui.ToggleDemands();
             }
+            else if (_ui.Skills.Visible)
+            {
+                _ui.ToggleSkills();
+            }
             else if (_ui.TradeVisible)
             {
                 _ui.Trade.Hide();
@@ -596,6 +600,9 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.BuildingBurnt(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
                     break;
 
+                case SimEventType.SkillTokenEarned:
+                    _ui.Notify(UI.Texts.SkillTokenEarned(simEvent.A), toast: true);
+                    break;
                 case SimEventType.BuildingUnlocked:
                     _ui.Notify(UI.Texts.BuildingUnlocked(Lang.Name(Simulation.Data.Buildings[simEvent.A])), toast: true);
                     break;

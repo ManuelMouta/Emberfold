@@ -137,15 +137,22 @@ public sealed class BuildingStore
 
     public int StoredWeight(int slot) => _storedWeight[slot];
 
-    public int Capacity(int slot) => _capacity[slot];
+    internal Progress.SkillTree? Tree { get; set; }
 
-    public int FreeWeight(int slot) => _capacity[slot] - _storedWeight[slot];
+    /// <summary>What the building holds, in weight (task 21.8: barns can hold more).</summary>
+    public int Capacity(int slot) =>
+        Tree is { } tree && DefOf(slot) is { StorageCapacity: > 0, Buildable: true, IsMarket: false, IsTradingPost: false } ? tree.Raise(_capacity[slot], SkillEffect.BarnCapacity) : _capacity[slot];
+
+    public int FreeWeight(int slot) => Capacity(slot) - _storedWeight[slot];
 
     public int AmountOf(int slot, int resource) => _inventory[(slot * _resourceCount) + resource];
 
     // --- Construction -----------------------------------------------------------
 
-    public int RequiredAmount(int slot, int resource) => DefOf(slot).RequiredAmount(resource, CellsOf(slot));
+    public int RequiredAmount(int slot, int resource) => Material(DefOf(slot).RequiredAmount(resource, CellsOf(slot)));
+
+    /// <summary>A material cost after the skill tree's saving (task 21.8), never rounded down to less than the saving allows.</summary>
+    public int Material(int amount) => Tree is { } tree ? (int)(((long)amount * (100 - tree.Of(SkillEffect.Materials))) + 99) / 100 : amount;
 
     /// <summary>Materials of a resource delivered to a construction site.</summary>
     public int DeliveredAmount(int slot, int resource) => _inventory[(slot * _resourceCount) + resource];
@@ -163,7 +170,7 @@ public sealed class BuildingStore
         int cells = CellsOf(slot);
         for (int r = 0; r < _resourceCount; r++)
         {
-            if (DeliveredAmount(slot, r) < def.RequiredAmount(r, cells))
+            if (DeliveredAmount(slot, r) < Material(def.RequiredAmount(r, cells)))
             {
                 return false;
             }
@@ -1201,7 +1208,7 @@ public sealed class BuildingStore
         int cells = CellsOf(slot);
         for (int r = 0; r < _resourceCount; r++)
         {
-            int required = def.RequiredAmount(r, cells);
+            int required = Material(def.RequiredAmount(r, cells));
             requiredMaterials += required;
             delivered += Math.Min(required, DeliveredAmount(slot, r));
         }

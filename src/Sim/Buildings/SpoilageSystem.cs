@@ -31,6 +31,8 @@ public sealed class SpoilageSystem
 
     public bool Enabled { get; }
 
+    internal Progress.SkillTree? Tree { get; set; }
+
     /// <summary>Food lost across the village at the last turn of the month.</summary>
     public int LostLastMonth { get; private set; }
 
@@ -47,7 +49,7 @@ public sealed class SpoilageSystem
         }
 
         int cold = _climate.MonthlyMeanC[endedMonth] < 0f ? _data.Config.Spoilage.ColdPercent : 100;
-        return food.SpoilPerMille * _buildings.DefOf(slot).SpoilagePercent * cold / 1000;
+        return food.SpoilPerMille * _buildings.DefOf(slot).SpoilagePercent * cold / 1000 * (100 - (Tree?.Of(SkillEffect.Spoilage) ?? 0)) / 100;
     }
 
     /// <summary>At the start of a month: the month before it is the one that has passed.</summary>

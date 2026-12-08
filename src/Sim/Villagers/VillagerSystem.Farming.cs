@@ -137,7 +137,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = WorkUnits(slot);
+        int units = WorkUnits(slot, Bonus(SkillEffect.HarvestSpeed));
         if (units == 0)
         {
             return;
@@ -156,6 +156,7 @@ public sealed partial class VillagerSystem
         int fertility = _grid.Fertility[cell];
         CropDef kind = farming.Crops[_buildings.CropOf(field)];
         int crop = FarmingSystem.CellYield(farming, kind, fertility, _buildings.CropHealth(field), Climate?.Summer ?? SummerKind.Normal);
+        crop = Boosted(crop, SkillEffect.FieldYield, cell);
         int stored = _buildings.Deposit(field, kind.ResourceIndex, crop);
         if (stored < crop && store.CarryAmount[slot] == 0)
         {
@@ -163,7 +164,8 @@ public sealed partial class VillagerSystem
             store.CarryAmount[slot] = crop - stored;
         }
 
-        _grid.SetFertility(cell, Math.Max(farming.MinFertility, fertility - farming.HarvestFertilityCost));
+        int wear = farming.HarvestFertilityCost * (100 - Bonus(SkillEffect.SoilWear)) / 100;
+        _grid.SetFertility(cell, Math.Max(farming.MinFertility, fertility - wear));
         harvested++;
         CropStage stage = harvested >= _buildings.CropPlanted(field) ? CropStage.Done : CropStage.Ripe;
         _buildings.SetCrop(field, stage, _buildings.CropGrowth(field), _buildings.CropPlanted(field), harvested, _buildings.CropHealth(field));
@@ -214,9 +216,9 @@ public sealed partial class VillagerSystem
     }
 
     /// <summary>True when the work of the front action is done (and it was popped); false while it goes on.</summary>
-    private bool WorkDone(int slot, int front)
+    private bool WorkDone(int slot, int front, int faster = 0)
     {
-        int units = WorkUnits(slot);
+        int units = WorkUnits(slot, faster);
         if (units == 0)
         {
             return false;
@@ -269,7 +271,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (!WorkDone(slot, front))
+        if (!WorkDone(slot, front, Bonus(SkillEffect.HarvestSpeed)))
         {
             return;
         }
@@ -383,7 +385,7 @@ public sealed partial class VillagerSystem
 
         AnimalDef animal = config.Animals[_buildings.CropOf(pasture)];
         _buildings.SetLivestock(pasture, animals - 1, _buildings.BreedingOf(pasture), _buildings.ProductsOf(pasture));
-        _buildings.Deposit(pasture, animal.MeatIndex, animal.MeatPerAnimal);
+        _buildings.Deposit(pasture, animal.MeatIndex, Boosted(animal.MeatPerAnimal, SkillEffect.PastureYield, _now));
         if (animal.HideIndex >= 0)
         {
             _buildings.Deposit(pasture, animal.HideIndex, animal.HidePerAnimal);

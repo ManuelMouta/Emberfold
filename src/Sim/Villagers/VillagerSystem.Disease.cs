@@ -218,7 +218,7 @@ public sealed partial class VillagerSystem
     {
         VillagerStore store = Store;
         DiseaseConfig illness = Illness;
-        int chance = 10000 / Math.Max(1, illness.Diseases[disease].DeathOneIn);
+        int chance = 10000 / Math.Max(1, illness.Diseases[disease].DeathOneIn) * (100 - Bonus(SkillEffect.DiseaseDeath)) / 100;
         if (inHospital)
         {
             chance = chance * illness.HospitalDeathPercent / 100;

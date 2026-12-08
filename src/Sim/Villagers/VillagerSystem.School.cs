@@ -23,7 +23,10 @@ public sealed partial class VillagerSystem
     private EducationConfig Education => _data.Config.Education;
 
     /// <summary>Schooling, 0 to 100.</summary>
-    public int SchoolingOf(int slot) => Math.Min(100, (int)((long)Store.SchoolTicks[slot] * 100 / Math.Max(1, Education.FullSchoolingTicks)));
+    public int SchoolingOf(int slot) => Math.Min(100, (int)((long)Store.SchoolTicks[slot] * 100 / Math.Max(1, FullSchooling)));
+
+    /// <summary>Ticks of lessons a full schooling takes (task 21.8: fewer with quicker pupils).</summary>
+    private int FullSchooling => Education.FullSchoolingTicks * 100 / (100 + Bonus(SkillEffect.Schooling));
 
     /// <summary>How much a unit of work teaches, in percent: 100, more with schooling.</summary>
     public int LearnPercent(int slot) => 100 + (Education.LearnBonusPercent * SchoolingOf(slot) / 100);
@@ -163,10 +166,11 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (store.SchoolTicks[slot] < Education.FullSchoolingTicks)
+        if (store.SchoolTicks[slot] < FullSchooling)
         {
             store.SchoolTicks[slot]++;
-            if (store.SchoolTicks[slot] % Education.SkillPointEveryTicks == 0)
+            int every = Education.SkillPointEveryTicks * 100 / (100 + Bonus(SkillEffect.Schooling));
+            if (store.SchoolTicks[slot] % every == 0)
             {
                 for (int p = 0; p < VillagerStore.ProfessionKinds; p++)
                 {

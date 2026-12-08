@@ -266,6 +266,24 @@ public sealed record SetAutoFallowCommand(int Slot, int Generation, bool Auto) :
     internal static SetAutoFallowCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
 }
 
+/// <summary>Takes a node of the skill tree (task 21.8), if the rules allow it.</summary>
+public sealed record BuySkillCommand(int Node) : SimCommand
+{
+    public override CommandType Type => CommandType.BuySkill;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (Node >= 0 && Node < simulation.SkillTree.Count)
+        {
+            simulation.SkillTree.Buy(Node);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer) => writer.Write(Node);
+
+    internal static BuySkillCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32());
+}
+
 /// <summary>Sets how much of a category of goods the village wants in store (0: no limit).</summary>
 public sealed record SetProductionLimitCommand(int Group, int Limit) : SimCommand
 {

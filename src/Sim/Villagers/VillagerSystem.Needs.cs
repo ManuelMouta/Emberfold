@@ -133,7 +133,10 @@ public sealed partial class VillagerSystem
             store.CoatWear[slot] = 0;
         }
 
-        return Math.Max(1, _coldDegrees * _data.Resources[coat].CoatColdPercent / 100);
+        // Task 21.8: the warm coats (those that let through under half the cold) can let through less.
+        int through = _data.Resources[coat].CoatColdPercent;
+        through -= through < 50 ? Bonus(SkillEffect.WarmCoats) : 0;
+        return Math.Max(1, _coldDegrees * through / 100);
     }
 
     /// <summary>No coat and there are coats in a storage: go and put one on (like a tool, but everyone needs one).</summary>
@@ -178,7 +181,7 @@ public sealed partial class VillagerSystem
         if (best >= 0 && _buildings.Withdraw(storage, best, 1) == 1)
         {
             Store.Coat[slot] = best;
-            Store.CoatWear[slot] = _data.Resources[best].CoatDurabilityTicks;
+            Store.CoatWear[slot] = _data.Resources[best].CoatDurabilityTicks * (100 + Bonus(SkillEffect.CoatLife)) / 100;
         }
     }
 
@@ -326,7 +329,8 @@ public sealed partial class VillagerSystem
     private int HungerExtra(int slot, long tick)
     {
         int turn = (int)((tick + slot) % 100);
-        return _appetitePercent > 100 ? (turn < _appetitePercent - 100 ? 1 : 0) : (turn < 100 - _appetitePercent ? -1 : 0);
+        int appetite = _appetitePercent * (100 - Bonus(SkillEffect.Appetite)) / 100;
+        return appetite > 100 ? (turn < appetite - 100 ? 1 : 0) : (turn < 100 - appetite ? -1 : 0);
     }
 
     /// <summary>Hunger, cold and health for one tick; false when the villager died.</summary>
@@ -1160,7 +1164,8 @@ public sealed partial class VillagerSystem
 
         _buildings.Withdraw(house, fuel, 1);
         // A stone house keeps the warmth longer: each log lasts in proportion.
-        _buildings.SetHeat(house, _buildings.HeatOf(house) + (Needs.FirewoodEnergy * 100 / Math.Max(1, _buildings.DefOf(house).FuelUsePercent)));
+        int use = _buildings.DefOf(house).FuelUsePercent * (100 - Bonus(SkillEffect.HouseFuel)) / 100;
+        _buildings.SetHeat(house, _buildings.HeatOf(house) + (Needs.FirewoodEnergy * 100 / Math.Max(1, use)));
         return true;
     }
 

@@ -128,6 +128,7 @@ public sealed partial class VillagerSystem
 
         store.PopFront(slot);
         int found = herbalism.PerTrip * Math.Min(herbalism.ReferenceTrees, GrownTreesAround(hut)) / herbalism.ReferenceTrees;
+        found = Boosted(found, SkillEffect.Herbs, _now);
         if (found > 0)
         {
             store.CarryResource[slot] = herbalism.ResourceIndex;

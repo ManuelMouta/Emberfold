@@ -934,7 +934,7 @@ public sealed partial class VillagerSystem
                 break;
 
             case ActionType.Work:
-                store.ActionArg[front] -= WorkUnits(slot);
+                store.ActionArg[front] -= WorkUnits(slot, store.NextKind(slot) == ActionType.Forage ? Bonus(SkillEffect.HarvestSpeed) : 0);
                 if (store.ActionArg[front] <= 0)
                 {
                     store.PopFront(slot);
@@ -1362,7 +1362,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = Math.Min(WorkUnits(slot), _buildings.LaborRequiredTicks(site) - _buildings.LaborDone(site));
+        int units = Math.Min(WorkUnits(slot, Bonus(SkillEffect.BuildSpeed)), _buildings.LaborRequiredTicks(site) - _buildings.LaborDone(site));
         if (units > 0)
         {
             Construction.Work(site, units, tick);

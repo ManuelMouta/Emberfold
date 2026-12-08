@@ -103,7 +103,7 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
             returned[r] = buildings.AmountOf(slot, r); // stored goods, or materials delivered to a site
             if (complete)
             {
-                returned[r] += def.RequiredAmount(r, cells) * refundPercent / 100;
+                returned[r] += buildings.Material(def.RequiredAmount(r, cells)) * refundPercent / 100;
             }
         }
 

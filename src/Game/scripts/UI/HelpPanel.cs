@@ -21,6 +21,11 @@ public sealed class HelpPanel
     private readonly Label _controlsMore;
     private readonly Label _steps;
     private readonly Label _tips;
+    private readonly HBoxContainer _body;
+    private readonly ScrollContainer _scroll;
+
+    /// <summary>Height kept for the title, the close button and the margins.</summary>
+    private const float AroundBody = 150f;
 
     public HelpPanel(Simulation simulation, Action close)
     {
@@ -40,7 +45,11 @@ public sealed class HelpPanel
         Button closeButton = Ui.Button(Texts.HelpClose, close, 120);
         closeButton.FocusMode = Control.FocusModeEnum.None;
         closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        VBoxContainer content = Ui.VBox(14, Ui.Title(Texts.HelpTitle), Ui.HBox(36, controls, new VSeparator(), steps), closeButton);
+        // The body scrolls when the window would be taller than the screen (small windows, more tips).
+        _body = Ui.HBox(36, controls, new VSeparator(), steps);
+        _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _scroll.AddChild(_body);
+        VBoxContainer content = Ui.VBox(14, Ui.Title(Texts.HelpTitle), _scroll, closeButton);
         Root = Ui.Window(content);
         Root.Visible = false;
     }
@@ -94,6 +103,11 @@ public sealed class HelpPanel
         }
 
         _tips.Text = tips.ToString();
+
+        Vector2 body = _body.GetCombinedMinimumSize();
+        float room = Root.GetViewportRect().Size.Y - AroundBody;
+        _scroll.CustomMinimumSize = new Vector2(body.X + 14f, Math.Clamp(body.Y, 120f, Math.Max(120f, room)));
+        Root.ResetSize();
     }
 
     /// <summary>The keys bound to an action, as "W / Seta para cima".</summary>

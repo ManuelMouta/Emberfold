@@ -67,6 +67,8 @@ public sealed class EcologySystem
         return trees;
     }
 
+    internal Progress.SkillTree? Tree { get; set; }
+
     public void Tick(WorldGrid grid, Season season, float temperatureC)
     {
         _accumulator += grid.ChunkCount;
@@ -149,7 +151,7 @@ public sealed class EcologySystem
                 return true;
             }
         }
-        else if (_rng.Chance(mature ? _config.MatureTreeGrowthChance : _config.TreeGrowthChance))
+        else if (_rng.Chance((mature ? _config.MatureTreeGrowthChance : _config.TreeGrowthChance) * (100 + (Tree?.Of(SkillEffect.TreeGrowth) ?? 0)) / 100f))
         {
             byte grown = (byte)(growth + 1);
             data[index] = grown;

@@ -194,10 +194,13 @@ public sealed partial class VillagerSystem
     /// a unit and carries the rest over, so 60% and 130% workers are exact
     /// over time. The tool wears with every tick of work.
     /// </summary>
-    private int WorkUnits(int slot)
+    private int WorkUnits(int slot, int faster = 0)
     {
         VillagerStore store = Store;
         int percent = ProductivityPercent(slot) * MoodPercent(slot) / 100;
+
+        // Task 21.8: the skill tree's speed bonuses, for this job and for all work.
+        percent = percent * (100 + faster + Bonus(SkillEffect.WorkSpeed)) / 100;
         if (store.ToolWear[slot] > 0)
         {
             store.ToolWear[slot]--;
@@ -254,11 +257,20 @@ public sealed partial class VillagerSystem
 
         if (tool >= 0 && _buildings.Withdraw(storage, tool, 1) == 1)
         {
-            Store.ToolWear[slot] = best;
+            Store.ToolWear[slot] = best * (100 + Bonus(SkillEffect.ToolLife)) / 100;
         }
     }
 
     // --- Production --------------------------------------------------------------
+
+    /// <summary>The village's skill tree (task 21.8).</summary>
+    internal Progress.SkillTree? Tree { get; set; }
+
+    private int Bonus(SkillEffect effect) => Tree?.Of(effect) ?? 0;
+
+    /// <summary>An amount raised by an effect, the fraction spread over time.</summary>
+    private int Boosted(int amount, SkillEffect effect, long salt) =>
+        Bonus(effect) == 0 ? amount : Progress.SkillTree.Spread(amount, 100 + Bonus(effect), salt);
 
     /// <summary>The player's production limits (task 21.1).</summary>
     internal Buildings.ProductionLimits? Limits { get; set; }
@@ -600,7 +612,7 @@ public sealed partial class VillagerSystem
 
         _grid.SetFeature(cell % _grid.Width, cell / _grid.Width, kind, (byte)(_grid.FeatureData[cell] - taken));
         store.CarryResource[slot] = feature.ResourceIndex;
-        store.CarryAmount[slot] = taken;
+        store.CarryAmount[slot] = store.Profession[slot] == Profession.Gatherer ? Boosted(taken, SkillEffect.ForageHunt, tick) : taken;
 
         // Gatherers also bring roots and mushrooms from around the bushes (task 8.6).
         if (store.Profession[slot] == Profession.Gatherer && feature.AlsoYieldIndices.Length > 0 && _rng.NextInt(100) < feature.AlsoYieldPercent)
@@ -932,7 +944,7 @@ public sealed partial class VillagerSystem
         store.PopFront(slot);
         HuntDef hunt = _buildings.DefOf(cabin).Hunt!;
         Deer.Remove(deer);
-        _buildings.Deposit(cabin, hunt.ResourceIndex, hunt.Amount);
+        _buildings.Deposit(cabin, hunt.ResourceIndex, Boosted(hunt.Amount, SkillEffect.ForageHunt, tick));
         if (hunt.HideIndex >= 0)
         {
             _buildings.Deposit(cabin, hunt.HideIndex, hunt.HideAmount);
@@ -1029,7 +1041,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = WorkUnits(slot);
+        int units = WorkUnits(slot, Bonus(SkillEffect.Digging));
         if (units == 0)
         {
             return;
@@ -1049,7 +1061,10 @@ public sealed partial class VillagerSystem
             return; // worked out meanwhile
         }
 
-        _buildings.SetReserve(site, _buildings.ReserveOf(site) - output.ReserveCost);
+        // Task 21.8: a deposit that lasts longer loses less for each cycle.
+        int used = Bonus(SkillEffect.Deposits) == 0 ? output.ReserveCost
+            : Progress.SkillTree.Spread(output.ReserveCost, 10000 / (100 + Bonus(SkillEffect.Deposits)), tick);
+        _buildings.SetReserve(site, _buildings.ReserveOf(site) - used);
         _buildings.Deposit(site, output.ResourceIndex, output.AmountPerCycle);
         if (_rng.NextInt(10000) < extraction.AccidentPer10000)
         {
@@ -1129,7 +1144,8 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = WorkUnits(slot);
+        Profession craft = _buildings.DefOf(workplace).Profession;
+        int units = WorkUnits(slot, craft == Profession.Blacksmith ? Bonus(SkillEffect.Smithing) : craft == Profession.Tailor ? Bonus(SkillEffect.Tailoring) : 0);
         if (units == 0)
         {
             return;
@@ -1155,7 +1171,15 @@ public sealed partial class VillagerSystem
 
         foreach (ResourceAmount output in recipe.ResolvedOutputs)
         {
-            _buildings.Deposit(workplace, output.ResourceIndex, output.Amount);
+            int made = output.Amount;
+            ResourceCategory category = _data.Resources[output.ResourceIndex].Category;
+            SkillEffect? more = category == ResourceCategory.Drink ? SkillEffect.Ale : craft == Profession.WoodCutter ? SkillEffect.Firewood : null;
+            if (more is { } effect)
+            {
+                made = (made * (100 + Bonus(effect)) + 50) / 100;
+            }
+
+            _buildings.Deposit(workplace, output.ResourceIndex, made);
         }
     }
 }

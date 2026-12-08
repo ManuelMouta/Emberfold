@@ -37,7 +37,7 @@ public static class LivestockSystem
     public static int Keep(BuildingStore buildings, LivestockConfig config, int pasture) =>
         buildings.NextCropOf(pasture) != buildings.CropOf(pasture) ? 0 : Capacity(buildings, config, pasture);
 
-    public static void UpdateDay(BuildingStore buildings, WorldGrid grid, SimConfig config, SeedBank seeds, bool startOfYear)
+    public static void UpdateDay(BuildingStore buildings, WorldGrid grid, SimConfig config, SeedBank seeds, bool startOfYear, Progress.SkillTree? tree = null)
     {
         LivestockConfig livestock = config.Livestock;
         if (livestock.Animals.Length == 0)
@@ -81,7 +81,7 @@ public static class LivestockSystem
             (_, _, int width, int height) = buildings.RectOf(pasture);
             if (animals > 0 && animals <= Capacity(animal, width, height) && buildings.NextCropOf(pasture) == buildings.CropOf(pasture))
             {
-                breeding += animals * animal.BreedPer10000PerDay;
+                breeding += animals * animal.BreedPer10000PerDay * (100 + (tree?.Of(SkillEffect.Breeding) ?? 0)) / 100;
                 if (breeding >= 10000)
                 {
                     breeding -= 10000;
@@ -91,7 +91,7 @@ public static class LivestockSystem
 
             if (animal.ProductIndex >= 0)
             {
-                products += animals * animal.ProductPerAnimalPerMonth;
+                products += animals * animal.ProductPerAnimalPerMonth * (100 + (tree?.Of(SkillEffect.PastureYield) ?? 0)) / 100;
             }
 
             buildings.SetLivestock(pasture, animals, breeding, products);

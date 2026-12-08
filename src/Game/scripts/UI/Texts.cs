@@ -72,6 +72,7 @@ public static partial class Texts
         Lang.T("help.tip.limits"),
         Lang.T("help.tip.unlock"),
         Lang.T("help.tip.demands"),
+        Lang.T("help.tip.skills"),
         Lang.T("help.tip.workers"),
         Lang.T("help.tip.inspect"),
         Lang.T("help.tip.food"),
@@ -148,6 +149,30 @@ public static partial class Texts
     public static string StatisticsNote => Lang.T("stats.note");
 
     // Achievements (task 14.3): the window, its notice and the time of each win.
+    public static string SkillsButton(int free) => free > 0 ? Lang.F("skills.buttonFree", free) : Lang.T("skills.button");
+
+    public static string SkillsTitle => Lang.T("skills.title");
+
+    public static string SkillsClose => Lang.T("skills.close");
+
+    public static string SkillsNote(int people) => Lang.F("skills.note", people);
+
+    public static string SkillsTokens(int free, int next, int people) => Lang.F("skills.tokens", free, next, people);
+
+    public static string SkillsCost(int cost) => Lang.F(cost == 1 ? "skills.cost1" : "skills.cost", cost);
+
+    public static string SkillsConfirm => Lang.T("skills.confirm");
+
+    public static string SkillsReason(Sim.Progress.SkillBuyResult reason) => reason switch
+    {
+        Sim.Progress.SkillBuyResult.OtherBranch => Lang.T("skills.otherBranch"),
+        Sim.Progress.SkillBuyResult.NeedsParent => Lang.T("skills.needsParent"),
+        Sim.Progress.SkillBuyResult.FinishAPathFirst => Lang.T("skills.finishFirst"),
+        _ => Lang.T("skills.noTokens"),
+    };
+
+    public static string SkillTokenEarned(int free) => Lang.F("event.skillToken", free);
+
     public static string DemandsButton => Lang.T("demands.button");
 
     public static string DemandsTitle => Lang.T("demands.title");

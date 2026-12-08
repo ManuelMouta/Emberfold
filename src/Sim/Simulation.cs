@@ -58,6 +58,8 @@ public sealed class Simulation
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Ruins = new Disasters.RuinsSystem(data, Buildings);
         Limits = new Buildings.ProductionLimits(data, Buildings);
+        DifficultyDef level = data.Difficulty(parameters.DifficultyId);
+        SkillTree = new Progress.SkillTree(data.Config.SkillTree, (level.Families * 2) + level.Children);
         Unlocks = new Buildings.UnlockSystem(data, Buildings, data.Difficulty(parameters.DifficultyId).UnlockPercent);
         Trade = new Trade.TradeSystem(data, Buildings, parameters.Map.Seed);
         Villagers.Trade = Trade;
@@ -85,6 +87,13 @@ public sealed class Simulation
         Villagers.Deer = Deer;
         Villagers.Fish = Fish;
         Villagers.Seeds = Seeds;
+        Villagers.Tree = SkillTree;
+        Buildings.Tree = SkillTree;
+        Spoilage.Tree = SkillTree;
+        Blight.Tree = SkillTree;
+        Fire.Tree = SkillTree;
+        Ecology.Tree = SkillTree;
+        Trade.Tree = SkillTree;
         Villagers.Limits = Limits;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
@@ -140,6 +149,9 @@ public sealed class Simulation
 
     /// <summary>The production limits the player set.</summary>
     public Buildings.ProductionLimits Limits { get; }
+
+    /// <summary>The village's skill tree (task 21.8).</summary>
+    public Progress.SkillTree SkillTree { get; }
 
     /// <summary>Which buildings the village can build (task 21.4).</summary>
     public Buildings.UnlockSystem Unlocks { get; }
@@ -321,7 +333,7 @@ public sealed class Simulation
             Fish.UpdateDay();
             Farming.FarmingSystem.UpdateDay(Buildings, Grid, Data.Config.Farming, Clock.Month, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
             Farming.OrchardSystem.UpdateDay(Buildings, Data.Config, Seeds, Clock.IsStartOfYear, (int)MathF.Floor(Climate.TemperatureC));
-            Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear);
+            Farming.LivestockSystem.UpdateDay(Buildings, Grid, Data.Config, Seeds, Clock.IsStartOfYear, SkillTree);
             Blight.UpdateDay(Clock.Tick, Clock.IsStartOfYear, Events);
             Trade.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Seeds, Events, Villagers.IllnessFromVisitors);
             Nomads.UpdateDay(Clock.Tick, Data.Config.Time.TicksPerDay, Events);
@@ -329,6 +341,7 @@ public sealed class Simulation
             Tornado.UpdateDay(Clock.Tick, Events);
             Ruins.UpdateDay(Clock.Tick, Events, Construction);
             Unlocks.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
+            SkillTree.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
         }
 
         Fire.Tick(Clock.Tick, Events);
@@ -406,6 +419,7 @@ public sealed class Simulation
         Ruins.AddTo(ref hasher);
         Limits.AddTo(ref hasher);
         Unlocks.AddTo(ref hasher);
+        SkillTree.AddTo(ref hasher);
 
         return hasher;
     }

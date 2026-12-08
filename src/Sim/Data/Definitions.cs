@@ -1762,8 +1762,85 @@ public sealed record DemandsConfig
     public DemandDef[] List { get; set; } = [];
 }
 
+/// <summary>What a skill-tree node improves (task 21.8). The node's amount is the percent.</summary>
+public enum SkillEffect
+{
+    HarvestSpeed,
+    FieldYield,
+    SoilWear,
+    Breeding,
+    PastureYield,
+    Appetite,
+    Spoilage,
+    BarnCapacity,
+    NoFieldBlight,
+    ForageHunt,
+    Firewood,
+    Tailoring,
+    CoatLife,
+    WarmCoats,
+    Herbs,
+    DiseaseDeath,
+    TreeGrowth,
+    BuildSpeed,
+    Digging,
+    Deposits,
+    Smithing,
+    ToolLife,
+    WorkSpeed,
+    HouseFuel,
+    Materials,
+    FireSpread,
+    Carry,
+    Schooling,
+    Merchants,
+    Prices,
+    OrderMarkup,
+    Ale,
+    Contentment,
+    Births,
+}
+
+public sealed record SkillNodeDef
+{
+    public required string Id { get; init; }
+
+    public required string Name { get; init; }
+
+    public required string NameEn { get; init; }
+
+    public required int Level { get; init; }
+
+    public required int Cost { get; init; }
+
+    public required SkillEffect Effect { get; init; }
+
+    public required int Amount { get; init; }
+
+    /// <summary>The id of the node it grows from; empty for a root.</summary>
+    public string Parent { get; set; } = string.Empty;
+
+    /// <summary>The name of the path that starts here, when one does.</summary>
+    public string Title { get; set; } = string.Empty;
+
+    public string TitleEn { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public int ParentIndex { get; internal set; } = -1;
+}
+
+public sealed record SkillTreeConfig
+{
+    public int PeoplePerToken { get; set; } = 8;
+
+    public SkillNodeDef[] Nodes { get; set; } = [];
+}
+
 public sealed record SimConfig
 {
+    /// <summary>The village's skill tree (task 21.8).</summary>
+    public SkillTreeConfig SkillTree { get; set; } = new();
+
     /// <summary>A growing village's expectations (task 21.6).</summary>
     public DemandsConfig Demands { get; set; } = new();
 

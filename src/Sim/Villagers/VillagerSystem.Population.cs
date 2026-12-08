@@ -69,7 +69,9 @@ public sealed partial class VillagerSystem
     }
 
     /// <summary>Weight the villager can carry in one trip.</summary>
-    private int CarryOf(int slot) => StageOf(slot) switch
+    internal int CarryOf(int slot) => BaseCarryOf(slot) * (100 + Bonus(SkillEffect.Carry)) / 100;
+
+    private int BaseCarryOf(int slot) => StageOf(slot) switch
     {
         _ when Store.Profession[slot] == Profession.Vendor => _data.Config.Market.CartCapacity, // a handcart
         LifeStage.Child => _config.CarryCapacity * Population.ChildCarryPercent / 100,
@@ -177,7 +179,7 @@ public sealed partial class VillagerSystem
             }
 
             // Task 21.6: an unhappy mother is less likely to have a child (the same draw, a smaller chance).
-            if (enoughFood && CanConceive(slot, age) && _populationRng.Chance(population.ConceptionChancePerMonth * BirthPercent(store.Happiness[slot]) / 100f))
+            if (enoughFood && CanConceive(slot, age) && _populationRng.Chance(population.ConceptionChancePerMonth * BirthPercent(store.Happiness[slot]) / 100f * (100 + Bonus(SkillEffect.Births)) / 100f))
             {
                 store.DueTick[slot] = tick + (population.PregnancyMonths * TicksPerMonth);
             }

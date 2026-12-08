@@ -295,6 +295,8 @@ public partial class UiTour
         await ClickText(Texts.DemandsClose);
         Check(!session.Hud.Demands.Visible, "the demands window closes by click");
 
+        await CheckSkillsWithMouse(session);
+
         await ClickText(Texts.AchievementsButton);
         Check(session.AchievementsVisible, "the achievements open by click");
         await ClickText(Texts.AchievementsClose);
@@ -362,6 +364,32 @@ public partial class UiTour
         await Frames(60);
         Check(_app.Session is not null, "continue starts the last game");
         GD.Print("TOUR|mouse|game checked");
+    }
+
+    /// <summary>Task 21.8: the skill tree opens, and a root takes two clicks.</summary>
+    private async Task CheckSkillsWithMouse(GameSession session)
+    {
+        Simulation sim = session.Simulation;
+        await ClickText(Texts.SkillsButton(sim.SkillTree.TokensFree));
+        Check(session.Hud.Skills.Visible, "the skill tree opens by click");
+        await Shot("competencias");
+        if (sim.SkillTree.TokensFree > 0)
+        {
+            await Mouse.Click(session.Hud.Skills.NodeButton(0));
+            await Frames(10);
+            Check(!sim.SkillTree.IsOwned(0), "one click on a root only asks");
+            await Mouse.Click(session.Hud.Skills.NodeButton(0));
+            await Frames(20);
+            Check(sim.SkillTree.IsOwned(0), "the second click takes it");
+            await Shot("competencias-escolhida");
+        }
+        else
+        {
+            GD.Print("TOUR|mouse|skipped|no skill token");
+        }
+
+        await ClickText(Texts.SkillsClose);
+        Check(!session.Hud.Skills.Visible, "the skill tree closes by click");
     }
 
     /// <summary>The wheel zooms, the right button drags the map and the middle one turns it.</summary>

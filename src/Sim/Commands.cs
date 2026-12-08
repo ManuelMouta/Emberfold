@@ -27,6 +27,7 @@ public enum CommandType : ushort
     RefuseNomads = 16,
     SetAutoFallow = 17,
     SetProductionLimit = 18,
+    BuySkill = 19,
 }
 
 /// <summary>
@@ -76,6 +77,7 @@ public abstract record SimCommand
             CommandType.RefuseNomads => new Villagers.RefuseNomadsCommand(),
             CommandType.SetAutoFallow => SetAutoFallowCommand.ReadBody(reader),
             CommandType.SetProductionLimit => SetProductionLimitCommand.ReadBody(reader),
+            CommandType.BuySkill => BuySkillCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }
@@ -300,6 +302,9 @@ public enum SimEventType : ushort
 
     /// <summary>A building can now be built (task 21.4). A: definition index.</summary>
     BuildingUnlocked = 30,
+
+    /// <summary>The village grew enough for a skill token (task 21.8). A: tokens free.</summary>
+    SkillTokenEarned = 31,
 
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,

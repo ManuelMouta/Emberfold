@@ -259,6 +259,19 @@ public sealed class GameData
             }
         }
 
+        SkillNodeDef[] nodes = config.SkillTree.Nodes;
+        for (int i = 0; i < nodes.Length; i++)
+        {
+            SkillNodeDef node = nodes[i];
+            node.ParentIndex = node.Parent.Length == 0 ? -1 : Array.FindIndex(nodes, other => other.Id == node.Parent);
+            bool root = node.Parent.Length == 0;
+            if (config.SkillTree.PeoplePerToken <= 0 || node.Cost <= 0 || node.Amount <= 0
+                || (root ? node.Level != 1 : node.ParentIndex < 0 || node.ParentIndex >= i || nodes[node.ParentIndex].Level != node.Level - 1))
+            {
+                errors.Add($"{ConfigFile}: skill node '{node.Id}' is not placed right in the tree.");
+            }
+        }
+
         foreach (DemandDef demand in config.Demands.List)
         {
             if (demand.Kind == DemandKind.Near)

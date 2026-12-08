@@ -158,10 +158,11 @@ public sealed class BuildMenu
 
         foreach (ResourceAmount item in items)
         {
+            int asked = _simulation.Buildings.Material(item.Amount); // task 21.8: less with the skill tree
             int stored = _simulation.Buildings.TotalStock(item.ResourceIndex);
             string have = Texts.CardInStore(stored);
-            text.Append("  ").Append(item.Amount).Append(' ').Append(Lang.Name(_simulation.Data.Resources[item.ResourceIndex]).ToLowerInvariant())
-                .Append("  ").Append(Coloured(have, stored >= item.Amount ? GameTheme.TextDim : GameTheme.Danger)).Append('\n');
+            text.Append("  ").Append(asked).Append(' ').Append(Lang.Name(_simulation.Data.Resources[item.ResourceIndex]).ToLowerInvariant())
+                .Append("  ").Append(Coloured(have, stored >= asked ? GameTheme.TextDim : GameTheme.Danger)).Append('\n');
         }
 
         int labor = perCell ? def.CostPerCell.Labor : def.Cost.Labor;

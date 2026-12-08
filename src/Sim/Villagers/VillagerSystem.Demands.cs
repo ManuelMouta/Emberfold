@@ -76,7 +76,7 @@ public sealed partial class VillagerSystem
             }
         }
 
-        return penalty;
+        return penalty * (100 - Bonus(SkillEffect.Contentment)) / 100;
     }
 
     /// <summary>Adults who have what an expectation asks for, and adults in all (for the interface).</summary>

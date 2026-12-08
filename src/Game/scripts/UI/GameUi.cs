@@ -77,6 +77,8 @@ public partial class GameUi : CanvasLayer
     private TownHallPanel _townHall = null!;
     private LimitsPanel _limits = null!;
     private DemandsPanel _demands = null!;
+    private SkillTreePanel _skills = null!;
+    private Button _skillsButton = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
@@ -134,6 +136,15 @@ public partial class GameUi : CanvasLayer
 
     public DemandsPanel Demands => _demands;
 
+    /// <summary>The skill tree window (task 21.8).</summary>
+    public void ToggleSkills()
+    {
+        HideWindowsExcept(_skills.Root);
+        _skills.Toggle();
+    }
+
+    public SkillTreePanel Skills => _skills;
+
     /// <summary>The trade window of a trading post (task 11.4).</summary>
     public TradePanel Trade => _trade;
 
@@ -184,6 +195,11 @@ public partial class GameUi : CanvasLayer
         if (window != _demands.Root)
         {
             _demands.Hide();
+        }
+
+        if (window != _skills.Root)
+        {
+            _skills.Hide();
         }
 
         if (window != _trade.Root)
@@ -287,7 +303,9 @@ public partial class GameUi : CanvasLayer
         limits.FocusMode = Control.FocusModeEnum.None;
         Button demands = Ui.Button(Texts.DemandsButton, ToggleDemands);
         demands.FocusMode = Control.FocusModeEnum.None;
-        _resourceBar = Ui.Panel(Ui.HBox(16, _resources, new VSeparator(), professions, demands, limits, achievements));
+        _skillsButton = Ui.Button(Texts.SkillsButton(0), ToggleSkills);
+        _skillsButton.FocusMode = Control.FocusModeEnum.None;
+        _resourceBar = Ui.Panel(Ui.HBox(8, _resources, new VSeparator(), professions, demands, limits, _skillsButton, achievements));
         _resourceBar.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         VBoxContainer top = Ui.VBox(6, _resourceBar, _overlayPanel);
         top.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -326,6 +344,8 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_limits.Root));
         _demands = new DemandsPanel(session.Simulation, ToggleDemands);
         root.AddChild(Ui.Centered(_demands.Root));
+        _skills = new SkillTreePanel(session.Simulation, ToggleSkills);
+        root.AddChild(Ui.Centered(_skills.Root));
 
         _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _cellText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -394,7 +414,7 @@ public partial class GameUi : CanvasLayer
     public override void _Process(double delta)
     {
         // A window in the middle has the screen: the notes at the right would lie on top of it.
-        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible || _demands.Visible;
+        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible || _demands.Visible || _skills.Visible;
         _rightColumn.Visible = !window;
         _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
 
@@ -427,6 +447,8 @@ public partial class GameUi : CanvasLayer
         _townHall.Refresh();
         _limits.Refresh();
         _demands.Refresh();
+        _skills.Refresh();
+        _skillsButton.Text = Texts.SkillsButton(_session.Simulation.SkillTree.TokensFree);
         if (_debugPanel.Visible)
         {
             RefreshDebug();
@@ -499,6 +521,10 @@ public partial class GameUi : CanvasLayer
         _toolHint.Text = _buildMenu.Hint;
         _toolHintPanel.Visible = _toolHint.Text.Length > 0;
     }
+
+    /// <summary>What a full coat or tool lasts: the longer life of task 21.8 for one that has it.</summary>
+    private static int FullLife(Simulation sim, int left, int plain, Sim.Data.SkillEffect effect) =>
+        left > plain ? plain * (100 + sim.SkillTree.Of(effect)) / 100 : plain;
 
     /// <summary>The demands in force that this villager lacks, as a line; nothing when none.</summary>
     private static string Unmet(Sim.Villagers.VillagerSystem villagers, int slot)
@@ -700,7 +726,7 @@ public partial class GameUi : CanvasLayer
                     (int)Math.Max(0, (store.SickUntil[slot] - sim.Clock.Tick) / sim.Data.Config.Time.TicksPerDay),
                     villagers.InHospital(slot)) + "\n"
                 : string.Empty)
-            + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Id, Texts.Percent(store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks))) + "\n"
+            + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Id, Texts.Percent(store.CoatWear[slot], FullLife(sim, store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks, Sim.Data.SkillEffect.CoatLife)))) + "\n"
             + home + " · " + tool + "\n" + BestSkills(villagers, slot) + "\n" + Texts.FollowHint;
         _cellPanel.Visible = true;
     }
