@@ -273,6 +273,8 @@ private bool CouldFetchFuel(int slot, int home)
 
 **Em parte tratado na tarefa 18.3** (doc 05, D44): pontos (a) e (b). O pousio automático (c) e o custo por colheita (d) continuam por decidir. O efeito nos colapsos não foi medido: os bots não leem a ajuda nem os avisos.
 
+O ponto (c), pousio automático opcional por campo, **foi feito na tarefa 20.3** (doc 05, D51). O custo por colheita (d) mantém-se.
+
 ### F-003 · equilíbrio · alta · O contrato de dificuldade não vê os problemas
 
 **Evidência.** (a) `DifficultyBalanceTests` para no ano 8; o colapso concentra-se do 8 em diante. (b) O `ReferenceBot` nunca constrói um ferreiro: as ferramentas chegam a **zero no ano 4** e todos trabalham a metade da velocidade. (c) Nunca põe campos em pousio. (d) Nas sementes 101–130 falham dois limites (tabela da secção A).

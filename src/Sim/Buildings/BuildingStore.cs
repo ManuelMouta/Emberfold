@@ -88,6 +88,7 @@ public sealed class BuildingStore
     private int[] _cropHarvested = [];
     private int[] _cropHealth = [];
     private bool[] _fallow = [];
+    private bool[] _autoFallow = [];
     private byte[] _crop = [];
     private byte[] _nextCrop = [];
     private int[] _orchardAge = [];
@@ -268,6 +269,11 @@ public sealed class BuildingStore
     public bool IsFallow(int slot) => _fallow[slot];
 
     internal void SetFallow(int slot, bool fallow) => _fallow[slot] = fallow;
+
+    /// <summary>True when the field rests and is sown again by itself, as its soil wears and recovers (task 20.3).</summary>
+    public bool IsAutoFallow(int slot) => _autoFallow[slot];
+
+    internal void SetAutoFallow(int slot, bool auto) => _autoFallow[slot] = auto;
 
     /// <summary>Crop index (into <see cref="FarmingConfig.Crops"/>) of what the field grows this year.</summary>
     public int CropOf(int slot) => _crop[slot];
@@ -913,6 +919,7 @@ public sealed class BuildingStore
         _cropHarvested[slot] = 0;
         _cropHealth[slot] = 100;
         _fallow[slot] = false;
+        _autoFallow[slot] = false;
         _crop[slot] = 0;
         _nextCrop[slot] = 0;
         _orchardAge[slot] = 0;
@@ -1077,6 +1084,7 @@ public sealed class BuildingStore
             writer.Write(_cropHarvested[slot]);
             writer.Write(_cropHealth[slot]);
             writer.Write(_fallow[slot]);
+            writer.Write(_autoFallow[slot]);
             writer.Write(_crop[slot]);
             writer.Write(_nextCrop[slot]);
             writer.Write(_orchardAge[slot]);
@@ -1125,6 +1133,7 @@ public sealed class BuildingStore
             _cropHarvested[slot] = reader.ReadInt32();
             _cropHealth[slot] = reader.ReadInt32();
             _fallow[slot] = reader.ReadBoolean();
+            _autoFallow[slot] = SaveFormat.Version >= 33 && reader.ReadBoolean();
             (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
             _orchardAge[slot] = SaveFormat.Version >= 12 ? reader.ReadInt32() : 0;
             (_animals[slot], _breeding[slot], _products[slot]) = SaveFormat.Version >= 13 ? (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()) : (0, 0, 0);
@@ -1166,6 +1175,7 @@ public sealed class BuildingStore
         hasher.Add<int>(_cropHarvested.AsSpan(0, count));
         hasher.Add<int>(_cropHealth.AsSpan(0, count));
         hasher.Add<bool>(_fallow.AsSpan(0, count));
+        hasher.Add<bool>(_autoFallow.AsSpan(0, count));
         hasher.Add<byte>(_crop.AsSpan(0, count));
         hasher.Add<byte>(_nextCrop.AsSpan(0, count));
         hasher.Add<int>(_orchardAge.AsSpan(0, count));
@@ -1218,6 +1228,7 @@ public sealed class BuildingStore
         Array.Resize(ref _cropHarvested, capacity);
         Array.Resize(ref _cropHealth, capacity);
         Array.Resize(ref _fallow, capacity);
+        Array.Resize(ref _autoFallow, capacity);
         Array.Resize(ref _crop, capacity);
         Array.Resize(ref _nextCrop, capacity);
         Array.Resize(ref _orchardAge, capacity);

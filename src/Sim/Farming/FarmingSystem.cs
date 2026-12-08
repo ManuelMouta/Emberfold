@@ -67,6 +67,29 @@ public static class FarmingSystem
     /// to change what rests next spring: how many fields should rest, and how
     /// many resting ones have recovered (the fallow order does not end by itself).
     /// </summary>
+    /// <summary>
+    /// In the soil warning month, the fields set to rest by themselves are left
+    /// fallow when worn and sown again when rested, from the next year (task 20.3).
+    /// </summary>
+    public static void RestFieldsByThemselves(BuildingStore buildings, WorldGrid grid, FarmingConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(buildings);
+        ArgumentNullException.ThrowIfNull(config);
+        for (int field = 0; field < buildings.Slots.HighWater; field++)
+        {
+            if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.IsAutoFallow(field))
+            {
+                continue;
+            }
+
+            int fertility = AverageFertility(buildings, grid, field);
+            if (buildings.IsFallow(field) ? fertility >= config.RestedFertility : fertility < config.TiredFertility)
+            {
+                buildings.SetFallow(field, !buildings.IsFallow(field));
+            }
+        }
+    }
+
     public static void WarnAboutSoil(BuildingStore buildings, WorldGrid grid, FarmingConfig config, long tick, EventBuffer events)
     {
         ArgumentNullException.ThrowIfNull(buildings);
@@ -75,9 +98,10 @@ public static class FarmingSystem
         int rested = 0;
         for (int field = 0; field < buildings.Slots.HighWater; field++)
         {
-            if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.DefOf(field).IsField)
+            if (!buildings.Slots.IsAlive(field) || !buildings.IsComplete(field) || !buildings.DefOf(field).IsField
+                || buildings.IsAutoFallow(field))
             {
-                continue;
+                continue; // fields that rest by themselves need no word
             }
 
             int fertility = AverageFertility(buildings, grid, field);

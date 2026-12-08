@@ -286,6 +286,7 @@ public sealed class Simulation
                 RecordStatistics();
                 if (Clock.Month == Data.Config.Farming.SoilWarningMonth)
                 {
+                    Farming.FarmingSystem.RestFieldsByThemselves(Buildings, Grid, Data.Config.Farming);
                     Farming.FarmingSystem.WarnAboutSoil(Buildings, Grid, Data.Config.Farming, Clock.Tick, Events);
                 }
             }

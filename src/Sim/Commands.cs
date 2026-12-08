@@ -25,6 +25,7 @@ public enum CommandType : ushort
     PlaceOrder = 14,
     AcceptNomads = 15,
     RefuseNomads = 16,
+    SetAutoFallow = 17,
 }
 
 /// <summary>
@@ -72,6 +73,7 @@ public abstract record SimCommand
             CommandType.PlaceOrder => PlaceOrderCommand.ReadBody(reader),
             CommandType.AcceptNomads => new Villagers.AcceptNomadsCommand(),
             CommandType.RefuseNomads => new Villagers.RefuseNomadsCommand(),
+            CommandType.SetAutoFallow => SetAutoFallowCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
     }

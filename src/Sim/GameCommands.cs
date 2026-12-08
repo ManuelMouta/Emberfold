@@ -239,6 +239,34 @@ public sealed record SetFallowCommand(int Slot, int Generation, bool Fallow) : S
 }
 
 /// <summary>
+/// Lets a field rest and be sown again by itself (task 20.3): in the soil
+/// warning month it is left fallow when its soil is worn and sown again once
+/// it has recovered, both from the next year, like <see cref="SetFallowCommand"/>.
+/// </summary>
+public sealed record SetAutoFallowCommand(int Slot, int Generation, bool Auto) : SimCommand
+{
+    public override CommandType Type => CommandType.SetAutoFallow;
+
+    internal override void Apply(Simulation simulation)
+    {
+        if (simulation.Buildings.Slots.IsAlive(new Entities.EntityId(Slot, Generation))
+            && simulation.Buildings.DefOf(Slot).IsField)
+        {
+            simulation.Buildings.SetAutoFallow(Slot, Auto);
+        }
+    }
+
+    internal override void WriteBody(BinaryWriter writer)
+    {
+        writer.Write(Slot);
+        writer.Write(Generation);
+        writer.Write(Auto);
+    }
+
+    internal static SetAutoFallowCommand ReadBody(BinaryReader reader) => new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadBoolean());
+}
+
+/// <summary>
 /// Chooses the crop a field sows (task 8.1), or the tree an orchard grows
 /// (task 8.2), or the animals a pasture keeps (task 8.4: the herders slaughter
 /// the old herd first). Only what the village has seeds, saplings or stock of; it takes effect

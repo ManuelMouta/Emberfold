@@ -12,7 +12,7 @@ public class SoilWarningTests
 
     private static FarmingConfig Farming => TestWorld.Data.Config.Farming;
 
-    private static int Field(Simulation simulation, int x, int fertility, bool fallow = false)
+    private static int Field(Simulation simulation, int x, int fertility, bool fallow = false, bool auto = false)
     {
         BuildingDef def = simulation.Data.Building("crop_field");
         int field = simulation.Buildings.Add(def, x, 20, 8, 7).Slot;
@@ -24,6 +24,11 @@ public class SoilWarningTests
         if (fallow)
         {
             simulation.Commands.Enqueue(new SetFallowCommand(field, simulation.Buildings.Slots.IdOf(field).Generation, true));
+        }
+
+        if (auto)
+        {
+            simulation.Commands.Enqueue(new SetAutoFallowCommand(field, simulation.Buildings.Slots.IdOf(field).Generation, true));
         }
 
         return field;
@@ -85,6 +90,43 @@ public class SoilWarningTests
 
         Assert.Equal(0, warning.A);
         Assert.Equal(1, warning.B);
+    }
+
+    /// <summary>Task 20.3: a field set to rest by itself does so when worn, and is sown again once rested, with no warning.</summary>
+    [Fact]
+    public void AFieldSetToRestByItselfRestsAndIsSownAgain()
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        int worn = Field(simulation, 2, Farming.TiredFertility - 1, auto: true);
+        int rested = Field(simulation, 12, Farming.RestedFertility, fallow: true, auto: true);
+        int good = Field(simulation, 22, Farming.TiredFertility, auto: true);
+
+        Assert.Empty(WarningsInAYear(simulation));
+
+        Assert.True(simulation.Buildings.IsFallow(worn));
+        Assert.False(simulation.Buildings.IsFallow(rested));
+        Assert.False(simulation.Buildings.IsFallow(good));
+    }
+
+    [Fact]
+    public void RestingByItselfSurvivesSavingAndReplay()
+    {
+        Simulation original = TestWorld.NewSimulation(seed: 61);
+        original.Commands.Enqueue(new SetAutoFallowCommand(0, 0, true)); // the cart: ignored, but logged
+        original.Run(200);
+        Assert.False(original.Buildings.IsAutoFallow(0));
+        Simulation replayed = Simulation.Replay(TestWorld.Data, original.Params, original.Commands.Log, original.Clock.Tick);
+        Assert.Equal(original.ComputeStateHash(), replayed.ComputeStateHash());
+
+        ulong before = original.ComputeStateHash();
+        original.Buildings.SetAutoFallow(0, true);
+        Assert.NotEqual(before, original.ComputeStateHash());
+        using var stream = new MemoryStream();
+        SaveGame.Save(original, stream);
+        stream.Position = 0;
+        Simulation loaded = SaveGame.Load(stream, TestWorld.Data);
+        Assert.True(loaded.Buildings.IsAutoFallow(0));
+        Assert.Contains(loaded.Commands.Log, c => c.Command is SetAutoFallowCommand);
     }
 
     /// <summary>The help says how many people a farmer feeds: it must match what the field really yields.</summary>

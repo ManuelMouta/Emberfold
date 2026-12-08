@@ -742,6 +742,12 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 - **F-012:** "Lavrador" pedia conhecer todas as sementes, árvores e animais, e no Fácil o arranque já os traz: ganhava-se no primeiro mês. Agora pede, ao mesmo tempo, um campo a semear cada cultura (em pousio não conta), um pomar de cada árvore e um pasto com cada animal: 8 + 8 + 3 edifícios. Os níveis mais difíceis continuam a ter de comprar primeiro o que falta. Conquistas já ganhas mantêm-se.
 
+### D51 — Pousio automático (tarefa 20.3)
+
+- **F-002 (c):** cada campo tem a opção «Pousio automático» no painel, desligada por omissão (o pousio continua a ser uma decisão do jogador). No mês do aviso do solo (`farming.soilWarningMonth`, depois da colheita), um campo com a opção entra em pousio se a fertilidade média estiver abaixo de `tiredFertility` e volta a ser semeado se, em pousio, já chegou a `restedFertility`; as duas mudanças valem a partir do ano seguinte, como o botão. Os campos com a opção não entram no aviso anual.
+- **Estado e formato:** um booleano por edifício, no hash e na gravação (versão 33; as anteriores carregam com a opção desligada). Comando novo `SetAutoFallow = 17`.
+- **Equilíbrio:** sem efeito nos bots, que já faziam o mesmo por conta própria (D45).
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

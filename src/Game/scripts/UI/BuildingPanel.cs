@@ -25,6 +25,7 @@ public sealed class BuildingPanel
     private readonly HBoxContainer _workersRow;
     private readonly Label _workers;
     private readonly Button _fallow;
+    private readonly CheckBox _autoFallow;
     private readonly HBoxContainer _cropRow;
     private readonly Label _crop;
     private readonly Button _trade;
@@ -58,6 +59,8 @@ public sealed class BuildingPanel
         _fallow = Ui.Button(Texts.PanelFallow, ToggleFallow, 120);
         _fallow.FocusMode = Control.FocusModeEnum.None;
         _fallow.TooltipText = Texts.PanelFallowTip;
+        _autoFallow = new CheckBox { Text = Texts.PanelAutoFallow, TooltipText = Texts.PanelAutoFallowTip, FocusMode = Control.FocusModeEnum.None };
+        _autoFallow.Toggled += SetAutoFallow;
         _crop = Ui.Label(string.Empty, 14);
         Button previous = Ui.Button("◀", () => CycleCrop(-1), 34);
         Button next = Ui.Button("▶", () => CycleCrop(1), 34);
@@ -70,7 +73,7 @@ public sealed class BuildingPanel
         _trade.FocusMode = Control.FocusModeEnum.None;
         _townHall = Ui.Button(Texts.PanelTownHall, OpenTownHallWindow, 120);
         _townHall.FocusMode = Control.FocusModeEnum.None;
-        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, _townHall, Ui.HBox(8, _pause, _fallow, _demolish)));
+        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, _townHall, _autoFallow, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -179,6 +182,7 @@ public sealed class BuildingPanel
         _text.Text = text.ToString().TrimEnd();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
+        _autoFallow.Visible = _fallow.Visible;
         _trade.Visible = def.IsTradingPost && buildings.IsComplete(slot);
         _townHall.Visible = def.IsTownHall && buildings.IsComplete(slot);
         bool mine = def.Extraction is { Outputs.Length: > 1 };
@@ -213,6 +217,7 @@ public sealed class BuildingPanel
             _crop.Text = Texts.PanelCrop(now, next, _simulation.Seeds.Count, crops.Length);
         }
         _fallow.Text = buildings.IsFallow(slot) ? Texts.PanelSowAgain : Texts.PanelFallow;
+        _autoFallow.SetPressedNoSignal(buildings.IsAutoFallow(slot));
         if (_workersRow.Visible)
         {
             _workers.Text = Texts.PanelWorkers(_simulation.Villagers.WorkersAt(slot), buildings.WorkerLimit(slot), buildings.MaxWorkers(slot));
@@ -373,6 +378,14 @@ public sealed class BuildingPanel
         }
 
         AppendWorkplace(text, slot, buildings.DefOf(slot));
+    }
+
+    private void SetAutoFallow(bool on)
+    {
+        if (_simulation.Buildings.Slots.IsAlive(_shown))
+        {
+            _simulation.Commands.Enqueue(new SetAutoFallowCommand(_shown.Slot, _shown.Generation, on));
+        }
     }
 
     private void ToggleFallow()

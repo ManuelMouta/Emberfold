@@ -161,6 +161,10 @@ public static partial class Texts
 
     public static string PanelFallowTip => Lang.T("panel.fallowTip");
 
+    public static string PanelAutoFallow => Lang.T("panel.autoFallow");
+
+    public static string PanelAutoFallowTip => Lang.T("panel.autoFallowTip");
+
     public static string PanelFewerWorkers => Lang.T("panel.fewerWorkers");
 
     public static string PanelMoreWorkers => Lang.T("panel.moreWorkers");

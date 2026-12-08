@@ -465,6 +465,14 @@ public partial class UiTour : Node
         Sim.Farming.FarmingSystem.WarnAboutSoil(sim.Buildings, sim.Grid, sim.Data.Config.Farming, sim.Clock.Tick, sim.Events);
         await Frames(30);
         await Shot("campo-gasto");
+
+        // Automatic fallow (task 20.3): ticked in the panel, the worn field rests by itself.
+        sim.Commands.Enqueue(new Sim.SetAutoFallowCommand(field, sim.Buildings.Slots.IdOf(field).Generation, true));
+        sim.Tick();
+        Sim.Farming.FarmingSystem.RestFieldsByThemselves(sim.Buildings, sim.Grid, sim.Data.Config.Farming);
+        await Frames(30);
+        Expect(sim.Buildings.IsAutoFallow(field) && sim.Buildings.IsFallow(field), "a worn field set to rest by itself is left fallow");
+        await Shot("campo-pousio-auto");
         session.Interaction.ClearSelection();
 
         // Saved and loaded, the finished village is still there.
