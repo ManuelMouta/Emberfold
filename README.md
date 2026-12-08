@@ -1,6 +1,6 @@
 # Banished 2
 
-City builder de sobrevivência inspirado no *Banished* (Shining Rock Software, 2014). Só para macOS, uso pessoal.
+City builder de sobrevivência inspirado no *Banished* (Shining Rock Software, 2014). Para uso pessoal, em macOS; em Windows, ver [docs/10-windows.md](docs/10-windows.md).
 
 ## Começar
 

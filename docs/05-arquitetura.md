@@ -156,7 +156,7 @@ Banished 2/
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
 - Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
 - **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Banished2/saves`.
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Banished2/saves` (em Windows, `%APPDATA%\Banished2\saves`).
 - **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
 - **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
 - Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
@@ -879,6 +879,15 @@ Também: o Escape fecha a janela de comércio.
 - **Interface:** o painel de pormenores diz o par, o bónus e se o parceiro está no mesmo caminho; o parceiro fica contornado a verde; o cabeçalho conta os pares ativos.
 - **Médio:** consumo de comida de 120% para 125%. Medido (90 aldeias por jogador, árvore com pares, metade em cada ramo; colapsos Perito / Médio): 120% 6% / 9%; 123% 6% / 11%; **125% 7% / 17%**; 127% 10% / 26%. O básico sobe 8 pontos; o perito só 1, abaixo do pedido, porque nenhum valor acerta nos dois.
 - **Três níveis sem árvore** (`DifficultyBalanceTests`, 30 aldeias; Perito / Médio): Fácil 3% / 3%; Médio 3% / 20%; Difícil 43% / 50%.
+
+### D62 — Windows (Fase 22)
+
+- **Pedido do utilizador:** preparar a compatibilidade com Windows, num ramo à parte. O macOS continua a ser a máquina de desenvolvimento e não muda. Como compilar e jogar: doc 10.
+- **Exportação feita no Mac** (`tools/export-windows.sh`, preset "Windows Desktop", só x86_64): `.exe`, `.pck` e a pasta do .NET, sem assinatura. Pede os modelos de exportação de Windows do Godot 4.7.2 .NET.
+- **Determinismo entre processadores:** a simulação só usa vírgula flutuante em somas, produtos, divisões e raízes, que o IEEE 754 define por completo, e corre com globalização invariante. `Sim.Bench -- --fingerprint` deu os mesmos valores em ARM64 e em x64 (Rosetta). Uma função nova como `MathF.Sin` ou `Pow` na simulação pode dar resultados diferentes entre sistemas: não usar.
+- **Nomes de gravações:** seguem as regras do Windows nos dois sistemas, para os ficheiros se poderem copiar. Um ficheiro que já exista com o nome antigo continua a abrir.
+- **Letras:** Segoe UI e Georgia onde as do macOS não existem.
+- **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
 
 ## 4. Orçamentos de desempenho
 

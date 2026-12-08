@@ -483,12 +483,14 @@ Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação contin
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 22.1 | Fins de linha fixos no repositório (`.gitattributes`) | `git ls-files --eol` sem alterações aos ficheiros atuais |
-| 22.2 | **S** Nomes de gravações válidos nos dois sistemas | Testes de `SaveStore` |
-| 22.3 | **J** Tipo de letra do texto em Windows (Segoe UI) | `LanguageTests`; no Mac nada muda |
-| 22.4 | **S** Impressão digital da simulação, para comparar ARM64 e x64 (`Sim.Bench --fingerprint`) | Mesma saída em duas corridas; comparar com x64 |
-| 22.5 | **J** Preset de exportação Windows x86_64 e `tools/export-windows.sh` | `Banished2.exe` com `.pck` e pasta de dados; a exportação macOS continua a funcionar |
-| 22.6 | Documentação: como compilar e jogar em Windows (doc 10, D62) | Revisão |
+| 22.1 | Fins de linha fixos no repositório (`.gitattributes`) | `git ls-files --eol` sem alterações aos ficheiros atuais · **feito** |
+| 22.2 | **S** Nomes de gravações válidos nos dois sistemas | Testes de `SaveStore` · **feito** |
+| 22.3 | **J** Tipo de letra do texto em Windows (Segoe UI) | `LanguageTests`; no Mac nada muda · **feito**, por ver em Windows |
+| 22.4 | **S** Impressão digital da simulação, para comparar ARM64 e x64 (`Sim.Bench --fingerprint`) | Mesma saída em duas corridas; comparar com x64 · **feito** (x64 com Rosetta) |
+| 22.5 | **J** Preset de exportação Windows x86_64 e `tools/export-windows.sh` | `Banished2.exe` com `.pck` e pasta de dados; a exportação macOS continua a funcionar · **feito** |
+| 22.6 | Documentação: como compilar e jogar em Windows (doc 10, D62) | Revisão · **feito** |
+
+Por confirmar numa máquina Windows: a lista no fim do doc 10.
 
 ---
 

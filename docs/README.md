@@ -1,6 +1,6 @@
 # Banished 2 — Documentação
 
-Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e para uso pessoal.
+Jogo inspirado no *Banished* (Shining Rock Software, 2014), para uso pessoal. Feito e jogado em macOS; a versão de Windows está preparada mas por confirmar (doc 10).
 
 | Documento | Conteúdo | Estado |
 |---|---|---|
@@ -11,6 +11,7 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e par
 | [05 — Arquitetura e decisões técnicas](05-arquitetura.md) | Como o código está organizado, as decisões D1 a D21, orçamentos de desempenho medidos e regras de trabalho | Em vigor |
 | [06 — Plano detalhado](06-plano.md) | Todas as fases, tarefa a tarefa, com verificação: MVP (fases 1 a 7) e versões seguintes (8 a 14) | Em vigor |
 | [07 — Notas da versão](07-notas-da-versao.md) | O que o MVP tem, equilíbrio, desempenho e limitações | Em vigor |
+| [10 — Windows](10-windows.md) | Como criar o pacote, jogar, compilar e o que falta confirmar numa máquina Windows | Em vigor |
 | [fontes/shiningrock-blog](fontes/shiningrock-blog/) | Arquivo em texto dos 142 posts do devlog da Shining Rock (2011–2022) | Referência |
 
 ## Decisões tomadas (Fase 0)
@@ -18,7 +19,7 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e par
 - Versão melhorada do Banished. As melhorias ainda estão em discussão.
 - Mesmo estilo visual (3D, câmara fixa a olhar para baixo), melhorado onde possível.
 - Arte gerada com base no estilo do original.
-- Só macOS, uso pessoal.
+- Só macOS, uso pessoal. (Alterada na Fase 22: prepara-se também Windows, doc 05, D62.)
 - MVP: uma aldeia que cresce sozinha ao longo de 5 anos.
 - Tecnologia: **Godot 4.7 + C#** (confirmada).
 - Mapa de 512×512; dificuldade Easy, Medium ou Hard escolhida no início.

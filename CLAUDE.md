@@ -1,6 +1,6 @@
 # Banished 2
 
-City builder de sobrevivência inspirado no Banished, só para macOS (Apple Silicon), uso pessoal.
+City builder de sobrevivência inspirado no Banished, uso pessoal. Desenvolvido em macOS (Apple Silicon); exporta também para Windows x86_64 (`docs/10-windows.md`).
 Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 ## Ler primeiro
@@ -15,6 +15,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 - `tools/test.sh`: compila (avisos são erros), corre os testes e verifica os orçamentos. Correr antes de dar algo por feito.
 - `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
 - `tools/export.sh`: cria `build/Banished2.app`.
+- `tools/export-windows.sh`: cria `build/windows/Banished2/` e o `.zip` para Windows.
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
 - `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
 - `tools/build-models.sh`: refaz os modelos das pessoas e dos animais (veado, vaca, ovelha, galinha) com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
