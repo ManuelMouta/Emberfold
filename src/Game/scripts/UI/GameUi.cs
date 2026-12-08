@@ -92,9 +92,7 @@ public partial class GameUi : CanvasLayer
 
     public void ToggleHelp()
     {
-        _statistics.Hide();
-        _achievements.Hide();
-        _limits.Hide();
+        HideWindowsExcept(_help.Root);
         _help.Toggle();
     }
 
@@ -102,9 +100,7 @@ public partial class GameUi : CanvasLayer
 
     public void ToggleStatistics()
     {
-        _help.Hide();
-        _achievements.Hide();
-        _limits.Hide();
+        HideWindowsExcept(_statistics.Root);
         _statistics.Toggle();
     }
 
@@ -113,8 +109,7 @@ public partial class GameUi : CanvasLayer
     /// <summary>The achievements window (task 14.3).</summary>
     public void ToggleAchievements()
     {
-        _help.Hide();
-        _statistics.Hide();
+        HideWindowsExcept(_achievements.Root);
         _achievements.Toggle();
     }
 
@@ -123,11 +118,7 @@ public partial class GameUi : CanvasLayer
     /// <summary>The production limits window (task 21.1).</summary>
     public void ToggleLimits()
     {
-        _help.Hide();
-        _statistics.Hide();
-        _achievements.Hide();
-        _trade.Hide();
-        _townHall.Hide();
+        HideWindowsExcept(_limits.Root);
         _limits.Toggle();
     }
 
@@ -140,11 +131,7 @@ public partial class GameUi : CanvasLayer
 
     private void OpenTrade(EntityId post)
     {
-        _help.Hide();
-        _statistics.Hide();
-        _achievements.Hide();
-        _limits.Hide();
-        _townHall.Hide();
+        HideWindowsExcept(_trade.Root);
         _trade.Show(post);
     }
 
@@ -157,12 +144,42 @@ public partial class GameUi : CanvasLayer
 
     private void OpenTownHall(EntityId hall)
     {
-        _help.Hide();
-        _statistics.Hide();
-        _achievements.Hide();
-        _limits.Hide();
-        _trade.Hide();
+        HideWindowsExcept(_townHall.Root);
         _townHall.Show(hall);
+    }
+
+    /// <summary>One window in the middle at a time: opening one closes the others.</summary>
+    private void HideWindowsExcept(Control window)
+    {
+        if (window != _help.Root)
+        {
+            _help.Hide();
+        }
+
+        if (window != _statistics.Root)
+        {
+            _statistics.Hide();
+        }
+
+        if (window != _achievements.Root)
+        {
+            _achievements.Hide();
+        }
+
+        if (window != _limits.Root)
+        {
+            _limits.Hide();
+        }
+
+        if (window != _trade.Root)
+        {
+            _trade.Hide();
+        }
+
+        if (window != _townHall.Root)
+        {
+            _townHall.Hide();
+        }
     }
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice with a sound.</summary>

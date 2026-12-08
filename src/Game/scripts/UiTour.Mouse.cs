@@ -187,7 +187,12 @@ public partial class UiTour
             string before = seed.Text;
             await ClickText(Texts.NewGameRandomSeed);
             Check(seed.Text != before, "a new random seed");
-            await ClickText(Texts.Back);
+            await Choose(lists[1], 0, "map size");
+            await ClickText(Texts.NewGameStart);
+            await Frames(90);
+            Check(_app.Session is not null && !_app.HasScreen, "the start button starts a game");
+            _app.ShowMainMenu();
+            await Frames(10);
         }
 
         await ClickText(Texts.MenuLoad);
@@ -297,6 +302,11 @@ public partial class UiTour
         await ClickText(Texts.StatisticsClose);
         Check(!session.StatisticsVisible, "the statistics close by click");
 
+        await ClickText(Texts.LimitsButton);
+        await ClickText(Texts.AchievementsButton);
+        Check(session.AchievementsVisible && !session.LimitsWindow.Visible, "one window replaces the other");
+        await ClickText(Texts.AchievementsButton);
+
         await CheckCameraWithMouse(session);
         await CheckPlacingWithMouse(session);
         await CheckGatheringWithMouse(session);
@@ -401,6 +411,8 @@ public partial class UiTour
         await Mouse.Click(ScreenCentre);
         await Frames(20);
         Check(sim.Buildings.Slots.Count == before + 1, $"a click places it while paused ({session.Interaction.PlacementState})");
+        await Frames(30);
+        await Shot("rato-casa-em-pausa");
         await Mouse.Click(ScreenCentre, MouseButton.Right);
         Press(InputActions.Menu);
         await Frames(10);
@@ -433,6 +445,18 @@ public partial class UiTour
         Check(sim.Buildings.Slots.Count == before + 1, $"a drag lays a stockpile ({session.Interaction.PlacementState})");
         Press(InputActions.Menu);
         await ClickText(Texts.Category(BuildingCategory.Storage));
+
+        // A road is dragged in a straight line.
+        BuildingDef road = sim.Data.Building("dirt_road");
+        (x, y) = FreeSpot(sim, sim.Data.Building("storage_barn"));
+        await LookAt(session, x + 0.5f, y + 1.5f);
+        await ClickText(Texts.Category(BuildingCategory.Infrastructure));
+        await ClickText(Lang.Name(road));
+        before = sim.Buildings.Slots.Count;
+        await Drag(ScreenCentre, ScreenCentre + new Vector2(90, 0));
+        Check(sim.Buildings.Slots.Count == before + 1, $"a drag lays a road ({session.Interaction.PlacementState})");
+        Press(InputActions.Menu);
+        await ClickText(Texts.Category(BuildingCategory.Infrastructure));
     }
 
     /// <summary>Somewhere near the start where the building fits.</summary>
@@ -471,6 +495,8 @@ public partial class UiTour
         Check(session.Interaction.ActiveTool == Tool.Gather, "the gather tool is chosen by click");
         await Drag(from, to);
         Check(sim.Tasks.Slots.Count > none, "a drag marks things to gather while paused");
+        await Frames(30);
+        await Shot("rato-recolha-em-pausa");
         await ClickText(Texts.CancelGatherButton);
         await Drag(from, to);
         Check(sim.Tasks.Slots.Count == none, "a drag takes the marks back");
