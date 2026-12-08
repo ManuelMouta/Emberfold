@@ -86,6 +86,10 @@ public static class Lang
 
     public static string Title(SkillNodeDef def) => English ? def.TitleEn : def.Title;
 
+    public static string Skill(SkillNodeDef def) => English ? def.SkillEn : def.Skill;
+
+    public static string Description(SkillNodeDef def) => English ? def.DescriptionEn : def.Description;
+
     public static string Name(ClimateDef def) => English ? def.NameEn : def.Name;
 
     public static string Name(MapSizeDef def) => English ? def.NameEn : def.Name;

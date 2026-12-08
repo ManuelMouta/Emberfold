@@ -373,14 +373,18 @@ public partial class UiTour
         await ClickText(Texts.SkillsButton(sim.SkillTree.TokensFree));
         Check(session.Hud.Skills.Visible, "the skill tree opens by click");
         await Shot("competencias");
+        await Mouse.Click(session.Hud.Skills.InfoButton(0));
+        await Frames(10);
+        Check(session.Hud.Skills.BuyButton.IsVisibleInTree(), "the i shows the details of a skill");
+        await Shot("competencias-pormenor");
         if (sim.SkillTree.TokensFree > 0)
         {
-            await Mouse.Click(session.Hud.Skills.NodeButton(0));
+            await Mouse.Click(session.Hud.Skills.BuyButton);
             await Frames(10);
-            Check(!sim.SkillTree.IsOwned(0), "one click on a root only asks");
-            await Mouse.Click(session.Hud.Skills.NodeButton(0));
+            Check(!sim.SkillTree.IsOwned(0), "one press on a root only asks");
+            await Mouse.Click(session.Hud.Skills.BuyButton);
             await Frames(20);
-            Check(sim.SkillTree.IsOwned(0), "the second click takes it");
+            Check(sim.SkillTree.IsOwned(0), "the second press takes it");
             await Shot("competencias-escolhida");
         }
         else

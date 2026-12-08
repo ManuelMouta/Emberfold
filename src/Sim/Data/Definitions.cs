@@ -1817,6 +1817,19 @@ public sealed record SkillNodeDef
 
     public required int Amount { get; init; }
 
+    /// <summary>The skill's title, in both languages.</summary>
+    public string Skill { get; set; } = string.Empty;
+
+    public string SkillEn { get; set; } = string.Empty;
+
+    /// <summary>What it does, a sentence for the details.</summary>
+    public string Description { get; set; } = string.Empty;
+
+    public string DescriptionEn { get; set; } = string.Empty;
+
+    /// <summary>The drawing of the skill (UI only).</summary>
+    public string Icon { get; set; } = string.Empty;
+
     /// <summary>The id of the node it grows from; empty for a root.</summary>
     public string Parent { get; set; } = string.Empty;
 

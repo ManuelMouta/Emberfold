@@ -156,6 +156,14 @@ public static class GameTheme
 
         theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = Border with { A = 0.6f }, Thickness = 1 });
 
+        // Progress bars: a dark track with a gold fill.
+        var track = new StyleBoxFlat { BgColor = new Color(0f, 0f, 0f, 0.4f) };
+        track.SetCornerRadiusAll(4);
+        var fill = new StyleBoxFlat { BgColor = Accent };
+        fill.SetCornerRadiusAll(4);
+        theme.SetStylebox("background", "ProgressBar", track);
+        theme.SetStylebox("fill", "ProgressBar", fill);
+
         Tabs(theme);
         Scrolling(theme);
 

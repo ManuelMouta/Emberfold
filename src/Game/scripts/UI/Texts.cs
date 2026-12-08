@@ -157,9 +157,26 @@ public static partial class Texts
 
     public static string SkillsNote(int people) => Lang.F("skills.note", people);
 
-    public static string SkillsTokens(int free, int next, int people) => Lang.F("skills.tokens", free, next, people);
+    public static string SkillsTokens(int free, int spent, int earned) => Lang.F("skills.tokens", free, spent, earned);
 
-    public static string SkillsCost(int cost) => Lang.F(cost == 1 ? "skills.cost1" : "skills.cost", cost);
+    public static string SkillsNext(int next, int people) => Lang.F("skills.next", next, people);
+
+    public static string SkillsCostShort(int cost) => Lang.F("skills.costShort", cost);
+
+    public static string SkillsBuy(int cost) => Lang.F(cost == 1 ? "skills.buy1" : "skills.buy", cost);
+
+    public static string SkillsLevel(int level, string branch, string path) =>
+        path.Length > 0 ? Lang.F("skills.levelPath", level, branch, path) : Lang.F("skills.level", level, branch);
+
+    public static string SkillsEffect(string effect) => Lang.F("skills.effect", effect);
+
+    public static string SkillsOwned => Lang.T("skills.owned");
+
+    public static string SkillsAvailable(int cost, int free) => Lang.F("skills.available", cost, free);
+
+    public static string SkillsPick => Lang.T("skills.pick");
+
+    public static string SkillsInfo => Lang.T("skills.info");
 
     public static string SkillsConfirm => Lang.T("skills.confirm");
 
