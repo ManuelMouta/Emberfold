@@ -36,7 +36,7 @@ public static class MainMenuScreen
         IReadOnlyList<SaveEntry> saves = store.List();
         SaveEntry? latest = saves.FirstOrDefault(s => s.Summary is not null);
 
-        Button continueButton = Ui.Button(Texts.MenuContinue, () => host.LoadGame(latest!.Name), 280);
+        Button continueButton = Ui.Button(Texts.MenuContinue, () => host.LoadGame(latest!.Name), 260);
         continueButton.Disabled = latest is null;
         if (latest?.Summary is { } summary)
         {
@@ -44,14 +44,14 @@ public static class MainMenuScreen
         }
 
         VBoxContainer menu = Ui.VBox(
-            12,
+            10,
             Ui.Hero(Texts.GameTitle),
             Ui.Label(Texts.Tagline, GameTheme.FontSize, GameTheme.TextDim, HorizontalAlignment.Center),
             Ui.Spacer(24),
             continueButton,
-            Ui.Button(Texts.MenuNewGame, host.ShowNewGame, 280),
-            Ui.Button(Texts.MenuLoad, () => host.ShowLoadGame(fromGame: false), 280),
-            Ui.Button(Texts.MenuOptions, () => host.ShowOptions(fromGame: false), 280),
+            Ui.Button(Texts.MenuNewGame, host.ShowNewGame, 260),
+            Ui.Button(Texts.MenuLoad, () => host.ShowLoadGame(fromGame: false), 260),
+            Ui.Button(Texts.MenuOptions, () => host.ShowOptions(fromGame: false), 260),
             Ui.Button(Texts.MenuExit, host.Quit, 280));
 
         root.AddChild(Ui.Centered(menu));
@@ -102,7 +102,7 @@ public static class NewGameScreen
             IndexOf(data.Difficulties.Select(d => d.Id), "medium"));
         Label difficultyInfo = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         difficultyInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        difficultyInfo.CustomMinimumSize = new Vector2(360, 0);
+        difficultyInfo.CustomMinimumSize = new Vector2(300, 0);
         void ShowDifficulty(long index) => difficultyInfo.Text = Texts.DifficultyDescription(data.Difficulties[(int)index], data);
         difficulty.ItemSelected += ShowDifficulty;
         ShowDifficulty(difficulty.Selected);
@@ -110,12 +110,14 @@ public static class NewGameScreen
         OptionButton perishable = Ui.Options([Texts.PerishableOn, Texts.PerishableOff]);
 
         Label error = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Danger);
+        error.Visible = false; // a line only when there is something wrong
 
         void Start()
         {
             if (!ulong.TryParse(seed.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out ulong seedValue))
             {
                 error.Text = Texts.NewGameBadSeed;
+                error.Visible = true;
                 return;
             }
 
@@ -134,8 +136,10 @@ public static class NewGameScreen
         HBoxContainer seedRow = Ui.HBox(8, seed, randomSeed);
         seed.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
+        Button back = Ui.Button(Texts.Back, host.ShowMainMenu, 110);
+        Button start = Ui.Button(Texts.NewGameStart, Start, 140);
         VBoxContainer form = Ui.VBox(
-            14,
+            10,
             Ui.Title(Texts.MenuNewGame),
             Ui.Field(Texts.NewGameName, name),
             Ui.Field(Texts.NewGameSeed, seedRow),
@@ -146,14 +150,15 @@ public static class NewGameScreen
             Ui.Field(Texts.NewGameDisasters, disasters),
             Ui.Field(Texts.NewGamePerishable, perishable),
             error,
-            Ui.HBox(10, Ui.Button(Texts.Back, host.ShowMainMenu, 150), Ui.Button(Texts.NewGameStart, Start, 150)));
-        form.CustomMinimumSize = new Vector2(420, 0);
+            Ui.Spacer(4),
+            Ui.Footer(back, start));
+        form.CustomMinimumSize = new Vector2(380, 0);
 
         // What the chosen level means sits beside the form, so the form keeps its height.
-        VBoxContainer info = Ui.VBox(10, Ui.Label(Texts.NewGameDifficulty, GameTheme.FontSize, GameTheme.Accent), difficultyInfo);
-        PanelContainer infoPanel = Ui.Panel(info, GameTheme.PanelStyle(padding: 24));
+        VBoxContainer info = Ui.VBox(8, Ui.Label(Texts.NewGameDifficulty, GameTheme.FontSize, GameTheme.Accent), difficultyInfo);
+        PanelContainer infoPanel = Ui.Window(info);
         infoPanel.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        HBoxContainer columns = Ui.HBox(16, Ui.Panel(form, GameTheme.PanelStyle(padding: 24)), infoPanel);
+        HBoxContainer columns = Ui.HBox(16, Ui.Window(form), infoPanel);
         columns.Alignment = BoxContainer.AlignmentMode.Center;
         root.AddChild(Ui.Centered(columns));
         name.CallDeferred(Control.MethodName.GrabFocus);
@@ -176,12 +181,12 @@ public static class LoadGameScreen
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(dim);
 
-        var list = new ItemList { CustomMinimumSize = new Vector2(780, 320), SelectMode = ItemList.SelectModeEnum.Single };
+        var list = new ItemList { CustomMinimumSize = new Vector2(660, 300), SelectMode = ItemList.SelectModeEnum.Single };
         Label status = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         IReadOnlyList<SaveEntry> entries = [];
 
-        Button load = Ui.Button(Texts.LoadButton, () => { }, 140);
-        Button delete = Ui.Button(Texts.DeleteButton, () => { }, 140);
+        Button load = Ui.Button(Texts.LoadButton, () => { }, 120);
+        Button delete = Ui.Button(Texts.DeleteButton, () => { }, 120);
 
         void Refresh()
         {
@@ -247,8 +252,8 @@ public static class LoadGameScreen
             Ui.Title(Texts.MenuLoad),
             list,
             status,
-            Ui.HBox(10, Ui.Button(Texts.Back, back, 140), delete, load));
-        root.AddChild(Ui.Centered(Ui.Panel(content, GameTheme.PanelStyle(padding: 24))));
+            Ui.Footer(Ui.Button(Texts.Back, back, 120), delete, load));
+        root.AddChild(Ui.Centered(Ui.Window(content)));
         return root;
     }
 
@@ -281,7 +286,7 @@ public static class MessageScreen
             content.AddChild(Ui.Button(Texts.Back, onClose, 160));
         }
 
-        root.AddChild(Ui.Centered(Ui.Panel(content, GameTheme.PanelStyle(padding: 24))));
+        root.AddChild(Ui.Centered(Ui.Window(content)));
         return root;
     }
 }

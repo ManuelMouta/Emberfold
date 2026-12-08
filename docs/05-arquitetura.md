@@ -782,6 +782,15 @@ Também: o Escape fecha a janela de comércio.
 
 **Porque o passeio não viu:** chamava as funções diretamente. Agora (`UiTour.Mouse.cs`, `MouseProbe`) clica e arrasta pelo caminho de entrada do motor, e a cada fotografia verifica que todos os botões visíveis são alcançáveis. Não substitui um rato verdadeiro: não houve permissão de gravação do ecrã para o usar.
 
+### D56 — Janelas e menus mais densos (tarefa 21.3)
+
+- **Pedido do utilizador:** as janelas pareciam pouco refinadas, umas com muito espaço vazio, outras com a letra um pouco grande. Continua a D41 (as mesmas fontes e cores).
+- **Tamanhos:** texto 17 → 15, legendas 14 → 13, títulos 28 → 23, nome do jogo 68 → 60. Botões, listas e caixas de quantidade com 32 px de altura (eram 38), margens laterais confortáveis e pouca altura. Janelas com uma margem só (18 px, `Ui.Window`).
+- **Disposição:** botões das janelas à direita, como nos diálogos do macOS (`Ui.Footer`); as abas têm a mesma altura em todas as páginas, para a janela não saltar; a câmara e o posto de comércio passam de 1000 para 840 px, e o inventário da câmara tem duas colunas; o painel do edifício ajusta a largura ao texto (230 a 360 px); o formulário de jogo novo não deixa uma linha vazia para o erro.
+- **Caixas de seleção:** sem o botão à volta, com caixas desenhadas pelo jogo (as do motor quase não se viam vazias).
+- **Profissões:** a lista desenha-se logo ao abrir (antes ficava vazia até ao refrescamento seguinte).
+- **Decisões nossas, para o utilizador confirmar:** os tamanhos e o alinhamento à direita.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

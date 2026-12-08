@@ -30,8 +30,11 @@ public sealed class BuildingPanel
     private readonly Label _crop;
     private readonly Button _trade;
     private readonly Button _townHall;
-    /// <summary>Width of the panel's text, and of the cell and villager notes above it.</summary>
-    public const float Width = 400f;
+    /// <summary>Widest the panel's text gets, and the width of the cell and villager notes above it.</summary>
+    public const float Width = 360f;
+
+    /// <summary>Narrowest it gets: a short note makes a small panel, not a wide empty one.</summary>
+    private const float MinWidth = 230f;
 
     private EntityId _shown = EntityId.None;
     private bool _confirming;
@@ -41,16 +44,16 @@ public sealed class BuildingPanel
         _simulation = simulation;
         _openTrade = openTrade;
         _openTownHall = openTownHall;
-        _text = Ui.Label(string.Empty, 14);
+        _text = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart; // long lines wrap instead of stretching across the map
-        _text.CustomMinimumSize = new Vector2(Width, 0);
+        _text.CustomMinimumSize = new Vector2(MinWidth, 0);
         _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
         _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
         _pause.FocusMode = Control.FocusModeEnum.None;
         _demolish.FocusMode = Control.FocusModeEnum.None;
-        _workers = Ui.Label(string.Empty, 14);
-        Button fewer = Ui.Button("−", () => ChangeWorkers(-1), 34);
-        Button more = Ui.Button("+", () => ChangeWorkers(1), 34);
+        _workers = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        Button fewer = Ui.Button("−", () => ChangeWorkers(-1), 30);
+        Button more = Ui.Button("+", () => ChangeWorkers(1), 30);
         fewer.FocusMode = Control.FocusModeEnum.None;
         more.FocusMode = Control.FocusModeEnum.None;
         fewer.TooltipText = Texts.PanelFewerWorkers;
@@ -61,9 +64,9 @@ public sealed class BuildingPanel
         _fallow.TooltipText = Texts.PanelFallowTip;
         _autoFallow = new CheckBox { Text = Texts.PanelAutoFallow, TooltipText = Texts.PanelAutoFallowTip, FocusMode = Control.FocusModeEnum.None };
         _autoFallow.Toggled += SetAutoFallow;
-        _crop = Ui.Label(string.Empty, 14);
-        Button previous = Ui.Button("◀", () => CycleCrop(-1), 34);
-        Button next = Ui.Button("▶", () => CycleCrop(1), 34);
+        _crop = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+        Button previous = Ui.Button("◀", () => CycleCrop(-1), 30);
+        Button next = Ui.Button("▶", () => CycleCrop(1), 30);
         previous.FocusMode = Control.FocusModeEnum.None;
         next.FocusMode = Control.FocusModeEnum.None;
         previous.TooltipText = Texts.PanelCropTip;
@@ -180,6 +183,7 @@ public sealed class BuildingPanel
         }
 
         _text.Text = text.ToString().TrimEnd();
+        FitWidth();
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
         _autoFallow.Visible = _fallow.Visible;
@@ -231,6 +235,28 @@ public sealed class BuildingPanel
             : buildings.IsComplete(slot) ? Texts.PanelDemolish : Texts.PanelCancelSite;
         Root.Visible = true;
     }
+
+    /// <summary>As wide as the longest line needs, between the narrowest and the widest; longer lines wrap.</summary>
+    private void FitWidth()
+    {
+        Font font = _text.GetThemeFont(FontName);
+        int size = _text.GetThemeFontSize(FontSizeName);
+        float widest = 0f;
+        foreach (string line in _text.Text.Split('\n'))
+        {
+            widest = Math.Max(widest, font.GetStringSize(line, HorizontalAlignment.Left, -1, size).X);
+        }
+
+        float width = Math.Clamp(widest + 4f, MinWidth, Width);
+        if (Math.Abs(_text.CustomMinimumSize.X - width) > 1f)
+        {
+            _text.CustomMinimumSize = new Vector2(width, 0);
+            Root.ResetSize();
+        }
+    }
+
+    private static readonly StringName FontName = "font";
+    private static readonly StringName FontSizeName = "font_size";
 
     public void Hide()
     {

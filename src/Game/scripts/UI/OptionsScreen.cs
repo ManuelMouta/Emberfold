@@ -25,7 +25,7 @@ public static class OptionsScreen
         dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(dim);
 
-        var tabs = new TabContainer { CustomMinimumSize = new Vector2(640, 460) };
+        var tabs = new TabContainer { CustomMinimumSize = new Vector2(560, 380) };
         tabs.AddChild(Graphics(root, settings, reopen));
         tabs.AddChild(Sound(settings));
         tabs.AddChild(Keys(root, settings));
@@ -36,8 +36,8 @@ public static class OptionsScreen
             back();
         }
 
-        VBoxContainer content = Ui.VBox(12, Ui.Title(Texts.OptionsTitle), tabs, Ui.HBox(10, Ui.Button(Texts.OptionsDone, Close, 160)));
-        root.AddChild(Ui.Centered(Ui.Panel(content, GameTheme.PanelStyle(padding: 24))));
+        VBoxContainer content = Ui.VBox(12, Ui.Title(Texts.OptionsTitle), tabs, Ui.Footer(Ui.Button(Texts.OptionsDone, Close, 120)));
+        root.AddChild(Ui.Centered(Ui.Window(content)));
         return root;
     }
 
@@ -77,18 +77,18 @@ public static class OptionsScreen
 
         Label note = Ui.Label(Texts.QualityNote, GameTheme.SmallFontSize, GameTheme.TextDim);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        VBoxContainer page = Ui.VBox(14, Ui.Field(Texts.OptionsLanguage, language), languageNote, Ui.Field(Texts.OptionsQuality, quality), note, fullscreen, vsync);
+        VBoxContainer page = Ui.VBox(8, Ui.Field(Texts.OptionsLanguage, language), languageNote, Ui.Spacer(4), Ui.Field(Texts.OptionsQuality, quality), note, Ui.Spacer(4), fullscreen, vsync);
         page.Name = Texts.OptionsGraphicsTab;
         return Padded(page);
     }
 
     private static Control Sound(GameSettings settings)
     {
-        VBoxContainer page = Ui.VBox(14);
+        VBoxContainer page = Ui.VBox(10);
         for (int i = 0; i < settings.Volumes.Length; i++)
         {
             int bus = i;
-            var slider = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = settings.Volumes[bus] * 100, CustomMinimumSize = new Vector2(360, 24) };
+            var slider = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = settings.Volumes[bus] * 100, CustomMinimumSize = new Vector2(380, 24), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             Label value = Ui.Label($"{settings.Volumes[bus] * 100:F0}%", GameTheme.SmallFontSize, GameTheme.TextDim);
             slider.ValueChanged += v =>
             {
@@ -108,7 +108,7 @@ public static class OptionsScreen
     {
         var grid = new GridContainer { Columns = 2 };
         grid.AddThemeConstantOverride("h_separation", 16);
-        grid.AddThemeConstantOverride("v_separation", 4);
+        grid.AddThemeConstantOverride("v_separation", 3);
         var buttons = new List<(string Action, Button Button)>();
         var capture = new KeyCapture();
         root.AddChild(capture);
@@ -123,7 +123,7 @@ public static class OptionsScreen
 
         foreach ((string action, string label) in Texts.ActionLabels)
         {
-            Button button = Ui.Button(HelpPanel.KeysOf(action), () => { }, 200);
+            Button button = Ui.Button(HelpPanel.KeysOf(action), () => { }, 190);
             button.Pressed += () =>
             {
                 RefreshAll();
@@ -147,8 +147,8 @@ public static class OptionsScreen
         {
             settings.ResetKeys();
             RefreshAll();
-        }, 220);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(600, 330), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        });
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(520, 300), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         scroll.AddChild(grid);
         VBoxContainer page = Ui.VBox(10, Ui.Label(Texts.KeysNote, GameTheme.SmallFontSize, GameTheme.TextDim), scroll, reset);
         page.Name = Texts.OptionsKeysTab;
@@ -160,7 +160,7 @@ public static class OptionsScreen
         var margin = new MarginContainer { Name = page.Name };
         foreach (string side in (ReadOnlySpan<string>)["margin_left", "margin_right", "margin_top", "margin_bottom"])
         {
-            margin.AddThemeConstantOverride(side, 14);
+            margin.AddThemeConstantOverride(side, 4);
         }
 
         margin.AddChild(page);

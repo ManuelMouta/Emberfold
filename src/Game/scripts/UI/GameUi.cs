@@ -315,7 +315,7 @@ public partial class GameUi : CanvasLayer
             Ui.Button(Texts.MenuOptions, options, 260),
             Ui.Button(Texts.MenuMainMenu, mainMenu, 260),
             Ui.Button(Texts.MenuQuit, quit, 260));
-        root.AddChild(Ui.Centered(Ui.Panel(menu, GameTheme.PanelStyle(padding: 24))));
+        root.AddChild(Ui.Centered(Ui.Window(menu)));
         _pauseMenu = root;
         AddChild(root);
     }

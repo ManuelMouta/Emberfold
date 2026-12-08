@@ -31,26 +31,26 @@ public sealed class ProfessionPanel
         _simulation = simulation;
         var rows = new GridContainer { Columns = 5 };
         rows.AddThemeConstantOverride("h_separation", 10);
-        rows.AddThemeConstantOverride("v_separation", 4);
+        rows.AddThemeConstantOverride("v_separation", 2);
         for (int i = 0; i < Shown.Length; i++)
         {
             Profession profession = Shown[i];
-            _counts[i] = Ui.Label(string.Empty, 15);
-            Button less = Ui.Button("−", () => Change(profession, -1), 34);
-            Button more = Ui.Button("+", () => Change(profession, 1), 34);
+            _counts[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize);
+            Button less = Ui.Button("−", () => Change(profession, -1), 30);
+            Button more = Ui.Button("+", () => Change(profession, 1), 30);
             less.FocusMode = Control.FocusModeEnum.None;
             more.FocusMode = Control.FocusModeEnum.None;
             less.TooltipText = Texts.FewerOf(profession);
             more.TooltipText = Texts.MoreOf(profession);
-            rows.AddChild(Ui.Label(Texts.Profession(profession), 15));
+            rows.AddChild(Ui.Label(Texts.Profession(profession), GameTheme.SmallFontSize));
             rows.AddChild(_counts[i]);
-            _skills[i] = Ui.Label(string.Empty, 13, GameTheme.TextDim);
+            _skills[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize - 1, GameTheme.TextDim);
             rows.AddChild(_skills[i]);
             rows.AddChild(less);
             rows.AddChild(more);
         }
 
-        _laborers = Ui.Label(string.Empty, 15, GameTheme.TextDim);
+        _laborers = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         _rows = rows;
         _scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _scroll.AddChild(rows);
@@ -60,7 +60,11 @@ public sealed class ProfessionPanel
 
     public PanelContainer Root { get; }
 
-    public void Toggle() => Root.Visible = !Root.Visible;
+    public void Toggle()
+    {
+        Root.Visible = !Root.Visible;
+        Refresh();
+    }
 
     public void Refresh()
     {

@@ -18,14 +18,20 @@ public static class GameTheme
     public static readonly Color Danger = new(0.85f, 0.35f, 0.28f);
     public static readonly Color Good = new(0.55f, 0.78f, 0.42f);
 
-    // Sizes (task 17.4): a little larger than before for the screens people read (the
-    // game is played on a big, sharp screen), with a clear step between body, caption and title.
-    public const int FontSize = 17;
-    public const int SmallFontSize = 14;
-    public const int TitleFontSize = 28;
-    public const int HeroFontSize = 68;
+    // Sizes (task 21.3): denser than task 17.4's, which the player found a little large,
+    // still with a clear step between body, caption and title.
+    public const int FontSize = 15;
+    public const int SmallFontSize = 13;
+    public const int TitleFontSize = 23;
+    public const int HeroFontSize = 60;
 
-    private const int CornerRadius = 9;
+    /// <summary>Height of buttons, lists and amount boxes.</summary>
+    public const int ControlHeight = 32;
+
+    /// <summary>Inner margin of the windows in the middle of the screen and of the menus.</summary>
+    public const int WindowPadding = 18;
+
+    private const int CornerRadius = 8;
 
     private static Theme? _theme;
     private static Font? _body;
@@ -118,11 +124,14 @@ public static class GameTheme
         Button(theme, "Button");
         Button(theme, "OptionButton");
         theme.SetConstant("h_separation", "Button", 8);
+        CheckBoxes(theme);
 
         StyleBoxFlat field = PanelStyle(new Color(0.05f, 0.045f, 0.038f, 0.95f), 10);
+        field.ContentMarginTop = field.ContentMarginBottom = 5;
         field.ShadowSize = 0;
         theme.SetStylebox("normal", "LineEdit", field);
         StyleBoxFlat fieldFocus = PanelStyle(new Color(0.05f, 0.045f, 0.038f, 0.95f), 10);
+        fieldFocus.ContentMarginTop = fieldFocus.ContentMarginBottom = 5;
         fieldFocus.ShadowSize = 0;
         fieldFocus.BorderColor = Accent;
         theme.SetStylebox("focus", "LineEdit", fieldFocus);
@@ -139,7 +148,11 @@ public static class GameTheme
         theme.SetColor("font_selected_color", "ItemList", Accent);
         theme.SetStylebox("selected", "ItemList", PanelStyle(new Color(0.28f, 0.23f, 0.15f), 4));
         theme.SetStylebox("selected_focus", "ItemList", PanelStyle(new Color(0.32f, 0.26f, 0.16f), 4));
-        theme.SetConstant("v_separation", "ItemList", 8);
+        theme.SetConstant("v_separation", "ItemList", 6);
+        theme.SetStylebox("normal", "SpinBox", field);
+        theme.SetStylebox("normal", "LineEdit", field);
+        theme.SetStylebox("item_selected", "PopupMenu", PanelStyle(new Color(0.28f, 0.23f, 0.15f), 4));
+        theme.SetConstant("v_separation", "PopupMenu", 6);
 
         theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = Border with { A = 0.6f }, Thickness = 1 });
 
@@ -157,10 +170,10 @@ public static class GameTheme
             var tab = new StyleBoxFlat
             {
                 BgColor = new Color(0f, 0f, 0f, 0f),
-                ContentMarginLeft = 16,
-                ContentMarginRight = 16,
-                ContentMarginTop = 8,
-                ContentMarginBottom = 8,
+                ContentMarginLeft = 12,
+                ContentMarginRight = 12,
+                ContentMarginTop = 6,
+                ContentMarginBottom = 6,
                 BorderColor = line,
                 BorderWidthBottom = lineWidth,
             };
@@ -172,7 +185,7 @@ public static class GameTheme
         theme.SetStylebox("tab_hovered", "TabContainer", Tab(Text, Border, 2));
         theme.SetStylebox("tab_focus", "TabContainer", new StyleBoxEmpty());
         theme.SetStylebox("tabbar_background", "TabContainer", new StyleBoxEmpty());
-        StyleBoxFlat panel = PanelStyle(new Color(0f, 0f, 0f, 0.18f), 12);
+        StyleBoxFlat panel = PanelStyle(new Color(0f, 0f, 0f, 0.18f), 14);
         panel.ShadowSize = 0;
         panel.BorderColor = Border with { A = 0.25f };
         theme.SetStylebox("panel", "TabContainer", panel);
@@ -227,29 +240,107 @@ public static class GameTheme
         }
     }
 
+    /// <summary>Check boxes: just the box and its text, no button around them.</summary>
+    private static void CheckBoxes(Theme theme)
+    {
+        foreach (string state in (ReadOnlySpan<string>)["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"])
+        {
+            theme.SetStylebox(state, "CheckBox", new StyleBoxEmpty { ContentMarginTop = 4, ContentMarginBottom = 4, ContentMarginLeft = 2, ContentMarginRight = 4 });
+        }
+
+        theme.SetColor("font_color", "CheckBox", Text);
+        theme.SetColor("font_hover_color", "CheckBox", Accent);
+        theme.SetColor("font_pressed_color", "CheckBox", Text);
+        theme.SetColor("font_hover_pressed_color", "CheckBox", Accent);
+        theme.SetConstant("h_separation", "CheckBox", 8);
+
+        // The engine's own boxes are dark grey on dark brown: an empty one could not be seen.
+        theme.SetIcon("unchecked", "CheckBox", CheckIcon(false, TextDim));
+        theme.SetIcon("checked", "CheckBox", CheckIcon(true, Accent));
+        theme.SetIcon("unchecked_disabled", "CheckBox", CheckIcon(false, TextDim with { A = 0.4f }));
+        theme.SetIcon("checked_disabled", "CheckBox", CheckIcon(true, Accent with { A = 0.4f }));
+    }
+
+    /// <summary>A rounded box with a light edge, and when ticked a filled box with a dark tick.</summary>
+    private static ImageTexture CheckIcon(bool ticked, Color colour)
+    {
+        const int Size = 16;
+        Image image = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
+        var tick = new Color(0.12f, 0.09f, 0.05f);
+        for (int y = 0; y < Size; y++)
+        {
+            for (int x = 0; x < Size; x++)
+            {
+                bool corner = (x is 0 or Size - 1) && (y is 0 or Size - 1);
+                bool edge = x is 0 or 1 or Size - 2 or Size - 1 || y is 0 or 1 or Size - 2 or Size - 1;
+                if (corner)
+                {
+                    continue;
+                }
+
+                if (ticked)
+                {
+                    image.SetPixel(x, y, colour);
+                }
+                else if (edge)
+                {
+                    image.SetPixel(x, y, colour with { A = colour.A * 0.9f });
+                }
+            }
+        }
+
+        if (ticked)
+        {
+            // The tick: down from (4, 8) to (7, 11), then up to (12, 4), two pixels thick.
+            for (int i = 0; i <= 3; i++)
+            {
+                image.SetPixel(4 + i, 8 + i, tick);
+                image.SetPixel(4 + i, 7 + i, tick);
+            }
+
+            for (int i = 0; i <= 5; i++)
+            {
+                image.SetPixel(7 + i, 11 - i - 1, tick);
+                image.SetPixel(7 + i, 11 - i, tick);
+            }
+        }
+
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    /// <summary>A button's box: comfortable at the sides, compact above and below.</summary>
+    private static StyleBoxFlat ButtonBox(Color background)
+    {
+        StyleBoxFlat box = PanelStyle(background, 14);
+        box.ContentMarginTop = box.ContentMarginBottom = 4;
+        box.ShadowSize = 0;
+        box.SetCornerRadiusAll(6);
+        return box;
+    }
+
     private static void Button(Theme theme, string type)
     {
         // Flat controls: no shadow of their own (the panel they sit on has one), the
         // accent colour showing on hover and a clear ring when a key has focus.
-        StyleBoxFlat normal = PanelStyle(BackgroundLight, 12);
+        StyleBoxFlat normal = ButtonBox(BackgroundLight);
         normal.ShadowSize = 0;
         normal.BorderColor = Border with { A = 0.4f };
         theme.SetStylebox("normal", type, normal);
-        StyleBoxFlat hover = PanelStyle(new Color(0.24f, 0.205f, 0.145f, 0.98f), 12);
+        StyleBoxFlat hover = ButtonBox(new Color(0.24f, 0.205f, 0.145f, 0.98f));
         hover.ShadowSize = 0;
         hover.BorderColor = Accent;
         theme.SetStylebox("hover", type, hover);
-        StyleBoxFlat pressed = PanelStyle(new Color(0.34f, 0.27f, 0.15f, 0.98f), 12);
+        StyleBoxFlat pressed = ButtonBox(new Color(0.34f, 0.27f, 0.15f, 0.98f));
         pressed.ShadowSize = 0;
         pressed.BorderColor = Accent;
         theme.SetStylebox("pressed", type, pressed);
-        StyleBoxFlat focus = PanelStyle(new Color(0f, 0f, 0f, 0f), 12);
+        StyleBoxFlat focus = ButtonBox(new Color(0f, 0f, 0f, 0f));
         focus.ShadowSize = 0;
         focus.DrawCenter = false;
         focus.BorderColor = Accent with { A = 0.8f };
         focus.SetBorderWidthAll(2);
         theme.SetStylebox("focus", type, focus);
-        StyleBoxFlat disabled = PanelStyle(new Color(0.12f, 0.11f, 0.09f, 0.7f), 12);
+        StyleBoxFlat disabled = ButtonBox(new Color(0.12f, 0.11f, 0.09f, 0.7f));
         disabled.ShadowSize = 0;
         disabled.BorderColor = Border with { A = 0.35f };
         theme.SetStylebox("disabled", type, disabled);

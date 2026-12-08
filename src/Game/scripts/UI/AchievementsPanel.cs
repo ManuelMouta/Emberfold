@@ -28,25 +28,26 @@ public sealed class AchievementsPanel
         _details = new Label[count];
         _states = new Label[count];
         var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        rows.AddThemeConstantOverride("separation", 10);
         for (int i = 0; i < count; i++)
         {
-            _names[i] = Ui.Label(string.Empty, GameTheme.FontSize, GameTheme.Text);
+            _names[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize + 1, GameTheme.Text);
             _details[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
             _states[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
             _details[i].AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _states[i].AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            rows.AddChild(Ui.VBox(2, _names[i], _details[i], _states[i]));
+            rows.AddChild(Ui.VBox(1, _names[i], _details[i], _states[i]));
         }
 
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(680, 440), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(600, 400), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         scroll.AddChild(rows);
         _summary = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
         Label note = Ui.Label(Texts.AchievementsNote, GameTheme.SmallFontSize, GameTheme.TextDim);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        Button closeButton = Ui.Button(Texts.AchievementsClose, close, 180);
+        Button closeButton = Ui.Button(Texts.AchievementsClose, close, 120);
         closeButton.FocusMode = Control.FocusModeEnum.None;
-        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Root = Ui.Panel(Ui.VBox(12, Ui.Title(Texts.AchievementsTitle), _summary, note, scroll, closeButton), GameTheme.PanelStyle(padding: 22));
+        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        Root = Ui.Window(Ui.VBox(12, Ui.Title(Texts.AchievementsTitle), _summary, note, scroll, closeButton));
         Root.Visible = false;
     }
 

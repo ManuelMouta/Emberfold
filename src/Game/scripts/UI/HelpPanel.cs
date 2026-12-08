@@ -29,19 +29,19 @@ public sealed class HelpPanel
         _controlsMore = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _steps = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _steps.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _steps.CustomMinimumSize = new Vector2(400, 0);
+        _steps.CustomMinimumSize = new Vector2(360, 0);
         _tips = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _tips.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _tips.CustomMinimumSize = new Vector2(620, 0);
+        _tips.CustomMinimumSize = new Vector2(560, 0);
 
         // The controls are many: two columns, with the tips under them, keep the panel from growing taller than the screen.
         VBoxContainer controls = Ui.VBox(8, Ui.Label(Texts.HelpControlsTitle, GameTheme.FontSize, GameTheme.Accent), Ui.HBox(28, _controls, _controlsMore), _tips);
         VBoxContainer steps = Ui.VBox(8, Ui.Label(Texts.HelpStepsTitle, GameTheme.FontSize, GameTheme.Accent), _steps);
-        Button closeButton = Ui.Button(Texts.HelpClose, close, 180);
+        Button closeButton = Ui.Button(Texts.HelpClose, close, 120);
         closeButton.FocusMode = Control.FocusModeEnum.None;
-        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         VBoxContainer content = Ui.VBox(14, Ui.Title(Texts.HelpTitle), Ui.HBox(36, controls, new VSeparator(), steps), closeButton);
-        Root = Ui.Panel(content, GameTheme.PanelStyle(padding: 22));
+        Root = Ui.Window(content);
         Root.Visible = false;
     }
 

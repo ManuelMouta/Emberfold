@@ -26,11 +26,11 @@ public sealed class StatisticsPanel
 
     public StatisticsPanel(Simulation simulation, Action close)
     {
-        _charts = new SeriesCharts(simulation.Statistics, Charts, columns: 2, new Vector2(420, 130), separation: 24);
-        Button closeButton = Ui.Button(Texts.StatisticsClose, close, 180);
+        _charts = new SeriesCharts(simulation.Statistics, Charts, columns: 2, new Vector2(400, 120), separation: 20);
+        Button closeButton = Ui.Button(Texts.StatisticsClose, close, 120);
         closeButton.FocusMode = Control.FocusModeEnum.None;
-        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Root = Ui.Panel(Ui.VBox(14, Ui.Title(Texts.StatisticsTitle), _charts.Root, Ui.Label(Texts.StatisticsNote, GameTheme.SmallFontSize, GameTheme.TextDim), closeButton), GameTheme.PanelStyle(padding: 22));
+        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        Root = Ui.Window(Ui.VBox(14, Ui.Title(Texts.StatisticsTitle), _charts.Root, Ui.Label(Texts.StatisticsNote, GameTheme.SmallFontSize, GameTheme.TextDim), closeButton));
         Root.Visible = false;
     }
 

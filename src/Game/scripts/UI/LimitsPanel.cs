@@ -24,30 +24,30 @@ public sealed class LimitsPanel
         _remove = new Button[groups.Length];
         var rows = new GridContainer { Columns = 6 };
         rows.AddThemeConstantOverride("h_separation", 14);
-        rows.AddThemeConstantOverride("v_separation", 4);
+        rows.AddThemeConstantOverride("v_separation", 3);
         for (int i = 0; i < groups.Length; i++)
         {
             int group = i;
             _stored[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.TextDim);
             _limits[i] = Ui.Label(string.Empty, GameTheme.SmallFontSize);
-            _limits[i].CustomMinimumSize = new Vector2(110, 0);
+            _limits[i].CustomMinimumSize = new Vector2(90, 0);
             _limits[i].HorizontalAlignment = HorizontalAlignment.Center;
             rows.AddChild(Ui.Label(Lang.Name(groups[i]), GameTheme.SmallFontSize));
             rows.AddChild(_stored[i]);
-            rows.AddChild(Small("−", () => Change(group, -1), 34));
+            rows.AddChild(Small("−", () => Change(group, -1), 30));
             rows.AddChild(_limits[i]);
-            rows.AddChild(Small("+", () => Change(group, 1), 34));
+            rows.AddChild(Small("+", () => Change(group, 1), 30));
             _remove[i] = Small(Texts.LimitsRemove, () => Set(group, 0), 0);
             rows.AddChild(_remove[i]);
         }
 
         Label note = Ui.Label(Texts.LimitsNote, GameTheme.SmallFontSize, GameTheme.TextDim);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        note.CustomMinimumSize = new Vector2(560, 0);
-        Button closeButton = Ui.Button(Texts.LimitsClose, close, 180);
+        note.CustomMinimumSize = new Vector2(470, 0);
+        Button closeButton = Ui.Button(Texts.LimitsClose, close, 120);
         closeButton.FocusMode = Control.FocusModeEnum.None;
-        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Root = Ui.Panel(Ui.VBox(12, Ui.Title(Texts.LimitsTitle), note, rows, closeButton), GameTheme.PanelStyle(padding: 22));
+        closeButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        Root = Ui.Window(Ui.VBox(12, Ui.Title(Texts.LimitsTitle), note, rows, closeButton));
         Root.Visible = false;
     }
 

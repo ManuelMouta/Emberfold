@@ -21,9 +21,10 @@ public sealed class TradePanel
 
     private const int MaxTarget = 9999;
     private const int MaxAmount = 9999;
-    private const int ColumnWidth = 480;
-    private const int ListHeight = 280;
-    private const int StockListHeight = 400;
+    private const int Width = 840;
+    private const int ColumnWidth = 390;
+    private const int ListHeight = 260;
+    private const int StockListHeight = 340;
 
     private readonly Simulation _simulation;
 
@@ -103,32 +104,32 @@ public sealed class TradePanel
         for (int i = 0; i < count; i++)
         {
             int resource = _goods[i];
-            _stockAt[i] = Cell(90, string.Empty, HorizontalAlignment.Right);
-            _stockTarget[i] = Cell(90, string.Empty, HorizontalAlignment.Right);
-            _stockVillage[i] = Cell(120, string.Empty, HorizontalAlignment.Right);
+            _stockAt[i] = Cell(80, string.Empty, HorizontalAlignment.Right);
+            _stockTarget[i] = Cell(80, string.Empty, HorizontalAlignment.Right);
+            _stockVillage[i] = Cell(100, string.Empty, HorizontalAlignment.Right);
             var row = new Control[4 + TargetSteps.Length];
-            row[0] = Cell(200, Lang.Name(data.Resources[resource]));
+            row[0] = Cell(170, Lang.Name(data.Resources[resource]));
             row[1] = _stockAt[i];
             row[2] = _stockTarget[i];
             row[3] = _stockVillage[i];
             for (int s = 0; s < TargetSteps.Length; s++)
             {
                 int step = TargetSteps[s].Step;
-                Button button = Ui.Button(TargetSteps[s].Label, () => ChangeTarget(resource, step));
+                Button button = Ui.Button(TargetSteps[s].Label, () => ChangeTarget(resource, step), 58);
                 button.FocusMode = Control.FocusModeEnum.None;
                 row[4 + s] = button;
             }
 
-            stock.AddChild(Ui.HBox(8, row));
+            stock.AddChild(Ui.HBox(6, row));
         }
 
         Control stockHeader = Ui.HBox(
             8,
-            Cell(200, Texts.TradeColGood, HorizontalAlignment.Left, GameTheme.TextDim),
-            Cell(90, Texts.TradeColPost, HorizontalAlignment.Right, GameTheme.TextDim),
-            Cell(90, Texts.TradeColTarget, HorizontalAlignment.Right, GameTheme.TextDim),
-            Cell(120, Texts.TradeColVillage, HorizontalAlignment.Right, GameTheme.TextDim));
-        VBoxContainer stockPage = Ui.VBox(8, Note(Texts.TradeStockNote), stockHeader, ListOf(stock, 940, StockListHeight));
+            Cell(170, Texts.TradeColGood, HorizontalAlignment.Left, GameTheme.TextDim),
+            Cell(80, Texts.TradeColPost, HorizontalAlignment.Right, GameTheme.TextDim),
+            Cell(80, Texts.TradeColTarget, HorizontalAlignment.Right, GameTheme.TextDim),
+            Cell(100, Texts.TradeColVillage, HorizontalAlignment.Right, GameTheme.TextDim));
+        VBoxContainer stockPage = Ui.VBox(8, Note(Texts.TradeStockNote), stockHeader, ListOf(stock, Width - 40, StockListHeight));
         stockPage.Name = Texts.TradeTabStock;
 
         // Barter: the merchant's lines on the left, the goods the merchant takes on the right.
@@ -140,8 +141,8 @@ public sealed class TradePanel
         _take = new SpinBox[TradeSystem.MaxOffers];
         for (int l = 0; l < TradeSystem.MaxOffers; l++)
         {
-            _offerName[l] = Cell(150, string.Empty);
-            _offerDetail[l] = Detail(190);
+            _offerName[l] = Cell(130, string.Empty);
+            _offerDetail[l] = Detail(160);
             _take[l] = Spin(0);
             _offerRow[l] = Ui.HBox(8, _offerName[l], _offerDetail[l], _take[l]);
             _offerRow[l].Visible = false;
@@ -151,9 +152,9 @@ public sealed class TradePanel
         var accepts = Ui.VBox(6);
         for (int i = 0; i < count; i++)
         {
-            _giveDetail[i] = Detail(190);
+            _giveDetail[i] = Detail(160);
             _give[i] = Spin(0);
-            _giveRow[i] = Ui.HBox(8, Cell(150, Lang.Name(data.Resources[_goods[i]])), _giveDetail[i], _give[i]);
+            _giveRow[i] = Ui.HBox(8, Cell(130, Lang.Name(data.Resources[_goods[i]])), _giveDetail[i], _give[i]);
             _giveRow[i].Visible = false;
             accepts.AddChild(_giveRow[i]);
         }
@@ -203,14 +204,14 @@ public sealed class TradePanel
         orderPage.Name = Texts.TradeTabOrder;
 
         _title = Ui.Title(string.Empty);
-        _tabs = new TabContainer { CustomMinimumSize = new Vector2(1000, 500) };
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width, 440) };
         _tabs.AddChild(stockPage);
         _tabs.AddChild(barterPage);
         _tabs.AddChild(orderPage);
-        Button close = Ui.Button(Texts.TradeClose, Hide, 160);
+        Button close = Ui.Button(Texts.TradeClose, Hide, 120);
         close.FocusMode = Control.FocusModeEnum.None;
-        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Root = Ui.Panel(Ui.VBox(12, _title, _tabs, close), GameTheme.PanelStyle(padding: 22));
+        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        Root = Ui.Window(Ui.VBox(12, _title, _tabs, close));
         Root.Visible = false;
         SelectKind(OfferKind.Goods, -1);
     }
@@ -575,7 +576,7 @@ public sealed class TradePanel
 
     private static Label Cell(int width, string text, HorizontalAlignment align = HorizontalAlignment.Left, Color? color = null)
     {
-        Label label = Ui.Label(text, GameTheme.FontSize, color, align);
+        Label label = Ui.Label(text, GameTheme.SmallFontSize + 1, color, align);
         label.CustomMinimumSize = new Vector2(width, 0);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return label;
@@ -603,7 +604,7 @@ public sealed class TradePanel
         MaxValue = max,
         Step = 1,
         Rounded = true,
-        CustomMinimumSize = new Vector2(104, 38),
+        CustomMinimumSize = new Vector2(90, GameTheme.ControlHeight),
     };
 
     private static ScrollContainer ListOf(Control content, int width, int height)

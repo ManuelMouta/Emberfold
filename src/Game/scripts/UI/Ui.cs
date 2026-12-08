@@ -41,7 +41,7 @@ public static class Ui
 
     public static Button Button(string text, Action onPressed, int minWidth = 0)
     {
-        var button = new Button { Text = text, CustomMinimumSize = new Vector2(minWidth, 38) };
+        var button = new Button { Text = text, CustomMinimumSize = new Vector2(minWidth, GameTheme.ControlHeight) };
         button.Pressed += () => Audio.GameAudio.Play(Audio.Sound.Click);
         button.Pressed += onPressed;
         return button;
@@ -98,16 +98,27 @@ public static class Ui
         MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
+    /// <summary>A row of buttons at the foot of a window, to the right, as dialogs have them.</summary>
+    public static HBoxContainer Footer(params Control[] buttons)
+    {
+        HBoxContainer row = HBox(8, buttons);
+        row.Alignment = BoxContainer.AlignmentMode.End;
+        return row;
+    }
+
+    /// <summary>The panel of a window or menu in the middle of the screen.</summary>
+    public static PanelContainer Window(Control content) => Panel(content, GameTheme.PanelStyle(padding: GameTheme.WindowPadding));
+
     /// <summary>A label above a field, as used in forms.</summary>
     public static VBoxContainer Field(string caption, Control field)
     {
         field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        return VBox(4, Label(caption, GameTheme.SmallFontSize, GameTheme.TextDim), field);
+        return VBox(3, Label(caption, GameTheme.SmallFontSize, GameTheme.TextDim), field);
     }
 
     public static OptionButton Options(IEnumerable<string> items, int selected = 0)
     {
-        var options = new OptionButton { CustomMinimumSize = new Vector2(0, 38) };
+        var options = new OptionButton { CustomMinimumSize = new Vector2(0, GameTheme.ControlHeight) };
         foreach (string item in items)
         {
             options.AddItem(item);

@@ -16,8 +16,8 @@ public sealed class EventLog
 
     public EventLog()
     {
-        _text = Ui.Label(string.Empty, 13);
-        _text.CustomMinimumSize = new Vector2(320, 0);
+        _text = Ui.Label(string.Empty, GameTheme.SmallFontSize - 1);
+        _text.CustomMinimumSize = new Vector2(300, 0);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         Root = Ui.PassivePanel(Ui.VBox(4, Ui.Label(Texts.EventLogTitle, GameTheme.SmallFontSize, GameTheme.Accent), _text));
         Root.Visible = false;

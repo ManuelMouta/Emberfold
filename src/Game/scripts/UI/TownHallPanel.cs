@@ -33,13 +33,14 @@ public sealed class TownHallPanel
         (StatSeries.Health, new Color(0.88f, 0.42f, 0.48f)),
     ];
 
-    private const int ChartsHeight = 470;
-    private const int InventoryHeight = 420;
-    private const int InventoryNameWidth = 200;
-    private const int InventoryAmountWidth = 90;
-    private const int TrendWidth = 260;
-    private const int TrendHeight = 44;
-    private const int ButtonWidth = 160;
+    private const int Width = 840;
+    private const int ChartsHeight = 400;
+    private const int InventoryHeight = 380;
+    private const int InventoryNameWidth = 140;
+    private const int InventoryAmountWidth = 64;
+    private const int TrendWidth = 170;
+    private const int TrendHeight = 38;
+    private const int ButtonWidth = 150;
 
     private readonly Simulation _simulation;
     private readonly TabContainer _tabs;
@@ -75,7 +76,7 @@ public sealed class TownHallPanel
         var rangeButtons = new List<Control> { Ui.Label(Texts.TownHallRange, GameTheme.FontSize, GameTheme.TextDim) };
         foreach (int years in Ranges)
         {
-            Button button = Ui.Button(Texts.RangeYears(years), () => SetRange(years), 96);
+            Button button = Ui.Button(Texts.RangeYears(years), () => SetRange(years), 72);
             button.ToggleMode = true;
             button.ButtonGroup = _ranges;
             button.ButtonPressed = years == DefaultRange;
@@ -83,9 +84,9 @@ public sealed class TownHallPanel
             rangeButtons.Add(button);
         }
 
-        _charts = new SeriesCharts(simulation.Statistics, Charts, columns: 3, new Vector2(300, 110), separation: 24);
+        _charts = new SeriesCharts(simulation.Statistics, Charts, columns: 3, new Vector2(250, 100), separation: 18);
         _charts.Months = _months;
-        VBoxContainer chartsPage = Ui.VBox(12, Ui.HBox(8, rangeButtons.ToArray()), ListOf(_charts.Root, 1000, ChartsHeight));
+        VBoxContainer chartsPage = Ui.VBox(10, Ui.HBox(6, rangeButtons.ToArray()), ListOf(_charts.Root, Width - 40, ChartsHeight));
         chartsPage.Name = Texts.TownHallTabCharts;
 
         // Inventory: every good, what the village holds now, and its trend over the same range.
@@ -93,20 +94,22 @@ public sealed class TownHallPanel
         _amounts = new Label[goods];
         _trends = new LineChart[goods];
         _totals = new int[goods];
-        var inventory = Ui.VBox(6);
+        var inventory = new GridContainer { Columns = 2 };
+        inventory.AddThemeConstantOverride("h_separation", 36);
+        inventory.AddThemeConstantOverride("v_separation", 4);
         foreach (ResourceDef resource in data.Resources)
         {
-            _amounts[resource.Index] = Ui.Label(string.Empty, GameTheme.FontSize, GameTheme.Text, HorizontalAlignment.Right);
+            _amounts[resource.Index] = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Text, HorizontalAlignment.Right);
             _amounts[resource.Index].CustomMinimumSize = new Vector2(InventoryAmountWidth, 0);
             _trends[resource.Index] = LineChart.OfStock(simulation.Statistics, resource.Index, GameTheme.Accent);
             _trends[resource.Index].CustomMinimumSize = new Vector2(TrendWidth, TrendHeight);
             _trends[resource.Index].Compact = true;
-            Label name = Ui.Label(Lang.Name(resource), GameTheme.FontSize, GameTheme.Text);
+            Label name = Ui.Label(Lang.Name(resource), GameTheme.SmallFontSize, GameTheme.Text);
             name.CustomMinimumSize = new Vector2(InventoryNameWidth, 0);
-            inventory.AddChild(Ui.HBox(12, name, _amounts[resource.Index], _trends[resource.Index]));
+            inventory.AddChild(Ui.HBox(10, name, _amounts[resource.Index], _trends[resource.Index]));
         }
 
-        VBoxContainer inventoryPage = Ui.VBox(10, Note(Texts.TownHallInventoryNote), ListOf(inventory, 900, InventoryHeight));
+        VBoxContainer inventoryPage = Ui.VBox(10, Note(Texts.TownHallInventoryNote), ListOf(inventory, Width - 40, InventoryHeight));
         inventoryPage.Name = Texts.TownHallTabInventory;
 
         // Families and houses: counts only.
@@ -129,15 +132,15 @@ public sealed class TownHallPanel
         nomadsPage.Name = Texts.TownHallTabNomads;
 
         _title = Ui.Title(string.Empty);
-        _tabs = new TabContainer { CustomMinimumSize = new Vector2(1000, 520) };
+        _tabs = new TabContainer { CustomMinimumSize = new Vector2(Width, 480) };
         _tabs.AddChild(chartsPage);
         _tabs.AddChild(inventoryPage);
         _tabs.AddChild(peoplePage);
         _tabs.AddChild(nomadsPage);
-        Button close = Ui.Button(Texts.TownHallClose, Hide, 160);
+        Button close = Ui.Button(Texts.TownHallClose, Hide, 120);
         close.FocusMode = Control.FocusModeEnum.None;
-        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Root = Ui.Panel(Ui.VBox(12, _title, _tabs, close), GameTheme.PanelStyle(padding: 22));
+        close.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        Root = Ui.Window(Ui.VBox(10, _title, _tabs, close));
         Root.Visible = false;
     }
 
