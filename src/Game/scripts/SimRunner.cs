@@ -57,7 +57,9 @@ public sealed class SimRunner(Simulation simulation)
         Throttled = false;
         if (Paused)
         {
-            // Keep the fraction: villagers stay exactly where they were drawn.
+            // Orders still take effect (as in the original). Keep the fraction:
+            // villagers stay exactly where they were drawn.
+            simulation.ApplyCommands();
             return;
         }
 

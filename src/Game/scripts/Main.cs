@@ -120,6 +120,8 @@ public partial class Main : Node3D, IMenuHost
     /// <summary>True while a menu screen (load, options) covers the game.</summary>
     public bool HasScreen => _screen is not null;
 
+    public Control? TopScreen => _screen;
+
     public void ShowNewGame() => ShowScreen(NewGameScreen.Create(this, _data!));
 
     public void ShowLoadGame(bool fromGame)

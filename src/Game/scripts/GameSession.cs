@@ -89,6 +89,8 @@ public partial class GameSession : Node3D
 
     public bool TownHallVisible => _ui.TownHallVisible;
 
+    public Control? PauseMenu => _ui.PauseMenu;
+
     public UI.LimitsPanel LimitsWindow => _ui.Limits;
 
     public void ToggleLimits() => _ui.ToggleLimits();
@@ -345,6 +347,10 @@ public partial class GameSession : Node3D
             else if (_ui.Limits.Visible)
             {
                 _ui.ToggleLimits();
+            }
+            else if (_ui.TradeVisible)
+            {
+                _ui.Trade.Hide();
             }
             else if (_ui.TownHallVisible)
             {

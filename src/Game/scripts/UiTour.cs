@@ -30,6 +30,7 @@ public partial class UiTour : Node
             await Frames(10);
             await Shot("menu-principal");
             await CheckOptions();
+            await CheckMenusWithMouse();
 
             _app.ShowNewGame();
             await Frames(5);
@@ -101,6 +102,12 @@ public partial class UiTour : Node
             Press(InputActions.ToggleStatistics);
 
             _app.Store.Delete(TourSave);
+            await CheckGameWithMouse(_app.Session!);
+            if (_mouseFailures.Count > 0)
+            {
+                throw new InvalidOperationException($"{_mouseFailures.Count} mouse checks failed.");
+            }
+
             GD.Print("TOUR|ok");
         }
         catch (Exception e)
@@ -979,5 +986,6 @@ public partial class UiTour : Node
         DirAccess.MakeDirRecursiveAbsolute(_outputDirectory);
         GetViewport().GetTexture().GetImage().SavePng(Path.Combine(_outputDirectory, $"tour-{name}.png"));
         GD.Print($"TOUR|shot|{name}");
+        await AuditMouse(name);
     }
 }

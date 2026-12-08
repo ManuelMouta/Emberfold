@@ -468,7 +468,7 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 |---|---|---|
 | 21.1 | **S+J** Limites de produção por categoria (F-015), com janela própria; gravação v34 (D53) | `ProductionLimitTests`; passeio com o passo `limites` · **feito** |
 | 7.12 | **J** Exportar a `.app` (adiada desde a Fase 7) | A app abre fora do repositório e carrega dados, modelos e gravações · **feito** (D54) |
-| 21.2 | **J** Testar todas as ações com o rato e corrigir o que falhar (pedido do utilizador) | Passeio com cliques verdadeiros nos botões |
+| 21.2 | **J** Testar todas as ações com o rato e corrigir o que falhar (pedido do utilizador) | Passeio com cliques verdadeiros nos botões · **feito** (D55) |
 
 ---
 

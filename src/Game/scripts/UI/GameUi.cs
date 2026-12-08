@@ -82,6 +82,8 @@ public partial class GameUi : CanvasLayer
 
     public bool PauseMenuOpen => _pauseMenu is not null;
 
+    public Control? PauseMenu => _pauseMenu;
+
     public bool DebugVisible => _debugPanel.Visible;
 
     public void ToggleProfessions() => _professions.Toggle();

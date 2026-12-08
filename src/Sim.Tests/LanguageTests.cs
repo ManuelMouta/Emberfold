@@ -66,8 +66,8 @@ public partial class LanguageTests
     public void NoTextIsWrittenInTheCode()
     {
         string scripts = Path.Combine(GameDirectory(), "scripts");
-        // UiTour.cs is the developer's interface tour (--ui-tour): its strings are its own checks and logs.
-        string[] exempt = ["Texts.cs", "Texts.Panels.cs", "Lang.cs", "UiTour.cs"];
+        // UiTour*.cs and MouseProbe.cs are the developer's interface tour (--ui-tour): their strings are their own checks and logs.
+        string[] exempt = ["Texts.cs", "Texts.Panels.cs", "Lang.cs", "UiTour.cs", "UiTour.Mouse.cs", "MouseProbe.cs"];
         string[] developerLines = ["throw new", "GD.Print", "GD.PushError", "GD.PushWarning", "Expect(", "Exception(", "BENCH", "TOUR", "Console.", "// "];
         var found = new List<string>();
         foreach (string file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories))

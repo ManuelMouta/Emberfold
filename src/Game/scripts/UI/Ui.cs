@@ -120,7 +120,9 @@ public static class Ui
     /// <summary>Wraps a control so it is centred on the whole screen.</summary>
     public static CenterContainer Centered(Control content)
     {
-        var center = new CenterContainer();
+        // The wrapper covers the screen even while its content is hidden: it must
+        // not take the mouse, or nothing under it (the HUD, the map) can be clicked.
+        var center = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         center.AddChild(content);
         return center;

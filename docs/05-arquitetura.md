@@ -771,6 +771,17 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - **Assinatura:** a assinatura ad hoc do Godot escreve permissões que o macOS não consegue ler e a app é morta ao arrancar; o script volta a assinar com o `codesign` da Apple.
 - **Verificado:** copiada para fora do repositório e sem `DOTNET_ROOT`, faz o passeio completo (`TOUR ok`). Usa as mesmas gravações que o jogo corrido do projeto. Não é notarizada: é só para este Mac.
 
+### D55 — O rato (tarefa 21.2)
+
+**Pedido do utilizador:** a seleção de menus falhava em muitos casos. Duas causas:
+
+- **Cliques engolidos.** O contentor de cada janela central ocupa o ecrã todo, mesmo com a janela fechada, e apanhava o rato: os botões das barras de cima e de baixo e os cliques no mapa não chegavam ao destino. `Ui.Centered` passa a ignorar o rato.
+- **Ordens em pausa.** Os comandos só se aplicavam no tick seguinte, por isso em pausa nada acontecia. `Simulation.ApplyCommands` aplica-os sem o tempo andar, no mesmo ponto em que o tick o faria; `Replay` trata os dados no último tick (`PausedOrderTests`).
+
+Também: o Escape fecha a janela de comércio.
+
+**Porque o passeio não viu:** chamava as funções diretamente. Agora (`UiTour.Mouse.cs`, `MouseProbe`) clica e arrasta pelo caminho de entrada do motor, e a cada fotografia verifica que todos os botões visíveis são alcançáveis. Não substitui um rato verdadeiro: não houve permissão de gravação do ecrã para o usar.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.

@@ -256,12 +256,27 @@ public sealed class Simulation
             simulation.Tick();
         }
 
+        // Orders given while paused at the last tick: applied, with no time passing.
+        while (next < log.Count && log[next].Tick == untilTick)
+        {
+            simulation.Commands.Enqueue(log[next].Command);
+            next++;
+        }
+
+        simulation.ApplyCommands();
         return simulation;
     }
 
     /// <summary>Rebuilds a simulation around state read from a save file.</summary>
     internal static Simulation Restore(GameData data, NewGameParams parameters, WorldGrid grid, int startX, int startY) =>
         new(data, parameters, grid, startX, startY);
+
+    /// <summary>
+    /// Applies the orders waiting without letting time pass, so that they work
+    /// while the game is paused. The next <see cref="Tick"/> would have applied
+    /// them at this same point, so the game comes out the same either way.
+    /// </summary>
+    public void ApplyCommands() => Commands.ApplyAll(this);
 
     /// <summary>Advances the game by one fixed step.</summary>
     public void Tick()
