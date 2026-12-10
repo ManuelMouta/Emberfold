@@ -1,10 +1,10 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws buildings. There are few of them, so each gets its own nodes. A

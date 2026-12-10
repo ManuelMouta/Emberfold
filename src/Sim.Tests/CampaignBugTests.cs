@@ -1,8 +1,8 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 18.2: the smaller bugs of the test campaign (docs/09-resultados-testes.md).</summary>
 public sealed class CampaignBugTests : IDisposable

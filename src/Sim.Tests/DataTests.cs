@@ -1,6 +1,6 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 public class GameDataTests
 {
@@ -39,8 +39,8 @@ public class GameDataTests
         Assert.Equal(4, data.Difficulty("hard").Families);
 
         Assert.Equal(11, data.Resource("log").Weight);
-        Assert.Equal(2, data.Feature(Banished2.Sim.World.FeatureKind.Conifer)!.YieldByStage[2]);
-        Assert.True(data.Feature(Banished2.Sim.World.FeatureKind.BerryBush)!.GatherTicksPerUnit > 0);
+        Assert.Equal(2, data.Feature(Emberfold.Sim.World.FeatureKind.Conifer)!.YieldByStage[2]);
+        Assert.True(data.Feature(Emberfold.Sim.World.FeatureKind.BerryBush)!.GatherTicksPerUnit > 0);
         Assert.False(data.Building(GameData.SettlersCartId).Buildable);
         Assert.True(data.Building(GameData.StockpileId).Walkable);
         Assert.True(data.Names.FirstNames.Length > 10);

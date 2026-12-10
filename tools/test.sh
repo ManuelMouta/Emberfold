@@ -6,7 +6,7 @@ source "${0:A:h}/env.sh"
 cd "$ROOT"
 
 echo "== Build =="
-dotnet build Banished2.sln -c Release --nologo -v quiet
+dotnet build Emberfold.sln -c Release --nologo -v quiet
 
 echo "== Tests =="
 dotnet test src/Sim.Tests -c Release --no-build --nologo -v quiet

@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Achievements;
+namespace Emberfold.Sim.Achievements;
 
 /// <summary>
 /// The original's achievements as optional goals (task 14.3). They change

@@ -1,6 +1,6 @@
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 21.2: orders given while the game is paused take effect at once, and replay the same.</summary>
 public class PausedOrderTests

@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>What a villager's hands are doing, for the work animation and the work sounds.</summary>
 public enum WorkMotion

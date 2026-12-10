@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Finds where a screen position hits the ground. Marches along the camera

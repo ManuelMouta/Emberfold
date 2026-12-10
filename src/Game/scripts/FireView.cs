@@ -1,9 +1,9 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Disasters;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Disasters;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Fire on the map (task 13.4): flames and smoke on every burning building and

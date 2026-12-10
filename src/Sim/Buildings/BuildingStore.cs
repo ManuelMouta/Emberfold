@@ -1,11 +1,11 @@
 using System.Runtime.InteropServices;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Buildings;
+namespace Emberfold.Sim.Buildings;
 
 /// <summary>Why a building cannot be placed. Shown by the interface while the player drags.</summary>
 public enum PlacementResult

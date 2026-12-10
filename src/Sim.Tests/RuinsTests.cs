@@ -1,6 +1,6 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 17.1: no disasters in the first years. Task 17.2: what a disaster destroys is rebuilt.</summary>
 public class RuinsTests
@@ -84,7 +84,7 @@ public class RuinsTests
             Assert.True(simulation.Buildings.TotalStock(simulation.Data.Resource(id).Index) >= amount, $"stock of {id}: {simulation.Buildings.TotalStock(simulation.Data.Resource(id).Index)}");
         }
 
-        Assert.Equal(Banished2.Sim.Buildings.PlacementResult.Ok, simulation.Buildings.CheckPlacement(wooden, 30, 30, wooden.Width, wooden.Height));
+        Assert.Equal(Emberfold.Sim.Buildings.PlacementResult.Ok, simulation.Buildings.CheckPlacement(wooden, 30, 30, wooden.Width, wooden.Height));
         simulation.Run(3 * simulation.Data.Config.Time.TicksPerDay);
         Assert.Equal(0, simulation.Ruins.Count);
         Assert.True(WoodenHouseAt(simulation, 30, 30));

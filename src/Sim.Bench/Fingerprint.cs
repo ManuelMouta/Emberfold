@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
-using Banished2.Sim;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Bench;
+namespace Emberfold.Sim.Bench;
 
 /// <summary>
 /// State hashes of a few fixed games, to compare two computers: run it on both

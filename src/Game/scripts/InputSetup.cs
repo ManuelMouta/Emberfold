@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Names of every input action and their default keys. Code only ever asks

@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>
 /// Section F, what src/Sim.Bench does not cover: crowds of 300 and 500 on a large map

@@ -1,9 +1,9 @@
-using Banished2.Sim;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws every villager with one MultiMesh (and what they carry with three

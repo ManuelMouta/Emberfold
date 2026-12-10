@@ -1,6 +1,6 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Time;
+namespace Emberfold.Sim.Time;
 
 public enum Season : byte
 {

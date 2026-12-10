@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// The state added in Phase 12 (schooling, the town hall's history by stage

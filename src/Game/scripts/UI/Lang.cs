@@ -1,8 +1,8 @@
 using System.Globalization;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>The languages of the game (task 11.0). Values are stored in the settings file.</summary>
 public enum Language

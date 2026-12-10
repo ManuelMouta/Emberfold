@@ -1,7 +1,7 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// The state touched in Phase 9 (coats worn and wearing out, quarry and mine

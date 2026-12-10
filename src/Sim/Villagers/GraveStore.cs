@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Graves (task 10.4): one per cemetery cell, with the tick its gravestone

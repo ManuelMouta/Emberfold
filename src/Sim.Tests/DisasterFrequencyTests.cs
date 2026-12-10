@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 18.5: how often disasters start is a rule of the difficulty level.</summary>
 public class DisasterFrequencyTests

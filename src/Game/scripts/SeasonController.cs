@@ -1,7 +1,7 @@
-using Banished2.Sim;
+using Emberfold.Sim;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Turns the simulation's calendar and weather into the handful of numbers

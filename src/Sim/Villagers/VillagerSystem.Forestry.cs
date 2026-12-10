@@ -1,8 +1,8 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Foresters ("plant and fell" mode of the original): on alternate days a

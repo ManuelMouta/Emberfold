@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>
 /// A fixed opening that plays by itself, for tests and benchmarks: the

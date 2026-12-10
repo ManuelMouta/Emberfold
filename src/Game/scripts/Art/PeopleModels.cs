@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>
 /// Villagers and animals. An adult stands about 1.05 units tall and faces +Z.

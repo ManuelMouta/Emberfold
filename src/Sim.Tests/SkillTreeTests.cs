@@ -1,8 +1,8 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Progress;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Progress;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 21.8: the village's skill tree: tokens from growth, the rules for taking nodes, and their bonuses.</summary>
 public class SkillTreeTests

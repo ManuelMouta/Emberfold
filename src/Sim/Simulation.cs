@@ -1,17 +1,17 @@
-using Banished2.Sim.Animals;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Climate;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Diagnostics;
-using Banished2.Sim.Ecology;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.Time;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Animals;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Diagnostics;
+using Emberfold.Sim.Ecology;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.Time;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>Choices made on the "new game" screen. Stored in save files.</summary>
 public sealed record NewGameParams(

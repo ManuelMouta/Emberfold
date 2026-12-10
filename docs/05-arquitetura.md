@@ -24,8 +24,8 @@ Esta separação é a decisão mais importante do projeto. É ela que permite te
 ## 2. Estrutura do repositório
 
 ```
-Banished 2/
-├── Banished2.sln            Solução com os quatro projetos
+Emberfold/
+├── Emberfold.sln            Solução com os quatro projetos
 ├── Directory.Build.props    Regras de compilação comuns (avisos são erros)
 ├── global.json              Versão do .NET SDK
 ├── CLAUDE.md                Instruções para sessões de desenvolvimento com IA
@@ -156,7 +156,7 @@ Banished 2/
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
 - Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
 - **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Banished2/saves` (em Windows, `%APPDATA%\Banished2\saves`).
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`).
 - **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
 - **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
 - Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
@@ -766,7 +766,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 ### D54 — A aplicação para macOS (tarefa 7.12)
 
-- `tools/export.sh` cria `build/Banished2.app` (universal, cerca de 335 MB, leva o .NET consigo). Pede o modelo de exportação de macOS do Godot 4.7.2 .NET (instalado só o `macos.zip`).
+- `tools/export.sh` cria `build/Emberfold.app` (universal, cerca de 335 MB, leva o .NET consigo). Pede o modelo de exportação de macOS do Godot 4.7.2 .NET (instalado só o `macos.zip`).
 - `export_presets.cfg` passa a estar no repositório; `data/`, `locale/` e `models/` vão no filtro de inclusão. Ícone próprio em `src/Game/icon.svg`.
 - **Assinatura:** a assinatura ad hoc do Godot escreve permissões que o macOS não consegue ler e a app é morta ao arrancar; o script volta a assinar com o `codesign` da Apple.
 - **Verificado:** copiada para fora do repositório e sem `DOTNET_ROOT`, faz o passeio completo (`TOUR ok`). Usa as mesmas gravações que o jogo corrido do projeto. Não é notarizada: é só para este Mac.
@@ -880,7 +880,13 @@ Também: o Escape fecha a janela de comércio.
 - **Médio:** consumo de comida de 120% para 125%. Medido (90 aldeias por jogador, árvore com pares, metade em cada ramo; colapsos Perito / Médio): 120% 6% / 9%; 123% 6% / 11%; **125% 7% / 17%**; 127% 10% / 26%. O básico sobe 8 pontos; o perito só 1, abaixo do pedido, porque nenhum valor acerta nos dois.
 - **Três níveis sem árvore** (`DifficultyBalanceTests`, 30 aldeias; Perito / Médio): Fácil 3% / 3%; Médio 3% / 20%; Difícil 43% / 50%.
 
-### D62 — Windows (Fase 22)
+### D62 — Nome do jogo: Emberfold
+
+- **Decisão do utilizador:** o jogo chama-se **Emberfold** (antes, "Emberfold", nome provisório que era o do jogo original). Escolhido entre vários nomes por não ter encontrado nenhum jogo igual no Steam, no itch.io nem na web (pesquisa simples; confirmar antes de publicar).
+- **Mudou:** namespaces e projetos (`Emberfold.*`), solução, título da janela, pasta de dados do utilizador (`~/Library/Application Support/Emberfold`), identificador da aplicação (`local.emberfold`), `build/Emberfold.app`, scripts, documentação e o ícone (chama numa "dobra" sobre uma aldeia com neve).
+- **Não mudou:** as referências ao Banished original (docs 01 a 03) e o código mágico das gravações (`B2SV`), para os ficheiros continuarem a abrir. A pasta do projeto no disco continua com o nome antigo.
+
+### D63 — Windows (Fase 22)
 
 - **Pedido do utilizador:** preparar a compatibilidade com Windows, num ramo à parte. O macOS continua a ser a máquina de desenvolvimento e não muda. Como compilar e jogar: doc 10.
 - **Exportação feita no Mac** (`tools/export-windows.sh`, preset "Windows Desktop", só x86_64): `.exe`, `.pck` e a pasta do .NET, sem assinatura. Pede os modelos de exportação de Windows do Godot 4.7.2 .NET.
@@ -1058,4 +1064,5 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
 | 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
 | 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
-| 2026-12-08 | Fase 22: o jogo passa a exportar também para Windows (D62). Substitui o "só para Mac" de D41 e D54. |
+| 2026-12-08 | Fase 22: o jogo passa a exportar também para Windows (D63). Substitui o "só para Mac" de D41 e D54. |
+| 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |

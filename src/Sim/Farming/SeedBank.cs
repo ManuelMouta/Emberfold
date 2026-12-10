@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Farming;
+namespace Emberfold.Sim.Farming;
 
 /// <summary>
 /// The crops the village can sow (task 8.1). As in the original, seeds are

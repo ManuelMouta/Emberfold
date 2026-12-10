@@ -1,4 +1,4 @@
-# Banished 2 — Documentação
+# Emberfold — Documentação
 
 Jogo inspirado no *Banished* (Shining Rock Software, 2014), para uso pessoal. Feito e jogado em macOS; a versão de Windows está preparada mas por confirmar (doc 10).
 
@@ -19,7 +19,7 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), para uso pessoal. Fe
 - Versão melhorada do Banished. As melhorias ainda estão em discussão.
 - Mesmo estilo visual (3D, câmara fixa a olhar para baixo), melhorado onde possível.
 - Arte gerada com base no estilo do original.
-- Só macOS, uso pessoal. (Alterada na Fase 22: prepara-se também Windows, doc 05, D62.)
+- Só macOS, uso pessoal. (Alterada na Fase 22: prepara-se também Windows, doc 05, D63.)
 - MVP: uma aldeia que cresce sozinha ao longo de 5 anos.
 - Tecnologia: **Godot 4.7 + C#** (confirmada).
 - Mapa de 512×512; dificuldade Easy, Medium ou Hard escolhida no início.

@@ -1,8 +1,8 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Farming;
+namespace Emberfold.Sim.Farming;
 
 /// <summary>
 /// Pastures, once a day (task 8.4): animals breed until the pasture is full,

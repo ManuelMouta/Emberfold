@@ -1,6 +1,6 @@
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 14.1: three map sizes, with lakes and tributaries.</summary>
 public class MapSizeTests

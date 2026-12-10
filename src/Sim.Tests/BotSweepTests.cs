@@ -1,6 +1,6 @@
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// A sweep of the reference bot over many seeds, for balance work only: runs

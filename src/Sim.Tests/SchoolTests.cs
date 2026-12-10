@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 12.1: pupils go to school; schooling speeds up learning by practice, in proportion.</summary>
 public class SchoolTests

@@ -1,9 +1,9 @@
 using System.Text;
-using Banished2.Sim;
-using Banished2.Sim.Data;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The toolbar at the bottom of the screen: gather tools and one button per

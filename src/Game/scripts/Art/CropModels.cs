@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>
 /// Crops, one mesh per field cell: three rows of stalks standing on the

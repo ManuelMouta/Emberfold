@@ -1,11 +1,11 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Trade;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Trade;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The trade window of a trading post (task 11.4), in three tabs: the stock the

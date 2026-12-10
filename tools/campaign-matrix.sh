@@ -11,7 +11,7 @@ dotnet build src/Sim.Tests -c Release -o out/campaign-bin --nologo -v quiet
 run() {
   env B2_CAMPAIGN=matrix B2_SEEDS=101-140 B2_YEARS=10 B2_DIFF=easy,medium,hard B2_SKILL=Expert,Average \
     B2_CLIMATE=mild,fair,harsh B2_STYLE=Valleys,Mountains B2_DIS=0,1 "$@" \
-    dotnet vstest out/campaign-bin/Banished2.Sim.Tests.dll --TestCaseFilter:"FullyQualifiedName~BotSweepTests.BotSweep" >/dev/null
+    dotnet vstest out/campaign-bin/Emberfold.Sim.Tests.dll --TestCaseFilter:"FullyQualifiedName~BotSweepTests.BotSweep" >/dev/null
 }
 
 if [[ "$B2_PARTS" != rest ]]; then

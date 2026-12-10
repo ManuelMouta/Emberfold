@@ -1,6 +1,6 @@
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// Task 7.9, the other half of the MVP criterion (doc 04): a badly run village

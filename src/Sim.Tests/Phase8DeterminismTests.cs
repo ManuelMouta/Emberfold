@@ -1,6 +1,6 @@
-using Banished2.Sim.Buildings;
+using Emberfold.Sim.Buildings;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// The state added in Phase 8 (crops per field, orchards, herds, fish, diet,

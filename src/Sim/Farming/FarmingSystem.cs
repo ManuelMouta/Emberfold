@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Climate;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Farming;
+namespace Emberfold.Sim.Farming;
 
 /// <summary>
 /// The year of every crop field, once a day: sowing opens in spring, sown

@@ -4,6 +4,6 @@
 set -e
 source "${0:A:h}/env.sh"
 
-dotnet build "$GAME/Banished2.csproj" --nologo -v quiet
+dotnet build "$GAME/Emberfold.csproj" --nologo -v quiet
 [[ -d "$GAME/.godot" ]] || "$GODOT" --headless --path "$GAME" --import >/dev/null 2>&1
 exec "$GODOT" --path "$GAME" -- "$@"

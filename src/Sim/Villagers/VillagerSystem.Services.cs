@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// The buildings that cheer the village (task 10.4): wells, taverns and

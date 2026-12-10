@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 8.6: four food groups; people seek variety, and a poor diet lowers their highest health.</summary>
 public class DietTests

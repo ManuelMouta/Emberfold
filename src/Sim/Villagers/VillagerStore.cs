@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>Atomic steps of a villager's plan. Values are part of the save format.</summary>
 public enum ActionType : byte

@@ -1,8 +1,8 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Disasters;
+namespace Emberfold.Sim.Disasters;
 
 /// <summary>
 /// After a disaster the damage is repaired (task 17.2): every building a fire or

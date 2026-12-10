@@ -1,8 +1,8 @@
-using Banished2.Sim.Climate;
-using Banished2.Sim.Time;
-using Banished2.Sim.World;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Time;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 public class DeterminismTests
 {

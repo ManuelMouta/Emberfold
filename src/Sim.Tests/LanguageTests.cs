@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 11.0: the game in pt-PT and EN, with no text written anywhere but the language files.</summary>
 public partial class LanguageTests

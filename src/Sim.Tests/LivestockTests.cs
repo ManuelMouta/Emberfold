@@ -1,8 +1,8 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Farming;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Farming;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Tasks 8.4 and 8.5: herds that breed to the pasture's size, herders who slaughter and gather, manure for the fields.</summary>
 public class LivestockTests

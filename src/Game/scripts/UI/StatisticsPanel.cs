@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Statistics;
+using Emberfold.Sim;
+using Emberfold.Sim.Statistics;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The statistics panel (task 7.1): one chart per series of the village

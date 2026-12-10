@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// A mouse for the interface tour: it moves and clicks through the same input

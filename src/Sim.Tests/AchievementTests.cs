@@ -1,7 +1,7 @@
-using Banished2.Sim.Achievements;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Achievements;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 14.3: the original's achievements, as optional goals checked once a month.</summary>
 public class AchievementTests

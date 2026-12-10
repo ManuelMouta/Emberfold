@@ -1,7 +1,7 @@
-using Banished2.Game.Audio;
+using Emberfold.Game.Audio;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// Options (task 7.4): graphics quality, full screen and vertical sync;

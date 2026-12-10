@@ -1,6 +1,6 @@
 # 10 — Windows
 
-> Estado: preparado no Mac a 8 de dezembro de 2026 (Fase 22, decisão D62 do doc 05). **Ainda não foi corrido numa máquina Windows.**
+> Estado: preparado no Mac a 8 de dezembro de 2026 (Fase 22, decisão D63 do doc 05). **Ainda não foi corrido numa máquina Windows.**
 
 ## Jogar
 
@@ -12,8 +12,8 @@ Requisitos: Windows 10 ou 11 de 64 bits (x86_64) e uma placa gráfica com Vulkan
 tools/export-windows.sh
 ```
 
-2. Copiar `build/Banished2-windows-x86_64.zip` para o Windows e extrair **tudo**.
-3. Abrir `Banished2\Banished2.exe`. O `.exe`, o `.pck` e a pasta `data_Banished2_windows_x86_64` têm de ficar juntos.
+2. Copiar `build/Emberfold-windows-x86_64.zip` para o Windows e extrair **tudo**.
+3. Abrir `Emberfold\Emberfold.exe`. O `.exe`, o `.pck` e a pasta `data_Emberfold_windows_x86_64` têm de ficar juntos.
 
 O `.exe` não é assinado: o SmartScreen avisa na primeira vez ("Mais informações" → "Executar mesmo assim").
 
@@ -21,8 +21,8 @@ O `.exe` não é assinado: o SmartScreen avisa na primeira vez ("Mais informaç�
 
 | Sistema | Pasta |
 |---|---|
-| macOS | `~/Library/Application Support/Banished2/saves` |
-| Windows | `%APPDATA%\Banished2\saves` |
+| macOS | `~/Library/Application Support/Emberfold/saves` |
+| Windows | `%APPDATA%\Emberfold\saves` |
 
 O formato é o mesmo: basta copiar os ficheiros `.b2save` de uma pasta para a outra. Os dois computadores têm de ter a mesma versão do jogo, ou o destino uma mais recente. As definições (`settings.cfg`, na pasta acima de `saves`) são de cada computador.
 
@@ -35,7 +35,7 @@ Só é preciso para mexer no código. Instalar o [.NET SDK 10](https://dotnet.mi
 Compilar, testar e verificar os orçamentos (o que o `tools/test.sh` faz):
 
 ```powershell
-dotnet build Banished2.sln -c Release
+dotnet build Emberfold.sln -c Release
 ```
 
 ```powershell
@@ -51,7 +51,7 @@ Os orçamentos foram medidos num Apple M4; noutra máquina podem falhar sem have
 Jogar a partir do código (o que o `tools/run.sh` faz). A segunda linha só é precisa na primeira vez e depois de mudar ficheiros do jogo:
 
 ```powershell
-dotnet build src/Game/Banished2.csproj
+dotnet build src/Game/Emberfold.csproj
 ```
 
 ```powershell

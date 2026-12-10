@@ -1,9 +1,9 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Fishing;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Fishing;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 8.3: docks on the shore, a catch that grows with the water, fish that run out and come back.</summary>
 public class FishingTests

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The village's recent events (deaths, finished buildings, shortages), newest

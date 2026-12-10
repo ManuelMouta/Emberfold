@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>Surface materials of the generated texture array (the layer index a model's faces carry).</summary>
 public enum Surface

@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Progress;
+namespace Emberfold.Sim.Progress;
 
 /// <summary>Why a skill node cannot be taken, or Ok.</summary>
 public enum SkillBuyResult

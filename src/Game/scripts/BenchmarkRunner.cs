@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Globalization;
-using Banished2.Game.UI;
-using Banished2.Sim.World;
+using Emberfold.Game.UI;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Automated rendering benchmark, started with <c>tools/bench-render.sh</c>.

@@ -12,7 +12,7 @@ source "${0:A:h}/env.sh"
 SIZE="${1:-2560x1440}"
 shift $(( $# > 0 ? 1 : 0 ))
 mkdir -p "$ROOT/out"
-dotnet build "$GAME/Banished2.csproj" --nologo -v quiet
+dotnet build "$GAME/Emberfold.csproj" --nologo -v quiet
 [[ -d "$GAME/.godot" ]] || "$GODOT" --headless --path "$GAME" --import >/dev/null 2>&1
 "$GODOT" --path "$GAME" -- --bench --window="$SIZE" --out="$ROOT/out" --saves="$ROOT/out/saves" "$@" 2>&1 \
   | grep -E "^BENCH|ERROR|error|Exception" | tr '|' '\t'

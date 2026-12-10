@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Fishing;
+namespace Emberfold.Sim.Fishing;
 
 /// <summary>
 /// The fish in the water (task 8.3), one stock per map chunk: full at the

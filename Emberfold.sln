@@ -7,19 +7,19 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Sim", "Sim", "{903E069E-D390-EBCD-45E1-B4BE9FDBE416}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Banished2.Sim", "src\Sim\Banished2.Sim.csproj", "{1BA091E7-38B7-4F9B-B6C0-FF59566C6C56}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Emberfold.Sim", "src\Sim\Emberfold.Sim.csproj", "{1BA091E7-38B7-4F9B-B6C0-FF59566C6C56}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Sim.Tests", "Sim.Tests", "{79C1B36A-2633-B2E9-1AAB-17F0357FC8B5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Banished2.Sim.Tests", "src\Sim.Tests\Banished2.Sim.Tests.csproj", "{20C585F0-4559-40F8-8A10-F435AA169146}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Emberfold.Sim.Tests", "src\Sim.Tests\Emberfold.Sim.Tests.csproj", "{20C585F0-4559-40F8-8A10-F435AA169146}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Sim.Bench", "Sim.Bench", "{B0AF969A-4B60-D0F6-609F-68421599DB74}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Banished2.Sim.Bench", "src\Sim.Bench\Banished2.Sim.Bench.csproj", "{C8C47E40-40F2-48A3-9DA8-96BC5019F1E3}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Emberfold.Sim.Bench", "src\Sim.Bench\Emberfold.Sim.Bench.csproj", "{C8C47E40-40F2-48A3-9DA8-96BC5019F1E3}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Game", "Game", "{A9362986-58FC-47BB-3F9E-76CB5C45F669}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Banished2", "src\Game\Banished2.csproj", "{3C5DBF2A-E90E-44E0-B657-38BD7894C57D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Emberfold", "src\Game\Emberfold.csproj", "{3C5DBF2A-E90E-44E0-B657-38BD7894C57D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

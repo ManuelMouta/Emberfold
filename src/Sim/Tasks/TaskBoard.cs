@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Entities;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tasks;
+namespace Emberfold.Sim.Tasks;
 
 /// <summary>Kinds of general work. Values are part of the save format.</summary>
 public enum TaskType : byte

@@ -1,10 +1,10 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Animals;
+namespace Emberfold.Sim.Animals;
 
 /// <summary>
 /// Deer: small herds that wander around a herd centre in the forest. Every

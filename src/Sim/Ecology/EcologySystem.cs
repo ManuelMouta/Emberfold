@@ -1,10 +1,10 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.Time;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.Time;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Ecology;
+namespace Emberfold.Sim.Ecology;
 
 /// <summary>
 /// The living landscape: trees grow, spread seeds and die of old age; berry

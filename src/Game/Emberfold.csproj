@@ -7,12 +7,12 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <RootNamespace>Banished2.Game</RootNamespace>
-    <AssemblyName>Banished2</AssemblyName>
+    <RootNamespace>Emberfold.Game</RootNamespace>
+    <AssemblyName>Emberfold</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Sim/Banished2.Sim.csproj" />
+    <ProjectReference Include="../Sim/Emberfold.Sim.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 10.2: herbs from under grown trees, and what a herb does for health.</summary>
 public class HerbalistTests

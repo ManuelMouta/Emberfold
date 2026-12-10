@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// The player's camera. Like the original game it always looks down at a

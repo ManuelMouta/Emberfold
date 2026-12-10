@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text;
-using Banished2.Sim.Data;
-using Banished2.Sim.Statistics;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Statistics;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>One village of the campaign: how it is set up and who plays it.</summary>
 internal sealed record VillageSpec(

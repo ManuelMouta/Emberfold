@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim;
+using Emberfold.Sim.Villagers;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// What the village expects (task 21.6): for each expectation, from how many people it

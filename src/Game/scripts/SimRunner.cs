@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using Banished2.Sim;
+using Emberfold.Sim;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Drives the fixed-step simulation from a variable frame rate. Real time is

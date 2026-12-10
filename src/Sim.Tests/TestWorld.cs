@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Shared fixtures: the real game data and small maps that keep tests fast.</summary>
 internal static class TestWorld

@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>Picks the part of the campaign named in B2_CAMPAIGN (tools/campaign.sh).</summary>
 internal static class CampaignRunner

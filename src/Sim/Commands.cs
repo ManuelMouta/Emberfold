@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>
 /// Stable numeric id of every command type. Part of the save format (the

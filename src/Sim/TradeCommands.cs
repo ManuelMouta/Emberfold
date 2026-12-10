@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Trade;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Trade;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>How many of a resource the traders keep at a trading post (task 11.2).</summary>
 public sealed record SetTradeTargetCommand(int Slot, int Generation, int Resource, int Amount) : SimCommand

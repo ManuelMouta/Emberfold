@@ -1,11 +1,11 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
-using Banished2.Sim;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
 // Headless performance harness for the simulation core.
 //
@@ -20,7 +20,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 
 if (args.Contains("--fingerprint"))
 {
-    Banished2.Sim.Bench.Fingerprint.Print(GameData.LoadFromDirectory(DataLocator.FindDataDirectory()));
+    Emberfold.Sim.Bench.Fingerprint.Print(GameData.LoadFromDirectory(DataLocator.FindDataDirectory()));
     return 0;
 }
 
@@ -97,7 +97,7 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
 // --- Fish (Phase 8) ---------------------------------------------------------
 // Fish.UpdateDay runs once a game day over every chunk; Catch once per fishing trip.
 {
-    Banished2.Sim.Fishing.FishSystem fish = simulation.Fish;
+    Emberfold.Sim.Fishing.FishSystem fish = simulation.Fish;
     FishingDef dock = data.Building("fishing_dock").Fishing!;
     int riverX = -1;
     int riverY = grid.Height / 2;
@@ -137,10 +137,10 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
         {
             for (int x = 8; x < farm.Grid.Width - 20 && placed < (id == "orchard" ? 20 : 40); x += 13)
             {
-                if (farm.Buildings.CheckPlacement(def, x, y, 12, 12) == Banished2.Sim.Buildings.PlacementResult.Ok)
+                if (farm.Buildings.CheckPlacement(def, x, y, 12, 12) == Emberfold.Sim.Buildings.PlacementResult.Ok)
                 {
                     int slot = farm.Buildings.Add(def, x, y, 12, 12).Slot;
-                    farm.Buildings.SetCrop(slot, Banished2.Sim.Buildings.CropStage.Growing, 0, 24, 0, 100);
+                    farm.Buildings.SetCrop(slot, Emberfold.Sim.Buildings.CropStage.Growing, 0, 24, 0, 100);
                     farm.Buildings.SetOrchardAge(slot, 8 * 360);
                     placed++;
                 }
@@ -153,8 +153,8 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     startTicks = Stopwatch.GetTimestamp();
     for (int day = 0; day < FarmDays; day++)
     {
-        Banished2.Sim.Farming.OrchardSystem.UpdateDay(farm.Buildings, data.Config, farm.Seeds, day % 360 == 0, 15);
-        Banished2.Sim.Farming.LivestockSystem.UpdateDay(farm.Buildings, farm.Grid, data.Config, farm.Seeds, day % 360 == 0);
+        Emberfold.Sim.Farming.OrchardSystem.UpdateDay(farm.Buildings, data.Config, farm.Seeds, day % 360 == 0, 15);
+        Emberfold.Sim.Farming.LivestockSystem.UpdateDay(farm.Buildings, farm.Grid, data.Config, farm.Seeds, day % 360 == 0);
     }
 
     Console.WriteLine($"Pomares e pastos medidos: {placed}");
@@ -171,7 +171,7 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     {
         for (int x = 8; x < town.Grid.Width - 12 && inns < 12; x += 9)
         {
-            if (town.Buildings.CheckPlacement(boarding, x, y, boarding.Width, boarding.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            if (town.Buildings.CheckPlacement(boarding, x, y, boarding.Width, boarding.Height) == Emberfold.Sim.Buildings.PlacementResult.Ok)
             {
                 town.Buildings.Add(boarding, x, y, boarding.Width, boarding.Height);
                 inns++;
@@ -285,11 +285,11 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     {
         for (int d = -r; d <= r && (barn < 0 || market < 0); d += 2)
         {
-            if (barn < 0 && trading.Buildings.CheckPlacement(barnDef, cx + d, cy - r, barnDef.Width, barnDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            if (barn < 0 && trading.Buildings.CheckPlacement(barnDef, cx + d, cy - r, barnDef.Width, barnDef.Height) == Emberfold.Sim.Buildings.PlacementResult.Ok)
             {
                 barn = trading.Buildings.Add(barnDef, cx + d, cy - r, barnDef.Width, barnDef.Height).Slot;
             }
-            else if (market < 0 && trading.Buildings.CheckPlacement(marketDef, cx + d, cy + r, marketDef.Width, marketDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            else if (market < 0 && trading.Buildings.CheckPlacement(marketDef, cx + d, cy + r, marketDef.Width, marketDef.Height) == Emberfold.Sim.Buildings.PlacementResult.Ok)
             {
                 market = trading.Buildings.Add(marketDef, cx + d, cy + r, marketDef.Width, marketDef.Height).Slot;
             }
@@ -357,11 +357,11 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     {
         for (int d = -r; d <= r && (school < 0 || hall < 0); d += 2)
         {
-            if (school < 0 && schooling.Buildings.CheckPlacement(schoolDef, schooling.StartX + d, schooling.StartY - r, schoolDef.Width, schoolDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            if (school < 0 && schooling.Buildings.CheckPlacement(schoolDef, schooling.StartX + d, schooling.StartY - r, schoolDef.Width, schoolDef.Height) == Emberfold.Sim.Buildings.PlacementResult.Ok)
             {
                 school = schooling.Buildings.Add(schoolDef, schooling.StartX + d, schooling.StartY - r, schoolDef.Width, schoolDef.Height).Slot;
             }
-            else if (hall < 0 && schooling.Buildings.CheckPlacement(hallDef, schooling.StartX + d, schooling.StartY + r, hallDef.Width, hallDef.Height) == Banished2.Sim.Buildings.PlacementResult.Ok)
+            else if (hall < 0 && schooling.Buildings.CheckPlacement(hallDef, schooling.StartX + d, schooling.StartY + r, hallDef.Width, hallDef.Height) == Emberfold.Sim.Buildings.PlacementResult.Ok)
             {
                 hall = schooling.Buildings.Add(hallDef, schooling.StartX + d, schooling.StartY + r, hallDef.Width, hallDef.Height).Slot;
             }

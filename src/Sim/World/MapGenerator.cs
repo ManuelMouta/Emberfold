@@ -1,6 +1,6 @@
-using Banished2.Sim.Core;
+using Emberfold.Sim.Core;
 
-namespace Banished2.Sim.World;
+namespace Emberfold.Sim.World;
 
 public enum TerrainStyle : byte
 {

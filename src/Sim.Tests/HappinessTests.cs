@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 10.1: what makes villagers happy or unhappy, and what unhappiness does.</summary>
 public class HappinessTests

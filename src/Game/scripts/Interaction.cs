@@ -1,11 +1,11 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Game.UI;
-using Banished2.Sim.Entities;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Game.UI;
+using Emberfold.Sim.Entities;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 public enum Tool
 {

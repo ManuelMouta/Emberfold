@@ -1,10 +1,10 @@
 using System.Globalization;
-using Banished2.Sim;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>What the menus ask the application to do.</summary>
 public interface IMenuHost

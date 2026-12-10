@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Disasters;
+using Emberfold.Sim;
+using Emberfold.Sim.Disasters;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// The tornado (task 13.4): a dusty funnel that turns on the spot, with dust and

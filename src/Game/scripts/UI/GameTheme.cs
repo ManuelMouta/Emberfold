@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The look of every interface element, defined once. Earthy, muted colours

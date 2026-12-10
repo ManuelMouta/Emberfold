@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>Chimney smoke: a slow plume of soft puffs that rise, drift, swell and fade.</summary>
 public static class Smoke
