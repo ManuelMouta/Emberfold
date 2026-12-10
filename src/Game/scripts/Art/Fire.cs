@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>
 /// Fire, smoke, dust and debris (task 13.4), all particles. The emitters are

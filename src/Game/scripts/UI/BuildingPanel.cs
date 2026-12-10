@@ -1,12 +1,12 @@
 using System.Text;
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Trade;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Trade;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// Panel of the selected building: construction progress and missing

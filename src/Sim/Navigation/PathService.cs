@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Navigation;
+namespace Emberfold.Sim.Navigation;
 
 public enum PathResult
 {

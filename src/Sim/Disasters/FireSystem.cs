@@ -1,11 +1,11 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Disasters;
+namespace Emberfold.Sim.Disasters;
 
 /// <summary>
 /// Fires (task 13.1): they start by chance in some buildings, burn them down

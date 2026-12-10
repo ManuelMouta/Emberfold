@@ -1,19 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#2b3f5c"/><stop offset="1" stop-color="#7d93ab"/></linearGradient>
-    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath></defs>
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121a33"/>
+      <stop offset="0.55" stop-color="#2a2a4e"/>
+      <stop offset="1" stop-color="#8f4a33"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff9a3c" stop-opacity="0.65"/>
+      <stop offset="0.55" stop-color="#ff6a2a" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ff6a2a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flameOuter" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a1f"/>
+      <stop offset="1" stop-color="#e5391b"/>
+    </linearGradient>
+    <linearGradient id="flameMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb02e"/>
+      <stop offset="1" stop-color="#ff7a1f"/>
+    </linearGradient>
+    <linearGradient id="cradle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9763a"/>
+      <stop offset="0.5" stop-color="#f5dcab"/>
+      <stop offset="1" stop-color="#c9763a"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f1f5fb"/>
+      <stop offset="1" stop-color="#b9c6dc"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
   <g clip-path="url(#tile)">
-    <rect width="1024" height="1024" fill="url(#sky)"/>
-    <path d="M60 640 L340 300 L500 480 L680 250 L980 660 Z" fill="#5b6878"/>
-    <path d="M590 365 L680 250 L772 376 L722 356 L690 396 L650 350 Z" fill="#eef3f8"/>
-    <path d="M0 660 Q300 580 540 650 T1024 630 V1024 H0 Z" fill="#e8eef4"/>
-    <path d="M220 430 L130 600 H175 L105 740 H335 L265 600 H310 Z" fill="#24463a"/>
-    <rect x="202" y="738" width="36" height="55" fill="#4a3524"/>
-    <rect x="450" y="570" width="340" height="220" fill="#8a5a36"/>
-    <path d="M415 590 L620 420 L825 590 Z" fill="#5d3a24"/>
-    <path d="M415 590 L620 420 L825 590 L790 590 L620 455 L450 590 Z" fill="#f4f7fa"/>
-    <rect x="690" y="440" width="44" height="90" fill="#6e6a66"/>
-    <rect x="505" y="640" width="88" height="82" rx="6" fill="#ffc95e"/>
-    <rect x="648" y="648" width="82" height="142" rx="8" fill="#3c2616"/>
+    <rect width="1024" height="1024" fill="url(#night)"/>
+    <!-- stars -->
+    <g fill="#f4f1ff">
+      <circle cx="230" cy="220" r="4" opacity="0.8"/><circle cx="330" cy="170" r="3" opacity="0.6"/>
+      <circle cx="760" cy="200" r="4" opacity="0.8"/><circle cx="840" cy="290" r="3" opacity="0.6"/>
+      <circle cx="680" cy="150" r="2.5" opacity="0.7"/><circle cx="170" cy="340" r="3" opacity="0.5"/>
+    </g>
+    <!-- far hills -->
+    <path d="M100 700 L260 590 L400 670 L560 570 L720 660 L924 580 V924 H100 Z" fill="#232748"/>
+    <!-- glow behind the flame -->
+    <circle cx="512" cy="590" r="420" fill="url(#glow)"/>
+    <!-- sparks -->
+    <g fill="#ffd36a">
+      <circle cx="610" cy="300" r="7" opacity="0.9"/><circle cx="430" cy="270" r="5" opacity="0.8"/>
+      <circle cx="665" cy="385" r="5" opacity="0.7"/><circle cx="385" cy="360" r="4" opacity="0.7"/>
+      <circle cx="560" cy="215" r="4" opacity="0.6"/>
+    </g>
+    <!-- flame -->
+    <path d="M512 235 C560 330 664 405 664 545 C664 650 598 725 512 725 C426 725 360 650 360 545 C360 470 398 428 430 384 C440 428 460 452 482 458 C468 380 488 296 512 235 Z" fill="url(#flameOuter)"/>
+    <path d="M512 395 C548 460 606 502 606 580 C606 648 566 694 512 694 C458 694 418 648 418 580 C418 538 446 510 468 478 C478 504 492 516 502 520 C496 474 500 432 512 395 Z" fill="url(#flameMid)"/>
+    <path d="M512 520 C536 558 564 584 564 624 C564 662 542 684 512 684 C482 684 460 662 460 624 C460 596 482 582 496 560 C504 576 508 582 511 584 C509 562 508 544 512 520 Z" fill="#fff0bf"/>
+    <!-- the fold: a leaf-like cradle holding the ember -->
+    <path d="M268 560 C292 722 396 812 512 812 C628 812 732 722 756 560 C706 660 624 726 512 726 C400 726 318 660 268 560 Z" fill="url(#cradle)"/>
+    <path d="M326 640 C378 702 440 726 512 726 C584 726 646 702 698 640 C642 692 580 710 512 710 C444 710 382 692 326 640 Z" fill="#7a3a1e" opacity="0.55"/>
+    <!-- snowy ground and village -->
+    <path d="M100 850 Q300 800 512 842 T924 836 V924 H100 Z" fill="url(#snow)"/>
+    <g>
+      <rect x="168" y="790" width="76" height="58" fill="#1c2036"/>
+      <path d="M156 794 L206 752 L256 794 Z" fill="#2b3052"/>
+      <path d="M156 794 L206 752 L256 794 L244 794 L206 762 L168 794 Z" fill="#eef3fa"/>
+      <rect x="196" y="808" width="18" height="20" rx="3" fill="#ffc95e"/>
+      <rect x="788" y="800" width="64" height="48" fill="#1c2036"/>
+      <path d="M778 804 L820 768 L862 804 Z" fill="#2b3052"/>
+      <path d="M778 804 L820 768 L862 804 L852 804 L820 777 L788 804 Z" fill="#eef3fa"/>
+      <rect x="812" y="816" width="16" height="18" rx="3" fill="#ffc95e"/>
+      <path d="M300 838 L324 770 L348 838 Z" fill="#183a33"/>
+      <path d="M690 836 L710 780 L730 836 Z" fill="#183a33"/>
+    </g>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
   </g>
 </svg>

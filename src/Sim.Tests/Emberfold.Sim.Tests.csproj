@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>Banished2.Sim.Tests</RootNamespace>
+    <RootNamespace>Emberfold.Sim.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <!-- Tests run the real simulation for game years: always optimise. -->
     <Optimize>true</Optimize>
@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Sim/Banished2.Sim.csproj" />
+    <ProjectReference Include="../Sim/Emberfold.Sim.csproj" />
   </ItemGroup>
 
   <ItemGroup>

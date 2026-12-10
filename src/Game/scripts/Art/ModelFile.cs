@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>
 /// Loads the meshes modelled in Blender (tools/art/*.py, written by

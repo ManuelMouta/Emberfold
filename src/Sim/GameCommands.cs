@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>Which natural features a gather order covers.</summary>
 [Flags]

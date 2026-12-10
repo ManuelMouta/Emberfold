@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Buildings;
+namespace Emberfold.Sim.Buildings;
 
 /// <summary>
 /// The player's production limits (task 21.1), as in the original: one per

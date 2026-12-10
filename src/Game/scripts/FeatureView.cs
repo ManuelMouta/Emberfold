@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws trees, bushes and boulders. A map has around 40 000 of them, so they

@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 19.2 (finding F-020): goods where nobody works or lives are carried to storage.</summary>
 public class AbandonedGoodsTests

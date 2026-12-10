@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// Small factory for interface elements built in code. Keeps screens short

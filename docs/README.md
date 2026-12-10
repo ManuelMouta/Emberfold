@@ -1,4 +1,4 @@
-# Banished 2 — Documentação
+# Emberfold — Documentação
 
 Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e para uso pessoal.
 

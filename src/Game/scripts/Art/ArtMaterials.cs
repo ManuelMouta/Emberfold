@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>Materials shared by everything built with <see cref="ModelBuilder"/>.</summary>
 public static class ArtMaterials

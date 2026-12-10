@@ -1,12 +1,12 @@
-using Banished2.Sim.Animals;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Animals;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Disasters;
+namespace Emberfold.Sim.Disasters;
 
 /// <summary>
 /// Tornadoes (task 13.2): now and then one comes in from the edge of the map

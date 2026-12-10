@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Navigation;
+namespace Emberfold.Sim.Navigation;
 
 /// <summary>
 /// A small graph that estimates walking distances quickly, for decisions such

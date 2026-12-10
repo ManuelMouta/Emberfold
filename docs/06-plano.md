@@ -71,7 +71,7 @@
 | 1.8 | **J** Base da interface: tema (tipo de letra, painéis, cores), escala automática por resolução | Legível a 1440p e num ecrã Retina |
 | 1.9 | **J** Menu principal e ecrã de novo jogo: nome, seed, terreno, clima, dificuldade | Criar jogos com opções diferentes |
 | 1.10 | **J** Empacotar `data/` no jogo e lê-los através do Godot quando exportado | Uma `.app` exportada arranca sem o repositório |
-| 1.11 | **J** Gravar, carregar e gravação automática, em `~/Library/Application Support/Banished2` | Gravar, sair, carregar e continuar |
+| 1.11 | **J** Gravar, carregar e gravação automática, em `~/Library/Application Support/Emberfold` | Gravar, sair, carregar e continuar |
 | 1.12 | **S** Registo de comandos na gravação, para repetir um jogo desde o início | Teste: repetir os comandos dá o mesmo hash |
 | 1.13 | **J** Painel de depuração (tecla F3): tempos por sistema, chunks reconstruídos, memória | Visível em jogo |
 

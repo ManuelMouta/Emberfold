@@ -1,9 +1,9 @@
-using Banished2.Sim;
-using Banished2.Sim.Data;
-using Banished2.Sim.Progress;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Progress;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The skill tree window (task 21.8). A tab for each root, its paths drawn as a tree of

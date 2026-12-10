@@ -1,7 +1,7 @@
-using Banished2.Sim.Climate;
-using Banished2.Sim.World;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.World;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// Display texts. Every text is a key of the language files (<c>locale/*.jsonc</c>),

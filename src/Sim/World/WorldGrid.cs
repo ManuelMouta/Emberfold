@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
-using Banished2.Sim.Core;
+using Emberfold.Sim.Core;
 
-namespace Banished2.Sim.World;
+namespace Emberfold.Sim.World;
 
 /// <summary>Ground type of a cell. Values are part of the save format.</summary>
 public enum TerrainType : byte

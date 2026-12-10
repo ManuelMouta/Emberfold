@@ -1,8 +1,8 @@
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// A texture with one texel per map cell, read by the terrain shader for

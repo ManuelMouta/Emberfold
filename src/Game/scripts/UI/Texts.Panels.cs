@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Climate;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>Texts of the building panel, the villagers, the menus and the messages of the game.</summary>
 public static partial class Texts

@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Disasters;
+using Emberfold.Sim;
+using Emberfold.Sim.Disasters;
 using Godot;
 
-namespace Banished2.Game.Audio;
+namespace Emberfold.Game.Audio;
 
 /// <summary>
 /// Sounds of the world during a game (task 7.8): the ambience of the season

@@ -3,7 +3,7 @@
 // cada língua os escreva à sua maneira). As mesmas chaves existem em en.jsonc.
 {
   // --- Aplicação, língua e menus ---
-  "app.title": "Banished 2",
+  "app.title": "Emberfold",
   "language.portuguese": "Português",
   "language.english": "English",
   "options.language": "Língua",

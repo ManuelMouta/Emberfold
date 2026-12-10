@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Core;
+namespace Emberfold.Sim.Core;
 
 /// <summary>
 /// Identifies an independent random stream. Every system owns one stream so

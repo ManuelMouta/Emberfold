@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Navigation;
+namespace Emberfold.Sim.Navigation;
 
 /// <summary>
 /// A* over the cell grid, 8 directions, no corner cutting.

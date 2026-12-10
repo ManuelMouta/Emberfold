@@ -6,15 +6,15 @@
   -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>Banished2.Sim</RootNamespace>
-    <AssemblyName>Banished2.Sim</AssemblyName>
+    <RootNamespace>Emberfold.Sim</RootNamespace>
+    <AssemblyName>Emberfold.Sim</AssemblyName>
     <IsAotCompatible>true</IsAotCompatible>
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Banished2.Sim.Tests" />
-    <InternalsVisibleTo Include="Banished2.Sim.Bench" />
+    <InternalsVisibleTo Include="Emberfold.Sim.Tests" />
+    <InternalsVisibleTo Include="Emberfold.Sim.Bench" />
   </ItemGroup>
 
 </Project>

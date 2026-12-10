@@ -1,6 +1,6 @@
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// The three difficulty levels as a contract (task 16.1, redone in 18.4). Players of

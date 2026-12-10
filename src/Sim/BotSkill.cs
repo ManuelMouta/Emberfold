@@ -1,4 +1,4 @@
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>How well the reference bot plays (task 16.1).</summary>
 public enum BotSkill

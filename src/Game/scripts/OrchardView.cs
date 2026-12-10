@@ -1,10 +1,10 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Farming;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Farming;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws the orchards (task 8.2): a young-to-full-grown fruit tree on every

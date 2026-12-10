@@ -1,6 +1,6 @@
-using Banished2.Sim.Statistics;
+using Emberfold.Sim.Statistics;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 public class StatisticsTests
 {

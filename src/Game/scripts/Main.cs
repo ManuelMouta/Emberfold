@@ -1,11 +1,11 @@
 using System.Globalization;
-using Banished2.Game.UI;
-using Banished2.Sim;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Game.UI;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Application root: loads the game data, shows the menus and starts, loads

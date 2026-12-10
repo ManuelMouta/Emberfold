@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Buildings;
+namespace Emberfold.Sim.Buildings;
 
 /// <summary>
 /// Which buildings the village can build (task 21.4). A building with no rule is there

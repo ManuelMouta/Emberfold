@@ -1,6 +1,6 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>A save file on disk with its summary.</summary>
 public sealed record SaveEntry(string Name, string Path, DateTime LastWriteUtc, SaveSummary? Summary, string? Error);

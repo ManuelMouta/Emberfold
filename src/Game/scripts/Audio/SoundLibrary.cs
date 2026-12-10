@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Audio;
+namespace Emberfold.Game.Audio;
 
 /// <summary>Every sound the game plays.</summary>
 public enum Sound

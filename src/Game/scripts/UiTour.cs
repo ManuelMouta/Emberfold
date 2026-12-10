@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Automated walk through the menus, started with <c>tools/ui-tour.sh</c>:

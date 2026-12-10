@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Data;
+namespace Emberfold.Sim.Data;
 
 /// <summary>Where definition files come from (a folder on disk, a game package, a test).</summary>
 public interface IDataSource

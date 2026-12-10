@@ -1,8 +1,8 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Statistics;
+namespace Emberfold.Sim.Statistics;
 
 /// <summary>What the village history records, one value per month.</summary>
 public enum StatSeries

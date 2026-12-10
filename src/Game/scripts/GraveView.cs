@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim;
+using Emberfold.Sim.Villagers;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws a gravestone on every grave (task 10.4). Graves change only when

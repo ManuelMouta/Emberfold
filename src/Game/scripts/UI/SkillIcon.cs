@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The drawing of a skill (task 21.8): simple line pictures made in code, in one colour

@@ -1,9 +1,9 @@
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.World;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// The merchants' boats (task 11.2): one moored off each trading post while a

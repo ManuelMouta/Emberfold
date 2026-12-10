@@ -1,13 +1,13 @@
 using System.Globalization;
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Statistics;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Statistics;
+using Emberfold.Sim.Villagers;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The town hall window (task 12.4), in four tabs: the village's history over a

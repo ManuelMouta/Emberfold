@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Reads the game data through Godot's virtual file system, so it works both

@@ -1,8 +1,8 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Herbalist and herbs (task 10.2): herbalists walk to a grown tree in their

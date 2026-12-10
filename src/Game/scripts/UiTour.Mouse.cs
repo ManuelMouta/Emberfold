@@ -1,11 +1,11 @@
-using Banished2.Game.UI;
-using Banished2.Sim;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Game.UI;
+using Emberfold.Sim;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// The tour with the mouse (task 21.2). Every photograph checks that each button

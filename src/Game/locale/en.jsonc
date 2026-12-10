@@ -3,7 +3,7 @@
 // them its own way). The same keys exist in pt-PT.jsonc.
 {
   // --- Application, language and menus ---
-  "app.title": "Banished 2",
+  "app.title": "Emberfold",
   "language.portuguese": "Português",
   "language.english": "English",
   "options.language": "Language",

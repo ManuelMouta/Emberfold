@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 9.4: coal burnt only without firewood, steel tools that last twice as long, the blacksmith's choice of recipe.</summary>
 public class FuelAndToolTests

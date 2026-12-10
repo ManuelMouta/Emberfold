@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Disasters;
+namespace Emberfold.Sim.Disasters;
 
 /// <summary>
 /// Crop blight and livestock sickness (task 13.3), once a day. An infested

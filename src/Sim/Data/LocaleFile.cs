@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Banished2.Sim.Data;
+namespace Emberfold.Sim.Data;
 
 /// <summary>
 /// A language file of the interface (task 11.0): one flat JSON object of

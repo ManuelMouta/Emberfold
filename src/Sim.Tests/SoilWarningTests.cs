@@ -1,8 +1,8 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Farming;
-using Banished2.Sim.Villagers;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Farming;
+using Emberfold.Sim.Villagers;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 18.3 (finding F-002): the player is told when soil should rest, and what a field feeds.</summary>
 public class SoilWarningTests

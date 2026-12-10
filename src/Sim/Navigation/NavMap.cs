@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Navigation;
+namespace Emberfold.Sim.Navigation;
 
 /// <summary>
 /// Walkability view of the map. Movement costs are derived on the fly from

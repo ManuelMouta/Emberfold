@@ -1,6 +1,6 @@
-using Banished2.Sim.Core;
+using Emberfold.Sim.Core;
 
-namespace Banished2.Sim.Entities;
+namespace Emberfold.Sim.Entities;
 
 /// <summary>
 /// Reference to an entity that stays safe after the entity is gone: the

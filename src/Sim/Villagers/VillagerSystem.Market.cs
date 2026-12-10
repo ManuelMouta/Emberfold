@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Navigation;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Navigation;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Markets (task 11.1): vendors bring every kind of consumer good from the

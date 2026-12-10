@@ -1,7 +1,7 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 21.4: buildings open with the size of the village and what it has built, scaled by the level.</summary>
 public class UnlockTests

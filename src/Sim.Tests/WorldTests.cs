@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 public class MapGeneratorTests
 {

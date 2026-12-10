@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Happiness (task 10.1): each villager has a target worked out from their

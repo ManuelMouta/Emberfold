@@ -1,4 +1,4 @@
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// Task 7.13: every save format still supported has a reference file in

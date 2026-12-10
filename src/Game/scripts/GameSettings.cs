@@ -1,7 +1,7 @@
-using Banished2.Game.Audio;
+using Emberfold.Game.Audio;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>Graphics quality presets (task 7.4).</summary>
 public enum GraphicsQuality

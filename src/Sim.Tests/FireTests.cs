@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 13.1: fires start, burn, jump and are put out with water.</summary>
 public class FireTests

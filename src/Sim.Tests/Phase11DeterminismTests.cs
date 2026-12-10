@@ -1,6 +1,6 @@
-using Banished2.Sim.Trade;
+using Emberfold.Sim.Trade;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>
 /// The state added in Phase 11 (vendors and a stocked market, a trading post

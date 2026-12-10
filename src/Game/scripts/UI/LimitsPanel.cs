@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Data;
+using Emberfold.Sim;
+using Emberfold.Sim.Data;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The production limits window (task 21.1): for each category of goods, what the

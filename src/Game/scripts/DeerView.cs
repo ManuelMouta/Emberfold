@@ -1,8 +1,8 @@
-using Banished2.Sim;
-using Banished2.Sim.Animals;
+using Emberfold.Sim;
+using Emberfold.Sim.Animals;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws the deer: one MultiMesh, rebuilt every frame from the simulation

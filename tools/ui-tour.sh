@@ -8,7 +8,7 @@ source "${0:A:h}/env.sh"
 
 mkdir -p "$ROOT/out"
 rm -rf "$ROOT/out/saves" "$ROOT/out/tour-settings.cfg"
-dotnet build "$GAME/Banished2.csproj" --nologo -v quiet
+dotnet build "$GAME/Emberfold.csproj" --nologo -v quiet
 [[ -d "$GAME/.godot" ]] || "$GODOT" --headless --path "$GAME" --import >/dev/null 2>&1
 "$GODOT" --path "$GAME" -- --ui-tour --out="$ROOT/out" --saves="$ROOT/out/saves" --settings="$ROOT/out/tour-settings.cfg" "$@" 2>&1 \
   | grep -E "^TOUR|^TIMING|ERROR|error|Exception" | tr '|' '\t'

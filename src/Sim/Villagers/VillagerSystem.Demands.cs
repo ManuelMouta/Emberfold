@@ -1,6 +1,6 @@
-using Banished2.Sim.Data;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// A growing village expects more (task 21.6). Each expectation in config.jsonc starts

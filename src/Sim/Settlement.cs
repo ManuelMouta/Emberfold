@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>
 /// Sets up the arrival of the settlers: their cart with the starting goods,

@@ -1,7 +1,7 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Skills learnt by practice: a level from 0 to 100 per profession that rises

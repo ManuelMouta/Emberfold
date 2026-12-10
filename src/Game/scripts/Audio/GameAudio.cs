@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Audio;
+namespace Emberfold.Game.Audio;
 
 /// <summary>The mixer buses; the options screen sets their volumes.</summary>
 public enum AudioBus

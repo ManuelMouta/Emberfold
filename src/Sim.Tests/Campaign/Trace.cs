@@ -1,10 +1,10 @@
 using System.Globalization;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>
 /// One village under a magnifying glass (same settings as the matrix, first value of

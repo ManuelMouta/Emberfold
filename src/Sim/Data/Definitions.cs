@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Data;
+namespace Emberfold.Sim.Data;
 
 // Game content is data, never code: adding a resource or a building must not
 // require touching C#. These records mirror the .jsonc files in src/Game/data.

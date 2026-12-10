@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace Banished2.Sim.Core;
+namespace Emberfold.Sim.Core;
 
 /// <summary>Stateless hash functions used for seeding and per-cell pseudo-randomness.</summary>
 public static class Hashing

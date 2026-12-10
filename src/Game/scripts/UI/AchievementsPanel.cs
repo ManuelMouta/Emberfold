@@ -1,9 +1,9 @@
-using Banished2.Sim;
-using Banished2.Sim.Achievements;
-using Banished2.Sim.Data;
+using Emberfold.Sim;
+using Emberfold.Sim.Achievements;
+using Emberfold.Sim.Data;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// The achievements window (task 14.3): the original's optional goals, each with its name, what it asks for and

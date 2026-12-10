@@ -1,6 +1,6 @@
 using Godot;
 
-namespace Banished2.Game.Art;
+namespace Emberfold.Game.Art;
 
 /// <summary>
 /// Trees, bushes and boulders. Conifers are tiers of drooping boughs (cards

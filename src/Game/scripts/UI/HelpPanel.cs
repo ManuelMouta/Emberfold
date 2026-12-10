@@ -1,8 +1,8 @@
 using System.Text;
-using Banished2.Sim;
+using Emberfold.Sim;
 using Godot;
 
-namespace Banished2.Game.UI;
+namespace Emberfold.Game.UI;
 
 /// <summary>
 /// In-game help (task 7.5): every control with its current key (read from the

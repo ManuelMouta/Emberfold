@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Time;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Time;
 
-namespace Banished2.Sim.Climate;
+namespace Emberfold.Sim.Climate;
 
 public enum WinterSeverity : byte
 {

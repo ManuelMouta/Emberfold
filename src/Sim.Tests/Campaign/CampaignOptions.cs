@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>Environment settings shared by the test campaign (docs/08-caderno-de-testes.md).</summary>
 internal static class CampaignOptions
@@ -37,7 +37,7 @@ internal static class CampaignOptions
         if (string.IsNullOrEmpty(path))
         {
             var directory = new DirectoryInfo(AppContext.BaseDirectory);
-            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Banished2.sln")))
+            while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Emberfold.sln")))
             {
                 directory = directory.Parent;
             }

@@ -1,4 +1,4 @@
-# Banished 2
+# Emberfold
 
 City builder de sobrevivência inspirado no *Banished* (Shining Rock Software, 2014). Só para macOS, uso pessoal.
 
@@ -20,7 +20,7 @@ Jogar:
 tools/run.sh
 ```
 
-Criar a aplicação (`build/Banished2.app`, depois abre-se com duplo clique):
+Criar a aplicação (`build/Emberfold.app`, depois abre-se com duplo clique):
 
 ```bash
 tools/export.sh

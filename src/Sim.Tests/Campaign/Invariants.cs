@@ -1,11 +1,11 @@
 using System.Globalization;
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
-using Banished2.Sim.Statistics;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Statistics;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>
 /// Section C: many villages checked from inside. Every day it looks for villagers
@@ -323,7 +323,7 @@ internal static class Invariants
 
         private void Tasks(Simulation simulation, int tick)
         {
-            Banished2.Sim.Tasks.TaskBoard tasks = simulation.Tasks;
+            Emberfold.Sim.Tasks.TaskBoard tasks = simulation.Tasks;
             VillagerStore store = simulation.Villagers.Store;
             int oldOpen = 0;
             for (int t = 0; t < tasks.Slots.HighWater; t++)

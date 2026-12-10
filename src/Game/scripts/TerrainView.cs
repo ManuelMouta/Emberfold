@@ -1,8 +1,8 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws the ground: one mesh per 32x32 chunk, so the engine can skip chunks

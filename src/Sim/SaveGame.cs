@@ -1,10 +1,10 @@
 using System.IO.Compression;
 using System.Text;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.World;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim;
+namespace Emberfold.Sim;
 
 /// <summary>Information shown in the load screen, readable without loading the whole game.</summary>
 public sealed record SaveSummary(string VillageName, int Year, int Month, string ClimateId, string DifficultyId, ulong Seed);
@@ -346,7 +346,7 @@ public static class SaveGame
         {
             if (reader.ReadUInt32() != Magic)
             {
-                throw new InvalidDataException("Not a Banished 2 save file.");
+                throw new InvalidDataException("Not an Emberfold save file.");
             }
 
             version = reader.ReadInt32();
@@ -359,7 +359,7 @@ public static class SaveGame
         }
         catch (Exception e) when (IsDamage(e))
         {
-            throw new InvalidDataException("Not a Banished 2 save file.", e);
+            throw new InvalidDataException("Not an Emberfold save file.", e);
         }
     }
 

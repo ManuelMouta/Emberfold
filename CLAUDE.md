@@ -1,4 +1,4 @@
-# Banished 2
+# Emberfold
 
 City builder de sobrevivência inspirado no Banished, só para macOS (Apple Silicon), uso pessoal.
 Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
@@ -14,7 +14,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 - `tools/test.sh`: compila (avisos são erros), corre os testes e verifica os orçamentos. Correr antes de dar algo por feito.
 - `tools/run.sh [--seed=N --climate=mild|fair|harsh --style=valleys|mountains]`: joga.
-- `tools/export.sh`: cria `build/Banished2.app`.
+- `tools/export.sh`: cria `build/Emberfold.app`.
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
 - `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
 - `tools/build-models.sh`: refaz os modelos das pessoas e dos animais (veado, vaca, ovelha, galinha) com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
@@ -38,7 +38,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 - O Godot corre sempre a build Debug do C#. `Directory.Build.props` ativa as otimizações em Debug para todos os projetos (incluindo a simulação que o jogo carrega).
 - `tools/bench-render.sh` e `tools/ui-tour.sh` usam `--saves=out/saves`: nunca tocam nas gravações reais do jogador.
-- Depois de mudar C# do jogo: `dotnet build src/Game/Banished2.csproj` (os scripts em `tools/` já o fazem).
+- Depois de mudar C# do jogo: `dotnet build src/Game/Emberfold.csproj` (os scripts em `tools/` já o fazem).
 - Para ver o resultado sem interação: `tools/bench-render.sh` e `tools/ui-tour.sh`, e ler `out/*.png`.
 - Referência da API do Godot (sem internet): `/Applications/Godot_mono.app/Contents/Resources/GodotSharp/Api/Release/GodotSharp.xml`.
 - Git: commits pequenos, um por tarefa do plano. Não fazer push sem pedido.

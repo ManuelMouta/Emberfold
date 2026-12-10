@@ -1,7 +1,7 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 /// <summary>Task 13.3: blight on crops and orchards, sickness in pastures.</summary>
 public class BlightTests

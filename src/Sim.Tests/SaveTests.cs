@@ -1,6 +1,6 @@
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests;
+namespace Emberfold.Sim.Tests;
 
 public class SaveGameTests
 {

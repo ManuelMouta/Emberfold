@@ -1,9 +1,9 @@
 using System.Globalization;
-using Banished2.Sim.Data;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Tests.Campaign;
+namespace Emberfold.Sim.Tests.Campaign;
 
 /// <summary>
 /// Section D: determinism and saves. For each village: the game is saved the first

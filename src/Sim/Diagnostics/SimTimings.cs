@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
-namespace Banished2.Sim.Diagnostics;
+namespace Emberfold.Sim.Diagnostics;
 
 /// <summary>Systems whose cost is measured each tick.</summary>
 public enum SimSystem

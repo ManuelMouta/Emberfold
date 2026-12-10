@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Banished2.Sim.Core;
+namespace Emberfold.Sim.Core;
 
 /// <summary>
 /// Seeded 2D gradient noise (Perlin style) with fractal helpers.

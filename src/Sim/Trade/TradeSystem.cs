@@ -1,9 +1,9 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Trade;
+namespace Emberfold.Sim.Trade;
 
 /// <summary>What a merchant offers on one line. Values are part of the save format.</summary>
 public enum OfferKind : byte

@@ -1,7 +1,7 @@
-using Banished2.Sim.Disasters;
-using Banished2.Sim.Entities;
+using Emberfold.Sim.Disasters;
+using Emberfold.Sim.Entities;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>Fighting fires (task 13.1): the healthy run to a fire near them with buckets of water.</summary>
 public sealed partial class VillagerSystem

@@ -1,7 +1,7 @@
-using Banished2.Sim.Core;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Core;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Buildings;
+namespace Emberfold.Sim.Buildings;
 
 /// <summary>
 /// Perishable food (task 14.4), an option chosen when the game starts. Once a

@@ -1,10 +1,10 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Climate;
-using Banished2.Sim.Data;
-using Banished2.Sim.Entities;
-using Banished2.Sim.Farming;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Entities;
+using Emberfold.Sim.Farming;
 
-namespace Banished2.Sim.Villagers;
+namespace Emberfold.Sim.Villagers;
 
 /// <summary>
 /// Farmers: they sow their field cell by cell in spring and reap it cell by

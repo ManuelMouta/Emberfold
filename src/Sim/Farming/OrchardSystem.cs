@@ -1,8 +1,8 @@
-using Banished2.Sim.Buildings;
-using Banished2.Sim.Climate;
-using Banished2.Sim.Data;
+using Emberfold.Sim.Buildings;
+using Emberfold.Sim.Climate;
+using Emberfold.Sim.Data;
 
-namespace Banished2.Sim.Farming;
+namespace Emberfold.Sim.Farming;
 
 /// <summary>
 /// The years of every orchard (task 8.2), once a day. Farmers plant the

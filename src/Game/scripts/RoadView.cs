@@ -1,7 +1,7 @@
-using Banished2.Sim.World;
+using Emberfold.Sim.World;
 using Godot;
 
-namespace Banished2.Game;
+namespace Emberfold.Game;
 
 /// <summary>
 /// Draws wooden bridges and tunnel mouths (dirt and stone roads are painted by

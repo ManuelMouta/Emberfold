@@ -1,10 +1,10 @@
-using Banished2.Sim.Data;
-using Banished2.Sim.Navigation;
-using Banished2.Sim.Tasks;
-using Banished2.Sim.Villagers;
-using Banished2.Sim.World;
+using Emberfold.Sim.Data;
+using Emberfold.Sim.Navigation;
+using Emberfold.Sim.Tasks;
+using Emberfold.Sim.Villagers;
+using Emberfold.Sim.World;
 
-namespace Banished2.Sim.Buildings;
+namespace Emberfold.Sim.Buildings;
 
 /// <summary>
 /// Moves construction sites through their life: clearing the ground, waiting
