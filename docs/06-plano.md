@@ -477,6 +477,15 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 21.8 | **S+J** Árvore de competências: fichas pelo crescimento, dois ramos, 34 bónus, gravação v36 (D60) | `SkillTreeTests`; passeio com a árvore · **feito**; baralhada em cada jogo novo (v37) |
 | 21.9 | **S+J** Pares de competências com bónus extra; Médio com consumo a 125% (D61) | `SkillTreeTests`; 90 aldeias por jogador · **feito** |
 
+### Fase 22 — Rato, seleção e parâmetros à vista (pedido do utilizador)
+
+| # | Tarefa | Critério |
+|---|---|---|
+| 22.1 | **J** Clique direito sem arrastar faz o mesmo que Esc (sem abrir o menu de pausa) | Passeio com cliques verdadeiros · **feito** (D63) |
+| 22.2 | **J** Selecionar e realçar objetos inteiros (edifício, árvore, pedra, pessoa) em vez da célula por baixo | Passeio clica num telhado e numa copa; custo por fotograma medido · **feito** (D63) |
+| 22.3 | **J** Painel da pessoa com barras | Passeio compara a barra com o estado · **feito** (D64) |
+| 22.4 | **S+J** Visão geral da aldeia: médias no canto do ecrã e janela (V) | `VillageOverviewTests`; passeio · **feito** (D64) |
+
 ---
 
 ## Trabalho transversal (em todas as fases)

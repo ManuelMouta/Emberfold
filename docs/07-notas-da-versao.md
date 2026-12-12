@@ -1,5 +1,12 @@
 # 07 — Notas da versão
 
+## Fase 22 — Rato, seleção e parâmetros à vista, dezembro de 2026
+
+- **Botão direito:** um clique sem arrastar cancela, como Esc: fecha a janela, larga o edifício ou a ferramenta, ou limpa a seleção. Arrastar continua a mover o mapa.
+- **Selecionar objetos:** clica em qualquer parte de um edifício, de uma árvore ou de uma pedra. O objeto inteiro acende-se, e a pessoa escolhida tem um anel aos pés.
+- **Barras:** o painel de uma pessoa mostra saciedade, calor, saúde, felicidade, competência, ferramenta e casaco em barras.
+- **Visão geral da aldeia:** as médias estão sempre no canto do ecrã; a tecla V abre a janela com as reservas e quem não tem casa, ferramenta ou casaco.
+
 ## v1.0.0, dezembro de 2026
 
 Primeira versão completa: as Fases 0 a 17 do plano (`docs/06-plano.md`). Aldeia que cresce e sobrevive a invernos, comércio, escola, câmara e nómadas, desastres com reconstrução, conquistas, comida perecível, três tamanhos de mapa e três níveis de dificuldade, em português e inglês, só para macOS (Apple Silicon). Formato de gravação 32. As notas de cada fase seguem.

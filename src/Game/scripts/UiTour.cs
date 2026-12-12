@@ -695,21 +695,14 @@ public partial class UiTour : Node
         session.Camera.JumpTo(x + (w / 2f), y + (h / 2f) + 3, distance, 20f);
         await Frames(10);
 
-        // The middle first; a villager standing there takes the click (it depends on where
-        // everybody happens to be), so then other points of the building are tried.
-        for (int attempt = 0; attempt < 9 && !session.Interaction.HasBuildingSelected; attempt++)
+        // The middle first. Whatever stands in front takes the click (someone passing by, the crown
+        // of a tree), as it does for the player: then around it, where the building itself shows.
+        if (VisiblePoint(session, building, Screen(session, x + (w / 2f), y + (h / 2f))) is { } on)
         {
-            float fx = attempt == 0 ? 0.5f : 0.2f + (0.3f * ((attempt - 1) % 3));
-            float fy = attempt == 0 ? 0.5f : 0.2f + (0.3f * (((attempt - 1) / 3) % 3));
-            Vector2 on = Screen(session, x + (w * fx), y + (h * fy));
             session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = on });
-            if (!session.Interaction.HasBuildingSelected)
-            {
-                session.Interaction.ClearSelection();
-            }
         }
 
-        Expect(session.Interaction.HasBuildingSelected, $"clicking selects building {building}");
+        Expect(session.Interaction.HasBuildingSelected, $"clicking selects building {building} ({sim.Buildings.DefOf(building).Id}, hovering {session.Interaction.Hovered})");
         await Frames(20);
         await Shot(shot);
         session.Interaction.ClearSelection();

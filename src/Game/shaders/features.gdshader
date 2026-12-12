@@ -18,12 +18,17 @@ uniform float autumn_amount = 0.0;
 uniform float leaf_amount = 1.0;
 uniform float snow_amount = 0.0;
 
+// Feet of the object under the cursor and of the selected one: the instance standing there lights up.
+uniform vec3 hovered_origin = vec3(-1000.0);
+uniform vec3 selected_origin = vec3(-1000.0);
+
 varying flat float layer;
 varying vec3 world_normal;
 varying float part;
 varying float variation;
 varying float mark;
 varying float leaves;
+varying flat float lit;
 
 void vertex() {
 	part = COLOR.a;
@@ -32,6 +37,7 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	variation = hash12(origin.xz * 1.37);
 	leaves = 1.0;
+	lit = distance(origin.xz, selected_origin.xz) < 0.02 ? 1.0 : (distance(origin.xz, hovered_origin.xz) < 0.02 ? 0.45 : 0.0);
 
 	if (part > 0.75) {
 		// Each tree loses its leaves at a slightly different time: the crown
@@ -85,6 +91,9 @@ void fragment() {
 		color = mix(color, vec3(0.95, 0.55, 0.12), 0.55);
 		EMISSION = vec3(0.35, 0.16, 0.02) * (0.6 + 0.4 * pulse);
 	}
+
+	color = mix(color, highlight_color, lit * 0.15);
+	EMISSION += highlight_color * lit * 0.05;
 
 	ALBEDO = color;
 	NORMAL_MAP = texture(normal_array, uvw).rgb;

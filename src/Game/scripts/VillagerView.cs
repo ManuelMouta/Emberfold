@@ -16,6 +16,11 @@ public partial class VillagerView : Node3D
     private const int VillagerFloats = 16; // 3x4 transform + custom data
     private const int CarryFloats = 12;    // 3x4 transform
     private const float SelectRadiusPixels = 28f;
+
+    /// <summary>Missing a body by this many pixels still counts as pointing at it.</summary>
+    private const float BodySlipPixels = 8f;
+    private const float BodyHeight = 1f;
+    private const float BodyRadius = 0.22f;
     private const float ChildSize = 0.62f;
     private const float ElderSize = 0.94f;
 
@@ -132,34 +137,47 @@ public partial class VillagerView : Node3D
 
     public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
 
-    /// <summary>The villager drawn closest to a screen point, within a few pixels, or -1.</summary>
-    public int PickVillager(Camera3D camera, Vector2 screenPosition)
+    /// <summary>
+    /// The villager a ray passes closest to, or -1: how far along it they are, and by how
+    /// much it misses their body (0 for a hit). The reach grows with the distance, so people
+    /// can still be clicked from far away, where they are a few pixels tall.
+    /// </summary>
+    /// <param name="metresPerPixel">Size of a screen pixel one metre away from the camera.</param>
+    public (int Slot, float Distance, bool OnBody) PickVillager(Vector3 origin, Vector3 direction, float metresPerPixel)
     {
         VillagerStore store = _simulation.Villagers.Store;
         int best = -1;
-        float bestDistance = SelectRadiusPixels;
-        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        float bestDistance = float.PositiveInfinity;
+        float bestMiss = SelectRadiusPixels;
+        for (int slot = 0; slot < store.Slots.HighWater && slot < _positions.Length; slot++)
         {
             if (!store.Slots.IsAlive(slot))
             {
                 continue;
             }
 
-            Vector3 chest = _positions[slot] + new Vector3(0f, 0.6f, 0f);
-            if (camera.IsPositionBehind(chest))
+            // The nearest points of the ray and of the upright line from feet to head.
+            Vector3 toFeet = _positions[slot] - origin;
+            float down = direction.Y;
+            float flat = 1f - (down * down);
+            float along = toFeet.Dot(direction);
+            float height = flat < 1e-4f ? 0f : Math.Clamp(((along * down) - toFeet.Y) / flat, 0f, BodyHeight);
+            Vector3 onBody = toFeet + new Vector3(0f, height, 0f);
+            float distance = onBody.Dot(direction);
+            if (distance <= 0f)
             {
                 continue;
             }
 
-            float distance = camera.UnprojectPosition(chest).DistanceTo(screenPosition);
-            if (distance < bestDistance)
+            float gap = MathF.Max(0f, (onBody - (direction * distance)).Length() - BodyRadius);
+            float miss = gap / (distance * metresPerPixel);
+            if (miss < bestMiss || (miss == 0f && bestMiss == 0f && distance < bestDistance))
             {
-                bestDistance = distance;
-                best = slot;
+                (best, bestDistance, bestMiss) = (slot, distance, miss);
             }
         }
 
-        return best;
+        return (best, bestDistance, bestMiss <= BodySlipPixels);
     }
 
     public override void _Process(double delta)

@@ -106,6 +106,7 @@ public static partial class Texts
         (InputActions.ToggleProfessions, Lang.T("action.professions")),
         (InputActions.ToggleEventLog, Lang.T("action.events")),
         (InputActions.ToggleStatistics, Lang.T("action.statistics")),
+        (InputActions.ToggleVillage, Lang.T("action.village")),
         (InputActions.ToggleAchievements, Lang.T("action.achievements")),
         (InputActions.ToggleHelp, Lang.T("action.help")),
         (InputActions.QuickSave, Lang.T("action.quickSave")),
@@ -117,6 +118,7 @@ public static partial class Texts
     public static string[] MouseHelp =>
     [
         Lang.T("mouse.select"),
+        Lang.T("mouse.back"),
         Lang.T("mouse.pan"),
         Lang.T("mouse.zoom"),
     ];

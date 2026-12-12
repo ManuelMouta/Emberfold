@@ -23,6 +23,15 @@ public partial class BuildingView : Node3D
     private StandardMaterial3D _roadSiteMaterial = null!;
     private const int PileKinds = 5;
     private static readonly StringName RevealHeight = "reveal_height";
+    private static readonly StringName HighlightParam = "highlight";
+
+    /// <summary>How brightly the building under the cursor lights up; the selected one is at 1.</summary>
+    private const float HoverLight = 0.45f;
+
+    private const float PileHeight = 0.75f;
+
+    /// <summary>No model is taller than this: a quick test before its faces are looked at.</summary>
+    private const float TallestModel = 14f;
     private int[] _pileOfResource = [];
     private int _seenVersion = -1;
     private double _sinceGoods = GoodsRefreshSeconds;
@@ -225,6 +234,7 @@ public partial class BuildingView : Node3D
         }
 
         var entry = new Entry(root, goods, model, [.. smoke], buildings.Slots.IdOf(slot).Generation, state);
+        CollectParts(root, entry.Parts);
         UpdateGoods(slot, entry);
         return entry;
     }
@@ -277,6 +287,7 @@ public partial class BuildingView : Node3D
             total += weight;
         }
 
+        entry.Stacks = total > 0 ? stacks : 0;
         int cell = 0;
         for (int kind = 0; kind < PileKinds; kind++)
         {
@@ -325,5 +336,126 @@ public partial class BuildingView : Node3D
         return sum / (width * height);
     }
 
-    private sealed record Entry(Node3D Root, MultiMeshInstance3D[]? Goods, Node3D? Model, GpuParticles3D[] Smoke, int Generation, BuildState State);
+    /// <summary>Everything drawn with the models' material: what lights up, and (the single meshes) what the cursor can hit.</summary>
+    private static void CollectParts(Node node, List<GeometryInstance3D> parts)
+    {
+        if (node is GeometryInstance3D part && part.MaterialOverride == Art.ArtMaterials.Model)
+        {
+            parts.Add(part);
+        }
+
+        foreach (Node child in node.GetChildren())
+        {
+            CollectParts(child, parts);
+        }
+    }
+
+    /// <summary>Lights up the building under the cursor and the selected one (slots, or -1).</summary>
+    public void Highlight(int hovered, int selected)
+    {
+        foreach ((int slot, Entry entry) in _entries)
+        {
+            float light = slot == selected ? 1f : slot == hovered ? HoverLight : 0f;
+            if (entry.Light != light)
+            {
+                entry.Light = light;
+                foreach (GeometryInstance3D part in entry.Parts)
+                {
+                    part.SetInstanceShaderParameter(HighlightParam, light);
+                }
+            }
+        }
+    }
+
+    /// <summary>The building whose model or pile of goods a ray (a unit direction) meets first, and how far along; -1 for none.</summary>
+    public (int Slot, float Distance) HitBy(Vector3 origin, Vector3 direction)
+    {
+        int best = -1;
+        float nearest = float.PositiveInfinity;
+        foreach ((int slot, Entry entry) in _entries)
+        {
+            if (!_simulation.Buildings.Slots.IsAlive(slot))
+            {
+                continue; // gone this very frame: the view has not caught up yet
+            }
+
+            (int _, int _, int width, int height) = _simulation.Buildings.RectOf(slot);
+            Vector3 foot = entry.Foot;
+            var corner = new Vector3(foot.X - 1f, foot.Y - 1f, foot.Z - 1f);
+            if (PickMesh.HitBox(origin, direction, corner, corner + new Vector3(width + 2f, TallestModel, height + 2f)) >= nearest)
+            {
+                continue;
+            }
+
+            float distance = HitBy(slot, entry, width, height, origin - foot, direction);
+            if (distance < nearest)
+            {
+                (best, nearest) = (slot, distance);
+            }
+        }
+
+        return (best, nearest);
+    }
+
+    /// <summary>The same for one building, with the ray from its corner.</summary>
+    private float HitBy(int slot, Entry entry, int width, int height, Vector3 origin, Vector3 direction)
+    {
+        float nearest = float.PositiveInfinity;
+
+        // A site counts up to where it has risen; its scaffolding counts whole.
+        float top = entry.State == BuildState.Building ? RevealAt(_simulation.Buildings.Progress(slot)) : float.PositiveInfinity;
+        foreach (GeometryInstance3D part in entry.Parts)
+        {
+            if (part is MeshInstance3D { Mesh: { } mesh } instance)
+            {
+                // Parts stand still within their building: where they are was read when it was made.
+                Transform3D into = entry.Into(instance);
+                nearest = MathF.Min(nearest, PickMesh.Of(mesh).HitBy(into * origin, into.Basis * direction, instance == entry.Model ? top : float.PositiveInfinity));
+            }
+        }
+
+        // Goods pile up cell by cell.
+        if (entry.Goods is not null)
+        {
+            for (int cell = 0; cell < entry.Stacks; cell++)
+            {
+                var corner = new Vector3(cell % width, 0f, cell / width);
+                nearest = MathF.Min(nearest, PickMesh.HitBox(origin, direction, corner, corner + new Vector3(1f, PileHeight, 1f)));
+            }
+        }
+
+        return nearest;
+    }
+
+    private sealed record Entry(Node3D Root, MultiMeshInstance3D[]? Goods, Node3D? Model, GpuParticles3D[] Smoke, int Generation, BuildState State)
+    {
+        private readonly Dictionary<MeshInstance3D, Transform3D> _into = [];
+
+        public Vector3 Foot { get; } = Root.Position;
+
+        public List<GeometryInstance3D> Parts { get; } = [];
+
+        /// <summary>How brightly the building is lit up now.</summary>
+        public float Light { get; set; }
+
+        /// <summary>Cells with goods on them.</summary>
+        public int Stacks { get; set; }
+
+        /// <summary>From the building's corner into a part's own space.</summary>
+        public Transform3D Into(MeshInstance3D part)
+        {
+            if (!_into.TryGetValue(part, out Transform3D into))
+            {
+                Transform3D place = part.Transform;
+                for (Node3D? parent = part.GetParentNode3D(); parent is not null && parent != Root; parent = parent.GetParentNode3D())
+                {
+                    place = parent.Transform * place;
+                }
+
+                _into[part] = into = place.AffineInverse();
+            }
+
+            return into;
+        }
+    }
 }

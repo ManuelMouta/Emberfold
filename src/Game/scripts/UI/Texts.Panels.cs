@@ -119,27 +119,20 @@ public static partial class Texts
 
     // --- Diet (task 8.6) ----------------------------------------------------------------------
 
-    public static string Happiness(int happiness, int target, bool content, bool grieving, bool joyful, bool eyesore)
+    /// <summary>The state of mind of a villager, with what weighs on it.</summary>
+    public static string Mood(bool content, bool grieving, bool joyful, bool eyesore)
     {
-        string trend = target > happiness ? " ↑" : target < happiness ? " ↓" : string.Empty;
-        string line = Lang.F("villager.happiness", happiness, trend, content ? Lang.T("mood.content") : Lang.T("mood.unhappy"));
-        if (grieving)
-        {
-            line += " · " + Lang.T("mood.grieving");
-        }
-
-        if (joyful)
-        {
-            line += " · " + Lang.T("mood.joyful");
-        }
-
-        if (eyesore)
-        {
-            line += " · " + Lang.T("mood.eyesore");
-        }
-
+        string mood = Lang.T(content ? "mood.content" : "mood.unhappy");
+        string line = char.ToUpperInvariant(mood[0]) + mood[1..];
+        line += grieving ? " · " + Lang.T("mood.grieving") : string.Empty;
+        line += joyful ? " · " + Lang.T("mood.joyful") : string.Empty;
+        line += eyesore ? " · " + Lang.T("mood.eyesore") : string.Empty;
         return line;
     }
+
+    /// <summary>Happiness with an arrow for where it is heading.</summary>
+    public static string Trend(int happiness, int target) =>
+        Percent(happiness, 100) + (target > happiness ? " ↑" : target < happiness ? " ↓" : string.Empty);
 
     public static string Diet(int groups, int capPercent) => Lang.F("villager.diet", groups, capPercent);
 
@@ -345,10 +338,12 @@ public static partial class Texts
 
     public static string DepositSpent => Lang.T("work.depositSpent");
 
-    public static string NoCoat => Lang.T("coat.none");
-
-    /// <summary>The coat a villager wears (one coat: the singular name, by resource id) and how much of it is left.</summary>
-    public static string Coat(string coatId, string left) => Lang.F("coat.wears", Lang.T($"coat.one.{coatId}"), left);
+    /// <summary>The coat a villager wears: one coat, the singular name, by resource id.</summary>
+    public static string CoatName(string coatId)
+    {
+        string name = Lang.T($"coat.one.{coatId}");
+        return char.ToUpperInvariant(name[0]) + name[1..];
+    }
 
     public static string Makes(string resource) => Lang.F("work.makes", resource.ToLowerInvariant());
 
@@ -504,10 +499,6 @@ public static partial class Texts
 
     public static string HomeState(bool hasHome) => Lang.T(hasHome ? "villager.hasHome" : "villager.noHome");
 
-    public static string ToolWear(string percent) => Lang.F("villager.tool", percent);
-
-    public static string NoTool => Lang.T("villager.noTool");
-
     /// <summary>Married, in the grammar of the villager's sex: "Casado com", "Casada com".</summary>
     public static string Married(bool female, string spouse) => Lang.F(female ? "villager.marriedFemale" : "villager.marriedMale", spouse);
 
@@ -515,7 +506,7 @@ public static partial class Texts
 
     public static string Expecting => Lang.T("villager.expecting");
 
-    public static string VillagerSkill(string profession, int skill, int productivity) => Lang.F("villager.skill", profession, skill, productivity);
+    public static string Productivity(int percent) => Lang.F("villager.productivity", percent);
 
     public static string NotWorkingYet => Lang.T("villager.notWorking");
 
@@ -523,11 +514,66 @@ public static partial class Texts
 
     public static string Retired(bool female) => Lang.T(female ? "villager.retiredFemale" : "villager.retiredMale");
 
-    public static string VillagerNeeds(string fullness, string warmth, string health) => Lang.F("villager.needs", fullness, warmth, health);
-
     public static string FollowHint => Lang.T("villager.followHint");
 
     public static string BestAt(string skills) => Lang.F("villager.bestAt", skills);
+
+    // --- Bars and the village overview (tasks 22.3 and 22.4) --------------------------------------
+
+    public static string BarFullness => Lang.T("bar.fullness");
+
+    public static string BarWarmth => Lang.T("bar.warmth");
+
+    public static string BarHealth => Lang.T("bar.health");
+
+    public static string BarHappiness => Lang.T("bar.happiness");
+
+    public static string BarSkill => Lang.T("bar.skill");
+
+    public static string BarTool => Lang.T("bar.tool");
+
+    public static string BarCoat => Lang.T("bar.coat");
+
+    public static string BarNone => Lang.T("bar.none");
+
+    public static string BarFood => Lang.T("bar.food");
+
+    public static string BarFuel => Lang.T("bar.fuel");
+
+    public static string BarHoused => Lang.T("bar.housed");
+
+    public static string BarWithTool => Lang.T("bar.withTool");
+
+    public static string BarWithCoat => Lang.T("bar.withCoat");
+
+    public static string VillageButton => Lang.T("village.button");
+
+    public static string VillageClose => Lang.T("village.close");
+
+    public static string VillageWellBeing => Lang.T("village.wellBeing");
+
+    public static string VillageReserves => Lang.T("village.reserves");
+
+    public static string VillageBelongings => Lang.T("village.belongings");
+
+    public static string VillagePeople(int people, int adults, int students, int children) =>
+        Villagers(people) + " · " + Lang.F("townHall.stages", adults, students, children);
+
+    public static string VillageWork(int workers, int laborers) => Lang.F("village.work", workers, laborers);
+
+    public static string VillageHungry(int count) => count > 0 ? Lang.F("village.hungry", count) : string.Empty;
+
+    public static string VillageCold(int count) => count > 0 ? Lang.F("village.cold", count) : string.Empty;
+
+    public static string VillageSick(int count) => count > 0 ? Lang.F(count == 1 ? "village.sickOne" : "village.sick", count) : string.Empty;
+
+    public static string VillageUnhappy(int count) => count > 0 ? Lang.F(count == 1 ? "village.unhappyOne" : "village.unhappy", count) : string.Empty;
+
+    public static string VillageLacking(int count) => count > 0 ? Lang.F("village.lacking", count) : string.Empty;
+
+    public static string VillageMonths(int months) => Lang.F(months == 1 ? "village.month" : "village.months", months);
+
+    public static string VillageUnits(int amount) => Lang.F("village.units", amount);
 
     // --- Professions panel --------------------------------------------------------------------
 

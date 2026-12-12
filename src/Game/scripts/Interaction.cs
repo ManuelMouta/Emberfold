@@ -26,14 +26,19 @@ public enum Tool
 /// click (T rotates); resizable areas (stockpiles, fields) are dragged; roads
 /// and bridges are dragged as straight lines.
 /// </remarks>
-public sealed class Interaction(Simulation simulation, TerrainPicker picker, CameraRig camera, VillagerView villagers, ShaderMaterial terrain)
+public sealed class Interaction(Simulation simulation, TerrainPicker picker, CameraRig camera, VillagerView villagers, BuildingView buildings, FeatureView features, ShaderMaterial terrain)
 {
+    private readonly ObjectPicker _objects = new(simulation, picker, villagers, buildings, features);
+
     private const int DefaultAreaSize = 4;
 
     private static readonly StringName ToolRectParam = "tool_rect";
     private static readonly StringName ToolColorParam = "tool_color";
     private static readonly StringName WorkCircleParam = "work_circle";
     private static readonly StringName SelectedCellParam = "selected_cell";
+    private static readonly StringName HoverCellParam = "hover_cell";
+    private static readonly StringName HoverRectParam = "hover_rect";
+    private static readonly StringName SelectedRectParam = "selected_rect";
     private static readonly Vector2 NoCell = new(-1, -1);
     private static readonly Color GatherColor = new(0.95f, 0.75f, 0.2f, 0.45f);
     private static readonly Color CancelColor = new(0.6f, 0.6f, 0.65f, 0.45f);
@@ -43,6 +48,10 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     private Vector2I? _dragStart;
     private Vector2I? _dragEnd;
     private Vector2I? _hover;
+    private Vector2 _shownHoverCell = NoCell;
+    private Vector4 _shownHoverRect;
+    private Vector4 _shownSelectedRect;
+    private (int Hovered, int Selected) _shownFeatures = (-1, -1);
 
     public Tool ActiveTool { get; private set; }
 
@@ -52,7 +61,14 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     /// <summary>Quarter turns applied to the building being placed.</summary>
     public int Rotation { get; private set; }
 
+    /// <summary>The selected cell of ground, or the cell of the selected tree, bush or rock (see <see cref="HasFeatureSelected"/>).</summary>
     public Vector2I? SelectedCell { get; private set; }
+
+    /// <summary>A tree, bush or rock is selected, rather than the ground.</summary>
+    public bool HasFeatureSelected { get; private set; }
+
+    /// <summary>What the cursor points at; nothing while a tool is in use or the cursor is off the map.</summary>
+    public MapObject Hovered { get; private set; } = MapObject.None;
 
     public EntityId SelectedVillager { get; private set; } = EntityId.None;
 
@@ -216,6 +232,7 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     public void ClearSelection()
     {
         SelectedCell = null;
+        HasFeatureSelected = false;
         SelectedVillager = EntityId.None;
         SelectedBuilding = EntityId.None;
         camera.Follow = null;
@@ -249,29 +266,101 @@ public sealed class Interaction(Simulation simulation, TerrainPicker picker, Cam
     private void SetWorkCircle(int x, int y, float diameter) =>
         terrain.SetShaderParameter(WorkCircleParam, new Vector3(x, y, (int)(diameter / 2)));
 
+    /// <summary>Selects the object drawn under a point of the screen, as a whole; the cell only where there is bare ground.</summary>
     private void Select(Vector2 screenPosition)
     {
         ClearSelection();
-        int villager = villagers.PickVillager(camera.Camera, screenPosition);
-        if (villager >= 0)
+        MapObject picked = _objects.Pick(camera.Camera, screenPosition);
+        switch (picked.Kind)
         {
-            SelectedVillager = simulation.Villagers.Store.Slots.IdOf(villager);
-            return;
+            case MapObjectKind.Villager:
+                SelectedVillager = simulation.Villagers.Store.Slots.IdOf(picked.Index);
+                break;
+            case MapObjectKind.Building:
+                SelectedBuilding = simulation.Buildings.Slots.IdOf(picked.Index);
+                RefreshWorkCircle();
+                break;
+            case MapObjectKind.Feature:
+            case MapObjectKind.Ground:
+                var cell = new Vector2I(picked.Index % simulation.Grid.Width, picked.Index / simulation.Grid.Width);
+                SelectedCell = cell;
+                HasFeatureSelected = picked.Is(MapObjectKind.Feature);
+                if (!HasFeatureSelected)
+                {
+                    terrain.SetShaderParameter(SelectedCellParam, new Vector2(cell.X, cell.Y));
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Once a frame: what is under the cursor (null when it is not over the map) and what is
+    /// selected light up as whole objects. With a tool in hand the cell shows instead.
+    /// </summary>
+    public void UpdateHover(Vector2? cursor)
+    {
+        Hovered = cursor is { } at && ActiveTool == Tool.None ? _objects.Pick(camera.Camera, at) : MapObject.None;
+
+        // The selected tree was felled, or the rock taken: there is nothing left to show.
+        if (HasFeatureSelected && SelectedCell is { } gone && simulation.Grid.Feature[simulation.Grid.Index(gone.X, gone.Y)] == 0)
+        {
+            ClearSelection();
         }
 
-        SelectedCell = picker.PickCell(camera.Camera, screenPosition);
-        if (SelectedCell is { } cell)
+        Vector2 cell = NoCell;
+        if (cursor is { } point && ActiveTool != Tool.None)
         {
-            int building = simulation.Buildings.BuildingAt(simulation.Grid.Index(cell.X, cell.Y));
-            if (building >= 0)
-            {
-                SelectedBuilding = simulation.Buildings.Slots.IdOf(building);
-                SelectedCell = null;
-                RefreshWorkCircle();
-                return;
-            }
+            cell = picker.PickCell(camera.Camera, point) is { } under ? new Vector2(under.X, under.Y) : NoCell;
+        }
+        else if (Hovered.Is(MapObjectKind.Ground))
+        {
+            cell = new Vector2(Hovered.Index % simulation.Grid.Width, Hovered.Index / simulation.Grid.Width);
+        }
 
-            terrain.SetShaderParameter(SelectedCellParam, new Vector2(cell.X, cell.Y));
+        int selected = HasBuildingSelected ? SelectedBuilding.Slot : -1;
+        int hovered = Hovered.As(MapObjectKind.Building);
+        buildings.Highlight(hovered, selected);
+        Show(HoverCellParam, cell, ref _shownHoverCell);
+        Show(HoverRectParam, hovered == selected ? Vector4.Zero : RectOf(hovered), ref _shownHoverRect);
+        Show(SelectedRectParam, RectOf(selected), ref _shownSelectedRect);
+
+        int feature = HasFeatureSelected && SelectedCell is { } kept ? simulation.Grid.Index(kept.X, kept.Y) : -1;
+        (int Hovered, int Selected) lit = (Hovered.As(MapObjectKind.Feature), feature);
+        if (lit != _shownFeatures)
+        {
+            _shownFeatures = lit;
+            features.Highlight(lit.Hovered, lit.Selected);
+        }
+    }
+
+    private Vector4 RectOf(int building)
+    {
+        if (building < 0)
+        {
+            return Vector4.Zero;
+        }
+
+        (int x, int y, int width, int height) = simulation.Buildings.RectOf(building);
+        return new Vector4(x, y, x + width, y + height);
+    }
+
+    /// <summary>Sends a value to the ground's shader when it changed.</summary>
+    private void Show(StringName parameter, Vector2 value, ref Vector2 shown)
+    {
+        if (value != shown)
+        {
+            shown = value;
+            terrain.SetShaderParameter(parameter, value);
+        }
+    }
+
+    private void Show(StringName parameter, Vector4 value, ref Vector4 shown)
+    {
+        if (value != shown)
+        {
+            shown = value;
+            terrain.SetShaderParameter(parameter, value);
         }
     }
 

@@ -26,6 +26,11 @@ uniform bool show_grid = false;
 uniform vec2 hover_cell = vec2(-1.0);
 uniform vec2 selected_cell = vec2(-1.0);
 
+// Footprints (min x, min y, max x, max y, in cells) of the building under the cursor and of
+// the selected one, outlined as a whole; an empty rectangle hides it.
+uniform vec4 hover_rect = vec4(0.0);
+uniform vec4 selected_rect = vec4(0.0);
+
 // Rectangle being dragged by a tool, in cells (min x, min y, max x + 1, max y + 1);
 // tool_color.a = 0 hides it.
 uniform vec4 tool_rect = vec4(0.0);
@@ -50,6 +55,18 @@ float cell_outline(vec2 cell, float width) {
 	}
 	vec2 edge = min(local, 1.0 - local);
 	return 1.0 - smoothstep(width * 0.5, width, min(edge.x, edge.y));
+}
+
+float rect_outline(vec4 rect, float width) {
+	if (rect.z <= rect.x) {
+		return 0.0;
+	}
+	// Just outside the footprint, where the model does not cover the line.
+	vec2 outside = max(max(rect.xy - world_pos.xz, world_pos.xz - rect.zw), vec2(0.0));
+	float d = length(outside);
+	vec2 inside = min(world_pos.xz - rect.xy, rect.zw - world_pos.xz);
+	d = d > 0.0 ? d : min(inside.x, inside.y);
+	return 1.0 - smoothstep(width * 0.6, width, d);
 }
 
 void fragment() {
@@ -179,8 +196,8 @@ void fragment() {
 		color = mix(color, vec3(0.95, 0.85, 0.45), inside * 0.16 + ring * 0.6);
 	}
 
-	color = mix(color, vec3(1.0, 1.0, 0.85), cell_outline(hover_cell, 0.08) * 0.8);
-	color = mix(color, vec3(1.0, 0.85, 0.2), cell_outline(selected_cell, 0.12));
+	color = mix(color, vec3(1.0, 1.0, 0.85), max(cell_outline(hover_cell, 0.08), rect_outline(hover_rect, 0.10)) * 0.8);
+	color = mix(color, vec3(1.0, 0.85, 0.2), max(cell_outline(selected_cell, 0.12), rect_outline(selected_rect, 0.16)));
 
 	ALBEDO = color;
 	ROUGHNESS = mix(1.0, 0.75, cover);

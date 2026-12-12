@@ -15,7 +15,11 @@ public partial class FeatureView : Node3D
     private const int KindCount = 6;
     private const int FloatsPerInstance = 20; // 3x4 transform + colour + custom data
     private const int MaxRebuildsPerFrame = 24;
-    private const float MaxModelHeight = 6f;
+    public const float MaxModelHeight = 6f;
+
+    private static readonly StringName HoveredOrigin = "hovered_origin";
+    private static readonly StringName SelectedOrigin = "selected_origin";
+    private static readonly Vector3 Nowhere = new(-1000f, 0f, -1000f);
 
     private readonly int[] _counts = new int[KindCount];
     private readonly int[] _written = new int[KindCount];
@@ -170,36 +174,71 @@ public partial class FeatureView : Node3D
         RebuildCount++;
     }
 
-    private void WriteInstance(float[] buffer, int slot, FeatureKind kind, int x, int y, int localX, int localY, int index)
+    /// <summary>Where the object of a cell is drawn: from the cell's corner (the height is the world's), how it is turned, and its size.</summary>
+    private (Vector3 Offset, float Angle, float Scale) Placement(FeatureKind kind, int x, int y, int index)
     {
         uint hash = Hashing.Cell(x, y, _visualSeed);
         float randomA = (hash & 0xFF) / 255f;
         float randomB = ((hash >> 8) & 0xFF) / 255f;
         float randomC = ((hash >> 16) & 0xFF) / 255f;
-        float randomD = (hash >> 24) / 255f;
-
-        float scale;
-        float brightness;
+        float scale = 0.8f + (0.5f * randomC);
         if (Features.IsTree(kind))
         {
             float growth = Features.VisualStep(_grid.FeatureData[index]) / 15f;
             scale = (0.22f + (0.78f * Mathf.Pow(growth, 0.8f))) * (0.85f + (0.30f * randomC));
-            brightness = 0.82f + (0.30f * randomD);
-        }
-        else
-        {
-            scale = 0.8f + (0.5f * randomC);
-            brightness = 0.88f + (0.22f * randomD);
         }
 
-        float angle = randomA * Mathf.Tau;
+        var offset = new Vector3(0.5f + ((randomA - 0.5f) * 0.5f), _grid.Elevation[index] - 0.05f, 0.5f + ((randomB - 0.5f) * 0.5f));
+        return (offset, randomA * Mathf.Tau, scale);
+    }
+
+    /// <summary>Where the foot of a cell's object stands in the world.</summary>
+    private Vector3 FootOf(int cell)
+    {
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+        return Placement((FeatureKind)_grid.Feature[cell], x, y, cell).Offset + new Vector3(x, 0f, y);
+    }
+
+    /// <summary>How far along a ray (a unit direction) a tree, bush or rock is hit, or infinity.</summary>
+    public float HitBy(int cell, Vector3 origin, Vector3 direction)
+    {
+        var kind = (FeatureKind)_grid.Feature[cell];
+        if (_nearMeshes[(int)kind] is not { } mesh)
+        {
+            return float.PositiveInfinity;
+        }
+
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+        (Vector3 offset, float angle, float scale) = Placement(kind, x, y, cell);
+        Vector3 foot = offset + new Vector3(x, 0f, y);
+
+        // Into the model's space: the ray is scaled whole, so distances along it stay the world's.
+        return PickMesh.Of(mesh).HitBy((origin - foot).Rotated(Vector3.Up, -angle) / scale, direction.Rotated(Vector3.Up, -angle) / scale);
+    }
+
+    /// <summary>Lights up the object under the cursor and the selected one (cells, or -1).</summary>
+    public void Highlight(int hovered, int selected)
+    {
+        Material.SetShaderParameter(HoveredOrigin, hovered >= 0 ? FootOf(hovered) : Nowhere);
+        Material.SetShaderParameter(SelectedOrigin, selected >= 0 ? FootOf(selected) : Nowhere);
+    }
+
+    private void WriteInstance(float[] buffer, int slot, FeatureKind kind, int x, int y, int localX, int localY, int index)
+    {
+        uint hash = Hashing.Cell(x, y, _visualSeed);
+        float randomB = ((hash >> 8) & 0xFF) / 255f;
+        float randomD = (hash >> 24) / 255f;
+        float brightness = Features.IsTree(kind) ? 0.82f + (0.30f * randomD) : 0.88f + (0.22f * randomD);
+        (Vector3 offset, float angle, float scale) = Placement(kind, x, y, index);
         float cos = Mathf.Cos(angle) * scale;
         float sin = Mathf.Sin(angle) * scale;
 
         // Positions are relative to the chunk, which keeps the numbers small.
-        float px = localX + 0.5f + ((randomA - 0.5f) * 0.5f);
-        float py = _grid.Elevation[index] - 0.05f;
-        float pz = localY + 0.5f + ((randomB - 0.5f) * 0.5f);
+        float px = localX + offset.X;
+        float py = offset.Y;
+        float pz = localY + offset.Z;
 
         int o = slot * FloatsPerInstance;
         buffer[o + 0] = cos;

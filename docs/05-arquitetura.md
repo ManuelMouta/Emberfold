@@ -886,6 +886,22 @@ Também: o Escape fecha a janela de comércio.
 - **Mudou:** namespaces e projetos (`Emberfold.*`), solução, título da janela, pasta de dados do utilizador (`~/Library/Application Support/Emberfold`), identificador da aplicação (`local.emberfold`), `build/Emberfold.app`, scripts, documentação e o ícone (chama numa "dobra" sobre uma aldeia com neve).
 - **Não mudou:** as referências ao Banished original (docs 01 a 03) e o código mágico das gravações (`B2SV`), para os ficheiros continuarem a abrir. A pasta do projeto no disco continua com o nome antigo.
 
+### D63 — Botão direito e seleção de objetos inteiros (tarefas 22.1 e 22.2)
+
+- **Pedido do utilizador:** um clique direito sem arrastar deve fazer o mesmo que Esc; selecionar os objetos como um todo, não os quadrados por baixo.
+- **Botão direito:** `CameraRig` distingue o clique do arrasto (até 6 px ainda é clique, e o mapa não mexe). O clique chama `GameSession.GoBack`, a mesma função do Esc: fecha a janela aberta, ou larga a ferramenta, ou limpa a seleção. **Diferença:** sem nada para cancelar, o Esc abre o menu de pausa e o botão direito não faz nada.
+- **Seletor** (`ObjectPicker`): o raio do cursor é testado contra as faces dos modelos desenhados (`PickMesh`, cópia das faces em arrays, feita uma vez por modelo) e ganha o que está à frente. O telhado e a copa contam como a casa e a árvore. Pátios, campos e estradas em obra contam pelo chão. Uma árvore num estaleiro por limpar conta como o estaleiro. As pessoas têm prioridade, salvo com um edifício à frente; ao longe, e só sobre chão livre, têm uma folga de 28 px.
+- **Consequência:** uma copa ou um telhado à frente de um edifício apanha o clique, como se vê no ecrã.
+- **Realce:** o objeto sob o cursor acende um pouco e o selecionado mais. Edifícios: parâmetro `highlight` por instância e contorno da área inteira no chão; árvores e pedras: o shader compara o pé da instância com o escolhido, sem refazer blocos; pessoas: um anel no chão (`SelectionRings`). O quadrado só aparece em chão livre ou com uma ferramenta na mão. Com o cursor sobre a interface nada se realça.
+- **Custo:** 0,1 ms por fotograma e 0 B, medido no passeio (1000 pontos, a 60 m).
+
+### D64 — Barras da pessoa e visão geral da aldeia (tarefas 22.3 e 22.4)
+
+- **Pessoa** (`VillagerPanel`): saciedade, calor, saúde e felicidade em barras; depois competência, ferramenta e casaco. O resto continua em texto. Na saciedade e no calor, a cor muda nos limiares em que o próprio aldeão reage (`NeedsConfig`).
+- **Aldeia:** as quatro médias estão sempre no canto superior esquerdo; a janela (botão "Visão geral" ou V) junta quantos estão com fome, com frio, doentes ou descontentes, as reservas e quem tem casa, ferramenta e casaco.
+- **Contas** em `Sim/Statistics/VillageOverview.cs`: calculadas ao pedir, sem estado novo; a gravação não muda. A comida em meses usa o consumo da dificuldade e das competências. A lenha compara-se com 40 por casa habitada, o máximo medido num inverno (D17): é uma estimativa.
+- **Decisões nossas, para o utilizador confirmar:** os limiares das cores, a barra da comida cheia aos 12 meses e a tecla V.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1056,3 +1072,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
 | 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
+| 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |

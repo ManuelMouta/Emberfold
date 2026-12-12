@@ -250,11 +250,38 @@ public partial class UiTour
         (int x, int y, int width, int height) = sim.Buildings.RectOf(slot);
         session.Interaction.ClearSelection();
         await LookAt(session, x + (width / 2) + 0.5f, y + (height / 2) + 0.5f);
-        await Mouse.Click(ScreenCentre);
+        Vector2 on = ScreenCentre;
+        if (VisiblePoint(session, slot, ScreenCentre) is { } seen)
+        {
+            on = seen;
+        }
+
+        session.Interaction.UpdateHover(ScreenCentre);
+        GD.Print($"TOUR|mouse|pick {what} at {on - ScreenCentre} from the middle, where there is {session.Interaction.Hovered}");
+        await Mouse.Click(on);
         await Frames(20);
         bool picked = session.Interaction.HasBuildingSelected && session.Interaction.SelectedBuilding.Slot == slot;
         Check(picked, $"a click selects the {what}");
         return picked ? slot : -1;
+    }
+
+    /// <summary>
+    /// The point closest to one given where the building itself shows: whatever stands in front
+    /// (someone passing by, the crown of a tree) takes the click, as it does for the player.
+    /// </summary>
+    private static Vector2? VisiblePoint(GameSession session, int building, Vector2 around)
+    {
+        for (int attempt = 0; attempt < 400; attempt++)
+        {
+            Vector2 at = around + (new Vector2(14f, 0f) * MathF.Sqrt(attempt)).Rotated(attempt * 2.4f);
+            session.Interaction.UpdateHover(at);
+            if (session.Interaction.Hovered == new MapObject(MapObjectKind.Building, building))
+            {
+                return at;
+            }
+        }
+
+        return null;
     }
 
     private async Task CheckGameWithMouse(GameSession session)
@@ -319,6 +346,8 @@ public partial class UiTour
         await CheckPlacingWithMouse(session);
         await CheckGatheringWithMouse(session);
         await CheckPanelsWithMouse(session);
+        await CheckObjectsWithMouse(session);
+        await CheckVillageWithMouse(session);
 
         // The pause menu.
         session.Interaction.ClearSelection();
@@ -496,10 +525,15 @@ public partial class UiTour
         Check(sim.Buildings.Slots.Count == before + 1, $"a click places it while paused ({session.Interaction.PlacementState})");
         await Frames(30);
         await Shot("rato-casa-em-pausa");
+        await Mouse.Button(ScreenCentre, true, MouseButton.Right);
+        await Mouse.Move(ScreenCentre + new Vector2(60, 0), MouseButtonMask.Right);
+        await Mouse.Button(ScreenCentre + new Vector2(60, 0), false, MouseButton.Right);
+        Check(session.Interaction.ActiveTool == Tool.Place, "dragging with the right button keeps the tool");
+        await LookAt(session, x + (house.Width / 2) + 0.5f, y + (house.Height / 2) + 0.5f);
         await Mouse.Click(ScreenCentre, MouseButton.Right);
-        Press(InputActions.Menu);
-        await Frames(10);
-        Check(session.Interaction.ActiveTool == Tool.None, "Escape leaves the tool");
+        Check(session.Interaction.ActiveTool == Tool.None, "a right click leaves the tool");
+        await Mouse.Click(ScreenCentre, MouseButton.Right);
+        Check(session.PauseMenu is null, "a right click with nothing to cancel does not open the pause menu");
         await ClickText(Texts.Category(BuildingCategory.Housing));
 
         await Mouse.Click(ScreenCentre);
@@ -716,6 +750,149 @@ public partial class UiTour
                 break;
             }
         }
+    }
+
+    /// <summary>Task 22.2: the roof of a building and the crown of a tree select the whole of them, wherever the ground behind is.</summary>
+    private async Task CheckObjectsWithMouse(GameSession session)
+    {
+        Simulation sim = session.Simulation;
+        var ground = new TerrainPicker(session.GetNode<TerrainView>("Terrain"), sim.Grid.Width, sim.Grid.Height);
+        Camera3D camera = session.Camera.Camera;
+
+        int house = Find(sim, d => d.IsHouse);
+        Check(house >= 0, "there is a house to click");
+        if (house >= 0)
+        {
+            (int x, int y, int width, int height) = sim.Buildings.RectOf(house);
+            await LookAt(session, x + (width / 2f), y + (height / 2f), 26f);
+
+            // Up the screen from the middle of the house: the last point that is still house.
+            int above = 0;
+            Vector2 roof = ScreenCentre;
+            for (int up = 0; up < 400; up += 4)
+            {
+                Vector2 at = ScreenCentre - new Vector2(0, up);
+                Vector2I? cell = ground.PickCell(camera, at);
+                session.Interaction.UpdateHover(at);
+                bool onHouse = session.Interaction.Hovered == new MapObject(MapObjectKind.Building, house);
+                if (onHouse && cell is { } c && sim.Buildings.BuildingAt(sim.Grid.Index(c.X, c.Y)) != house)
+                {
+                    above++;
+                    roof = at;
+                }
+            }
+
+            Check(above > 3, $"the roof counts as the house over the ground behind it ({above} points)");
+            await Mouse.Move(roof);
+            await Frames(5);
+            await Shot("objeto-casa-cursor");
+            await Mouse.Click(roof);
+            await Frames(15);
+            Check(session.Interaction.HasBuildingSelected && session.Interaction.SelectedBuilding.Slot == house, "a click on the roof selects the house");
+            await Mouse.Move(ScreenCentre + new Vector2(0, 250));
+            await Shot("objeto-casa");
+            await Mouse.Click(roof, MouseButton.Right);
+            Check(!session.Interaction.HasBuildingSelected, "a right click clears the selection");
+        }
+
+        // It runs every frame: what it costs over the forest and the village, and no garbage once warm.
+        await LookAt(session, sim.StartX, sim.StartY, 60f);
+        Vector2 screen = ScreenCentre * 2f;
+        long allocated = 0;
+        double microseconds = 0;
+        const int Points = 1000;
+        for (int round = 0; round < 2; round++)
+        {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            allocated = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < Points; i++)
+            {
+                session.Interaction.UpdateHover(new Vector2(screen.X * ((i * 37) % 100) / 100f, screen.Y * ((i * 61) % 97) / 97f));
+            }
+
+            allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            microseconds = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMicroseconds / Points;
+        }
+
+        GD.Print($"TOUR|mouse|pointing costs {microseconds:F0} us and {allocated / (double)Points:F0} B each");
+        Check(microseconds < 1000, $"pointing at the map stays under a millisecond ({microseconds:F0} us)");
+
+        // A grown tree with nothing close to it.
+        for (int cell = 0; cell < sim.Grid.CellCount; cell++)
+        {
+            (int tx, int ty) = (cell % sim.Grid.Width, cell / sim.Grid.Width);
+            if (Math.Abs(tx - sim.StartX) > 60 || Math.Abs(ty - sim.StartY) > 60 || !Alone(sim, tx, ty))
+            {
+                continue;
+            }
+
+            await LookAt(session, tx + 0.5f, ty + 0.5f, 26f);
+            Vector2 crown = camera.UnprojectPosition(new Vector3(tx + 0.5f, ground.HeightAt(tx + 0.5f, ty + 0.5f) + 2.2f, ty + 0.5f));
+            await Mouse.Click(crown);
+            await Frames(15);
+            Check(session.Interaction.HasFeatureSelected && session.Interaction.SelectedCell == new Vector2I(tx, ty), $"a click on the crown selects the tree ({session.Interaction.Hovered})");
+            await Shot("objeto-arvore");
+            session.Interaction.ClearSelection();
+            break;
+        }
+    }
+
+    private static bool Alone(Simulation sim, int x, int y)
+    {
+        if (!sim.Grid.InBounds(x - 5, y - 5) || !sim.Grid.InBounds(x + 5, y + 5)
+            || !Sim.World.Features.IsTree(sim.Grid.FeatureAt(x, y)) || sim.Grid.FeatureData[sim.Grid.Index(x, y)] < 150)
+        {
+            return false;
+        }
+
+        for (int dy = -5; dy <= 5; dy++)
+        {
+            for (int dx = -5; dx <= 5; dx++)
+            {
+                int cell = sim.Grid.Index(x + dx, y + dy);
+                if ((dx != 0 || dy != 0) && (sim.Grid.Feature[cell] != 0 || sim.Buildings.BuildingAt(cell) >= 0))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Tasks 22.3 and 22.4: the bars of a person, and the overview of the village.</summary>
+    private async Task CheckVillageWithMouse(GameSession session)
+    {
+        VillagerStore store = session.Simulation.Villagers.Store;
+        for (int person = 0; person < store.Slots.HighWater; person++)
+        {
+            if (store.Slots.IsAlive(person) && session.Simulation.Villagers.IsWorkingAdult(person))
+            {
+                session.Interaction.SelectVillager(person);
+                Vector3 at = session.VillagerView.PositionOf(person);
+                await LookAt(session, at.X, at.Z, 18f);
+                await Frames(20);
+                int fullness = store.Fullness[person] * 100 / session.Simulation.Data.Config.Needs.MaxFullness;
+                Check(session.Hud.VillagerPanel.Root.IsVisibleInTree(), "the panel of a person shows");
+                Check((int)session.Hud.VillagerPanel.NeedBars[0].Percent == fullness, "its first bar is the fullness");
+                await Shot("pessoa-barras");
+                break;
+            }
+        }
+
+        session.Interaction.ClearSelection();
+        await Mouse.Click(session.Hud.VillageButton);
+        await Frames(20);
+        Check(session.Hud.Village.Visible, "the village overview opens by click");
+        await Shot("visao-geral");
+        await Mouse.Click(new Vector2(ScreenCentre.X, 80), MouseButton.Right);
+        await Frames(5);
+        Check(!session.Hud.Village.Visible, "a right click on the map closes the window");
+        Press(InputActions.ToggleVillage);
+        await Frames(5);
+        Check(session.Hud.Village.Visible, "V opens it");
+        await ClickText(Texts.VillageClose);
+        Check(!session.Hud.Village.Visible, "and its button closes it");
     }
 
     private static int Targets(Simulation sim, int post)

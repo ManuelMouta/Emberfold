@@ -78,6 +78,10 @@ public partial class GameUi : CanvasLayer
     private LimitsPanel _limits = null!;
     private DemandsPanel _demands = null!;
     private SkillTreePanel _skills = null!;
+    private VillagePanel _village = null!;
+    private VillagerPanel _villagerPanel = null!;
+    private Button _villageButton = null!;
+    private StatBar[] _averages = [];
     private Button _skillsButton = null!;
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
@@ -169,48 +173,56 @@ public partial class GameUi : CanvasLayer
         _townHall.Show(hall);
     }
 
-    /// <summary>One window in the middle at a time: opening one closes the others.</summary>
-    private void HideWindowsExcept(Control window)
+    /// <summary>The village overview window (task 22.4).</summary>
+    public void ToggleVillage()
     {
-        if (window != _help.Root)
-        {
-            _help.Hide();
-        }
+        HideWindowsExcept(_village.Root);
+        _village.Toggle();
+    }
 
-        if (window != _statistics.Root)
-        {
-            _statistics.Hide();
-        }
+    public VillagePanel Village => _village;
 
-        if (window != _achievements.Root)
-        {
-            _achievements.Hide();
-        }
+    public VillagerPanel VillagerPanel => _villagerPanel;
 
-        if (window != _limits.Root)
-        {
-            _limits.Hide();
-        }
+    public Button VillageButton => _villageButton;
 
-        if (window != _demands.Root)
-        {
-            _demands.Hide();
-        }
+    /// <summary>The windows in the middle of the screen.</summary>
+    private (Control Root, Action Hide)[] _windows = [];
 
-        if (window != _skills.Root)
+    /// <summary>One window in the middle at a time: opening one closes the others.</summary>
+    private void HideWindowsExcept(Control? window)
+    {
+        foreach ((Control root, Action hide) in _windows)
         {
-            _skills.Hide();
+            if (root != window && root.Visible)
+            {
+                hide();
+            }
         }
+    }
 
-        if (window != _trade.Root)
+    private bool WindowOpen
+    {
+        get
         {
-            _trade.Hide();
-        }
+            foreach ((Control root, _) in _windows)
+            {
+                if (root.Visible)
+                {
+                    return true;
+                }
+            }
 
-        if (window != _townHall.Root)
-        {
-            _townHall.Hide();
+            return false;
         }
+    }
+
+    /// <summary>Closes the window in the middle; false when none is open.</summary>
+    public bool CloseWindow()
+    {
+        bool open = WindowOpen;
+        HideWindowsExcept(null);
+        return open;
     }
 
     /// <summary>Adds a line to the event log with today's date, and optionally shows it as a notice with a sound.</summary>
@@ -271,6 +283,9 @@ public partial class GameUi : CanvasLayer
         }
     }
 
+    private const float AverageNameWidth = 76f;
+    private const float AverageValueWidth = 38f;
+
     /// <summary>Height kept free under the panels at the right, for the toolbar's row of buttons.</summary>
     private const float ToolbarClearance = 56f;
 
@@ -283,7 +298,24 @@ public partial class GameUi : CanvasLayer
         _status = Ui.Label(string.Empty, GameTheme.FontSize);
         _professions = new ProfessionPanel(session.Simulation);
         _log = new EventLog();
-        _statusPanel = Ui.PassivePanel(Ui.VBox(6, _status, SpeedControl()));
+        _averages =
+        [
+            new StatBar(Texts.BarFullness, AverageNameWidth, valueWidth: AverageValueWidth),
+            new StatBar(Texts.BarWarmth, AverageNameWidth, valueWidth: AverageValueWidth),
+            new StatBar(Texts.BarHealth, AverageNameWidth, valueWidth: AverageValueWidth),
+            new StatBar(Texts.BarHappiness, AverageNameWidth, valueWidth: AverageValueWidth),
+        ];
+        _villageButton = Ui.Button(Texts.VillageButton, ToggleVillage);
+        _villageButton.FocusMode = Control.FocusModeEnum.None;
+        _villageButton.CustomMinimumSize = new Vector2(0, 26);
+        _villageButton.AddThemeFontSizeOverride(FontSizeName, GameTheme.SmallFontSize);
+        VBoxContainer averages = Ui.VBox(0);
+        foreach (StatBar bar in _averages)
+        {
+            averages.AddChild(bar.Root);
+        }
+
+        _statusPanel = Ui.PassivePanel(Ui.VBox(6, _status, SpeedControl(), averages, _villageButton));
         _logHolder = Ui.VBox(0, _log.Root);
         _logHolder.MouseFilter = Control.MouseFilterEnum.Ignore;
         VBoxContainer left = Ui.VBox(8, _statusPanel, _professions.Root, _logHolder);
@@ -346,16 +378,25 @@ public partial class GameUi : CanvasLayer
         root.AddChild(Ui.Centered(_demands.Root));
         _skills = new SkillTreePanel(session.Simulation, ToggleSkills);
         root.AddChild(Ui.Centered(_skills.Root));
+        _village = new VillagePanel(session.Simulation, ToggleVillage);
+        root.AddChild(Ui.Centered(_village.Root));
+        _windows =
+        [
+            (_help.Root, _help.Hide), (_statistics.Root, _statistics.Hide), (_achievements.Root, _achievements.Hide),
+            (_trade.Root, _trade.Hide), (_townHall.Root, _townHall.Hide), (_limits.Root, _limits.Hide),
+            (_demands.Root, _demands.Hide), (_skills.Root, _skills.Hide), (_village.Root, _village.Hide),
+        ];
 
         _cellText = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _cellText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _cellText.CustomMinimumSize = new Vector2(BuildingPanel.Width, 0);
         _cellPanel = Ui.PassivePanel(_cellText);
         _cellPanel.Visible = false;
+        _villagerPanel = new VillagerPanel(session.Simulation);
         _buildingPanel = new BuildingPanel(session.Simulation, OpenTrade, OpenTownHall);
 
         // Above the toolbar's line, so a wide building panel never sits under the buttons.
-        VBoxContainer right = Ui.VBox(8, _cellPanel, _buildingPanel.Root, Ui.Spacer(ToolbarClearance));
+        VBoxContainer right = Ui.VBox(8, _cellPanel, _villagerPanel.Root, _buildingPanel.Root, Ui.Spacer(ToolbarClearance));
         right.MouseFilter = Control.MouseFilterEnum.Ignore;
         _rightColumn = Ui.Anchored(right, Control.LayoutPreset.BottomRight);
         root.AddChild(_rightColumn);
@@ -414,7 +455,7 @@ public partial class GameUi : CanvasLayer
     public override void _Process(double delta)
     {
         // A window in the middle has the screen: the notes at the right would lie on top of it.
-        bool window = _help.Visible || _statistics.Visible || _achievements.Visible || _trade.Visible || _townHall.Visible || _limits.Visible || _demands.Visible || _skills.Visible;
+        bool window = WindowOpen;
         _rightColumn.Visible = !window;
         _toastHolder.OffsetTop = _toastHolder.OffsetBottom = -(window ? ToastHeightUnderWindow : ToastHeight);
 
@@ -448,6 +489,7 @@ public partial class GameUi : CanvasLayer
         _limits.Refresh();
         _demands.Refresh();
         _skills.Refresh();
+        _village.Refresh();
         _skillsButton.Text = Texts.SkillsButton(_session.Simulation.SkillTree.TokensFree);
         if (_debugPanel.Visible)
         {
@@ -515,35 +557,17 @@ public partial class GameUi : CanvasLayer
         FitResourceBar();
         _resources.TooltipText = Texts.FoodGroupsLine(byGroup[1], byGroup[2], byGroup[3], byGroup[4]) + "\n" + foodDetail.ToString().TrimEnd();
         _professions.Refresh();
+
+        Sim.Statistics.VillageOverview village = Sim.Statistics.VillageOverview.Of(sim);
+        _averages[0].Set(village.Fullness, VillagePanel.Levels.GoodFullness, VillagePanel.Levels.Fair);
+        _averages[1].Set(village.Warmth, VillagePanel.Levels.GoodWarmth, VillagePanel.Levels.Fair);
+        _averages[2].Set(village.Health, VillagePanel.Levels.GoodHealth, VillagePanel.Levels.Fair);
+        _averages[3].Set(village.Happiness, VillagePanel.Levels.GoodHappiness, VillagePanel.Levels.FairHappiness);
         Warn(sim, storedFood);
 
         _buildMenu.Refresh();
         _toolHint.Text = _buildMenu.Hint;
         _toolHintPanel.Visible = _toolHint.Text.Length > 0;
-    }
-
-    /// <summary>What a full coat or tool lasts: the longer life of task 21.8 for one that has it.</summary>
-    private static int FullLife(Simulation sim, int left, int plain, Sim.Data.SkillEffect effect) =>
-        left > plain ? plain * (100 + sim.SkillTree.Of(effect)) / 100 : plain;
-
-    /// <summary>The demands in force that this villager lacks, as a line; nothing when none.</summary>
-    private static string Unmet(Sim.Villagers.VillagerSystem villagers, int slot)
-    {
-        if (!villagers.HasDemands(slot))
-        {
-            return string.Empty;
-        }
-
-        var lacking = new StringBuilder();
-        for (int d = 0; d < villagers.DemandCount; d++)
-        {
-            if (villagers.DemandActive(d) && !villagers.DemandMet(slot, d))
-            {
-                lacking.Append(lacking.Length > 0 ? ", " : string.Empty).Append(Lang.Name(villagers.Demand(d)).ToLowerInvariant());
-            }
-        }
-
-        return lacking.Length > 0 ? Texts.VillagerUnmet(lacking.ToString()) + "\n" : string.Empty;
     }
 
     /// <summary>A resource in every finished building that holds goods (storage, houses, workplaces).</summary>
@@ -607,25 +631,28 @@ public partial class GameUi : CanvasLayer
         }
     }
 
+    /// <summary>The panel of whatever is selected: a person, a building, or a cell with what stands on it.</summary>
     private void RefreshCell()
     {
-        if (_session.Interaction.HasBuildingSelected)
+        Interaction interaction = _session.Interaction;
+        _cellPanel.Visible = false;
+        if (interaction.HasBuildingSelected)
         {
-            _cellPanel.Visible = false;
-            _buildingPanel.Show(_session.Interaction.SelectedBuilding);
+            _villagerPanel.Hide();
+            _buildingPanel.Show(interaction.SelectedBuilding);
             return;
         }
 
         _buildingPanel.Hide();
-        if (_session.Interaction.HasVillagerSelected)
+        if (interaction.HasVillagerSelected)
         {
-            RefreshVillager();
+            _villagerPanel.Show(interaction.SelectedVillager.Slot);
             return;
         }
 
-        if (_session.Interaction.SelectedCell is not { } cell)
+        _villagerPanel.Hide();
+        if (interaction.SelectedCell is not { } cell)
         {
-            _cellPanel.Visible = false;
             return;
         }
 
@@ -637,117 +664,31 @@ public partial class GameUi : CanvasLayer
         int cost = _session.Simulation.Navigation.CostAt(index);
 
         var text = new StringBuilder();
-        text.Append(Texts.CellTitle(cell.X, cell.Y)).Append('\n');
-        text.Append(Texts.CellTerrain(terrain, grid.Elevation[index])).Append('\n');
-        if (terrain == TerrainType.Grass)
-        {
-            text.Append(Texts.CellFertility(grid.Fertility[index])).Append('\n');
-        }
-
         string feature = Texts.Feature(kind);
-        if (Features.IsTree(kind))
+        string marked = _session.Simulation.Tasks.IsMarked(index) ? "\n" + Texts.CellMarked : string.Empty;
+        if (interaction.HasFeatureSelected)
         {
-            text.Append(Texts.CellTree(feature, Texts.TreeStage(Features.StageOf(data)), data * 100 / 255));
-        }
-        else if (kind == FeatureKind.BerryBush)
-        {
-            text.Append(Texts.CellBerries(feature, data));
-        }
-        else if (kind is FeatureKind.Stone or FeatureKind.IronOre)
-        {
-            text.Append(Texts.CellUnits(feature, data));
+            // A tree, a bush or a rock: about the thing itself, not the ground under it.
+            text.Append(
+                Features.IsTree(kind) ? Texts.CellTree(feature, Texts.TreeStage(Features.StageOf(data)), data * 100 / 255)
+                : kind == FeatureKind.BerryBush ? Texts.CellBerries(feature, data)
+                : Texts.CellUnits(feature, data));
+            text.Append(marked);
         }
         else
         {
-            text.Append(feature);
-        }
+            text.Append(Texts.CellTitle(cell.X, cell.Y)).Append('\n');
+            text.Append(Texts.CellTerrain(terrain, grid.Elevation[index])).Append('\n');
+            if (terrain == TerrainType.Grass)
+            {
+                text.Append(Texts.CellFertility(grid.Fertility[index])).Append('\n');
+            }
 
-        text.Append('\n');
-        text.Append(cost == NavMap.Blocked ? Texts.CellBlocked : Texts.CellPassage(NavMap.BaseCost * 100 / cost));
-
-        int building = _session.Simulation.Buildings.BuildingAt(index);
-        if (building >= 0)
-        {
-            text.Append('\n').Append(Lang.Name(_session.Simulation.Buildings.DefOf(building)));
-        }
-
-        if (_session.Simulation.Tasks.IsMarked(index))
-        {
-            text.Append('\n').Append(Texts.CellMarked);
+            text.Append(cost == NavMap.Blocked ? Texts.CellBlocked : Texts.CellPassage(NavMap.BaseCost * 100 / cost)).Append(marked);
         }
 
         _cellText.Text = text.ToString();
         _cellPanel.Visible = true;
-    }
-
-    private void RefreshVillager()
-    {
-        Simulation sim = _session.Simulation;
-        int slot = _session.Interaction.SelectedVillager.Slot;
-        Sim.Villagers.VillagerStore store = sim.Villagers.Store;
-        string activity = Texts.Activity(sim.Villagers.ActivityOf(slot));
-        string carrying = store.CarryAmount[slot] > 0
-            ? "\n" + Texts.Carrying(store.CarryAmount[slot], Lang.Name(sim.Data.Resources[store.CarryResource[slot]]))
-            : string.Empty;
-        NeedsConfig needs = sim.Data.Config.Needs;
-        string home = Texts.HomeState(sim.Villagers.HomeOf(slot) >= 0);
-        string tool = store.ToolWear[slot] > 0
-            ? Texts.ToolWear(Texts.Percent(store.ToolWear[slot], sim.Data.Config.Villagers.ToolDurabilityTicks))
-            : Texts.NoTool;
-        Sim.Villagers.VillagerSystem villagers = sim.Villagers;
-        bool female = store.Sex[slot] == Sim.Villagers.Sex.Female;
-        int age = villagers.AgeOf(slot);
-        int spouse = villagers.SpouseOf(slot);
-        string family = spouse >= 0 ? Texts.Married(female, villagers.NameOf(spouse)) : Texts.Single(female);
-        string expecting = villagers.IsExpecting(slot) ? " · " + Texts.Expecting : string.Empty;
-        string profession = villagers.IsWorkingAdult(slot)
-            ? Texts.VillagerSkill(Texts.Profession(store.Profession[slot]), villagers.SkillOf(slot, store.Profession[slot]), villagers.ProductivityPercent(slot))
-            : villagers.IsPupil(slot) ? Texts.Pupil(female)
-            : age < sim.Data.Config.Population.AdultAge ? Texts.NotWorkingYet : Texts.Retired(female);
-        _cellText.Text = Texts.VillagerHeader(villagers.NameOf(slot), age, Texts.Stage(villagers.StageOf(slot), store.Sex[slot])) + "\n"
-            + family + expecting + "\n"
-            + profession + "\n"
-            + Texts.Schooling(villagers.SchoolingOf(slot), villagers.IsPupil(slot)) + "\n"
-            + activity + carrying + "\n"
-            + Texts.VillagerNeeds(
-                Texts.Percent(store.Fullness[slot], needs.MaxFullness),
-                Texts.Percent(store.Warmth[slot], needs.MaxWarmth),
-                Texts.Percent(store.Health[slot], needs.MaxHealth)) + "\n"
-            + Texts.Diet(villagers.DietGroupsOf(slot), villagers.HealthCapOf(slot) * 100 / needs.MaxHealth) + "\n"
-            + Texts.Happiness(
-                store.Happiness[slot],
-                villagers.TargetHappiness(slot, sim.Clock.Tick),
-                villagers.IsContent(slot),
-                store.GriefUntil[slot] > sim.Clock.Tick,
-                store.JoyUntil[slot] > sim.Clock.Tick,
-                villagers.EyesoreNearHome(slot)) + "\n"
-            + Unmet(villagers, slot)
-            + (villagers.DiseaseOf(slot) is int illness && illness >= 0
-                ? Texts.Illness(
-                    Lang.Name(sim.Data.Config.Disease.Diseases[illness]),
-                    (int)Math.Max(0, (store.SickUntil[slot] - sim.Clock.Tick) / sim.Data.Config.Time.TicksPerDay),
-                    villagers.InHospital(slot)) + "\n"
-                : string.Empty)
-            + (store.Coat[slot] < 0 ? Texts.NoCoat : Texts.Coat(sim.Data.Resources[store.Coat[slot]].Id, Texts.Percent(store.CoatWear[slot], FullLife(sim, store.CoatWear[slot], sim.Data.Resources[store.Coat[slot]].CoatDurabilityTicks, Sim.Data.SkillEffect.CoatLife)))) + "\n"
-            + home + " · " + tool + "\n" + BestSkills(villagers, slot) + "\n" + Texts.FollowHint;
-        _cellPanel.Visible = true;
-    }
-
-    /// <summary>The villager's three best skills, as "Lenhador 72 · Agricultor 60 · ...".</summary>
-    private static string BestSkills(Sim.Villagers.VillagerSystem villagers, int slot)
-    {
-        var skills = new List<(int Skill, Sim.Villagers.Profession Profession)>();
-        for (int p = 0; p < Sim.Villagers.VillagerStore.ProfessionKinds; p++)
-        {
-            var profession = (Sim.Villagers.Profession)p;
-            if (profession != Sim.Villagers.Profession.Forester || villagers.SkillOf(slot, profession) > 0)
-            {
-                skills.Add((villagers.SkillOf(slot, profession), profession));
-            }
-        }
-
-        skills.Sort((a, b) => b.Skill != a.Skill ? b.Skill.CompareTo(a.Skill) : a.Profession.CompareTo(b.Profession));
-        return Texts.BestAt(string.Join(" · ", skills.Take(3).Select(s => $"{Texts.Profession(s.Profession)} {s.Skill}")));
     }
 
     private void RefreshDebug()

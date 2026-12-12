@@ -25,3 +25,6 @@ float value_noise(vec2 p) {
 float fbm2(vec2 p) {
 	return value_noise(p) * 0.65 + value_noise(p * 2.13 + 7.1) * 0.35;
 }
+
+// The warm light of whatever the cursor points at or the player selected.
+const vec3 highlight_color = vec3(1.0, 0.72, 0.22);

@@ -9,7 +9,8 @@ namespace Emberfold.Game;
 /// </summary>
 /// <remarks>
 /// Controls: keyboard actions (see <see cref="InputActions"/>), mouse wheel zooms
-/// towards the cursor, right button drags the map, middle button rotates.
+/// towards the cursor, right button drags the map (a click without dragging is
+/// raised as <see cref="RightClicked"/>), middle button rotates.
 /// On a trackpad two fingers pan and a pinch zooms. The left button is left
 /// free for tools.
 /// </remarks>
@@ -43,6 +44,13 @@ public partial class CameraRig : Node3D
     private float _distance = 60f;
     private float _targetDistance = 60f;
     private Vector3? _dragAnchor;
+    private Vector2? _rightPress;
+
+    /// <summary>How far (pixels) the right button may slip and still be a click, not a drag.</summary>
+    private const float ClickSlip = 6f;
+
+    /// <summary>The right button was pressed and released in the same place.</summary>
+    public event Action? RightClicked;
 
     /// <summary>When false the player cannot move the camera (used by the benchmark).</summary>
     public bool InputEnabled { get; set; } = true;
@@ -126,9 +134,26 @@ public partial class CameraRig : Node3D
 
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
                 _dragAnchor = button.Pressed ? _picker.PickPoint(_camera, button.Position) : null;
+                bool click = !button.Pressed && _rightPress is { } from && from.DistanceTo(button.Position) <= ClickSlip;
+                _rightPress = button.Pressed ? button.Position : null;
+                if (click)
+                {
+                    RightClicked?.Invoke();
+                }
+
                 break;
-            case InputEventMouseMotion motion when _dragAnchor is { } anchor && (motion.ButtonMask & MouseButtonMask.Right) != 0:
-                DragTo(anchor, motion.Position);
+            case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Right) != 0:
+                // A hand that shakes a little while clicking does not move the map.
+                if (_rightPress is { } press && press.DistanceTo(motion.Position) > ClickSlip)
+                {
+                    _rightPress = null;
+                }
+
+                if (_rightPress is null && _dragAnchor is { } anchor)
+                {
+                    DragTo(anchor, motion.Position);
+                }
+
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
                 _targetYaw -= motion.Relative.X * 0.006f;

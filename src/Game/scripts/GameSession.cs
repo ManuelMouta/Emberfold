@@ -19,10 +19,8 @@ public partial class GameSession : Node3D
     private const float FarDetailDistance = 70f;
     private const float DistantDetailDistance = 125f;
 
-    private static readonly StringName HoverCellParam = "hover_cell";
     private static readonly StringName OverlayModeParam = "overlay_mode";
     private static readonly StringName ShowGridParam = "show_grid";
-    private static readonly Vector2 NoCell = new(-1, -1);
 
     private Main _app = null!;
     private SaveStore _store = null!;
@@ -40,7 +38,6 @@ public partial class GameSession : Node3D
     private string _saveMessage = string.Empty;
     private bool _wasPausedBeforeMenu;
     private bool _showGrid;
-    private Vector2I? _hoverCell;
     private MeshInstance3D _pathLine = null!;
     private ImmediateMesh _pathMesh = null!;
 
@@ -150,6 +147,7 @@ public partial class GameSession : Node3D
         AddChild(_camera);
         _camera.Setup(new Vector2(grid.Width, grid.Height), _picker);
         _camera.JumpTo(simulation.StartX, simulation.StartY, 60f, 20f);
+        _camera.RightClicked += OnRightClick;
 
         var buildings = new BuildingView { Name = "Buildings" };
         AddChild(buildings);
@@ -211,7 +209,11 @@ public partial class GameSession : Node3D
         AddChild(sounds);
         sounds.Setup(simulation, Runner, VillagerView, _camera, Seasons);
 
-        Interaction = new Interaction(simulation, _picker, _camera, VillagerView, _terrain.Material);
+        Interaction = new Interaction(simulation, _picker, _camera, VillagerView, buildings, Features, _terrain.Material);
+
+        var rings = new SelectionRings { Name = "SelectionRings" };
+        AddChild(rings);
+        rings.Setup(simulation, Interaction, VillagerView);
 
         _pathMesh = new ImmediateMesh();
         _pathLine = new MeshInstance3D
@@ -334,39 +336,7 @@ public partial class GameSession : Node3D
 
         if (@event.IsActionPressed(InputActions.Menu))
         {
-            if (_ui.HelpVisible)
-            {
-                _ui.ToggleHelp();
-            }
-            else if (_ui.StatisticsVisible)
-            {
-                _ui.ToggleStatistics();
-            }
-            else if (_ui.AchievementsVisible)
-            {
-                _ui.ToggleAchievements();
-            }
-            else if (_ui.Limits.Visible)
-            {
-                _ui.ToggleLimits();
-            }
-            else if (_ui.Demands.Visible)
-            {
-                _ui.ToggleDemands();
-            }
-            else if (_ui.Skills.Visible)
-            {
-                _ui.ToggleSkills();
-            }
-            else if (_ui.TradeVisible)
-            {
-                _ui.Trade.Hide();
-            }
-            else if (_ui.TownHallVisible)
-            {
-                _ui.HideTownHall();
-            }
-            else if (!Interaction.Cancel())
+            if (!GoBack())
             {
                 OpenPauseMenu();
             }
@@ -420,6 +390,10 @@ public partial class GameSession : Node3D
         {
             _ui.ToggleAchievements();
         }
+        else if (@event.IsActionPressed(InputActions.ToggleVillage))
+        {
+            _ui.ToggleVillage();
+        }
         else if (@event.IsActionPressed(InputActions.QuickSave))
         {
             Save(QuickSaveName);
@@ -434,6 +408,21 @@ public partial class GameSession : Node3D
             {
                 _ui.ShowToast(UI.Texts.NoQuickSave);
             }
+        }
+    }
+
+    /// <summary>
+    /// What Escape and a right click do: close the open window, or leave the tool, or
+    /// clear the selection. False when there was nothing to go back from.
+    /// </summary>
+    private bool GoBack() => _ui.CloseWindow() || Interaction.Cancel();
+
+    /// <summary>A right click goes back as Escape does, but never opens the pause menu.</summary>
+    private void OnRightClick()
+    {
+        if (!_app.HasScreen && !_ui.PauseMenuOpen)
+        {
+            GoBack();
         }
     }
 
@@ -722,12 +711,9 @@ public partial class GameSession : Node3D
 
     private void UpdateHover()
     {
-        Vector2I? cell = _ui.PauseMenuOpen ? null : _picker.PickCell(_camera.Camera, GetViewport().GetMousePosition());
-        if (cell != _hoverCell)
-        {
-            _hoverCell = cell;
-            _terrain.Material.SetShaderParameter(HoverCellParam, cell is { } c ? new Vector2(c.X, c.Y) : NoCell);
-        }
+        // Over a button or a window the cursor points at that, not at the map behind it.
+        bool onMap = !_ui.PauseMenuOpen && !_app.HasScreen && GetViewport().GuiGetHoveredControl() is null;
+        Interaction.UpdateHover(onMap ? GetViewport().GetMousePosition() : null);
     }
 
     private void OpenPauseMenu()
