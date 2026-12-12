@@ -53,11 +53,11 @@ I wanted to build my own take on that idea and push the simulation a bit further
 
 ## Play it
 
-Emberfold runs on **macOS** (Apple Silicon) and **Windows 10/11** (64-bit). It is developed on a Mac; Windows support is new and has had much less testing, so please [report what you find](https://github.com/ManuelMouta/emberfold/issues).
+Emberfold runs on **macOS** (Apple Silicon) and **Windows 10/11** (64-bit). It is developed on a Mac; Windows support is new and has had much less testing, so please [report what you find](https://github.com/ManuelMouta/Emberfold/issues).
 
 ### Option 1: download a build
 
-When builds are published, they are on the [Releases page](https://github.com/ManuelMouta/emberfold/releases). You don't need to install Godot or .NET. The builds are not signed by a registered developer, so your system will warn you the first time.
+When builds are published, they are on the [Releases page](https://github.com/ManuelMouta/Emberfold/releases). You don't need to install Godot or .NET. The builds are not signed by a registered developer, so your system will warn you the first time.
 
 **macOS**
 
@@ -86,7 +86,7 @@ brew install --cask godot-mono --skip-cask-deps
 ```
 
 ```bash
-git clone https://github.com/ManuelMouta/emberfold.git && cd emberfold
+git clone https://github.com/ManuelMouta/Emberfold.git && cd Emberfold
 ```
 
 ```bash
@@ -106,11 +106,11 @@ To create a double-clickable app (`build/Emberfold.app`), install the Godot 4.7.
 Install [Git](https://git-scm.com/download/win), the [.NET SDK 10](https://dotnet.microsoft.com/download) and [Godot 4.7.2, **.NET version**](https://godotengine.org/download/archive/4.7.2-stable/). Then, in PowerShell:
 
 ```powershell
-git clone https://github.com/ManuelMouta/emberfold.git
+git clone https://github.com/ManuelMouta/Emberfold.git
 ```
 
 ```powershell
-cd emberfold
+cd Emberfold
 ```
 
 ```powershell
