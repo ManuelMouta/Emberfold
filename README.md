@@ -6,7 +6,7 @@
 
 **A survival city builder about keeping a small village alive, one winter at a time.**
 
-![Platform](https://img.shields.io/badge/platform-macOS%20(Apple%20Silicon)-lightgrey)
+![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
 ![Engine](https://img.shields.io/badge/Godot-4.7.2%20.NET-478cbf)
 ![Language](https://img.shields.io/badge/C%23-.NET%2010-512bd4)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -53,12 +53,32 @@ I wanted to build my own take on that idea and push the simulation a bit further
 
 ## Play it
 
-There is no ready-made download yet: you build it from source. It takes a few minutes.
+Emberfold runs on **macOS** (Apple Silicon) and **Windows 10/11** (64-bit). It is developed on a Mac; Windows support is new and has had much less testing, so please [report what you find](https://github.com/ManuelMouta/emberfold/issues).
 
-**You need** a Mac with Apple Silicon and [Homebrew](https://brew.sh).
+### Option 1: download a build
+
+When builds are published, they are on the [Releases page](https://github.com/ManuelMouta/emberfold/releases). You don't need to install Godot or .NET. The builds are not signed by a registered developer, so your system will warn you the first time.
+
+**macOS**
+
+1. Download `Emberfold-macOS.zip` and unzip it.
+2. Move `Emberfold.app` to your Applications folder and open it. macOS will block it.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+
+**Windows**
+
+1. Download `Emberfold-windows-x86_64.zip` and extract **everything** (right click → *Extract All*).
+2. Open `Emberfold\Emberfold.exe`. Keep the `.exe`, the `.pck` file and the data folder together.
+3. If SmartScreen appears, click **More info → Run anyway**.
+
+You need a graphics card with Vulkan or Direct3D 12 and up-to-date drivers.
+
+### Option 2: build from source on macOS
+
+With [Homebrew](https://brew.sh) installed:
 
 ```bash
-brew install dotnet
+brew install dotnet git
 ```
 
 ```bash
@@ -79,13 +99,44 @@ You can also choose the map from the command line:
 tools/run.sh --seed=42 --climate=harsh --style=mountains --size=small
 ```
 
-To create a double-clickable app (`build/Emberfold.app`), install the Godot 4.7.2 .NET macOS export template and run:
+To create a double-clickable app (`build/Emberfold.app`), install the Godot 4.7.2 .NET macOS export template and run `tools/export.sh`.
 
-```bash
-tools/export.sh
+### Option 3: build from source on Windows
+
+Install [Git](https://git-scm.com/download/win), the [.NET SDK 10](https://dotnet.microsoft.com/download) and [Godot 4.7.2, **.NET version**](https://godotengine.org/download/archive/4.7.2-stable/). Then, in PowerShell:
+
+```powershell
+git clone https://github.com/ManuelMouta/emberfold.git
 ```
 
-The app is signed ad hoc and not notarised, so it is meant to be built and used on your own Mac.
+```powershell
+cd emberfold
+```
+
+```powershell
+dotnet build src/Game/Emberfold.csproj
+```
+
+The next two commands assume Godot was extracted to `C:\Godot`; adjust the path to yours. The first one is only needed the first time and after changing game files.
+
+```powershell
+& "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe" --headless --path src/Game --import
+```
+
+```powershell
+& "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe" --path src/Game
+```
+
+The scripts in `tools/` are written for macOS. More details in [docs/10-windows.md](docs/10-windows.md) (Portuguese).
+
+### Saved games
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/Emberfold/saves` |
+| Windows | `%APPDATA%\Emberfold\saves` |
+
+The format is the same, so you can copy `.b2save` files between computers.
 
 ### Controls
 
@@ -134,7 +185,7 @@ The detailed [architecture](docs/05-arquitetura.md), [plan](docs/06-plano.md) an
 
 Both are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the few rules that keep the game stable. Some ideas to start with:
 
-- Windows and Linux support
+- Testing and polishing the Windows version, and adding Linux
 - New buildings, crops, disasters or merchants
 - More languages
 - Better art, animation (villagers holding their tools!) and sound

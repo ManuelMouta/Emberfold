@@ -486,6 +486,21 @@ Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fert
 | 22.3 | **J** Painel da pessoa com barras | Passeio compara a barra com o estado · **feito** (D64) |
 | 22.4 | **S+J** Visão geral da aldeia: médias no canto do ecrã e janela (V) | `VillageOverviewTests`; passeio · **feito** (D64) |
 
+### Fase 23 — Windows
+
+Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação continua a fazer-se no Mac.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 23.1 | Fins de linha fixos no repositório (`.gitattributes`) | `git ls-files --eol` sem alterações aos ficheiros atuais · **feito** |
+| 23.2 | **S** Nomes de gravações válidos nos dois sistemas | Testes de `SaveStore` · **feito** |
+| 23.3 | **J** Tipo de letra do texto em Windows (Segoe UI) | `LanguageTests`; no Mac nada muda · **feito**, por ver em Windows |
+| 23.4 | **S** Impressão digital da simulação, para comparar ARM64 e x64 (`Sim.Bench --fingerprint`) | Mesma saída em duas corridas; comparar com x64 · **feito** (x64 com Rosetta) |
+| 23.5 | **J** Preset de exportação Windows x86_64 e `tools/export-windows.sh` | `Emberfold.exe` com `.pck` e pasta de dados; a exportação macOS continua a funcionar · **feito** |
+| 23.6 | Documentação: como compilar e jogar em Windows (doc 10, D65) | Revisão · **feito** |
+
+Por confirmar numa máquina Windows: a lista no fim do doc 10.
+
 ---
 
 ## Trabalho transversal (em todas as fases)

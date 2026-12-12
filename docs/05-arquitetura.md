@@ -156,7 +156,7 @@ Emberfold/
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
 - Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
 - **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves`.
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`).
 - **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
 - **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
 - Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
@@ -902,6 +902,15 @@ Também: o Escape fecha a janela de comércio.
 - **Contas** em `Sim/Statistics/VillageOverview.cs`: calculadas ao pedir, sem estado novo; a gravação não muda. A comida em meses usa o consumo da dificuldade e das competências. A lenha compara-se com 40 por casa habitada, o máximo medido num inverno (D17): é uma estimativa.
 - **Decisões nossas, para o utilizador confirmar:** os limiares das cores, a barra da comida cheia aos 12 meses e a tecla V.
 
+### D65 — Windows (Fase 23)
+
+- **Pedido do utilizador:** preparar a compatibilidade com Windows, num ramo à parte. O macOS continua a ser a máquina de desenvolvimento e não muda. Como compilar e jogar: doc 10.
+- **Exportação feita no Mac** (`tools/export-windows.sh`, preset "Windows Desktop", só x86_64): `.exe`, `.pck` e a pasta do .NET, sem assinatura. Pede os modelos de exportação de Windows do Godot 4.7.2 .NET.
+- **Determinismo entre processadores:** a simulação só usa vírgula flutuante em somas, produtos, divisões e raízes, que o IEEE 754 define por completo, e corre com globalização invariante. `Sim.Bench -- --fingerprint` deu os mesmos valores em ARM64 e em x64 (Rosetta). Uma função nova como `MathF.Sin` ou `Pow` na simulação pode dar resultados diferentes entre sistemas: não usar.
+- **Nomes de gravações:** seguem as regras do Windows nos dois sistemas, para os ficheiros se poderem copiar. Um ficheiro que já exista com o nome antigo continua a abrir.
+- **Letras:** Segoe UI e Georgia onde as do macOS não existem.
+- **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1071,5 +1080,6 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
 | 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
 | 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
+| 2026-12-08 | Fase 23: o jogo passa a exportar também para Windows (D65). Substitui o "só para Mac" de D41 e D54. |
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |

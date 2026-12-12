@@ -204,6 +204,49 @@ public class SaveStoreTests : IDisposable
         Assert.NotNull(entry.Error);
     }
 
+    [Theory]
+    [InlineData("Vila: \"Nova\" <1>?*|", "Vila_ _Nova_ _1____")]
+    [InlineData("a\\b/c.d\te", "a_b_c_d_e")]
+    [InlineData("con", "con_")]
+    [InlineData("LPT9", "LPT9_")]
+    [InlineData("Com", "Com")]
+    [InlineData("Constança", "Constança")]
+    [InlineData("   ", "jogo")]
+    public void NamesSuitWindowsOnEverySystem(string village, string file) =>
+        Assert.Equal(file, SaveStore.Sanitize(village));
+
+    [Fact]
+    public void AFileNamedByHandStillLoadsAndDeletes()
+    {
+        var store = new SaveStore(_directory);
+        Simulation simulation = TestWorld.NewSimulation(seed: 63);
+        store.Write(SaveGame.Capture(simulation), "copia");
+        File.Move(store.PathFor("copia"), Path.Combine(_directory, "copia.do.mac" + SaveStore.Extension));
+
+        string listed = Assert.Single(store.List()).Name;
+        Assert.Equal(simulation.ComputeStateHash(), store.Load(listed, TestWorld.Data).ComputeStateHash());
+        store.Delete(listed);
+        Assert.Empty(store.List());
+    }
+
+    [Theory]
+    [InlineData("Vila: Nova")]
+    [InlineData("Vila: Nova-2")]
+    public void AGameSavedUnderItsOldNameKeepsThatFile(string oldName)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // such a file name never existed there
+        }
+
+        var store = new SaveStore(_directory);
+        var parameters = new NewGameParams(new World.MapGenParams(64, 128, 128), "fair", "hard", "Vila: Nova");
+        store.Write(SaveGame.Capture(Simulation.CreateNew(TestWorld.Data, parameters)), "x");
+        File.Move(store.PathFor("x"), Path.Combine(_directory, oldName + SaveStore.Extension));
+
+        Assert.Equal(oldName, store.NameFor(parameters));
+    }
+
     [Fact]
     public void OverwritingKeepsOnlyTheNewestVersion()
     {

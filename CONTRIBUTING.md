@@ -10,7 +10,7 @@ Follow [Play it](README.md#play-it) in the README. Then run every check:
 tools/test.sh
 ```
 
-It builds with warnings as errors, runs the tests and checks the performance budgets of the simulation. Please run it before opening a pull request.
+It builds with warnings as errors, runs the tests and checks the performance budgets of the simulation. Please run it before opening a pull request. The scripts in `tools/` are written for macOS; on Windows, use the equivalent commands in [docs/10-windows.md](docs/10-windows.md). The performance budgets were measured on an Apple M4, so they may fail on other machines without anything being wrong.
 
 Other useful scripts:
 
@@ -25,7 +25,7 @@ Other useful scripts:
 ## Rules that keep the game stable
 
 1. `src/Sim` never references Godot. All game rules live there; `src/Game` only displays and sends commands.
-2. The simulation is deterministic: no `System.Random`, no wall clock, no iterating a `Dictionary` or `HashSet` where order matters. Randomness only through `Rng.ForStream`.
+2. The simulation is deterministic: no `System.Random`, no wall clock, no iterating a `Dictionary` or `HashSet` where order matters. Randomness only through `Rng.ForStream`. No `MathF.Sin`, `Pow` and the like in the simulation: their results can differ between systems.
 3. The interface changes the game only through `Simulation.Commands`. A new command needs a fixed number in `CommandType`, `WriteBody`/`ReadBody` and a replay test.
 4. New state goes into `ComputeStateHash` and `SaveGame` (bump `SaveGame.Version`), with a determinism test. Before changing the format, record a reference save of the current version (see `CompatibilityTests`).
 5. Entities are stored as one array per field with a `SlotAllocator`. Iterate in slot order, and re-check state when an action runs: the world changes between the decision and the execution.

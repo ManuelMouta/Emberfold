@@ -23,7 +23,24 @@ public sealed class SaveStore
 
     public string Directory { get; }
 
-    public string PathFor(string name) => System.IO.Path.Combine(Directory, Sanitize(name) + Extension);
+    /// <summary>
+    /// The file of a save. A file that already has exactly this name wins: it may
+    /// have been renamed by hand, or written before names had to suit Windows.
+    /// </summary>
+    public string PathFor(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (System.IO.Path.GetFileName(name) == name)
+        {
+            string asIs = System.IO.Path.Combine(Directory, name + Extension);
+            if (File.Exists(asIs))
+            {
+                return asIs;
+            }
+        }
+
+        return System.IO.Path.Combine(Directory, Sanitize(name) + Extension);
+    }
 
     /// <summary>Writes a snapshot to disk. Safe to call from a background thread.</summary>
     public void Write(SaveGame.Snapshot snapshot, string name)
@@ -63,6 +80,7 @@ public sealed class SaveStore
     {
         ArgumentNullException.ThrowIfNull(game);
         string wanted = Sanitize(game.VillageName);
+        string before = NameBeforeWindowsRules(game.VillageName);
         string? free = null;
 
         // The game's own file may have a number even after the plain name was freed.
@@ -72,6 +90,13 @@ public sealed class SaveStore
             if (string.Equals(name, AutosaveName, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
+            }
+
+            // A game saved before names had to suit Windows keeps its file.
+            string old = number == 1 ? before : $"{before}-{number}";
+            if (old != name && File.Exists(System.IO.Path.Combine(Directory, old + Extension)) && Holds(old, game))
+            {
+                return old;
             }
 
             if (!Exists(name))
@@ -130,13 +155,37 @@ public sealed class SaveStore
         return entries;
     }
 
-    /// <summary>Turns a village name into a safe file name.</summary>
+    /// <summary>
+    /// Turns a village name into a safe file name. The rules are Windows's, the
+    /// strictest, on every system, so a save can be copied from one to another.
+    /// </summary>
     public static string Sanitize(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        char[] invalid = System.IO.Path.GetInvalidFileNameChars();
-        var chars = name.Trim().Select(c => invalid.Contains(c) || c == '.' ? '_' : c).ToArray();
+        var chars = name.Trim().Select(c => c < ' ' || "<>:\"/\\|?*.".Contains(c) ? '_' : c).ToArray();
         string result = new(chars);
+        if (result.Length == 0)
+        {
+            return "jogo";
+        }
+
+        return IsDeviceName(result) ? result + "_" : result;
+    }
+
+    /// <summary>The file name of version 1.0.0, which only replaced what this system refuses.</summary>
+    private static string NameBeforeWindowsRules(string name)
+    {
+        char[] invalid = System.IO.Path.GetInvalidFileNameChars();
+        string result = new(name.Trim().Select(c => invalid.Contains(c) || c == '.' ? '_' : c).ToArray());
         return result.Length == 0 ? "jogo" : result;
+    }
+
+    /// <summary>CON, NUL, COM1 and the like are devices to Windows, even with an extension.</summary>
+    private static bool IsDeviceName(string name)
+    {
+        string upper = name.ToUpperInvariant();
+        return upper is "CON" or "PRN" or "AUX" or "NUL"
+            || (upper.Length == 4 && char.IsAsciiDigit(upper[3])
+                && (upper.StartsWith("COM", StringComparison.Ordinal) || upper.StartsWith("LPT", StringComparison.Ordinal)));
     }
 }
