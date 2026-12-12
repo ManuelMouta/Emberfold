@@ -19,4 +19,11 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <Optimize>true</Optimize>
   </PropertyGroup>
+  <!-- Exported builds are handed to other people: leave out debug symbols and the
+       folders of the computer that built them. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+
 </Project>
