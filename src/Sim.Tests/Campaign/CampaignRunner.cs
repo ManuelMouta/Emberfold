@@ -28,6 +28,9 @@ internal static class CampaignRunner
             case "stuck":
                 Stuck.Run(log);
                 break;
+            case "savewatch":
+                SaveWatch.Run(log);
+                break;
             case "perf":
                 Perf.Run(log);
                 break;
