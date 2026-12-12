@@ -384,7 +384,11 @@ public sealed partial class VillagerSystem
         // Small children warm up only by a lit fire at home: they never go out for firewood.
         if (AgeOf(slot) < Population.ChildWorkAge)
         {
-            if ((IsCold(slot, cell) && CanWarmUpAtHome(slot) && PlanWarmUp(slot, cell))
+            // Nearly starved and not yet freezing: eat first, as the grown-ups do. Without this the
+            // walk home to the fire was dropped for a nearer meal (MustEatOnTheWayHome) and made again
+            // at once, every tick, with the child standing still (finding F-029).
+            if ((store.Fullness[slot] < needs.StarvingAt && store.Warmth[slot] > needs.FreezingAt && PlanEat(slot, cell))
+                || (IsCold(slot, cell) && CanWarmUpAtHome(slot) && PlanWarmUp(slot, cell))
                 || (IsHungry(slot, cell) && PlanEat(slot, cell)))
             {
                 return;

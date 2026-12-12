@@ -527,11 +527,13 @@ public sealed partial class VillagerSystem
         NeedsConfig needs = Needs;
         bool starving = store.Fullness[slot] < needs.StarvingAt && store.Warmth[slot] > needs.FreezingAt;
         int home = HomeOf(slot);
-        if (_coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving && home >= 0
-            && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, home) * _coldDegrees))
+        bool cold = _coldDegrees > 0 && store.Warmth[slot] < needs.ColdAt && !starving;
+        int refuge = home >= 0 || !cold ? home : FindShelter(slot, store.FromCell[slot]); // the homeless go to a fire that is not theirs
+        if (cold && refuge >= 0
+            && store.Warmth[slot] < needs.FreezingAt + ((long)WalkHomeTicks(slot, refuge) * _coldDegrees))
         {
             // Already taking something to a house with no fire: finish the trip.
-            if (store.SiteSlot[slot] == home && !CanWarmUpAtHome(slot))
+            if (home >= 0 && store.SiteSlot[slot] == home && !CanWarmUpAtHome(slot))
             {
                 return false;
             }
@@ -660,7 +662,46 @@ public sealed partial class VillagerSystem
     private bool CanWarmUpAtHome(int slot)
     {
         int home = HomeOf(slot);
-        return home >= 0 && (_buildings.HeatOf(home) > 0 || _buildings.AmountOfCategory(home, ResourceCategory.Fuel) > 0);
+        if (home < 0)
+        {
+            return FindShelter(slot, Store.FromCell[slot]) >= 0;
+        }
+
+        return _buildings.HeatOf(home) > 0 || _buildings.AmountOfCategory(home, ResourceCategory.Fuel) > 0;
+    }
+
+    /// <summary>
+    /// Where someone with no house of their own can warm up: the nearest finished house with a
+    /// lit fire or firewood in it, reachable from <paramref name="cell"/>, or -1. They used to
+    /// stand still in the cold until they died, with firewood in every store (finding F-027).
+    /// </summary>
+    private int FindShelter(int slot, int cell)
+    {
+        int best = -1;
+        int bestCost = int.MaxValue;
+        for (int house = 0; house < _buildings.Slots.HighWater; house++)
+        {
+            if (!_buildings.Slots.IsAlive(house) || !_buildings.IsHouse(house) || !_buildings.IsComplete(house)
+                || (_buildings.HeatOf(house) <= 0 && _buildings.AmountOfCategory(house, ResourceCategory.Fuel) == 0))
+            {
+                continue;
+            }
+
+            int access = _buildings.AccessCell(house, cell);
+            if (access < 0)
+            {
+                continue;
+            }
+
+            // A lit fire is worth more than the same walk to firewood that must be lit.
+            int cost = _coarse.Estimate(cell, access) + (_buildings.HeatOf(house) > 0 ? 0 : 50);
+            if (cost < bestCost)
+            {
+                (best, bestCost) = (house, cost);
+            }
+        }
+
+        return best;
     }
 
     // --- Plans -------------------------------------------------------------------
@@ -693,7 +734,16 @@ public sealed partial class VillagerSystem
         int home = HomeOf(slot);
         if (home < 0)
         {
-            return false;
+            int shelter = FindShelter(slot, cell);
+            int shelterAccess = shelter < 0 ? -1 : _buildings.AccessCell(shelter, cell);
+            if (shelterAccess < 0)
+            {
+                return false;
+            }
+
+            Store.Enqueue(slot, ActionType.MoveTo, shelterAccess, 0);
+            Store.Enqueue(slot, ActionType.WarmUp, shelter, _buildings.Slots.IdOf(shelter).Generation);
+            return true;
         }
 
         if (!CanWarmUpAtHome(slot))
@@ -719,7 +769,7 @@ public sealed partial class VillagerSystem
         int home = HomeOf(slot);
         if (home < 0)
         {
-            return false;
+            return FindShelter(slot, cell) >= 0;
         }
 
         if (CanWarmUpAtHome(slot))

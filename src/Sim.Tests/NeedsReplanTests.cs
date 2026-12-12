@@ -171,4 +171,65 @@ public class NeedsReplanTests
 
         AssertGetsOnWithIt(simulation, villager, temperatureC: 20f);
     }
+
+    /// <summary>F-029: a small child on the walk home to the fire was stopped for a nearer meal and sent home again, every tick.</summary>
+    [Fact]
+    public void NearlyStarvedSmallChildOnTheWayToTheFireStopsAtACloserBarn()
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        Cart(simulation, 12, 14, berries: 100);
+        int house = House(simulation, 55, 55, berries: 50, firewood: 20);
+        int child = simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(10, 10), 0, -1, Sex.Male, 3).Slot;
+        Settle(simulation, child, house, 10, 10);
+        VillagerStore store = simulation.Villagers.Store;
+        store.Fullness[child] = Needs.StarvingAt - 1;
+        store.Warmth[child] = Needs.ColdAt - 100;
+        store.Enqueue(child, ActionType.MoveTo, simulation.Grid.Index(54, 55), 0);
+        store.Enqueue(child, ActionType.WarmUp, house, simulation.Buildings.Slots.IdOf(house).Generation);
+
+        int replans = Replans(simulation, child);
+
+        Assert.True(replans <= 3, $"the plan was made again {replans} times");
+        Assert.True(store.Fullness[child] > Needs.StarvingAt, $"fullness {store.Fullness[child]}");
+    }
+
+    /// <summary>F-027: with no house of their own, people stood still in the cold until they died, firewood in every store.</summary>
+    [Theory]
+    [InlineData(28)]
+    [InlineData(3)]
+    public void WithoutAHouseAVillagerWarmsUpByAnotherFamilysFire(int age)
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        House(simulation, 40, 40, berries: 50, firewood: 20);
+        int villager = simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(10, 10), 0, -1, Sex.Male, age).Slot;
+        VillagerStore store = simulation.Villagers.Store;
+        store.Home[villager] = -1;
+        store.Coat[villager] = -1;
+        store.Warmth[villager] = Needs.ColdAt - 100;
+        int start = store.Warmth[villager];
+
+        int mostWarmth = 0;
+        long first = simulation.Clock.Tick;
+        for (int i = 1; i <= 3000; i++)
+        {
+            simulation.Villagers.Tick(first + i, false, FreezingDayC);
+            mostWarmth = Math.Max(mostWarmth, store.Warmth[villager]);
+        }
+
+        Assert.True(store.Slots.IsAlive(villager));
+        Assert.True(mostWarmth > start, $"warmth never rose above {start} (most {mostWarmth})");
+    }
+
+    [Fact]
+    public void WithoutAHouseAndWithoutAnyFireAVillagerStillDoesNotReplanEveryTick()
+    {
+        Simulation simulation = Scenario.Flat(pantry: false);
+        House(simulation, 40, 40, berries: 50);
+        int villager = Scenario.Villager(simulation, 10, 10);
+        VillagerStore store = simulation.Villagers.Store;
+        store.Home[villager] = -1;
+        store.Warmth[villager] = Needs.ColdAt - 100;
+
+        Assert.True(Replans(simulation, villager) <= 3);
+    }
 }
