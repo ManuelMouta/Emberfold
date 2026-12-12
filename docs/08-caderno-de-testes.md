@@ -1,6 +1,6 @@
 # 08 — Caderno de testes
 
-Campanha de testes à versão 1.0.0 (commit `93df28b`). O objetivo é descobrir, medir e documentar; não se corrige nada. Os resultados e os achados estão em [09-resultados-testes.md](09-resultados-testes.md).
+Campanha de testes à versão 1.0.0 (commit `c883963`). O objetivo é descobrir, medir e documentar; não se corrige nada. Os resultados e os achados estão em [09-resultados-testes.md](09-resultados-testes.md).
 
 ## 0. Como correr
 

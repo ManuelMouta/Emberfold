@@ -1,6 +1,6 @@
 # 09 — Resultados da campanha de testes
 
-Versão testada: 1.0.0 (commit `93df28b`). Máquina: Apple M4, 10 núcleos. Datas: as corridas foram feitas numa só sessão (data do sistema: 7 de dezembro de 2026). `src/Sim`, `src/Game` e os dados **não foram alterados**. Os casos estão em [08-caderno-de-testes.md](08-caderno-de-testes.md).
+Versão testada: 1.0.0 (commit `c883963`). Máquina: Apple M4, 10 núcleos. Datas: as corridas foram feitas numa só sessão (data do sistema: 7 de dezembro de 2026). `src/Sim`, `src/Game` e os dados **não foram alterados**. Os casos estão em [08-caderno-de-testes.md](08-caderno-de-testes.md).
 
 ## 1. Resumo
 
