@@ -12,6 +12,12 @@ TestResults/
 # macOS
 .DS_Store
 
+# Local AI assistant state
+.claude/
+
+# Local secrets
+.env
+
 # Editors
 .vs/
 .vscode/

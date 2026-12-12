@@ -1,6 +1,6 @@
 # Emberfold — Documentação
 
-Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e para uso pessoal.
+Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS. Projeto aberto a contribuições (ver [CONTRIBUTING](../CONTRIBUTING.md)).
 
 | Documento | Conteúdo | Estado |
 |---|---|---|
@@ -11,14 +11,14 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), só para macOS e par
 | [05 — Arquitetura e decisões técnicas](05-arquitetura.md) | Como o código está organizado, as decisões D1 a D21, orçamentos de desempenho medidos e regras de trabalho | Em vigor |
 | [06 — Plano detalhado](06-plano.md) | Todas as fases, tarefa a tarefa, com verificação: MVP (fases 1 a 7) e versões seguintes (8 a 14) | Em vigor |
 | [07 — Notas da versão](07-notas-da-versao.md) | O que o MVP tem, equilíbrio, desempenho e limitações | Em vigor |
-| [fontes/shiningrock-blog](fontes/shiningrock-blog/) | Arquivo em texto dos 142 posts do devlog da Shining Rock (2011–2022) | Referência |
+| [Devlog da Shining Rock](https://shiningrocksoftware.com/) | Fonte de referência; a cópia local dos posts não é distribuída (direitos de autor) | Referência |
 
 ## Decisões tomadas (Fase 0)
 
 - Versão melhorada do Banished. As melhorias ainda estão em discussão.
 - Mesmo estilo visual (3D, câmara fixa a olhar para baixo), melhorado onde possível.
 - Arte gerada com base no estilo do original.
-- Só macOS, uso pessoal.
+- Só macOS. Começou como projeto de uso pessoal e passou a ser aberto (licença MIT).
 - MVP: uma aldeia que cresce sozinha ao longo de 5 anos.
 - Tecnologia: **Godot 4.7 + C#** (confirmada).
 - Mapa de 512×512; dificuldade Easy, Medium ou Hard escolhida no início.

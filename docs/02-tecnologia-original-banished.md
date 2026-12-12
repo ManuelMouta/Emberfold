@@ -476,4 +476,4 @@
   - o nome do sistema de controlo de versões.
 - Não está confirmado se a versão Windows passou para Ogg Vorbis em 2016–2017.
 - Não abri a página de compatibilidade da CodeWeavers; a classificação vem de um resumo de pesquisa.
-- O arquivo do blog (os 142 posts em texto, o índice e o JSON original da API) está em `docs/fontes/shiningrock-blog/`.
+- O arquivo do blog (os 142 posts em texto, o índice e o JSON original da API) existe apenas em cópia local (`docs/fontes/`), fora do Git por direitos de autor; não é distribuído.
