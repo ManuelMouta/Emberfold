@@ -1,7 +1,7 @@
 # Emberfold
 
 City builder de sobrevivência inspirado no Banished, só para macOS (Apple Silicon). Código aberto (MIT).
-Godot 4.7.2 (.NET) + C# (`net10.0`). A documentação está em português de Portugal; o código em inglês.
+Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 ## Ler primeiro
 

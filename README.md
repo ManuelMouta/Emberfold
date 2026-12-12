@@ -92,7 +92,7 @@ The app is signed ad hoc and not notarised, so it is meant to be built and used 
 | Action | Keys |
 |---|---|
 | Move the camera | `W` `A` `S` `D` or arrows |
-| Rotate / zoom | `Q` `E` / mouse wheel, `+` `-` |
+| Rotate / zoom | `Q` `E` / mouse wheel, `=` `-` |
 | Pause / speed | `Space` / `1` `2` `3` |
 | Gather / cancel gathering | `R` / `X` |
 | Stockpile / house / road | `P` / `H` / `N` |
