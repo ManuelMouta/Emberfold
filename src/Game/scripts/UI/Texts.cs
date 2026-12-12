@@ -31,7 +31,7 @@ public static partial class Texts
 
     public static string NoFood => Lang.T("alert.noFood");
 
-    public static string Homeless => Lang.T("alert.homeless");
+    public static string Homeless(int count) => Lang.F("alert.homeless", count);
 
     // --- Help (task 7.5) ----------------------------------------------------------------------
 

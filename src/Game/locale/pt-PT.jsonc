@@ -76,7 +76,7 @@
   "hud.food": "Comida {0}   ·   {1}",
   "alert.noFirewood": "Há casas sem lenha e está frio!",
   "alert.noFood": "Acabou a comida nos armazéns!",
-  "alert.homeless": "Há famílias sem casa.",
+  "alert.homeless": "{0} pessoas sem casa vão passar frio. Constrói mais casas.",
   "overlay.fertility": "Sobreposição: fertilidade do solo (O para mudar)",
   "overlay.walkability": "Sobreposição: facilidade de passagem (O para mudar)",
   "overlay.happiness": "Sobreposição: felicidade de cada casa, de vermelho (infelizes) a verde; anel roxo: há doentes (O para mudar)",

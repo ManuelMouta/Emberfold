@@ -76,7 +76,7 @@
   "hud.food": "Food {0}   ·   {1}",
   "alert.noFirewood": "Some houses have no firewood, and it is cold!",
   "alert.noFood": "The storehouses have run out of food!",
-  "alert.homeless": "Some families have no house.",
+  "alert.homeless": "{0} people have no house and will go cold. Build more houses.",
   "overlay.fertility": "Overlay: soil fertility (O to change)",
   "overlay.walkability": "Overlay: ease of walking (O to change)",
   "overlay.happiness": "Overlay: happiness of each house, from red (unhappy) to green; purple ring: someone is ill (O to change)",
