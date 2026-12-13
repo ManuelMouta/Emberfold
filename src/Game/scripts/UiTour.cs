@@ -835,7 +835,12 @@ public partial class UiTour : Node
         Expect(session.NeedIcons.Shown >= 2, $"icons show over what stands still ({session.NeedIcons.Shown})");
         await Shot("parados");
 
-        foreach ((int building, string name) in new[] { (off, "painel-desligado"), (paused, "painel-pausa"), (smithy, "painel-sem-gente") })
+        foreach ((int building, string name, Sim.Villagers.StopReason expected) in new[]
+        {
+            (off, "painel-desligado", Sim.Villagers.StopReason.TurnedOff),
+            (paused, "painel-pausa", Sim.Villagers.StopReason.Paused),
+            (smithy, "painel-sem-materiais", Sim.Villagers.StopReason.NoInputs),
+        })
         {
             (int bx, int by, int width, int height) = sim.Buildings.RectOf(building);
             session.Camera.JumpTo(bx + (width / 2f), by + (height / 2f) + 3, 34f, 0f);
@@ -846,7 +851,7 @@ public partial class UiTour : Node
             Expect(session.Interaction.HasBuildingSelected, $"the building is selected ({name})");
             Sim.Villagers.BuildingStop stop = sim.Villagers.StopOf(building, sim.Villagers.WorkersAt(building));
             GD.Print($"TOUR|standstill|{name}|{stop.Reason}");
-            Expect(stop.NeedsAttention, $"the building stands still ({name})");
+            Expect(stop.Reason == expected, $"the building stands still for the expected reason ({name}: {stop.Reason})");
             await Shot(name);
             session.Interaction.ClearSelection();
             await Frames(5);

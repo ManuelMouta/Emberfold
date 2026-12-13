@@ -1,6 +1,7 @@
 using Emberfold.Sim.Buildings;
 using Emberfold.Sim.Data;
 using Emberfold.Sim.Navigation;
+using Emberfold.Sim.Villagers;
 using Emberfold.Sim.World;
 
 namespace Emberfold.Sim;
@@ -871,6 +872,30 @@ public static class DevScenarios
                     }
                 }
             }
+        }
+
+        // Someone has to be at the smithy, or it would be short of people rather than of iron:
+        // a builder or a free labourer if there is one, else whoever is first.
+        VillagerStore store = simulation.Villagers.Store;
+        int smith = -1;
+        for (int v = 0; v < store.Slots.HighWater; v++)
+        {
+            if (store.Slots.IsAlive(v) && simulation.Villagers.IsWorkingAdult(v)
+                && (smith < 0 || store.Profession[v] is Profession.Builder or Profession.Laborer))
+            {
+                smith = v;
+                if (store.Profession[v] is Profession.Builder or Profession.Laborer)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (smith >= 0)
+        {
+            store.Profession[smith] = Profession.Blacksmith;
+            store.Workplace[smith] = smithy;
+            store.WorkplaceGeneration[smith] = simulation.Buildings.Slots.IdOf(smithy).Generation;
         }
 
         simulation.Tick();

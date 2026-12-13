@@ -114,10 +114,11 @@ public static class StatusIconAtlas
         Box(image, StatusIcon.Sick, 27, 18, 37, 46);
         Box(image, StatusIcon.Sick, 18, 27, 46, 37);
 
-        // Working without a tool: a hammer.
+        // Working without a tool: a hammer, tilted so it does not read as a letter.
         Disc(image, StatusIcon.NoTool, brown);
-        Box(image, StatusIcon.NoTool, 20, 18, 44, 28);
-        Line(image, StatusIcon.NoTool, 32, 28, 32, 47, 6);
+        Line(image, StatusIcon.NoTool, 21, 45, 35, 31, 5);  // handle
+        Line(image, StatusIcon.NoTool, 30, 19, 45, 34, 9);  // head, across the handle
+        Line(image, StatusIcon.NoTool, 30, 19, 23, 21, 3);  // claw
 
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);

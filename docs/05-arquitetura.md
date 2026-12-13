@@ -920,7 +920,8 @@ Também: o Escape fecha a janela de comércio.
 - **Avisos** (uma vez por mês): edifícios sem ninguém e sem trabalhadores livres; pilhas ou celeiros sem lugar para mais uma carga (100 de peso).
 - **Limite conhecido:** um local de trabalho acabado de construir mostra "?" até à manhã seguinte, quando se atribuem as pessoas.
 - **Desempenho** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS e chamadas de desenho iguais (83, 87, 80 e 68 FPS); tick médio com 300 aldeões no `Sim.Bench` 58 a 59 → 59 a 61 µs.
-- **Efeito no equilíbrio** (240 aldeias de 8 anos, jogadores perito e médio, três níveis, com e sem celeiro): população final 17 281 → 17 353, colapsos 13 → 14. A aldeia que muda de sorte (Difícil, perito, semente 109) só diverge porque o ervanário deixa de ficar preso com ervas quando o celeiro enche.
+- **Efeito no equilíbrio** (240 aldeias de 8 anos, jogadores perito e médio, três níveis, com e sem celeiro), antes → depois: população final 17 281 → 17 353; colapsos 13 → 14; mortes de fome 673 → 711; mortes de frio 52 → 62. Duas aldeias de Difícil explicam quase toda a diferença (perito, sementes 109 e 106). Nas duas, a regra nova só atuou nas ervas: com o celeiro cheio, o ervanário deixa de ficar preso com elas e passa a fazer outro trabalho, e a partir daí a aldeia segue outro caminho. O colapso da 109 (fome ao mês 86) e o frio da 106 (lenha a zero) vêm depois, pelas crises já conhecidas; não são efeito direto da regra.
+- **Tamanho dos ícones:** "Normal" é cerca de 14% maior do que os ícones de fome e frio anteriores. **Decisão nossa, para o utilizador confirmar.**
 
 ## 4. Orçamentos de desempenho
 
