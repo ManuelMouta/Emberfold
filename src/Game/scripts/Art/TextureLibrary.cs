@@ -10,7 +10,8 @@ public enum Surface
     Planks = 1,
     Logs = 2,
     Thatch = 3,
-    Shingles = 4,
+    /// <summary>Clay roof tiles in light neutral tones: the building's roof colour tints them.</summary>
+    Tiles = 4,
     Stone = 5,
     Plaster = 6,
     Timber = 7,
@@ -129,7 +130,7 @@ public static class TextureLibrary
                     Surface.Planks => Planks(u, v),
                     Surface.Logs => Logs(u, v),
                     Surface.Thatch => Thatch(u, v),
-                    Surface.Shingles => Shingles(u, v),
+                    Surface.Tiles => Tiles(u, v),
                     Surface.Stone => Stone(u, v),
                     Surface.Plaster => Plaster(u, v),
                     Surface.Timber => Timber(u, v),
@@ -150,9 +151,13 @@ public static class TextureLibrary
 
         return surface switch
         {
+            // Building surfaces keep a soft relief: clean shapes read better
+            // from the game's distance than fine grime.
             Surface.Plain => 0.6f,
-            Surface.Plaster or Surface.Canvas => 1.2f,
-            Surface.Stone or Surface.Logs or Surface.Shingles or Surface.Rock => 3.2f,
+            Surface.Plaster or Surface.Canvas => 0.7f,
+            Surface.Rock => 3.2f,
+            Surface.Stone or Surface.Logs or Surface.Tiles => 2.4f,
+            Surface.Planks or Surface.Timber or Surface.Thatch => 1.8f,
             _ => 2.4f,
         };
     }
@@ -166,23 +171,23 @@ public static class TextureLibrary
         return (Grey(0.92f + (n * 0.08f)), n);
     }
 
-    /// <summary>Vertical boards with grain, gaps and the odd knot.</summary>
+    /// <summary>Vertical boards of honey-coloured wood, with soft grain and narrow joints.</summary>
     private static (Color, float) Planks(float u, float v)
     {
         const int Boards = 6;
         float bu = u * Boards;
         int board = (int)bu;
         float across = bu - board;
-        float shade = 0.82f + (Hash(board, 7, 11) * 0.3f);
+        float shade = 0.92f + (Hash(board, 7, 11) * 0.12f);
         float grain = Fbm(u * 1f + (board * 0.37f), v, 64, 3, 2, stretchY: 0.06f);
         float streak = Fbm(u, v, 32, 2, 3, stretchY: 0.12f);
-        float gap = Smooth(0.0f, 0.06f, across) * Smooth(0.0f, 0.06f, 1f - across);
+        float gap = Smooth(0.0f, 0.05f, across) * Smooth(0.0f, 0.05f, 1f - across);
         float knot = Knot(u, v, board);
-        var wood = new Color(0.50f, 0.36f, 0.23f);
-        var dark = new Color(0.30f, 0.21f, 0.13f);
-        Color c = Mix(dark, wood, 0.35f + (grain * 0.5f) + (streak * 0.25f)) * shade;
-        c = Mix(c, dark * 0.7f, knot);
-        c = Mix(new Color(0.08f, 0.06f, 0.04f), c, gap);
+        var wood = new Color(0.80f, 0.60f, 0.38f);
+        var dark = new Color(0.64f, 0.45f, 0.27f);
+        Color c = Mix(dark, wood, 0.4f + (grain * 0.4f) + (streak * 0.2f)) * shade;
+        c = Mix(c, dark * 0.85f, knot * 0.6f);
+        c = Mix(new Color(0.36f, 0.25f, 0.15f), c, gap);
         return (c, (gap * 0.8f) + (grain * 0.2f) - (knot * 0.2f));
     }
 
@@ -200,7 +205,7 @@ public static class TextureLibrary
         return Smooth(0.12f, 0.03f, MathF.Sqrt((du * du) + (dv * dv)));
     }
 
-    /// <summary>Horizontal round logs with chinking between them.</summary>
+    /// <summary>Horizontal round logs, honey-coloured, with light chinking between them.</summary>
     private static (Color, float) Logs(float u, float v)
     {
         const int Rows = 4;
@@ -209,91 +214,99 @@ public static class TextureLibrary
         float across = lv - row;
         float round = MathF.Sqrt(MathF.Max(0f, 1f - MathF.Pow((across * 2f) - 1f, 2f)));
         float grain = Fbm(u, v + (row * 0.13f), 64, 3, 4, stretchX: 0.05f);
-        float shade = 0.85f + (Hash(row, 4, 12) * 0.25f);
-        var wood = new Color(0.47f, 0.34f, 0.22f);
-        var dark = new Color(0.27f, 0.19f, 0.12f);
-        Color c = Mix(dark, wood, 0.3f + (grain * 0.7f)) * shade * (0.55f + (round * 0.5f));
-        float crack = Smooth(0.62f, 0.7f, Fbm(u, v, 48, 2, 5, stretchX: 0.04f));
-        c = Mix(c, dark * 0.6f, crack * 0.5f);
+        float shade = 0.92f + (Hash(row, 4, 12) * 0.12f);
+        var wood = new Color(0.80f, 0.58f, 0.35f);
+        var dark = new Color(0.62f, 0.43f, 0.25f);
+        Color c = Mix(dark, wood, 0.35f + (grain * 0.5f)) * shade * (0.72f + (round * 0.32f));
+        c = Mix(new Color(0.86f, 0.80f, 0.68f), c, Smooth(0.0f, 0.12f, round));
         return (c, (round * 0.9f) + (grain * 0.1f));
     }
 
-    /// <summary>Bundled straw in overlapping courses.</summary>
+    /// <summary>Golden straw, trimmed into neat, even courses.</summary>
     private static (Color, float) Thatch(float u, float v)
     {
         const int Courses = 4;
-        float cv = (v * Courses) + (Fbm(u, 0.5f, 12, 2, 40) * 0.35f);
+        float cv = (v * Courses) + (Fbm(u, 0.5f, 12, 2, 40) * 0.12f);
         int course = (int)cv;
         float down = cv - course;
         float strand = Fbm(u + (course * 0.31f), v, 128, 2, 6, stretchY: 0.03f);
         float clump = Fbm(u, v, 16, 2, 7, stretchY: 0.25f);
-        float edge = Smooth(0.0f, 0.18f, down);
-        // Weathered straw: grey-brown, with darker damp patches.
-        var straw = new Color(0.50f, 0.42f, 0.27f);
-        var shadow = new Color(0.22f, 0.17f, 0.10f);
-        float damp = Fbm(u, v, 5, 3, 41);
-        Color c = Mix(shadow, straw, 0.15f + (strand * 0.6f) + (clump * 0.3f));
-        c = Mix(c, new Color(0.30f, 0.27f, 0.21f), Smooth(0.45f, 0.8f, damp) * 0.55f);
-        c = Mix(shadow * 0.6f, c, 0.35f + (edge * 0.65f));
-        return (c, (strand * 0.5f) + (edge * 0.5f));
+        float edge = Smooth(0.0f, 0.22f, down);
+        var straw = new Color(0.92f, 0.70f, 0.34f);
+        var shadow = new Color(0.56f, 0.38f, 0.16f);
+        Color c = Mix(shadow, straw, 0.3f + (strand * 0.55f) + (clump * 0.2f));
+        c = Mix(shadow * 0.85f, c, 0.55f + (edge * 0.45f));
+        return (c, (strand * 0.4f) + (edge * 0.6f));
     }
 
-    /// <summary>Split wooden shingles in staggered rows, weathered grey-brown.</summary>
-    private static (Color, float) Shingles(float u, float v)
+    /// <summary>
+    /// Clay pantiles in staggered rows: rounded across each tile, with a soft
+    /// shadow under every row. Light and nearly neutral, so that the roof
+    /// colour of each building (the vertex tint) gives the final colour.
+    /// </summary>
+    private static (Color, float) Tiles(float u, float v)
     {
-        const int Rows = 5;
-        const int PerRow = 6;
+        const int Rows = 4;
+        const int PerRow = 5;
         float rv = v * Rows;
         int row = (int)rv;
         float down = rv - row;
-        float su = (u * PerRow) + (row % 2 * 0.5f) + (Hash(row, 2, 13) * 0.3f);
-        int shingle = (int)MathF.Floor(su);
-        float across = su - shingle;
-        int id = ((shingle % PerRow) + PerRow) % PerRow;
-        float tone = Hash(id, row, 14);
-        float grain = Fbm(u, v, 64, 2, 8, stretchY: 0.08f);
-        float side = Smooth(0.0f, 0.07f, across) * Smooth(0.0f, 0.07f, 1f - across);
-        float lip = Smooth(0.0f, 0.16f, down);
-        var wood = Mix(new Color(0.30f, 0.23f, 0.17f), new Color(0.42f, 0.30f, 0.20f), tone);
-        var grey = new Color(0.36f, 0.34f, 0.31f);
-        Color c = Mix(wood, grey, Hash(id, row, 15) * 0.75f) * (0.7f + (grain * 0.4f));
-        c = Mix(new Color(0.10f, 0.08f, 0.06f), c, (0.35f + (lip * 0.65f)) * (0.4f + (side * 0.6f)));
-        return (c, (lip * 0.6f) + (side * 0.3f) + ((1f - down) * 0.25f) + (grain * 0.1f));
+        float su = (u * PerRow) + (row % 2 * 0.5f);
+        int tile = (int)MathF.Floor(su);
+        float across = su - tile;
+        int id = ((tile % PerRow) + PerRow) % PerRow;
+        float barrel = MathF.Sin(across * MathF.PI);
+        float lip = Smooth(0.0f, 0.2f, down);
+        float tone = 0.92f + (Hash(id, row, 14) * 0.1f);
+        float fine = Fbm(u, v, 64, 2, 8);
+        Color c = new Color(0.94f, 0.92f, 0.90f) * tone * (0.8f + (barrel * 0.2f)) * (0.97f + (fine * 0.04f));
+        c = Mix(c * 0.62f, c, 0.3f + (lip * 0.7f));
+        return (c, (barrel * 0.55f) + (lip * 0.45f));
     }
 
-    /// <summary>Rubble masonry: irregular stones in mortar.</summary>
+    /// <summary>Dressed stone in even courses: pale, warm blocks with bevelled edges.</summary>
     private static (Color, float) Stone(float u, float v)
     {
-        (float f1, float f2, int id) = Voronoi(u, v, 5, 21);
-        float mortar = Smooth(0.02f, 0.09f, f2 - f1);
-        float tone = Hash(id, 3, 22);
+        const int Rows = 5;
+        const int PerRow = 3;
+        float rv = v * Rows;
+        int row = (int)rv;
+        float down = rv - row;
+        float su = (u * PerRow) + (row % 2 * 0.5f);
+        int block = (int)MathF.Floor(su);
+        float across = su - block;
+        int id = ((block % PerRow) + PerRow) % PerRow;
+
+        // Distance to the block's edge, in tile units, for the joint and the bevel.
+        float edge = MathF.Min(MathF.Min(across, 1f - across) / PerRow, MathF.Min(down, 1f - down) / Rows);
+        float joint = Smooth(0.004f, 0.012f, edge);
+        float bevel = Smooth(0.004f, 0.03f, edge);
+        float tone = Hash(id, row, 22);
         float speck = Fbm(u, v, 64, 3, 9);
-        var stone = Mix(new Color(0.46f, 0.45f, 0.43f), new Color(0.60f, 0.57f, 0.51f), tone);
-        Color c = stone * (0.8f + (speck * 0.3f));
-        c = Mix(new Color(0.33f, 0.31f, 0.28f), c, mortar);
-        return (c, (mortar * 0.8f) + (speck * 0.2f * mortar));
+        Color stone = Mix(new Color(0.80f, 0.76f, 0.68f), new Color(0.91f, 0.86f, 0.76f), tone) * (0.94f + (speck * 0.08f));
+        stone *= 0.9f + (bevel * 0.1f);
+        Color c = Mix(new Color(0.60f, 0.56f, 0.50f), stone, joint);
+        return (c, (joint * 0.5f) + (bevel * 0.45f) + (speck * 0.05f));
     }
 
-    /// <summary>Lime plaster over wattle: off-white, uneven, a little stained.</summary>
+    /// <summary>Fresh limewash: clean and nearly white, with just a little unevenness.</summary>
     private static (Color, float) Plaster(float u, float v)
     {
         float blotch = Fbm(u, v, 6, 3, 10);
         float fine = Fbm(u, v, 64, 2, 11);
-        float stain = Fbm(u, v, 4, 2, 12, stretchY: 0.5f);
-        var lime = new Color(0.80f, 0.75f, 0.64f);
-        Color c = lime * (0.82f + (blotch * 0.2f) + (fine * 0.06f));
-        c = Mix(c, new Color(0.55f, 0.48f, 0.38f), Smooth(0.55f, 0.9f, stain) * 0.35f);
+        var lime = new Color(0.96f, 0.94f, 0.89f);
+        Color c = lime * (0.95f + (blotch * 0.04f) + (fine * 0.02f));
         return (c, (blotch * 0.6f) + (fine * 0.4f));
     }
 
-    /// <summary>Dark hewn beams.</summary>
+    /// <summary>Hewn beams in a warm mid brown.</summary>
     private static (Color, float) Timber(float u, float v)
     {
         float grain = Fbm(u, v, 64, 3, 13, stretchY: 0.05f);
         float streak = Fbm(u, v, 16, 2, 14, stretchY: 0.1f);
-        var wood = new Color(0.33f, 0.23f, 0.15f);
-        var dark = new Color(0.17f, 0.12f, 0.08f);
-        return (Mix(dark, wood, 0.25f + (grain * 0.55f) + (streak * 0.3f)), grain);
+        var wood = new Color(0.58f, 0.40f, 0.25f);
+        var dark = new Color(0.42f, 0.28f, 0.17f);
+        return (Mix(dark, wood, 0.35f + (grain * 0.45f) + (streak * 0.2f)), grain);
     }
 
     private static (Color, float) Canvas(float u, float v)

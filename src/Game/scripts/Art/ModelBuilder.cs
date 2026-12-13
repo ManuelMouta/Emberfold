@@ -35,7 +35,12 @@ public sealed class ModelBuilder
     /// <summary>A number written to UV2.y for the next pieces (shaders use it to animate limbs).</summary>
     public float Tag { get; set; }
 
+    /// <summary>Colour of roof tiles given no tint of their own: each building sets its roof colour once.</summary>
+    public Color RoofColour { get; set; } = White;
+
     public int TriangleCount => _vertices.Count / 3;
+
+    private Color DefaultTint(Surface surface) => surface == Surface.Tiles ? RoofColour : White;
 
     /// <summary>Runs <paramref name="build"/> with a transform applied on top of the current one.</summary>
     public void At(Transform3D local, Action build)
@@ -81,7 +86,7 @@ public sealed class ModelBuilder
         normal = normal.Normalized();
         (Vector3 u, Vector3 v) = FaceAxes(normal);
         float w = normal.Cross(u).Dot(v) > 0f ? 1f : -1f;
-        Color color = tint ?? White;
+        Color color = tint ?? DefaultTint(surface);
         color.A = Part;
         float scale = Scale * Density(surface);
         Add(a, normal, u, w, color, new Vector2(a.Dot(u), -a.Dot(v)) * scale, surface);
@@ -92,7 +97,7 @@ public sealed class ModelBuilder
     /// <summary>How finely each surface repeats, so shingles, stones and logs come out the right size.</summary>
     private static float Density(Surface surface) => surface switch
     {
-        Surface.Shingles => 1.8f,
+        Surface.Tiles => 1.8f,
         Surface.Stone => 1.7f,
         Surface.Logs => 1.7f,
         Surface.Planks => 1.35f,
@@ -192,7 +197,7 @@ public sealed class ModelBuilder
         Vector3 other = axis.Cross(side).Normalized();
         float length = (to - from).Length();
         float around = Mathf.Tau * Math.Max(radiusFrom, radiusTo);
-        Color color = tint ?? White;
+        Color color = tint ?? DefaultTint(surface);
         color.A = Part;
         for (int i = 0; i < sides; i++)
         {
@@ -227,7 +232,7 @@ public sealed class ModelBuilder
     /// </summary>
     public void Blob(Vector3 centre, Vector3 radii, int rings, int segments, Surface surface, Color? tint = null, uint seed = 1, float jitter = 0f)
     {
-        Color color = tint ?? White;
+        Color color = tint ?? DefaultTint(surface);
         color.A = Part;
         var points = new Vector3[rings + 1, segments];
         for (int ring = 0; ring <= rings; ring++)
@@ -286,7 +291,7 @@ public sealed class ModelBuilder
     /// </summary>
     public void Card(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Surface surface, Color? tint = null, Vector3? normal = null)
     {
-        Color color = tint ?? White;
+        Color color = tint ?? DefaultTint(surface);
         color.A = Part;
         Vector3 ta = Transform * a, tb = Transform * b, tc = Transform * c, td = Transform * d;
         Vector3 n = normal is { } given ? (Transform.Basis * given).Normalized() : (tb - ta).Cross(td - ta).Normalized();
