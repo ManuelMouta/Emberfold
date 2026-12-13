@@ -776,14 +776,6 @@ public sealed partial class VillagerSystem
                 continue;
             }
 
-            // Task 24.1: no gathering what nothing would take. Clearing a site goes on
-            // regardless, or the first stockpile's own ground could never be cleared.
-            if (_tasks.PriorityOf(task) < ConstructionSystem.ClearingPriority
-                && !HasDestination(_data.Feature((FeatureKind)_grid.Feature[taskCell])!.ResourceIndex, tick))
-            {
-                continue;
-            }
-
             int distance = CoarseGraph.Octile(x, y, taskCell % _grid.Width, taskCell / _grid.Width);
             long ageDays = (tick - _tasks.CreatedTick(task)) / ticksPerDay;
             long radius = _config.TaskSearchRadius + (ageDays * _config.TaskRadiusGrowthPerDay);
@@ -796,6 +788,14 @@ public sealed partial class VillagerSystem
                 && CoarseGraph.Octile(anchor % _grid.Width, anchor / _grid.Width, taskCell % _grid.Width, taskCell / _grid.Width) > range)
             {
                 continue; // too far from home for a child
+            }
+
+            // Task 24.1: no gathering what nothing would take. Clearing a site goes on
+            // regardless, or the first stockpile's own ground could never be cleared.
+            if (_tasks.PriorityOf(task) < ConstructionSystem.ClearingPriority
+                && !HasDestination(_data.Feature((FeatureKind)_grid.Feature[taskCell])!.ResourceIndex, tick))
+            {
+                continue;
             }
 
             InsertCandidate(ref candidates, task, distance);
