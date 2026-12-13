@@ -216,7 +216,7 @@ Emberfold/
 
 Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de modelos: tudo é gerado no arranque, em `src/Game/scripts/Art/`.
 
-- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno.
+- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno. A paleta, a telha (agora de barro), a pedra e a luz mudaram na D68.
 - `ModelBuilder`: constrói malhas com UV em unidades do mundo; UV2.x é a camada da textura, UV2.y a marca de animação e o alfa da cor a "parte" (folha caduca, perene, sólido).
 - `BuildingModels`, `NatureModels`, `PeopleModels` (veados e cargas), `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
 - Shaders: `model` (edifícios, adereços, veados, searas; neve; `reveal_height` por instância para a obra), `features` (árvores e pedras), `villager`, `terrain` (relva, terra batida dos pátios e estradas, solo lavrado dos campos pelo canal A = 128 do `MapDataTexture`, neve).
@@ -911,6 +911,102 @@ Também: o Escape fecha a janela de comércio.
 - **Letras:** Segoe UI e Georgia onde as do macOS não existem.
 - **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
 
+### D66 — Dizer o que está parado, e ninguém preso com carga (Fase 24)
+
+- **Pedido do utilizador** (doc 11): saber no mapa o que não está a trabalhar, como no original.
+- **Carga sem destino (P1).** Só se recolhe o que algum armazém ou obra aceite (`HasDestination`, uma pergunta por recurso e por tick): vale para a recolha marcada, as bagas, o abate do florestador e as ervas. Limpar o terreno de uma obra é a exceção, senão o chão da primeira pilha nunca se limpava. Quem mesmo assim fica sem onde pôr o que leva larga-o (`SetDownLoad`): no próprio local de trabalho, se couber; senão perde-se, como quando alguém morre. **Confirmado pelo utilizador** (13 de dezembro de 2026). Sem estado novo nem mudança da gravação (versão 37).
+- **Porque está parado** (`VillagerSystem.StopOf`): consulta só de leitura, com o motivo mais básico primeiro. Não planeia, não tira números aleatórios nem enche caches das regras; um teste compara o hash de um jogo perguntado com o de outro igual.
+- **Ícones** (`NeedIconView`, `StatusIconAtlas`): por cima de obras e locais de trabalho quando há algo que o jogador pode resolver; neve, falta de arbustos ou de veados explicam-se só no painel. Nas pessoas, um só ícone: fome, frio, doença, falta de ferramenta (só quando não há nenhuma em armazém). Tamanho ou esconder nas opções (`GameSettings`, não vai na gravação).
+- **Avisos** (uma vez por mês): edifícios sem ninguém e sem trabalhadores livres; pilhas ou celeiros sem lugar para mais uma carga (100 de peso).
+- **Limite conhecido:** um local de trabalho acabado de construir mostra "?" até à manhã seguinte, quando se atribuem as pessoas.
+- **Desempenho** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS e chamadas de desenho iguais (83, 87, 80 e 68 FPS); tick médio com 300 aldeões no `Sim.Bench` 58 a 59 → 59 a 61 µs.
+- **Efeito no equilíbrio** (240 aldeias de 8 anos, jogadores perito e médio, três níveis, com e sem celeiro), antes → depois: população final 17 281 → 17 353; colapsos 13 → 14; mortes de fome 673 → 711; mortes de frio 52 → 62. Duas aldeias de Difícil explicam quase toda a diferença (perito, sementes 109 e 106). Nas duas, a regra nova só atuou nas ervas: com o celeiro cheio, o ervanário deixa de ficar preso com elas e passa a fazer outro trabalho, e a partir daí a aldeia segue outro caminho. O colapso da 109 (fome ao mês 86) e o frio da 106 (lenha a zero) vêm depois, pelas crises já conhecidas; não são efeito direto da regra.
+- **Tamanho dos ícones:** "Normal" é cerca de 14% maior do que os ícones de fome e frio anteriores. **Decisão nossa, para o utilizador confirmar.**
+
+### D67 — Uma versão mais moderna e os pequenos gestos (Fase 25)
+
+- **Pedido do utilizador:** mudar os ícones e outros elementos visuais demasiado parecidos com o original, para uma versão mais moderna, e desenhar os pormenores que faltam ao trabalho (usar machado, picareta…).
+- **O que era cópia:** os ícones de estado. Eram círculos de cor com um sinal branco e o mesmo vocabulário do original: ponto de interrogação amarelo, stop, pausa, seta contra uma barra, círculo cortado, floco de neve, garfo e faca, martelo. Edifícios, árvores e terreno são do género (aldeia medieval de madeira e colmo) e não cópias: ficaram como estavam.
+- **Ícones (25.1, `StatusIconAtlas`).** Marcadores escuros, com um ponteiro para o que assinalam e um anel com a cor da urgência: vermelho para o que faz mal às pessoas, âmbar para o que o jogador deve ver, ardósia para o que o jogador escolheu. Os sinais são de traço:
+  - tigela a fumegar (fome), termómetro baixo (frio), micróbio (doença; a cruz vermelha é um emblema protegido);
+  - figura com um "+" (falta quem trabalhe), chave inglesa (sem ferramenta);
+  - símbolo de ligar (desligado), pausa, manómetro no máximo (limite);
+  - caixa tracejada (faltam materiais), caixote cheio até cima (sem lugar), picareta sobre o chão (jazigo esgotado).
+  - A pausa fica com as duas barras, por ser o sinal universal.
+  - São desenhados em SVG escrito no código (`Image.LoadSvgFromString`), a 128 px por ícone e com mipmaps: lisos a qualquer distância. Continua a não haver ficheiros de imagem (D20). O passeio de interface grava `out/tour-icones.png` (em relva e em neve, grandes e no tamanho de longe). O teste de textos no código passa a ignorar marcação SVG.
+- **Ferramentas nas mãos (25.2, `Art/ToolModels`, `WorkMotions.Read`).**
+  - Machado (lenhador, florestador, cortador de lenha), picareta (pedreira, mina, pedra e ferro), martelo (obras, ferreiro), gadanha (colheita), cana (pesca), arco (caça), cutelo (abate).
+  - No chão, ao lado de quem trabalha: cesto (recolha, ervas, fruta), saco de semente (sementeira), balde de leite (pastor).
+  - As ferramentas de ferro só aparecem a quem tem ferramenta; quem não tem trabalha de mãos vazias, como diz o ícone.
+  - O caçador vira-se para o veado e leva o arco quando vai atrás dele.
+  - Gestos novos: apontar o arco e trabalho de mãos (alfaiate, cervejeiro, que antes faziam o gesto do machado). Ervas, fruta e plantação de pomar passam a ter o gesto de apanhar (antes ficavam de pé, parados).
+  - Correção: o recolector a apanhar bagas e o florestador a cortar ou a plantar faziam o gesto do martelo, porque o tempo deles corre numa ação genérica de trabalho; agora apanham, cortam e plantam.
+  - Com o jogo em pausa, quem trabalha fica parado a meio do gesto, com a ferramenta na mão (antes ficavam todos de pé). O relógio dos gestos (`WorkRhythm.Now`) para na pausa e é o mesmo dos sons.
+  - No golpe saltam lascas de madeira (machado), pó de pedra (picareta) e faíscas (bigorna): `chips.gdshader`, um só desenho por trabalhador, escondido fora do golpe.
+  - **Técnica:** uma MultiMesh por ferramenta, com o shader e os dados de instância da pessoa, para o braço levar a ferramenta. Cada ferramenta é modelada na pose do golpe e levada para a pose de repouso desfazendo as rotações do ombro e da anca. Os braços passam a dobrar-se inteiros com o tronco (antes as mãos ficavam para trás). As ferramentas não fazem sombra.
+  - Fotografias para rever: `arte-golpe` e `arte-golpe-lado` (todos parados no fim do golpe, de frente e de lado).
+- **Marcação de recolha (25.3).** As árvores e pedras marcadas deixavam de se ver como árvores: ficavam pintadas de laranja liso. Agora guardam as cores sob um tom violeta leve, e o contorno brilha e respira, como um plano desenhado por cima. O violeta não aparece em nenhuma estação: nem o verde das folhas, nem o laranja do outono, nem o cinzento-azulado da neve e das agulhas no inverno (um primeiro tom azul-frio confundia-se com as coníferas nevadas). O anel de seleção e o resto da interface já seguiam a D41 e não mudaram.
+- **Limites conhecidos:** a gadanha vista de frente parece só o cabo no fim do varrimento (a lâmina fica de topo); os gestos continuam a rodar o braço inteiro, sem cotovelo; as lascas são pequenas e só se notam de perto.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS iguais (83, 87, 80, 68 e 68); mais 11 chamadas de desenho (uma por ferramenta e uma das lascas, por exemplo 353 → 364 perto) e cerca de mil triângulos; memória alocada igual.
+
+### D68 — Identidade visual própria (Fase 26)
+
+- **Pedido do utilizador:** "Revê tudo", depois da Fase 25. Os edifícios, as árvores e o terreno tinham ficado como estavam por serem "do género"; o critério passa a ser parecer moderno e próprio, não só "não ser cópia". A comparação está no doc 12: a paleta de castanhos e cinzentos sob luz de fim de tarde fazia uma rua nossa ler-se como uma rua do original.
+- **Luz e cor (26.1, `GameSession`).** Manhã clara em vez de fim de tarde: sol quase branco, céu azul que enche as sombras (ambiente 0,62), curva AgX (branco 8, contraste 1,4) em vez de Filmic, saturação 1,12 e contraste neutro. A exposição passa de 1,05 para 1,8 porque o AgX não multiplica a luz por 2 como o Filmic. A neve continua a fechar a exposição.
+  - O nevoeiro também é multiplicado pela exposição: com a força toda, a vista de longe ficava lavada. Passa a metade da energia (0,5) e a densidade desce de 0,0009 para 0,0008.
+  - Com contraste 1,18 a imagem ficava baça, sobretudo de longe; 1,4 devolve a nitidez sem escurecer as sombras azuladas.
+- **Materiais (26.2, `TextureLibrary`, `BuildingModels`).**
+  - Telhados: as tabuinhas de madeira passam a telha de barro (`Surface.Tiles`), clara e quase neutra, pintada pela cor do telhado de cada edifício (`ModelBuilder.RoofColour`, que `BuildingModels.RoofOf` escolhe):
+    - barro cor de brasa, tijolo ou barro claro (por variante) nas casas; barro cor de brasa na pensão e na taberna;
+    - verde-musgo nos armazéns e no comércio (celeiro, posto de comércio, alfaiate);
+    - ardósia nos edifícios públicos e nos ofícios (capela, câmara, escola, hospital, ferreiro, poço, portão do cemitério);
+    - colmo dourado e aparado só nos abrigos de trabalho junto ao bosque e à água (recolector, caçador, florestador, ervanário, lenhador, pesca).
+  - A cumeeira é do material do telhado, um pouco mais escura.
+  - Paredes: tábuas e troncos cor de mel, reboco caiado limpo, pedra aparelhada clara em fiadas (antes pedra irregular cinzenta), vigas castanho-médio. Menos relevo nas superfícies dos edifícios.
+- **Formas (26.3).** Portas e portadas pintadas numa cor de destaque que responde ao telhado: azul-petróleo nas casas, vermelho-sangue-de-boi sob ardósia e verde, salva nos abrigos de colmo. As portas têm almofadas. Caixilhos, molduras e beirados das empenas são pintados de claro, e os vidros mostram o céu em vez de um buraco preto. Mudou só nas peças comuns (`Door`, `Frame`, `Window`, `Roof`), por isso chegou aos 25 edifícios.
+- **Terreno e natureza (26.4).** Prado verde em manchas largas e suaves, do esmeralda ao verde-amarelo, com pouca textura fina (antes uma relva fotográfica escura e manchada); caminhos de areia clara; calçada clara; terra dos campos mais quente. Folhas e agulhas mais claras, e cada árvore de folha com o seu tom de verde.
+- **Interface (26.5).** Os ícones de estado leem-se no chão novo (passeio de interface, verão e inverno). A marcação de recolha (25.3) puxou um pouco para o magenta (0,92; 0,34; 1,0, e um pouco mais forte): com a luz ambiente mais azul e as agulhas mais azuis, o violeta de antes confundia-se, de longe, com as coníferas nevadas e com as árvores sem folha da primavera. Verificado em `bench-longe` e `bench-estacao-inverno-longe`. As imagens do README foram refeitas.
+- **O que ficou igual:** pessoas e animais, água, câmara (D11, de propósito), interface (D41 e Fase 25).
+- **Windows:** o jogo usa o Forward+ (Vulkan ou Direct3D 12), onde o AgX existe. Se o Godot recorrer ao OpenGL, a imagem pode ficar diferente; por confirmar, como o resto do doc 10.
+- **Decisões nossas, para o utilizador confirmar:** a cor do telhado por tipo de edifício e as cores de destaque das portas; o AgX com exposição 1,8 e contraste 1,4; a luz ambiente mais azul; o prado liso, com pouca textura; o violeta mais magenta da recolha.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): nenhum. FPS 83, 87, 80, 68 e 68 → 84, 87, 79, 67 e 67 (dentro do ruído entre corridas); as mesmas chamadas de desenho (364 perto, 1052 no máximo) e a mesma memória alocada. As cores e as texturas continuam a ser geradas no arranque; as malhas só ganham as almofadas das portas e a metade de cima dos vidros.
+- Substitui, na D20, a telha de madeira, a pedra irregular e o sol quente de tarde.
+
+### D69 — Fogo próprio de cada coisa (Fase 27)
+
+- **Pedido do utilizador:** o fogo estava simples, com o mesmo padrão, tamanho e forma em todo o lado; num edifício devia ver-se de outra maneira.
+- **O que havia (D30, D32):** três emissores iguais, a 2,4 de altura, sobre qualquer edifício; as mesmas línguas de fogo nas árvores, à altura dos pés; o edifício por baixo intacto, com neve no telhado e portadas pintadas; o fumo quase não se via.
+- **O edifício arde (27.1, `model.gdshader`, `BuildingView`).** Parâmetro de instância `burn` (0 a 1), ligado ao progresso do fogo:
+  - carboniza aos bocados, de cima e das aberturas para dentro, e a neve derrete;
+  - brasas em fendas curtas e partidas, a tremer, e um calor vermelho baço sobre a madeira queimada;
+  - as janelas e a porta (marcadas com UV2.y = 1 em `BuildingModels`) acendem-se por dentro;
+  - a partir de 70 % ardido o edifício cai de cima para baixo: o `reveal_height` desce do topo do modelo (primeiro a torre e as chaminés) até um terço da altura da cumeeira, com a borda irregular e em brasa. O cursor deixa de acertar no que já caiu.
+  - Apagado o fogo, o edifício volta ao que era: a simulação não guarda estragos.
+- **Chamas à medida de cada edifício (27.2, `FireView`).**
+  - Assentam na cumeeira do telhado principal do modelo, à altura dela e com a rotação do edifício, em vez de a uma altura fixa. `BuildingModels.RidgeOf` guarda a cumeeira do maior telhado de cada modelo, quando é construído (como as janelas e as chaminés). Com a caixa do modelo, as chamas da capela e da câmara subiam à altura da torre, e as do posto de comércio e do cais saíam para cima da água (a caixa inclui o pontão). Guardam-se todos os telhados de cada modelo; ardem o principal e os que tenham pelo menos metade do tamanho dele. No mercado são os toldos das seis bancas (uma faixa ao longo do meio de cada toldo, que só tem uma água), e as chamas repartem-se por elas em vez de ficarem no ar por cima da praça.
+  - De 3 a 6 chamas, consoante o tamanho do edifício. Começam num sítio (o mesmo para cada edifício) e alastram ao longo do telhado até meio do incêndio; as mais antigas são maiores.
+  - A partir de 15 % ardido, saem labaredas pelas janelas e pela porta (até três). `BuildingModels.OpeningsOf` diz onde estão, como as chaminés dizem de onde sai o fumo.
+  - Quando o telhado cai, as chamas descem com ele e alargam.
+- **Toda a chama nasce de um objeto** (pedido do utilizador, depois de ver chamas a começar no ar):
+  - As chamas subiam (até duas unidades durante a vida) e o desenho estava centrado na partícula: a base ficava no ar. Agora a raiz do desenho é o ponto da partícula (`CenterOffset` do quadrado) e a chama quase não sobe: cresce e encolhe a partir da raiz.
+  - No telhado, cada chama assenta na superfície: numa água ou na outra, à altura que a água tem nesse ponto (a cumeeira guarda a meia-largura e a altura do beiral), e não à altura da cumeeira por cima da água. Os emissores rodam com a cumeeira, para a caixa ficar ao longo dela e rente ao telhado. Com o telhado caído, assentam nas paredes partidas.
+  - Pelas janelas e pela porta, a caixa é fina na espessura da parede: a chama começa na própria abertura.
+  - Nas árvores, as chamas nascem dentro da copa daquela árvore: no sítio e com o tamanho com que é desenhada (`FeatureView.PlacementOf`), por isso uma árvore nova tem chamas baixas e pequenas. As árvores de folha caduca sem folhas ardem junto à forquilha dos ramos, não na copa vazia.
+  - As faíscas e o fumo sobem soltos, como devem.
+  - Um edifício sem modelo (não devia acontecer) arde no chão do seu terreno, e não a 2,4 de altura.
+  - Ficam desenhos de frente para a câmara: vistos de cima, parecem mais altos do que as coisas a direito ao lado (numa árvore nova, a chama parece maior do que a árvore), mas a raiz está nela.
+  - Faíscas que sobem às voltas; fumo negro e espesso, à medida do edifício (o de antes, cinzento e transparente, quase não se via com a luz da D68).
+  - Clarão quente no chão à volta, a tremer (`firelight.gdshader`, que soma luz). Foram experimentadas luzes verdadeiras (`OmniLight3D`), mas custavam cerca de 1,4 ms por fotograma de perto (75 → 68 FPS com desastres): ficou o clarão pintado.
+- **Variedade (27.3, `Art/Fire`).**
+  - Duas formas. Línguas altas que oscilam ao subir, com o bordo recortado e, em metade dos quadros, uma língua menor ao lado. Labaredas largas com três ou quatro pontas de alturas diferentes.
+  - Turbulência ligeira; cor, tamanho e ritmo próprios em cada chama.
+  - O pé da chama desvanece onde toca no telhado (proximity fade), em vez de o cortar a direito.
+- **Árvores:** as chamas sobem para a copa (copa redonda, cone das coníferas, arbusto baixo), com tamanho próprio por árvore. As árvores não carbonizam: para isso seria preciso refazer pedaços do mapa de árvores a cada mudança. Fica por fazer.
+- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), `arte-fogo-lado` e `arte-fogo-arvore` (de perto e baixo, para ver onde nascem as chamas), `arte-fogo-verao`, e um fogo em cada um destes: capela, posto de comércio, cais de pesca, cabana de recolector, celeiro e mercado (`arte-fogo-capela`… com `DevScenarios.StartFireIn`). A câmara municipal não foi vista a arder: a aldeia de arte não a tem; a sua torre segue a regra da capela.
+- **Custo** (`tools/bench-render.sh 2560x1440 --disasters=on`, antes → depois): 75, 100, 90, 76 e 74 FPS → 75, 101, 90, 75 e 74; chamadas de desenho iguais (350 → 348 perto).
+- Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
+- **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -955,6 +1051,8 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Fogo numa casa com 60 aldeões perto (até 50 a combatê-lo): tick médio | 13 µs | 300 µs |
 | Fogo na floresta (90×90 árvores): pior tick | 0,1 ms | 2 ms |
 | Tornado na aldeia: tick médio | 13 µs | 300 µs |
+| Ícones: estado de todos os edifícios (300 aldeões, 58 edifícios; 4 vezes por segundo) | 3,4 µs | 2 ms |
+| Ícones: memória por varredura | 0 B | 0 B |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -1083,3 +1181,7 @@ Uma tarefa só está concluída quando:
 | 2026-12-08 | Fase 23: o jogo passa a exportar também para Windows (D65). Substitui o "só para Mac" de D41 e D54. |
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |
+| 2026-12-13 | Fase 24 (D66): quem não tem onde pôr a carga deixa de ficar preso, motivo de paragem, ícones de estado e opção de tamanho, avisos; orçamento novo para a varredura dos ícones. Sem mudança da gravação. |
+| 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |
+| 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |
+| 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |

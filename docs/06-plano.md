@@ -501,6 +501,51 @@ Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação contin
 
 Por confirmar numa máquina Windows: a lista no fim do doc 10.
 
+### Fase 24 — Indicar o que está parado (pedido do utilizador)
+
+Objetivo: o jogador ver no mapa o que não está a trabalhar e porquê. Base: doc 11.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 24.1 | **S+J** Carga sem destino não imobiliza (doc 11, P1): não recolher sem onde guardar, soltar quem está preso, aviso de armazéns cheios | Testes de cenário; determinismo; medições do bot antes e depois · **feito** (D66) |
+| 24.2 | **J** Ícones de estado em edifícios e pessoas | Capturas; custo por fotograma medido · **feito** |
+| 24.3 | **S+J** Linha "Parado porque…" no painel do edifício (consulta só de leitura na simulação) | Testes da consulta; passeio · **feito** |
+| 24.4 | **J** Aviso de edifícios sem trabalhadores, florestador na janela de profissões, texto de quem está livre | Passeio nas duas línguas e `LanguageTests` · **feito** |
+| 24.5 | **J** Tamanho ou visibilidade dos ícones nas opções | Passeio nas opções · **feito** |
+
+### Fase 25 — Uma versão mais moderna e os pequenos gestos (pedido do utilizador)
+
+Objetivo: tirar o que se parece demasiado com o original e acrescentar os pormenores que faltam ao trabalho das pessoas.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 25.1 | **J** Ícones de estado com forma, cores e desenhos próprios, sem a linguagem do original (círculo de cor, ponto de interrogação, stop, garfo e faca, floco, martelo); desenho liso e nítido a qualquer distância | Imagem dos ícones antes e depois; capturas do passeio · **feito** (D67) |
+| 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido · **feito** |
+| 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha) | Capturas antes e depois · **feito** |
+
+### Fase 26 — Identidade visual própria (pedido do utilizador)
+
+Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha do original. Base: doc 12.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois · **feito** (D68) |
+| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois · **feito** |
+| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto · **feito** |
+| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe · **feito** |
+| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual · **feito** |
+
+### Fase 27 — Fogo próprio de cada coisa (pedido do utilizador)
+
+Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo padrão, tamanho e forma em todo o lado.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 27.1 | **J** O edifício arde: carvão, brasas, janelas acesas por dentro, telhado a cair | Fotografias do mesmo fogo em três fases · **feito** (D69) |
+| 27.2 | **J** Chamas à medida de cada edifício, a alastrar a partir de um sítio, pelas janelas, com faíscas, fumo e clarão no chão | Fotografias; custo com desastres medido · **feito** |
+| 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
+| 27.4 | **J** Toda a chama nasce de um objeto: telhado, abertura ou copa, nunca no ar (pedido do utilizador) | Fotografias de perto e de lado; passeio nas duas línguas · **feito** |
+
 ---
 
 ## Trabalho transversal (em todas as fases)

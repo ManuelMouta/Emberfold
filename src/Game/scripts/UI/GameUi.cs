@@ -86,6 +86,10 @@ public partial class GameUi : CanvasLayer
     private int _warnedFirewood = -1;
     private int _warnedFood = -1;
     private int _warnedHomeless = -1;
+    private int _warnedWorkers = -1;
+    private int _warnedMaterialRoom = -1;
+    private int _warnedFoodRoom = -1;
+    private int[] _staff = []; // people per building slot, counted for the warning
 
     public bool PauseMenuOpen => _pauseMenu is not null;
 
@@ -629,6 +633,83 @@ public partial class GameUi : CanvasLayer
             _warnedHomeless = month;
             Notify(Texts.Homeless(homeless), toast: true);
         }
+
+        WarnStandstill(sim, month);
+    }
+
+    /// <summary>Workplaces nobody can staff and storage with no room left (task 24.4), at most once a month each.</summary>
+    private void WarnStandstill(Simulation sim, int month)
+    {
+        Sim.Buildings.BuildingStore buildings = sim.Buildings;
+        if (_warnedWorkers != month)
+        {
+            int empty = EmptyWorkplaces(sim);
+            if (empty > 0)
+            {
+                _warnedWorkers = month;
+                Notify(Texts.NoWorkersFor(empty), toast: true);
+            }
+        }
+
+        if (_warnedMaterialRoom != month && StorageFull(buildings, ResourceCategory.Material))
+        {
+            _warnedMaterialRoom = month;
+            Notify(Texts.StockpilesFull, toast: true);
+        }
+
+        if (_warnedFoodRoom != month && StorageFull(buildings, ResourceCategory.Food))
+        {
+            _warnedFoodRoom = month;
+            Notify(Texts.BarnsFull, toast: true);
+        }
+    }
+
+    /// <summary>
+    /// Workplaces that want people and have none, while there is nobody free to
+    /// send: with a free labourer they are only waiting for the next morning.
+    /// </summary>
+    private int EmptyWorkplaces(Simulation sim)
+    {
+        Sim.Villagers.VillagerStore store = sim.Villagers.Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot) && store.Profession[slot] == Sim.Villagers.Profession.Laborer && sim.Villagers.IsWorkingAdult(slot))
+            {
+                return 0;
+            }
+        }
+
+        Sim.Buildings.BuildingStore buildings = sim.Buildings;
+        if (_staff.Length < buildings.Slots.HighWater)
+        {
+            _staff = new int[Math.Max(buildings.Slots.HighWater, _staff.Length * 2)];
+        }
+
+        sim.Villagers.CountWorkers(_staff);
+        int empty = 0;
+        for (int building = 0; building < buildings.Slots.HighWater; building++)
+        {
+            empty += buildings.Slots.IsAlive(building) && buildings.IsWorkplace(building) && buildings.WorkerLimit(building) > 0 && _staff[building] == 0 ? 1 : 0;
+        }
+
+        return empty;
+    }
+
+    /// <summary>No storage that takes deliveries of this kind has room for another load.</summary>
+    private static bool StorageFull(Sim.Buildings.BuildingStore buildings, ResourceCategory category)
+    {
+        const int Load = 100; // what a grown villager carries
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot)
+                && buildings.DefOf(slot) is { IsStorage: true, IsMarket: false } def
+                && def.AcceptsCategory(category) && buildings.FreeWeight(slot) >= Load)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>The panel of whatever is selected: a person, a building, or a cell with what stands on it.</summary>

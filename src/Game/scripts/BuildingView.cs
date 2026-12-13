@@ -24,6 +24,14 @@ public partial class BuildingView : Node3D
     private const int PileKinds = 5;
     private static readonly StringName RevealHeight = "reveal_height";
     private static readonly StringName HighlightParam = "highlight";
+    private static readonly StringName BurnParam = "burn";
+
+    /// <summary>The height a complete building is shown up to (none): the model shader's default.</summary>
+    private const float WholeHeight = 1000f;
+
+    /// <summary>Burning buildings whose model shows it (slots), to put back the ones that are out.</summary>
+    private readonly List<int> _burning = [];
+    private int _burnPass;
 
     /// <summary>How brightly the building under the cursor lights up; the selected one is at 1.</summary>
     private const float HoverLight = 0.45f;
@@ -79,6 +87,7 @@ public partial class BuildingView : Node3D
             _sinceGoods = GoodsRefreshSeconds;
         }
 
+        UpdateBurn();
         _sinceGoods += delta;
         if (_sinceGoods >= GoodsRefreshSeconds)
         {
@@ -233,10 +242,104 @@ public partial class BuildingView : Node3D
             }
         }
 
-        var entry = new Entry(root, goods, model, [.. smoke], buildings.Slots.IdOf(slot).Generation, state);
+        var entry = new Entry(root, goods, model, [.. smoke], buildings.Slots.IdOf(slot).Generation, state)
+        {
+            Top = model is MeshInstance3D { Mesh: { } shape } ? shape.GetAabb().End.Y : 0f,
+        };
+        entry.RidgeY = Art.BuildingModels.RidgeOf(def.Id, slot, out Art.BuildingModels.Ridge ridge) ? ridge.From.Y : entry.Top;
         CollectParts(root, entry.Parts);
         UpdateGoods(slot, entry);
         return entry;
+    }
+
+    /// <summary>
+    /// Buildings on fire char, glow and, late on, lose their roof (task 27.1): the
+    /// model shader's <c>burn</c>, and <c>reveal_height</c> for the fall. A fire put
+    /// out leaves the building as it was. Every frame, over the few fires there are.
+    /// </summary>
+    private void UpdateBurn()
+    {
+        Sim.Disasters.FireSystem fire = _simulation.Fire;
+        _burnPass++;
+        for (int i = 0; i < fire.Count; i++)
+        {
+            int slot = fire.SlotAt(i);
+            if (!_entries.TryGetValue(slot, out Entry? entry))
+            {
+                continue;
+            }
+
+            float burn = MathF.Max(0.01f, FireView.BurnOf(fire, i));
+            entry.BurnPass = _burnPass;
+            if (MathF.Abs(entry.Burn - burn) < 0.002f)
+            {
+                continue;
+            }
+
+            if (entry.Burn == 0f && !_burning.Contains(slot))
+            {
+                _burning.Add(slot);
+            }
+
+            SetBurn(entry, burn);
+        }
+
+        for (int i = _burning.Count - 1; i >= 0; i--)
+        {
+            if (_entries.TryGetValue(_burning[i], out Entry? entry))
+            {
+                if (entry.BurnPass == _burnPass)
+                {
+                    continue;
+                }
+
+                SetBurn(entry, 0f);
+            }
+
+            _burning.RemoveAt(i);
+        }
+    }
+
+    private static void SetBurn(Entry entry, float burn)
+    {
+        entry.Burn = burn;
+        foreach (GeometryInstance3D part in entry.Parts)
+        {
+            part.SetInstanceShaderParameter(BurnParam, burn);
+        }
+
+        if (entry.State == BuildState.Complete && entry.Model is MeshInstance3D model)
+        {
+            model.SetInstanceShaderParameter(RevealHeight, FallenTo(entry.Top, entry.RidgeY, burn));
+        }
+    }
+
+    /// <summary>
+    /// How high a burning building still stands (model space): past 70 % burnt it falls in from
+    /// the top of the model (a tower, a chimney go first) down to under a third of its main ridge.
+    /// </summary>
+    public static float FallenTo(float top, float ridge, float burn)
+    {
+        float fall = Mathf.SmoothStep(0.7f, 1f, burn);
+        return fall > 0f ? Mathf.Lerp(top + 0.5f, ridge * 0.3f, fall) : WholeHeight;
+    }
+
+    /// <summary>
+    /// Where a building's model stands and how big it is, for the fire's flames to
+    /// fit it (FireView); false for buildings without a model.
+    /// </summary>
+    public bool ModelOf(int slot, out Transform3D place, out Aabb box)
+    {
+        if (_entries.TryGetValue(slot, out Entry? entry) && entry.Model is MeshInstance3D { Mesh: { } mesh } model && model.IsInsideTree())
+        {
+            place = model.GlobalTransform;
+            box = mesh.GetAabb();
+            return true;
+        }
+
+        place = Transform3D.Identity;
+        box = default;
+        return false;
     }
 
     /// <summary>One stack per cell, filled in order; colour of the resource with most weight.</summary>
@@ -402,8 +505,10 @@ public partial class BuildingView : Node3D
     {
         float nearest = float.PositiveInfinity;
 
-        // A site counts up to where it has risen; its scaffolding counts whole.
-        float top = entry.State == BuildState.Building ? RevealAt(_simulation.Buildings.Progress(slot)) : float.PositiveInfinity;
+        // A site counts up to where it has risen, a burning building down to where it has fallen; scaffolding counts whole.
+        float top = entry.State == BuildState.Building ? RevealAt(_simulation.Buildings.Progress(slot))
+            : entry.Burn > 0f ? FallenTo(entry.Top, entry.RidgeY, entry.Burn)
+            : float.PositiveInfinity;
         foreach (GeometryInstance3D part in entry.Parts)
         {
             if (part is MeshInstance3D { Mesh: { } mesh } instance)
@@ -437,6 +542,18 @@ public partial class BuildingView : Node3D
 
         /// <summary>How brightly the building is lit up now.</summary>
         public float Light { get; set; }
+
+        /// <summary>How far its model shows it burnt (0 when not on fire).</summary>
+        public float Burn { get; set; }
+
+        /// <summary>The update in which the fire was last seen on it.</summary>
+        public int BurnPass { get; set; }
+
+        /// <summary>Top of the model, in its own space.</summary>
+        public float Top { get; init; }
+
+        /// <summary>Height of its main roof's ridge, in its own space (the top when it has none).</summary>
+        public float RidgeY { get; set; }
 
         /// <summary>Cells with goods on them.</summary>
         public int Stacks { get; set; }

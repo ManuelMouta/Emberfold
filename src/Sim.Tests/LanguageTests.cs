@@ -90,8 +90,11 @@ public partial class LanguageTests
                 {
                     string text = literal.Groups[1].Value;
 
-                    // Resource paths (res://, user://) and .NET format patterns are not texts.
-                    if (text.Contains("://", StringComparison.Ordinal) || line.Contains("ToString(" + literal.Value, StringComparison.Ordinal))
+                    // Resource paths (res://, user://), .NET format patterns and SVG markup drawn
+                    // in code (attributes written name=\"value\", StatusIconAtlas) are not texts.
+                    if (text.Contains("://", StringComparison.Ordinal)
+                        || line.Contains("ToString(" + literal.Value, StringComparison.Ordinal)
+                        || text.Contains("=\\\"", StringComparison.Ordinal))
                     {
                         continue;
                     }

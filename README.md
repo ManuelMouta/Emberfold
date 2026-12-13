@@ -188,7 +188,7 @@ Both are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the few rules t
 - Testing and polishing the Windows version, and adding Linux
 - New buildings, crops, disasters or merchants
 - More languages
-- Better art, animation (villagers holding their tools!) and sound
+- Better art, animation and sound
 - Balance changes and new difficulty levels
 - Translating the design documents into English
 

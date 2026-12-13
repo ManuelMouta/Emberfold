@@ -20,12 +20,61 @@ public static class BuildingModels
 
     private static readonly Dictionary<(string Id, int Width, int Height, int Variant), ArrayMesh?> Cache = [];
     private static readonly Dictionary<(string Id, int Variant), Vector3[]> Chimneys = [];
+    private static readonly Dictionary<(string Id, int Variant), Opening[]> Openings = [];
+    private static readonly Dictionary<(string Id, int Variant), Ridge[]> Ridges = [];
+
+    /// <summary>Collects the roofs of the model being built (null otherwise).</summary>
+    private static List<Ridge>? _ridges;
+
+    /// <summary>Collects the windows and doors of the model being built (null otherwise).</summary>
+    private static List<Opening>? _openings;
 
     private static readonly Color DarkStain = new(0.72f, 0.66f, 0.6f);
     private static readonly Color Iron = new(0.20f, 0.20f, 0.22f);
-    private static readonly Color Glass = new(0.10f, 0.11f, 0.13f);
+
+    /// <summary>Window panes: the sky in them, not a black hole.</summary>
+    private static readonly Color Glass = new(0.36f, 0.46f, 0.56f);
+
+    /// <summary>Painted window frames, door surrounds and barge boards.</summary>
+    private static readonly Color Trim = new(0.95f, 0.92f, 0.85f);
+
+    // Doors and shutters are painted in an accent that answers the roof.
+    private static readonly Color Teal = new(0.27f, 0.50f, 0.54f);
+    private static readonly Color Oxblood = new(0.64f, 0.26f, 0.21f);
+    private static readonly Color Sage = new(0.52f, 0.62f, 0.42f);
+    private static Color _accent = Teal;
     private static readonly Color CutWood = new(0.78f, 0.62f, 0.40f);
     private static readonly Color Hay = new(1.0f, 0.95f, 0.75f);
+
+    // Roof colours (doc 12): what a building is, read from afar. Thatch keeps
+    // its own golden colour, on the small work shelters by the woods and water.
+    private static readonly Color Ember = new(0.88f, 0.42f, 0.27f);
+    private static readonly Color Brick = new(0.76f, 0.31f, 0.22f);
+    private static readonly Color Clay = new(0.92f, 0.56f, 0.32f);
+    private static readonly Color Slate = new(0.50f, 0.56f, 0.64f);
+    private static readonly Color Moss = new(0.50f, 0.62f, 0.45f);
+
+    /// <summary>Homes in clay, varied a little; stores and trade in green; public buildings and crafts in slate.</summary>
+    private static Color RoofOf(string id, int variant) => id switch
+    {
+        "wooden_house" or "stone_house" => variant switch
+        {
+            0 => Ember,
+            1 => Brick,
+            _ => Clay,
+        },
+        "boarding_house" or "tavern" => Ember,
+        "storage_barn" or "trading_post" or "tailor" => Moss,
+        _ => Slate,
+    };
+
+    /// <summary>Teal against clay roofs, oxblood against slate and green, sage on the thatched shelters.</summary>
+    private static Color AccentOf(string id) => id switch
+    {
+        "wooden_house" or "stone_house" or "boarding_house" or "tavern" => Teal,
+        "gatherers_hut" or "hunting_cabin" or "forester_lodge" or "herbalist" or "wood_cutter" or "fishing_dock" => Sage,
+        _ => Oxblood,
+    };
 
     /// <summary>The model of a building, or null for those drawn another way (stockpiles, fields, roads).</summary>
     public static ArrayMesh? Get(string id, int width, int height, int variant)
@@ -35,10 +84,24 @@ public static class BuildingModels
         {
             var b = new ModelBuilder();
             var smoke = new List<Vector3>();
+            var openings = new List<Opening>();
+            var ridges = new List<Ridge>();
+            _openings = openings;
+            _ridges = ridges;
             bool known = Build(b, id, width, height, variant, smoke);
+            _openings = null;
+            _ridges = null;
             mesh = known ? b.ToMesh() : null;
             Cache[(id, width, height, variant)] = mesh;
             Chimneys[(id, variant)] = [.. smoke];
+            Openings[(id, variant)] = [.. openings];
+
+            // The main roof first: the biggest one (a hall's, not a porch's or a tower's).
+            if (ridges.Count > 0)
+            {
+                ridges.Sort((a, c) => c.Area.CompareTo(a.Area));
+                Ridges[(id, variant)] = [.. ridges];
+            }
         }
 
         return mesh;
@@ -237,12 +300,42 @@ public static class BuildingModels
         return b.ToMesh();
     }
 
+    /// <summary>A window or a door: its middle and the way it faces, in the model's space.</summary>
+    public readonly record struct Opening(Vector3 At, Vector3 Out);
+
+    /// <summary>
+    /// The ridge of a building's main roof, in the model's space: its two ends (at the ridge's
+    /// height), how far the roof reaches either side of it, and the height of its eaves.
+    /// </summary>
+    public readonly record struct Ridge(Vector3 From, Vector3 To, float HalfWidth, float EaveY)
+    {
+        public float Area => From.DistanceTo(To) * HalfWidth;
+    }
+
+    /// <summary>The ridge of a building's main roof (false for those without a roof: stockpiles, fences...).</summary>
+    public static bool RidgeOf(string id, int variant, out Ridge ridge)
+    {
+        Ridge[] ridges = RidgesOf(id, variant);
+        ridge = ridges.Length > 0 ? ridges[0] : default;
+        return ridges.Length > 0;
+    }
+
+    /// <summary>Every roof of a building, the biggest first (the market's are its stalls' awnings).</summary>
+    public static Ridge[] RidgesOf(string id, int variant) =>
+        Ridges.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Ridge[]? ridges) ? ridges : [];
+
+    /// <summary>Windows and doors of a building (fire shows through them), in the model's space.</summary>
+    public static Opening[] OpeningsOf(string id, int variant) =>
+        Openings.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Opening[]? openings) ? openings : [];
+
     /// <summary>Where smoke rises from (chimney tops), in the model's space.</summary>
     public static Vector3[] SmokePoints(string id, int variant) =>
         Chimneys.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Vector3[]? points) ? points : [];
 
     private static bool Build(ModelBuilder b, string id, int w, int h, int variant, List<Vector3> smoke)
     {
+        b.RoofColour = RoofOf(id, variant);
+        _accent = AccentOf(id);
         switch (id)
         {
             case "wooden_house":
@@ -336,7 +429,7 @@ public static class BuildingModels
     {
         float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.7f, z1 = h - 0.75f;
         Surface walls = variant == 1 ? Surface.Plaster : variant == 2 ? Surface.Planks : Surface.Logs;
-        Surface roof = variant == 2 ? Surface.Shingles : Surface.Thatch;
+        const Surface roof = Surface.Tiles;
         Footing(b, x0, z0, x1, z1, 0.22f);
         Hall(b, x0, z0, x1, z1, 0.2f, 1.75f, 1.25f, ridgeAlongX: true, walls, roof, eave: 0.32f, gable: 0.26f, frame: true, braces: variant == 1);
 
@@ -374,11 +467,13 @@ public static class BuildingModels
     {
         float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.3f, z1 = h * 0.55f;
         Footing(b, x0, z0, x1, z1, 0.25f);
-        Hall(b, x0, z0, x1, z1, 0.25f, 2.4f, 1.6f, ridgeAlongX: true, Surface.Planks, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.92f, 0.82f, 0.7f));
+        Hall(b, x0, z0, x1, z1, 0.25f, 2.4f, 1.6f, ridgeAlongX: true, Surface.Planks, Surface.Tiles, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.92f, 0.82f, 0.7f));
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid, 0.25f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.8f, 0.06f));
             b.Box(new Vector3(-0.85f, 0f, 0f), new Vector3(0.85f, 1.6f, 0.05f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             Frame(b, 1.7f, 1.6f, 0.1f);
         });
         b.At(new Vector3(x0 + 0.8f, 1.2f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
@@ -486,6 +581,8 @@ public static class BuildingModels
             Post(b, x, 0.45f, 0f, 1.45f, 0.06f);
         }
 
+        // The awning slopes one way only: what burns is the band along its middle.
+        _ridges?.Add(new Ridge(b.Transform * new Vector3(-0.9f, 1.64f, 0.075f), b.Transform * new Vector3(0.9f, 1.64f, 0.075f), 0.25f, (b.Transform * new Vector3(0f, 1.56f, 0f)).Y));
         for (int s = 0; s < 4; s++)
         {
             float x0 = -0.9f + (s * 0.45f);
@@ -500,7 +597,7 @@ public static class BuildingModels
     {
         float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.5f, z1 = h - 1.6f;
         Footing(b, x0, z0, x1, z1, 0.25f);
-        Hall(b, x0, z0, x1, z1, 0.25f, 2.3f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(1f, 0.98f, 0.94f));
+        Hall(b, x0, z0, x1, z1, 0.25f, 2.3f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Tiles, eave: 0.35f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(1f, 0.98f, 0.94f));
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid, 0.25f, z1), () => Door(b, 0.8f, 1.35f));
         for (float x = x0 + 0.6f; x < x1 - 0.3f; x += 1.0f)
@@ -517,7 +614,7 @@ public static class BuildingModels
         smoke.Add(Chimney(b, x1 - 0.6f, z0 + 0.6f, 0.4f, 0.4f, 4.4f));
 
         // Porch over the door, and a small walled herb garden in front.
-        b.Slab(new Vector3(mid - 1f, 2.0f, z1), new Vector3(mid + 1f, 2.0f, z1), new Vector3(mid + 1f, 1.7f, z1 + 0.8f), new Vector3(mid - 1f, 1.7f, z1 + 0.8f), 0.08f, Surface.Shingles);
+        b.Slab(new Vector3(mid - 1f, 2.0f, z1), new Vector3(mid + 1f, 2.0f, z1), new Vector3(mid + 1f, 1.7f, z1 + 0.8f), new Vector3(mid - 1f, 1.7f, z1 + 0.8f), 0.08f, Surface.Tiles);
         Post(b, mid - 0.9f, z1 + 0.72f, 0f, 1.72f, 0.09f);
         Post(b, mid + 0.9f, z1 + 0.72f, 0f, 1.72f, 0.09f);
         foreach (float side in (ReadOnlySpan<float>)[-1f, 1f])
@@ -575,10 +672,10 @@ public static class BuildingModels
         b.Cylinder(c + new Vector3(0f, 0.8f, 0f), c + new Vector3(0f, 0.98f, 0f), 0.1f, 0.12f, 8, Surface.Planks, DarkStain, caps: Surface.Planks, capTint: DarkStain);
         b.Slab(
             c + new Vector3(-0.75f, 2.25f, 0f), c + new Vector3(0.75f, 2.25f, 0f),
-            c + new Vector3(0.75f, 1.85f, 0.7f), c + new Vector3(-0.75f, 1.85f, 0.7f), 0.06f, Surface.Shingles);
+            c + new Vector3(0.75f, 1.85f, 0.7f), c + new Vector3(-0.75f, 1.85f, 0.7f), 0.06f, Surface.Tiles);
         b.Slab(
             c + new Vector3(0.75f, 2.25f, 0f), c + new Vector3(-0.75f, 2.25f, 0f),
-            c + new Vector3(-0.75f, 1.85f, -0.7f), c + new Vector3(0.75f, 1.85f, -0.7f), 0.06f, Surface.Shingles);
+            c + new Vector3(-0.75f, 1.85f, -0.7f), c + new Vector3(0.75f, 1.85f, -0.7f), 0.06f, Surface.Tiles);
         b.At(new Vector3(c.X + 0.75f, 0f, c.Z + 0.55f), () => Barrel(b));
     }
 
@@ -588,7 +685,7 @@ public static class BuildingModels
         float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.4f, z1 = h - 1.9f;
         var stone = new Color(0.9f, 0.87f, 0.8f);
         Footing(b, x0, z0, x1, z1, 0.2f);
-        Hall(b, x0, z0, x1, z1, 0.2f, 2.6f, 2.2f, ridgeAlongX: false, Surface.Stone, Surface.Shingles, eave: 0.3f, gable: 0.28f, frame: false, braces: false, wallTint: stone, roofTint: new Color(0.7f, 0.72f, 0.78f));
+        Hall(b, x0, z0, x1, z1, 0.2f, 2.6f, 2.2f, ridgeAlongX: false, Surface.Stone, Surface.Tiles, eave: 0.3f, gable: 0.28f, frame: false, braces: false, wallTint: stone);
 
         // Tall narrow windows along both sides.
         for (float z = z0 + 0.9f; z < z1 - 0.5f; z += 1.2f)
@@ -608,14 +705,14 @@ public static class BuildingModels
         }
 
         b.At(new Vector3(mid, 3.6f, t1), () => Window(b, 0.4f, 0.6f, shutters: true));
-        var spire = new Color(0.55f, 0.58f, 0.66f);
+        Color spire = Slate * 0.86f;
         float top = 7.2f;
         Vector3 apex = new(mid, top, (t0 + t1) * 0.5f);
         Vector3 a = new(mid - 0.95f, 4.6f, t0 - 0.2f), bb = new(mid + 0.95f, 4.6f, t0 - 0.2f), cc = new(mid + 0.95f, 4.6f, t1 + 0.1f), d = new(mid - 0.95f, 4.6f, t1 + 0.1f);
-        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, spire);
-        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, spire);
-        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, spire);
-        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, spire);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Tiles, spire);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Tiles, spire);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Tiles, spire);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Tiles, spire);
         b.Beam(apex, apex + new Vector3(0f, 0.5f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
         b.Beam(apex + new Vector3(-0.18f, 0.36f, 0f), apex + new Vector3(0.18f, 0.36f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
     }
@@ -626,7 +723,7 @@ public static class BuildingModels
         float x0 = 0.45f, x1 = w - 0.45f, z0 = 0.5f, z1 = h - 1.4f;
         Footing(b, x0, z0, x1, z1, 0.2f);
         b.Box(new Vector3(x0, 0.2f, z0), new Vector3(x1, 1.5f, z1), Surface.Stone, new Color(0.84f, 0.8f, 0.72f));
-        Hall(b, x0 - 0.06f, z0 - 0.06f, x1 + 0.06f, z1 + 0.06f, 1.5f, 2.8f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Thatch, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.98f, 0.9f, 0.76f));
+        Hall(b, x0 - 0.06f, z0 - 0.06f, x1 + 0.06f, z1 + 0.06f, 1.5f, 2.8f, 1.5f, ridgeAlongX: true, Surface.Plaster, Surface.Tiles, eave: 0.35f, gable: 0.3f, frame: true, braces: true, wallTint: new Color(0.98f, 0.9f, 0.76f));
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid - 0.6f, 0.2f, z1), () => Door(b, 0.7f, 1.2f));
         b.At(new Vector3(mid + 0.7f, 0.85f, z1), () => Window(b, 0.55f, 0.45f, shutters: true));
@@ -654,7 +751,7 @@ public static class BuildingModels
         float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.4f, z1 = h - 1.7f;
         var plaster = new Color(0.96f, 0.92f, 0.82f);
         Footing(b, x0, z0, x1, z1, 0.2f);
-        Hall(b, x0, z0, x1, z1, 0.2f, 2.5f, 2.1f, ridgeAlongX: false, Surface.Plaster, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: true, braces: false, wallTint: plaster, roofTint: new Color(0.55f, 0.36f, 0.26f));
+        Hall(b, x0, z0, x1, z1, 0.2f, 2.5f, 2.1f, ridgeAlongX: false, Surface.Plaster, Surface.Tiles, eave: 0.3f, gable: 0.26f, frame: true, braces: false, wallTint: plaster);
 
         // Tall windows along both sides.
         for (float z = z0 + 0.8f; z < z1 - 0.5f; z += 1.1f)
@@ -668,13 +765,13 @@ public static class BuildingModels
         b.Box(new Vector3(mid - 0.6f, 0f, t0), new Vector3(mid + 0.6f, 3.9f, t1), Surface.Plaster, plaster);
         b.At(new Vector3(mid, 0.05f, t1), () => Door(b, 0.8f, 1.6f));
         b.At(new Vector3(mid, 2.2f, t1), () => Window(b, 0.4f, 0.5f, shutters: false));
-        var roof = new Color(0.55f, 0.36f, 0.26f);
+        Color roof = Slate * 0.86f;
         Vector3 apex = new(mid, 5.2f, (t0 + t1) * 0.5f);
         Vector3 a = new(mid - 0.75f, 3.9f, t0 - 0.1f), bb = new(mid + 0.75f, 3.9f, t0 - 0.1f), cc = new(mid + 0.75f, 3.9f, t1 + 0.1f), d = new(mid - 0.75f, 3.9f, t1 + 0.1f);
-        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, roof);
-        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, roof);
-        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, roof);
-        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, roof);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Tiles, roof);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Tiles, roof);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Tiles, roof);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Tiles, roof);
         b.Beam(apex, apex + new Vector3(0f, 0.45f, 0f), 0.05f, 0.05f, Surface.Timber, DarkStain);
         b.Box(new Vector3(mid - 0.12f, 3.35f, t1 - 0.25f), new Vector3(mid + 0.12f, 3.6f, t1 - 0.05f), Surface.Stone, Iron);
     }
@@ -685,7 +782,7 @@ public static class BuildingModels
         float x0 = 0.4f, x1 = w - 0.4f, z0 = 0.4f, z1 = h - 1.8f;
         var stone = new Color(0.9f, 0.86f, 0.78f);
         Footing(b, x0, z0, x1, z1, 0.25f);
-        Hall(b, x0, z0, x1, z1, 0.25f, 3.6f, 2.6f, ridgeAlongX: true, Surface.Stone, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: false, braces: false, wallTint: stone, roofTint: new Color(0.42f, 0.42f, 0.46f));
+        Hall(b, x0, z0, x1, z1, 0.25f, 3.6f, 2.6f, ridgeAlongX: true, Surface.Stone, Surface.Tiles, eave: 0.35f, gable: 0.3f, frame: false, braces: false, wallTint: stone);
 
         // Two rows of tall windows along the sides.
         for (float z = z0 + 0.9f; z < z1 - 0.6f; z += 1.3f)
@@ -713,13 +810,13 @@ public static class BuildingModels
         b.Box(new Vector3(mid - 0.9f, 0f, t0 - 0.1f), new Vector3(mid + 0.9f, 6.2f, t1), Surface.Stone, stone);
         b.At(new Vector3(mid, 4.6f, t1), () => Window(b, 0.5f, 0.6f, shutters: true));
         b.Box(new Vector3(mid - 0.45f, 5.4f, t1), new Vector3(mid + 0.45f, 5.4f + 0.02f, t1 + 0.01f), Surface.Stone, Iron);
-        var slate = new Color(0.42f, 0.42f, 0.46f);
+        Color slate = Slate * 0.86f;
         Vector3 apex = new(mid, 7.6f, (t0 + t1) * 0.5f);
         Vector3 a = new(mid - 1.05f, 6.2f, t0 - 0.25f), bb = new(mid + 1.05f, 6.2f, t0 - 0.25f), cc = new(mid + 1.05f, 6.2f, t1 + 0.15f), d = new(mid - 1.05f, 6.2f, t1 + 0.15f);
-        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Shingles, slate);
-        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Shingles, slate);
-        b.Triangle(cc, d, apex, Vector3.Back, Surface.Shingles, slate);
-        b.Triangle(d, a, apex, Vector3.Left, Surface.Shingles, slate);
+        b.Triangle(a, bb, apex, Vector3.Forward, Surface.Tiles, slate);
+        b.Triangle(bb, cc, apex, Vector3.Right, Surface.Tiles, slate);
+        b.Triangle(cc, d, apex, Vector3.Back, Surface.Tiles, slate);
+        b.Triangle(d, a, apex, Vector3.Left, Surface.Tiles, slate);
         b.Beam(apex, apex + new Vector3(0f, 1.6f, 0f), 0.06f, 0.06f, Surface.Timber, DarkStain);
         b.Box(new Vector3(apex.X, apex.Y + 1.2f, apex.Z), new Vector3(apex.X + 0.7f, apex.Y + 1.6f, apex.Z + 0.02f), Surface.Planks, new Color(0.7f, 0.2f, 0.2f));
     }
@@ -743,8 +840,8 @@ public static class BuildingModels
         }
 
         float zc = h - In - (Thick * 0.5f);
-        b.Slab(new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 1.65f, zc + 0.5f), new Vector3(gate0 - 0.2f, 1.65f, zc + 0.5f), 0.06f, Surface.Shingles);
-        b.Slab(new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 1.65f, zc - 0.5f), new Vector3(gate1 + 0.2f, 1.65f, zc - 0.5f), 0.06f, Surface.Shingles);
+        b.Slab(new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate1 + 0.2f, 1.65f, zc + 0.5f), new Vector3(gate0 - 0.2f, 1.65f, zc + 0.5f), 0.06f, Surface.Tiles);
+        b.Slab(new Vector3(gate1 + 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 2.05f, zc), new Vector3(gate0 - 0.2f, 1.65f, zc - 0.5f), new Vector3(gate1 + 0.2f, 1.65f, zc - 0.5f), 0.06f, Surface.Tiles);
     }
 
     /// <summary>A gravestone on its mound, for one cemetery cell (drawn per grave).</summary>
@@ -762,7 +859,7 @@ public static class BuildingModels
     {
         float x0 = 0.5f, x1 = w - 0.5f, z0 = 0.7f, z1 = h - 0.75f;
         var tint = variant == 1 ? new Color(0.92f, 0.88f, 0.8f) : variant == 2 ? new Color(0.82f, 0.8f, 0.78f) : new Color(0.88f, 0.84f, 0.76f);
-        Hall(b, x0, z0, x1, z1, 0f, 1.85f, 1.3f, ridgeAlongX: true, Surface.Stone, variant == 0 ? Surface.Thatch : Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, wallTint: tint);
+        Hall(b, x0, z0, x1, z1, 0f, 1.85f, 1.3f, ridgeAlongX: true, Surface.Stone, Surface.Tiles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, wallTint: tint);
 
         // Quoins: lighter dressed stones up the corners.
         foreach (float cx in (ReadOnlySpan<float>)[x0, x1])
@@ -806,7 +903,7 @@ public static class BuildingModels
         Footing(b, x0, z0, x1, z1, 0.2f);
         b.Box(new Vector3(x0, 0.2f, z0), new Vector3(x1, 1.6f, z1), Surface.Stone, new Color(0.88f, 0.85f, 0.78f));
         b.Box(new Vector3(x0 - 0.08f, 1.6f, z0 - 0.08f), new Vector3(x1 + 0.08f, 1.72f, z1 + 0.08f), Surface.Timber); // jetty beam
-        Hall(b, x0 - 0.05f, z0 - 0.05f, x1 + 0.05f, z1 + 0.05f, 1.72f, 3.2f, 1.6f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.35f, gable: 0.3f, frame: true, braces: true);
+        Hall(b, x0 - 0.05f, z0 - 0.05f, x1 + 0.05f, z1 + 0.05f, 1.72f, 3.2f, 1.6f, ridgeAlongX: true, Surface.Plaster, Surface.Tiles, eave: 0.35f, gable: 0.3f, frame: true, braces: true);
 
         // Three doors on the ground floor, a row of windows upstairs and down.
         for (int i = 0; i < 3; i++)
@@ -841,13 +938,15 @@ public static class BuildingModels
     {
         float x0 = 0.45f, x1 = w - 0.45f, z0 = 0.5f, z1 = h - 0.6f;
         Footing(b, x0, z0, x1, z1, 0.3f);
-        Hall(b, x0, z0, x1, z1, 0.28f, 2.5f, 1.7f, ridgeAlongX: false, Surface.Planks, Surface.Shingles, eave: 0.3f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(0.95f, 0.78f, 0.7f));
+        Hall(b, x0, z0, x1, z1, 0.28f, 2.5f, 1.7f, ridgeAlongX: false, Surface.Planks, Surface.Tiles, eave: 0.3f, gable: 0.3f, frame: true, braces: false, wallTint: new Color(0.95f, 0.78f, 0.7f));
 
         // Double doors with cross braces, and a hay door in the gable above.
         float mid = w * 0.5f;
         b.At(new Vector3(mid, 0.28f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.875f, 0.06f));
             b.Box(new Vector3(-0.95f, 0f, 0f), new Vector3(0.95f, 1.75f, 0.05f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             foreach (float side in (ReadOnlySpan<float>)[-0.48f, 0.48f])
             {
                 b.Beam(new Vector3(side - 0.42f, 0.1f, 0.07f), new Vector3(side + 0.42f, 1.65f, 0.07f), 0.09f, 0.04f, Surface.Timber);
@@ -859,7 +958,9 @@ public static class BuildingModels
         });
         b.At(new Vector3(mid, 2.75f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.35f, 0.06f));
             b.Box(new Vector3(-0.35f, 0f, 0f), new Vector3(0.35f, 0.7f, 0.04f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             Frame(b, 0.7f, 0.7f, 0.08f);
         });
         b.Beam(new Vector3(mid, 3.95f, z1 + 0.05f), new Vector3(mid, 3.95f, z1 + 0.7f), 0.1f, 0.1f, Surface.Timber); // hoist beam
@@ -913,7 +1014,7 @@ public static class BuildingModels
     {
         float x0 = 0.5f, x1 = w - 1.2f, z0 = 0.6f, z1 = h - 0.95f;
         Footing(b, x0, z0, x1, z1, 0.2f);
-        Hall(b, x0, z0, x1, z1, 0.18f, 1.5f, 1.2f, ridgeAlongX: true, Surface.Logs, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, wallTint: new Color(0.85f, 0.8f, 0.75f));
+        Hall(b, x0, z0, x1, z1, 0.18f, 1.5f, 1.2f, ridgeAlongX: true, Surface.Logs, Surface.Thatch, eave: 0.3f, gable: 0.26f, frame: false, braces: false);
         float doorX = x0 + 0.95f;
         b.At(new Vector3(doorX, 0.18f, z1), () => Door(b, 0.6f, 1.15f));
         b.At(new Vector3(x1 - 0.75f, 0.95f, z1), () => Window(b, 0.42f, 0.42f, shutters: true));
@@ -998,7 +1099,7 @@ public static class BuildingModels
     {
         float x0 = 0.45f, x1 = w - 1.2f, z0 = 0.55f, z1 = h - 1.05f;
         Footing(b, x0, z0, x1, z1, 0.2f);
-        Hall(b, x0, z0, x1, z1, 0.18f, 1.55f, 1.2f, ridgeAlongX: true, Surface.Plaster, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: true, braces: true);
+        Hall(b, x0, z0, x1, z1, 0.18f, 1.55f, 1.2f, ridgeAlongX: true, Surface.Plaster, Surface.Tiles, eave: 0.3f, gable: 0.26f, frame: true, braces: true);
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid - 0.35f, 0.18f, z1), () => Door(b, 0.58f, 1.15f));
         b.At(new Vector3(mid + 0.55f, 0.95f, z1), () => Window(b, 0.44f, 0.44f, shutters: true));
@@ -1234,7 +1335,7 @@ public static class BuildingModels
 
         b.Beam(new Vector3(x0, eaveY, z0), new Vector3(x1, eaveY, z0), 0.1f, 0.1f, Surface.Timber);
         b.Beam(new Vector3(x0, eaveY, z1), new Vector3(x1, eaveY, z1), 0.1f, 0.1f, Surface.Timber);
-        Roof(b, x0, z0, x1, z1, eaveY, ridgeY - eaveY, ridgeAlongX: true, Surface.Shingles, eave: 0.3f, gable: 0.25f, thickness: 0.1f);
+        Roof(b, x0, z0, x1, z1, eaveY, ridgeY - eaveY, ridgeAlongX: true, Surface.Thatch, eave: 0.3f, gable: 0.25f, thickness: 0.16f);
         b.Box(new Vector3(x0, 0.06f, z0 - 0.04f), new Vector3(x1, 1.1f, z0 + 0.03f), Surface.Planks, DarkStain); // back wall
         b.At(new Vector3(x0 + 0.15f, 0.06f, z0 + 0.15f), () => FirewoodStack(b, x1 - x0 - 0.3f, 0.4f, 0.95f, alongX: true));
         b.At(new Vector3(x0 + 0.1f, 0.06f, z0 + 0.7f), () => FirewoodStack(b, 0.4f, 0.9f, 0.7f));
@@ -1249,7 +1350,7 @@ public static class BuildingModels
     {
         float x0 = 0.5f, x1 = w - 0.9f, z0 = 0.55f, z1 = h - 1.2f;
         Footing(b, x0, z0, x1, z1, 0.25f);
-        Hall(b, x0, z0, x1, z1, 0.23f, 1.6f, 1.35f, ridgeAlongX: true, Surface.Logs, Surface.Shingles, eave: 0.3f, gable: 0.26f, frame: false, braces: false, roofTint: new Color(0.8f, 0.9f, 0.75f));
+        Hall(b, x0, z0, x1, z1, 0.23f, 1.6f, 1.35f, ridgeAlongX: true, Surface.Logs, Surface.Thatch, eave: 0.3f, gable: 0.26f, frame: false, braces: false);
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid, 0.23f, z1), () => Door(b, 0.62f, 1.2f));
         b.At(new Vector3(mid - 0.95f, 1.0f, z1), () => Window(b, 0.44f, 0.46f, shutters: true));
@@ -1259,7 +1360,7 @@ public static class BuildingModels
         // A full-width porch with a plank floor and rail.
         float pz = z1 + 0.75f;
         b.Box(new Vector3(x0, 0f, z1), new Vector3(x1, 0.2f, pz), Surface.Planks);
-        b.Slab(new Vector3(x0 - 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.42f, pz + 0.12f), new Vector3(x0 - 0.1f, 1.42f, pz + 0.12f), 0.08f, Surface.Shingles, new Color(0.8f, 0.9f, 0.75f));
+        b.Slab(new Vector3(x0 - 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.72f, z1), new Vector3(x1 + 0.1f, 1.42f, pz + 0.12f), new Vector3(x0 - 0.1f, 1.42f, pz + 0.12f), 0.12f, Surface.Thatch);
         foreach (float x in (ReadOnlySpan<float>)[x0 + 0.06f, mid - 0.45f, mid + 0.45f, x1 - 0.06f])
         {
             Post(b, x, pz - 0.06f, 0.2f, 1.42f, 0.09f);
@@ -1282,7 +1383,7 @@ public static class BuildingModels
     {
         float x0 = 0.5f, x1 = w - 1.9f, z0 = 0.55f, z1 = h - 0.7f;
         Footing(b, x0, z0, x1, z1, 0.25f);
-        Hall(b, x0, z0, x1, z1, 0.23f, 1.9f, 1.3f, ridgeAlongX: false, Surface.Stone, Surface.Shingles, eave: 0.28f, gable: 0.28f, frame: false, braces: false, roofTint: new Color(0.8f, 0.8f, 0.85f));
+        Hall(b, x0, z0, x1, z1, 0.23f, 1.9f, 1.3f, ridgeAlongX: false, Surface.Stone, Surface.Tiles, eave: 0.28f, gable: 0.28f, frame: false, braces: false);
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid, 0.23f, z1), () => Door(b, 0.66f, 1.25f));
         b.At(new Vector3(x0, 1.1f, (z0 + z1) * 0.5f), -90f, () => Window(b, 0.45f, 0.5f, shutters: true));
@@ -1290,7 +1391,7 @@ public static class BuildingModels
 
         // The forge under a lean-to: a stone hearth with a tall chimney, anvil, quench barrel, coal.
         float fx0 = x1, fx1 = w - 0.25f;
-        b.Slab(new Vector3(fx0, 2.0f, z0 + 0.2f), new Vector3(fx0, 2.0f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z0 + 0.2f), 0.1f, Surface.Shingles, new Color(0.8f, 0.8f, 0.85f));
+        b.Slab(new Vector3(fx0, 2.0f, z0 + 0.2f), new Vector3(fx0, 2.0f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z1 - 0.1f), new Vector3(fx1 + 0.15f, 1.55f, z0 + 0.2f), 0.1f, Surface.Tiles, new Color(0.8f, 0.8f, 0.85f));
         Post(b, fx1, z0 + 0.3f, 0f, 1.55f, 0.12f);
         Post(b, fx1, z1 - 0.2f, 0f, 1.55f, 0.12f);
         b.Beam(new Vector3(fx1, 1.5f, z0 + 0.3f), new Vector3(fx1, 1.5f, z1 - 0.2f), 0.1f, 0.1f, Surface.Timber);
@@ -1427,19 +1528,25 @@ public static class BuildingModels
     private static void Roof(ModelBuilder b, float x0, float z0, float x1, float z1, float wallTop, float rise, bool ridgeAlongX, Surface surface, float eave, float gable, float thickness, Color? tint = null)
     {
         const float Lift = 0.04f;
+
+        // The ridge cap is of the roof's own material, a shade darker; tiled roofs get painted barge boards.
+        Surface board = surface == Surface.Tiles ? Surface.Plain : Surface.Timber;
+        Color? boardTint = surface == Surface.Tiles ? Trim : null;
+        Color? ridge = surface == Surface.Tiles ? (tint ?? b.RoofColour) * 0.8f : surface == Surface.Thatch ? (tint ?? Colors.White) * 0.85f : tint;
         if (ridgeAlongX)
         {
             float zm = (z0 + z1) * 0.5f;
             float slope = rise / (zm - z0);
             float eaveY = wallTop - (eave * slope) + Lift + thickness;
             float ridgeY = wallTop + rise + Lift + thickness;
+            _ridges?.Add(new Ridge(b.Transform * new Vector3(x0 - gable, ridgeY, zm), b.Transform * new Vector3(x1 + gable, ridgeY, zm), zm - (z0 - eave), (b.Transform * new Vector3(0f, eaveY, 0f)).Y));
             b.Slab(new Vector3(x0 - gable, eaveY, z0 - eave), new Vector3(x1 + gable, eaveY, z0 - eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
             b.Slab(new Vector3(x0 - gable, eaveY, z1 + eave), new Vector3(x1 + gable, eaveY, z1 + eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
-            b.Beam(new Vector3(x0 - gable - 0.02f, ridgeY + 0.02f, zm), new Vector3(x1 + gable + 0.02f, ridgeY + 0.02f, zm), 0.2f, 0.1f, surface == Surface.Thatch ? Surface.Thatch : Surface.Timber, tint);
+            b.Beam(new Vector3(x0 - gable - 0.02f, ridgeY + 0.02f, zm), new Vector3(x1 + gable + 0.02f, ridgeY + 0.02f, zm), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);
             foreach (float x in (ReadOnlySpan<float>)[x0 - gable + 0.03f, x1 + gable - 0.03f])
             {
-                b.Beam(new Vector3(x, eaveY - thickness, z0 - eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
-                b.Beam(new Vector3(x, eaveY - thickness, z1 + eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x, eaveY - thickness, z0 - eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, board, boardTint);
+                b.Beam(new Vector3(x, eaveY - thickness, z1 + eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, board, boardTint);
             }
         }
         else
@@ -1448,13 +1555,14 @@ public static class BuildingModels
             float slope = rise / (xm - x0);
             float eaveY = wallTop - (eave * slope) + Lift + thickness;
             float ridgeY = wallTop + rise + Lift + thickness;
+            _ridges?.Add(new Ridge(b.Transform * new Vector3(xm, ridgeY, z0 - gable), b.Transform * new Vector3(xm, ridgeY, z1 + gable), xm - (x0 - eave), (b.Transform * new Vector3(0f, eaveY, 0f)).Y));
             b.Slab(new Vector3(x0 - eave, eaveY, z0 - gable), new Vector3(x0 - eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
             b.Slab(new Vector3(x1 + eave, eaveY, z0 - gable), new Vector3(x1 + eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
-            b.Beam(new Vector3(xm, ridgeY + 0.02f, z0 - gable - 0.02f), new Vector3(xm, ridgeY + 0.02f, z1 + gable + 0.02f), 0.2f, 0.1f, surface == Surface.Thatch ? Surface.Thatch : Surface.Timber, tint);
+            b.Beam(new Vector3(xm, ridgeY + 0.02f, z0 - gable - 0.02f), new Vector3(xm, ridgeY + 0.02f, z1 + gable + 0.02f), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);
             foreach (float z in (ReadOnlySpan<float>)[z0 - gable + 0.03f, z1 + gable - 0.03f])
             {
-                b.Beam(new Vector3(x0 - eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
-                b.Beam(new Vector3(x1 + eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x0 - eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, board, boardTint);
+                b.Beam(new Vector3(x1 + eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, board, boardTint);
             }
         }
     }
@@ -1470,41 +1578,62 @@ public static class BuildingModels
 
     // Openings are modelled on the plane z = 0 facing +Z, centred on x = 0.
 
+    /// <summary>A painted door in the building's accent colour, with iron bands and a light surround.</summary>
     private static void Door(ModelBuilder b, float width, float height)
     {
-        b.Box(new Vector3(-width * 0.5f, 0f, 0f), new Vector3(width * 0.5f, height, 0.045f), Surface.Planks, DarkStain);
-        b.Box(new Vector3(-width * 0.5f, height * 0.22f, 0.045f), new Vector3(width * 0.5f, (height * 0.22f) + 0.06f, 0.06f), Surface.Plain, Iron);
-        b.Box(new Vector3(-width * 0.5f, height * 0.72f, 0.045f), new Vector3(width * 0.5f, (height * 0.72f) + 0.06f, 0.06f), Surface.Plain, Iron);
-        b.Box(new Vector3((width * 0.5f) - 0.14f, height * 0.47f, 0.045f), new Vector3((width * 0.5f) - 0.07f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
+        float hw = width * 0.5f;
+        BeginOpening(b, new Vector3(0f, height * 0.5f, 0.06f));
+        b.Box(new Vector3(-hw, 0f, 0f), new Vector3(hw, height, 0.045f), Surface.Plain, _accent);
+
+        // Two panels, a shade darker, so the door does not read as a flat board.
+        b.Box(new Vector3(-hw + 0.08f, height * 0.12f, 0.045f), new Vector3(-0.03f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
+        b.Box(new Vector3(0.03f, height * 0.12f, 0.045f), new Vector3(hw - 0.08f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
+        b.Tag = 0f;
+        b.Box(new Vector3(hw - 0.15f, height * 0.47f, 0.055f), new Vector3(hw - 0.09f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
         Frame(b, width, height, 0.1f);
     }
 
-    /// <summary>A timber surround for an opening whose bottom centre is the origin.</summary>
+    /// <summary>
+    /// Marks the faces that follow as an opening (UV2.y = 1: fire shows through
+    /// them, model shader) and records where it is; the caller sets the tag back to 0.
+    /// </summary>
+    private static void BeginOpening(ModelBuilder b, Vector3 middle)
+    {
+        _openings?.Add(new Opening(b.Transform * middle, (b.Transform.Basis * Vector3.Back).Normalized()));
+        b.Tag = 1f;
+    }
+
+    /// <summary>A painted surround for an opening whose bottom centre is the origin.</summary>
     private static void Frame(ModelBuilder b, float width, float height, float size)
     {
         float hw = (width * 0.5f) + (size * 0.5f);
-        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(-hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
-        b.Beam(new Vector3(hw, 0f, 0.03f), new Vector3(hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
-        b.Beam(new Vector3(-hw - (size * 0.5f), height + (size * 0.5f), 0.04f), new Vector3(hw + (size * 0.5f), height + (size * 0.5f), 0.04f), 0.11f, size, Surface.Timber);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(-hw, height + size, 0.03f), size, 0.1f, Surface.Plain, Trim);
+        b.Beam(new Vector3(hw, 0f, 0.03f), new Vector3(hw, height + size, 0.03f), size, 0.1f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - (size * 0.5f), height + (size * 0.5f), 0.04f), new Vector3(hw + (size * 0.5f), height + (size * 0.5f), 0.04f), 0.11f, size, Surface.Plain, Trim);
     }
 
-    /// <summary>A window whose centre is the origin: dark panes, a frame with a cross bar, a sill and shutters.</summary>
+    /// <summary>A window whose centre is the origin: panes with the sky in them, a light frame with a cross bar, a sill and painted shutters.</summary>
     private static void Window(ModelBuilder b, float width, float height, bool shutters)
     {
         float hw = width * 0.5f, hh = height * 0.5f;
+        BeginOpening(b, new Vector3(0f, 0f, 0.06f));
         b.Box(new Vector3(-hw, -hh, 0f), new Vector3(hw, hh, 0.02f), Surface.Plain, Glass);
+
+        // The upper panes catch more of the sky.
+        b.Box(new Vector3(-hw, 0f, 0.02f), new Vector3(hw, hh, 0.022f), Surface.Plain, Glass * 1.25f);
+        b.Tag = 0f;
         const float S = 0.06f;
-        b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
-        b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
-        b.Beam(new Vector3(-hw - S, hh + (S * 0.5f), 0.03f), new Vector3(hw + S, hh + (S * 0.5f), 0.03f), 0.07f, S, Surface.Timber);
-        b.Beam(new Vector3(-hw - S - 0.03f, -hh - (S * 0.5f), 0.05f), new Vector3(hw + S + 0.03f, -hh - (S * 0.5f), 0.05f), 0.12f, S, Surface.Timber);
-        b.Beam(new Vector3(0f, -hh, 0.03f), new Vector3(0f, hh, 0.03f), 0.03f, 0.03f, Surface.Timber);
-        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(hw, 0f, 0.03f), 0.03f, 0.03f, Surface.Timber);
+        b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);
+        b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - S, hh + (S * 0.5f), 0.03f), new Vector3(hw + S, hh + (S * 0.5f), 0.03f), 0.07f, S, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - S - 0.03f, -hh - (S * 0.5f), 0.05f), new Vector3(hw + S + 0.03f, -hh - (S * 0.5f), 0.05f), 0.12f, S, Surface.Plain, Trim * 0.92f);
+        b.Beam(new Vector3(0f, -hh, 0.03f), new Vector3(0f, hh, 0.03f), 0.03f, 0.03f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(hw, 0f, 0.03f), 0.03f, 0.03f, Surface.Plain, Trim);
         if (shutters)
         {
             float sw = width * 0.48f;
-            b.Box(new Vector3(-hw - S - sw, -hh, 0.01f), new Vector3(-hw - S, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
-            b.Box(new Vector3(hw + S, -hh, 0.01f), new Vector3(hw + S + sw, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
+            b.Box(new Vector3(-hw - S - sw, -hh, 0.01f), new Vector3(-hw - S, hh, 0.045f), Surface.Plain, _accent, bottom: true);
+            b.Box(new Vector3(hw + S, -hh, 0.01f), new Vector3(hw + S + sw, hh, 0.045f), Surface.Plain, _accent, bottom: true);
         }
     }
 

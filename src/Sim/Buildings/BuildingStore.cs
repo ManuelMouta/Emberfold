@@ -462,6 +462,39 @@ public sealed class BuildingStore
     public bool Accepts(int slot, int resource) =>
         DefOf(slot).AcceptsCategory(_data.Resources[resource].Category);
 
+    /// <summary>
+    /// Whether some finished storage that villagers deliver to (the settlers'
+    /// cart included, markets not) has room for one unit of the resource.
+    /// </summary>
+    public bool HasRoomFor(int resource)
+    {
+        int weight = _data.Resources[resource].Weight;
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (Slots.IsAlive(slot) && _state[slot] == BuildState.Complete && DefOf(slot).IsStorage
+                && !DefOf(slot).IsMarket && Accepts(slot, resource) && FreeWeight(slot) >= weight)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether an unpaused, unfinished site still misses the resource.</summary>
+    public bool AnySiteMissing(int resource)
+    {
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (Slots.IsAlive(slot) && _state[slot] != BuildState.Complete && !_paused[slot] && MissingAmount(slot, resource) > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Stores as many units as fit; returns how many were stored.</summary>
     public int Deposit(int slot, int resource, int amount)
     {
