@@ -233,7 +233,6 @@ public static partial class Texts
 
     public static string LimitsStored(int amount) => Lang.F("limits.stored", amount);
 
-    public static string PanelAtLimit => Lang.T("panel.atLimit");
 
     public static string AchievementsButton => Lang.T("achievements.button");
 
