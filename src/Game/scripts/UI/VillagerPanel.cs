@@ -68,7 +68,10 @@ public sealed class VillagerPanel
         string carrying = store.CarryAmount[slot] > 0
             ? " · " + Texts.Carrying(store.CarryAmount[slot], Lang.Name(sim.Data.Resources[store.CarryResource[slot]]))
             : string.Empty;
-        _doing.Text = occupation + "\n" + Texts.Activity(villagers.ActivityOf(slot)) + carrying;
+        // A grown labourer with nothing to do is free, not out of work (task 24.4).
+        Activity activity = villagers.ActivityOf(slot);
+        string doing = activity == Activity.Idle && working && store.Profession[slot] == Profession.Laborer ? Texts.Free : Texts.Activity(activity);
+        _doing.Text = occupation + "\n" + doing + carrying;
 
         // The colours change where the villager itself starts to do something about it.
         _fullness.Set(Percent(store.Fullness[slot], needs.MaxFullness), Percent(needs.HungryAt, needs.MaxFullness), Percent(needs.StarvingAt, needs.MaxFullness));

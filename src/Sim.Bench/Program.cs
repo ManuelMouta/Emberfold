@@ -229,6 +229,30 @@ Console.WriteLine($"Árvores: {treesBefore} -> {grid.CountTrees()} em {Years} an
     results.Add(new Measurement("Felicidade de 300 aldeões: um dia", ElapsedMs(startTicks) * 1000 / MoodDays, "us", 3000));
     results.Add(new Measurement("Felicidade: memória por dia", moodBytes / (double)MoodDays, "B", 0.5));
 
+    // Task 24.2: what one look at every building costs the status icons (four times a second).
+    const int StatusLooks = 40;
+    var staff = new int[town.Buildings.Slots.HighWater];
+    void Look()
+    {
+        town.Villagers.CountWorkers(staff);
+        for (int b = 0; b < town.Buildings.Slots.HighWater; b++)
+        {
+            checksum += town.Buildings.Slots.IsAlive(b) ? (int)town.Villagers.StopOf(b, staff[b]).Reason : 0;
+        }
+    }
+
+    Look(); // warm-up
+    long lookAlloc = GC.GetAllocatedBytesForCurrentThread();
+    startTicks = Stopwatch.GetTimestamp();
+    for (int i = 0; i < StatusLooks; i++)
+    {
+        Look();
+    }
+
+    long lookBytes = GC.GetAllocatedBytesForCurrentThread() - lookAlloc;
+    results.Add(new Measurement("Ícones: estado de todos os edifícios", ElapsedMs(startTicks) * 1000 / StatusLooks, "us", 2000));
+    results.Add(new Measurement("Ícones: memória por varredura", lookBytes / (double)StatusLooks, "B", 0.5));
+
     var patients = new List<int>();
     for (int v = 0; v < people.Slots.HighWater && patients.Count < 30; v += 10)
     {

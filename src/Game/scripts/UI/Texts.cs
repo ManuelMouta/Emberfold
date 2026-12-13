@@ -33,6 +33,12 @@ public static partial class Texts
 
     public static string Homeless(int count) => Lang.F("alert.homeless", count);
 
+    public static string NoWorkersFor(int buildings) => Lang.F(buildings == 1 ? "alert.noWorkersOne" : "alert.noWorkers", buildings);
+
+    public static string StockpilesFull => Lang.T("alert.stockpilesFull");
+
+    public static string BarnsFull => Lang.T("alert.barnsFull");
+
     // --- Help (task 7.5) ----------------------------------------------------------------------
 
     public static string HelpTitle => Lang.T("help.title");
@@ -75,6 +81,7 @@ public static partial class Texts
         Lang.T("help.tip.skills"),
         Lang.T("help.tip.workers"),
         Lang.T("help.tip.inspect"),
+        Lang.T("help.tip.icons"),
         Lang.T("help.tip.food"),
         Lang.T("help.tip.disasters"),
     ];
@@ -302,6 +309,12 @@ public static partial class Texts
 
     public static string OptionsVSync => Lang.T("options.vsync");
 
+    public static string OptionsIcons => Lang.T("options.icons");
+
+    /// <summary>In the order of <see cref="IconSize"/>.</summary>
+    public static string[] IconSizeNames =>
+        [Lang.T("options.iconsHidden"), Lang.T("options.iconsSmall"), Lang.T("options.iconsNormal"), Lang.T("options.iconsLarge")];
+
     public static string QualityNote => Lang.T("options.qualityNote");
 
     public static string PressAKey => Lang.T("options.pressAKey");
@@ -487,6 +500,8 @@ public static partial class Texts
         Sim.Villagers.Activity.FightingFire => Lang.T("activity.fightingFire"),
         _ => Lang.T("activity.none"),
     };
+
+    public static string Free => Lang.T("activity.free");
 
     public static string Profession(Sim.Villagers.Profession profession) => profession switch
     {

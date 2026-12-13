@@ -49,6 +49,7 @@ public partial class UiTour : Node
             await CheckDisasters(session);
             await CheckAchievements(session);
             await CheckLimits(session);
+            await CheckStandstill(session);
             session.Runner.SetSpeedIndex(SimRunner.Speeds.Length - 1);
             await Frames(60);
             Press(InputActions.ToggleDebug);
@@ -815,6 +816,50 @@ public partial class UiTour : Node
         await Frames(5);
         Expect(!session.LimitsWindow.Visible, "the limits window closes");
         GD.Print("TOUR|limits|ok");
+    }
+
+    /// <summary>
+    /// What stands still says so (task 24): icons over the buildings, the reason in the panel, the
+    /// option that hides the icons, and the forester among the professions.
+    /// </summary>
+    private async Task CheckStandstill(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        session.Runner.SetSpeedIndex(0);
+        (int off, int paused, int smithy) = Sim.DevScenarios.AddStoppedBuildings(sim);
+        Expect(off >= 0 && paused >= 0 && smithy >= 0, "there is room for three buildings by the village");
+        sim.Run(sim.Data.Config.Time.TicksPerDay);
+        (int x, int y, _, _) = sim.Buildings.RectOf(paused);
+        session.Camera.JumpTo(x + 2, y + 3, 45f, 0f);
+        await Frames(40);
+        Expect(session.NeedIcons.Shown >= 2, $"icons show over what stands still ({session.NeedIcons.Shown})");
+        await Shot("parados");
+
+        foreach ((int building, string name) in new[] { (off, "painel-desligado"), (paused, "painel-pausa"), (smithy, "painel-sem-gente") })
+        {
+            (int bx, int by, int width, int height) = sim.Buildings.RectOf(building);
+            session.Camera.JumpTo(bx + (width / 2f), by + (height / 2f) + 3, 34f, 0f);
+            await Frames(10);
+            Vector2 on = Screen(session, bx + (width / 2f), by + (height / 2f));
+            session._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = on });
+            await Frames(20);
+            Expect(session.Interaction.HasBuildingSelected, $"the building is selected ({name})");
+            Sim.Villagers.BuildingStop stop = sim.Villagers.StopOf(building, sim.Villagers.WorkersAt(building));
+            GD.Print($"TOUR|standstill|{name}|{stop.Reason}");
+            Expect(stop.NeedsAttention, $"the building stands still ({name})");
+            await Shot(name);
+            session.Interaction.ClearSelection();
+            await Frames(5);
+        }
+
+        IconSize chosen = GameSettings.Current.Icons;
+        GameSettings.Current.Icons = IconSize.Hidden;
+        await Frames(30);
+        Expect(session.NeedIcons.Shown == 0, "the option hides the icons");
+        GameSettings.Current.Icons = chosen;
+        await Frames(30);
+        Expect(session.NeedIcons.Shown > 0, "and brings them back");
+        GD.Print("TOUR|standstill|ok");
     }
 
     /// <summary>

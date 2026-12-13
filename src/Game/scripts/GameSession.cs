@@ -67,6 +67,9 @@ public partial class GameSession : Node3D
 
     public VillagerView VillagerView { get; private set; } = null!;
 
+    /// <summary>The status icons over the map (for the interface tour).</summary>
+    public NeedIconView NeedIcons { get; private set; } = null!;
+
     public Interaction Interaction { get; private set; } = null!;
 
     /// <summary>Region of the settlement, to show which marked features nobody can reach.</summary>
@@ -202,6 +205,7 @@ public partial class GameSession : Node3D
         deer.Setup(simulation, Runner, _picker);
 
         var icons = new NeedIconView { Name = "NeedIcons" };
+        NeedIcons = icons;
         AddChild(icons);
         icons.Setup(simulation, VillagerView, _picker);
 
