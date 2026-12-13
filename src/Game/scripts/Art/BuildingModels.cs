@@ -23,7 +23,18 @@ public static class BuildingModels
 
     private static readonly Color DarkStain = new(0.72f, 0.66f, 0.6f);
     private static readonly Color Iron = new(0.20f, 0.20f, 0.22f);
-    private static readonly Color Glass = new(0.10f, 0.11f, 0.13f);
+
+    /// <summary>Window panes: the sky in them, not a black hole.</summary>
+    private static readonly Color Glass = new(0.36f, 0.46f, 0.56f);
+
+    /// <summary>Painted window frames, door surrounds and barge boards.</summary>
+    private static readonly Color Trim = new(0.95f, 0.92f, 0.85f);
+
+    // Doors and shutters are painted in an accent that answers the roof.
+    private static readonly Color Teal = new(0.27f, 0.50f, 0.54f);
+    private static readonly Color Oxblood = new(0.64f, 0.26f, 0.21f);
+    private static readonly Color Sage = new(0.52f, 0.62f, 0.42f);
+    private static Color _accent = Teal;
     private static readonly Color CutWood = new(0.78f, 0.62f, 0.40f);
     private static readonly Color Hay = new(1.0f, 0.95f, 0.75f);
 
@@ -47,6 +58,14 @@ public static class BuildingModels
         "boarding_house" or "tavern" => Ember,
         "storage_barn" or "trading_post" or "tailor" => Moss,
         _ => Slate,
+    };
+
+    /// <summary>Teal against clay roofs, oxblood against slate and green, sage on the thatched shelters.</summary>
+    private static Color AccentOf(string id) => id switch
+    {
+        "wooden_house" or "stone_house" or "boarding_house" or "tavern" => Teal,
+        "gatherers_hut" or "hunting_cabin" or "forester_lodge" or "herbalist" or "wood_cutter" or "fishing_dock" => Sage,
+        _ => Oxblood,
     };
 
     /// <summary>The model of a building, or null for those drawn another way (stockpiles, fields, roads).</summary>
@@ -266,6 +285,7 @@ public static class BuildingModels
     private static bool Build(ModelBuilder b, string id, int w, int h, int variant, List<Vector3> smoke)
     {
         b.RoofColour = RoofOf(id, variant);
+        _accent = AccentOf(id);
         switch (id)
         {
             case "wooden_house":
@@ -1451,7 +1471,9 @@ public static class BuildingModels
     {
         const float Lift = 0.04f;
 
-        // The ridge cap is of the roof's own material, a shade darker.
+        // The ridge cap is of the roof's own material, a shade darker; tiled roofs get painted barge boards.
+        Surface board = surface == Surface.Tiles ? Surface.Plain : Surface.Timber;
+        Color? boardTint = surface == Surface.Tiles ? Trim : null;
         Color? ridge = surface == Surface.Tiles ? (tint ?? b.RoofColour) * 0.8f : surface == Surface.Thatch ? (tint ?? Colors.White) * 0.85f : tint;
         if (ridgeAlongX)
         {
@@ -1464,8 +1486,8 @@ public static class BuildingModels
             b.Beam(new Vector3(x0 - gable - 0.02f, ridgeY + 0.02f, zm), new Vector3(x1 + gable + 0.02f, ridgeY + 0.02f, zm), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);
             foreach (float x in (ReadOnlySpan<float>)[x0 - gable + 0.03f, x1 + gable - 0.03f])
             {
-                b.Beam(new Vector3(x, eaveY - thickness, z0 - eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
-                b.Beam(new Vector3(x, eaveY - thickness, z1 + eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x, eaveY - thickness, z0 - eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, board, boardTint);
+                b.Beam(new Vector3(x, eaveY - thickness, z1 + eave), new Vector3(x, ridgeY - thickness, zm), 0.07f, 0.12f, board, boardTint);
             }
         }
         else
@@ -1479,8 +1501,8 @@ public static class BuildingModels
             b.Beam(new Vector3(xm, ridgeY + 0.02f, z0 - gable - 0.02f), new Vector3(xm, ridgeY + 0.02f, z1 + gable + 0.02f), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);
             foreach (float z in (ReadOnlySpan<float>)[z0 - gable + 0.03f, z1 + gable - 0.03f])
             {
-                b.Beam(new Vector3(x0 - eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
-                b.Beam(new Vector3(x1 + eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, Surface.Timber);
+                b.Beam(new Vector3(x0 - eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, board, boardTint);
+                b.Beam(new Vector3(x1 + eave, eaveY - thickness, z), new Vector3(xm, ridgeY - thickness, z), 0.07f, 0.12f, board, boardTint);
             }
         }
     }
@@ -1496,41 +1518,48 @@ public static class BuildingModels
 
     // Openings are modelled on the plane z = 0 facing +Z, centred on x = 0.
 
+    /// <summary>A painted door in the building's accent colour, with iron bands and a light surround.</summary>
     private static void Door(ModelBuilder b, float width, float height)
     {
-        b.Box(new Vector3(-width * 0.5f, 0f, 0f), new Vector3(width * 0.5f, height, 0.045f), Surface.Planks, DarkStain);
-        b.Box(new Vector3(-width * 0.5f, height * 0.22f, 0.045f), new Vector3(width * 0.5f, (height * 0.22f) + 0.06f, 0.06f), Surface.Plain, Iron);
-        b.Box(new Vector3(-width * 0.5f, height * 0.72f, 0.045f), new Vector3(width * 0.5f, (height * 0.72f) + 0.06f, 0.06f), Surface.Plain, Iron);
-        b.Box(new Vector3((width * 0.5f) - 0.14f, height * 0.47f, 0.045f), new Vector3((width * 0.5f) - 0.07f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
+        float hw = width * 0.5f;
+        b.Box(new Vector3(-hw, 0f, 0f), new Vector3(hw, height, 0.045f), Surface.Plain, _accent);
+
+        // Two panels, a shade darker, so the door does not read as a flat board.
+        b.Box(new Vector3(-hw + 0.08f, height * 0.12f, 0.045f), new Vector3(-0.03f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
+        b.Box(new Vector3(0.03f, height * 0.12f, 0.045f), new Vector3(hw - 0.08f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
+        b.Box(new Vector3(hw - 0.15f, height * 0.47f, 0.055f), new Vector3(hw - 0.09f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
         Frame(b, width, height, 0.1f);
     }
 
-    /// <summary>A timber surround for an opening whose bottom centre is the origin.</summary>
+    /// <summary>A painted surround for an opening whose bottom centre is the origin.</summary>
     private static void Frame(ModelBuilder b, float width, float height, float size)
     {
         float hw = (width * 0.5f) + (size * 0.5f);
-        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(-hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
-        b.Beam(new Vector3(hw, 0f, 0.03f), new Vector3(hw, height + size, 0.03f), size, 0.1f, Surface.Timber);
-        b.Beam(new Vector3(-hw - (size * 0.5f), height + (size * 0.5f), 0.04f), new Vector3(hw + (size * 0.5f), height + (size * 0.5f), 0.04f), 0.11f, size, Surface.Timber);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(-hw, height + size, 0.03f), size, 0.1f, Surface.Plain, Trim);
+        b.Beam(new Vector3(hw, 0f, 0.03f), new Vector3(hw, height + size, 0.03f), size, 0.1f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - (size * 0.5f), height + (size * 0.5f), 0.04f), new Vector3(hw + (size * 0.5f), height + (size * 0.5f), 0.04f), 0.11f, size, Surface.Plain, Trim);
     }
 
-    /// <summary>A window whose centre is the origin: dark panes, a frame with a cross bar, a sill and shutters.</summary>
+    /// <summary>A window whose centre is the origin: panes with the sky in them, a light frame with a cross bar, a sill and painted shutters.</summary>
     private static void Window(ModelBuilder b, float width, float height, bool shutters)
     {
         float hw = width * 0.5f, hh = height * 0.5f;
         b.Box(new Vector3(-hw, -hh, 0f), new Vector3(hw, hh, 0.02f), Surface.Plain, Glass);
+
+        // The upper panes catch more of the sky.
+        b.Box(new Vector3(-hw, 0f, 0.02f), new Vector3(hw, hh, 0.022f), Surface.Plain, Glass * 1.25f);
         const float S = 0.06f;
-        b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
-        b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Timber);
-        b.Beam(new Vector3(-hw - S, hh + (S * 0.5f), 0.03f), new Vector3(hw + S, hh + (S * 0.5f), 0.03f), 0.07f, S, Surface.Timber);
-        b.Beam(new Vector3(-hw - S - 0.03f, -hh - (S * 0.5f), 0.05f), new Vector3(hw + S + 0.03f, -hh - (S * 0.5f), 0.05f), 0.12f, S, Surface.Timber);
-        b.Beam(new Vector3(0f, -hh, 0.03f), new Vector3(0f, hh, 0.03f), 0.03f, 0.03f, Surface.Timber);
-        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(hw, 0f, 0.03f), 0.03f, 0.03f, Surface.Timber);
+        b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);
+        b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - S, hh + (S * 0.5f), 0.03f), new Vector3(hw + S, hh + (S * 0.5f), 0.03f), 0.07f, S, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw - S - 0.03f, -hh - (S * 0.5f), 0.05f), new Vector3(hw + S + 0.03f, -hh - (S * 0.5f), 0.05f), 0.12f, S, Surface.Plain, Trim * 0.92f);
+        b.Beam(new Vector3(0f, -hh, 0.03f), new Vector3(0f, hh, 0.03f), 0.03f, 0.03f, Surface.Plain, Trim);
+        b.Beam(new Vector3(-hw, 0f, 0.03f), new Vector3(hw, 0f, 0.03f), 0.03f, 0.03f, Surface.Plain, Trim);
         if (shutters)
         {
             float sw = width * 0.48f;
-            b.Box(new Vector3(-hw - S - sw, -hh, 0.01f), new Vector3(-hw - S, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
-            b.Box(new Vector3(hw + S, -hh, 0.01f), new Vector3(hw + S + sw, hh, 0.045f), Surface.Planks, new Color(0.62f, 0.72f, 0.6f), bottom: true);
+            b.Box(new Vector3(-hw - S - sw, -hh, 0.01f), new Vector3(-hw - S, hh, 0.045f), Surface.Plain, _accent, bottom: true);
+            b.Box(new Vector3(hw + S, -hh, 0.01f), new Vector3(hw + S + sw, hh, 0.045f), Surface.Plain, _accent, bottom: true);
         }
     }
 
