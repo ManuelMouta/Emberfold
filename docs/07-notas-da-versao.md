@@ -1,5 +1,14 @@
 # 07 — Notas da versão
 
+## v1.1.0, dezembro de 2026
+
+Um aspeto próprio, fogo refeito e avisos sobre o que está parado. Formato de gravação 37, como na 1.0.1: as gravações abrem.
+
+- **Aspeto novo (Fases 25 e 26):** luz de manhã, telhados de barro, ardósia, verde e colmo conforme o tipo de edifício, paredes claras, portas pintadas, prado verde e árvores mais vivas. Ícones de estado próprios, ferramentas nas mãos de quem trabalha, lascas nos golpes e marcação de recolha violeta.
+- **Fogo (Fase 27):** o edifício carboniza, acende as janelas e perde o telhado; as chamas nascem no telhado, nas aberturas e nas copas e alastram; há fumo negro, faíscas e clarão.
+- **O que está parado (Fase 24):** ícones sobre edifícios e pessoas, o motivo no painel do edifício, avisos de edifícios sem trabalhadores e de armazéns cheios. Quem não tem onde pôr a carga deixa de ficar preso (a carga perde-se).
+- **Correções:** duas gravações já não podem ter nomes que só diferem em maiúsculas.
+
 ## Fase 22 — Rato, seleção e parâmetros à vista, dezembro de 2026
 
 - **Botão direito:** um clique sem arrastar cancela, como Esc: fecha a janela, larga o edifício ou a ferramenta, ou limpa a seleção. Arrastar continua a mover o mapa.
