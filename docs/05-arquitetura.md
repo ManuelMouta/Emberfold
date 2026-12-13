@@ -1,1085 +1,1087 @@
-# 05 — Arquitetura e decisões técnicas
+# 05: Architecture and technical decisions
 
-> Estado: **em vigor** desde 6 de dezembro de 2026. Este documento descreve as fundações já implementadas.
-> Qualquer mudança a uma decisão daqui deve ser registada na secção 7.
+> Status: **in force** since 6 December 2026. This document describes the foundations already implemented.
+> Any change to a decision here must be recorded in section 7.
+> Translated into English from the original European Portuguese (see GitHub issue #3); the other design documents remain in Portuguese for now.
 
-## 1. Visão geral
+## 1. Overview
 
-O jogo está dividido em duas partes que nunca se misturam:
+The game is divided into two parts that never mix:
 
 ```
-┌──────────────────────────────┐  comandos   ┌──────────────────────────────┐
-│  Game (Godot 4.7, C#)        │ ──────────▶ │  Sim (biblioteca C# pura)    │
-│  câmara, terreno, árvores,   │             │  mapa, tempo, clima,         │
-│  interface, som, input       │ ◀────────── │  ecossistema, aldeões, regras│
-└──────────────────────────────┘ estado e    └──────────────────────────────┘
-                                 eventos
+┌──────────────────────────────┐  commands   ┌──────────────────────────────┐
+│  Game (Godot 4.7, C#)        │ ──────────▶ │  Sim (plain C# library)      │
+│  camera, terrain, trees,     │             │  map, time, climate,         │
+│  interface, sound, input     │ ◀────────── │  ecosystem, villagers, rules │
+└──────────────────────────────┘ state and   └──────────────────────────────┘
+                                 events
 ```
 
-- **Sim** contém todas as regras do jogo. Não conhece o Godot, o relógio do computador nem a taxa de fotogramas. Corre sozinha na linha de comandos.
-- **Game** mostra o estado da Sim e envia-lhe as ações do jogador. Não contém regras.
+- **Sim** contains all the rules of the game. It knows nothing about Godot, the computer clock or the frame rate. It runs on its own on the command line.
+- **Game** displays the state of Sim and sends it the player's actions. It contains no rules.
 
-Esta separação é a decisão mais importante do projeto. É ela que permite testar anos de jogo em milissegundos, medir o desempenho sem abrir uma janela e trocar toda a parte visual sem tocar nas regras.
+This separation is the most important decision in the project. It is what makes it possible to test years of gameplay in milliseconds, measure performance without opening a window, and replace the whole visual side without touching the rules.
 
-## 2. Estrutura do repositório
+## 2. Repository structure
 
 ```
 Emberfold/
-├── Emberfold.sln            Solução com os quatro projetos
-├── Directory.Build.props    Regras de compilação comuns (avisos são erros)
-├── global.json              Versão do .NET SDK
-├── CLAUDE.md                Instruções para sessões de desenvolvimento com IA
-├── docs/                    Documentação (este ficheiro, plano, pesquisa)
+├── Emberfold.sln            Solution with the four projects
+├── Directory.Build.props    Common build rules (warnings are errors)
+├── global.json              .NET SDK version
+├── CLAUDE.md                Instructions for AI development sessions
+├── docs/                    Documentation (this file, plan, research)
 ├── tools/                   Scripts: test.sh, run.sh, bench-render.sh, ui-tour.sh, editor.sh
 └── src/
-    ├── Sim/                 Simulação (sem dependências)
-    │   ├── Core/            Rng, hashing, ruído
-    │   ├── World/           WorldGrid, gerador de mapa
-    │   ├── Time/            Calendário
-    │   ├── Climate/         Tempo atmosférico
-    │   ├── Ecology/         Florestas e arbustos
-    │   ├── Navigation/      Conectividade e A*
-    │   ├── Data/            Definições e carregamento dos dados
-    │   ├── Diagnostics/     Tempos por sistema (só diagnóstico)
-    │   ├── Simulation.cs    Estado completo, passo de simulação, repetição
-    │   ├── Commands.cs      Comandos do jogador, registo de comandos, eventos
-    │   ├── SaveGame.cs      Formato de gravação, cópia rápida + escrita em segundo plano
-    │   └── SaveStore.cs     Pasta de gravações (escrita atómica, listagem)
-    ├── Sim.Tests/           Testes automáticos (xUnit)
-    ├── Sim.Bench/           Medições de desempenho com orçamentos
-    └── Game/                Projeto Godot
+    ├── Sim/                 Simulation (no dependencies)
+    │   ├── Core/            Rng, hashing, noise
+    │   ├── World/           WorldGrid, map generator
+    │   ├── Time/            Calendar
+    │   ├── Climate/         Weather
+    │   ├── Ecology/         Forests and bushes
+    │   ├── Navigation/      Connectivity and A*
+    │   ├── Data/            Definitions and data loading
+    │   ├── Diagnostics/     Times per system (diagnostics only)
+    │   ├── Simulation.cs    Complete state, simulation step, replay
+    │   ├── Commands.cs      Player commands, command log, events
+    │   ├── SaveGame.cs      Save format, fast copy + background writing
+    │   └── SaveStore.cs     Saves folder (atomic writing, listing)
+    ├── Sim.Tests/           Automated tests (xUnit)
+    ├── Sim.Bench/           Performance measurements with budgets
+    └── Game/                Godot project
         ├── project.godot
-        ├── Main.tscn        Única cena; o resto é criado em código
-        ├── data/            Conteúdo do jogo em .jsonc (vai dentro da app exportada)
-        ├── shaders/         terrain, features, water e funções comuns
-        └── scripts/         Main (aplicação), GameSession (um jogo), vistas, câmara…
-            └── UI/          Tema, fábrica de elementos, ecrãs e painéis
+        ├── Main.tscn        Single scene; the rest is created in code
+        ├── data/            Game content in .jsonc (ships inside the exported app)
+        ├── shaders/         terrain, features, water and common functions
+        └── scripts/         Main (application), GameSession (one game), views, camera…
+            └── UI/          Theme, element factory, screens and panels
 ```
 
-## 3. Decisões de arquitetura
+## 3. Architecture decisions
 
-### D1 — Simulação determinística de passo fixo
-- A Sim avança em passos ("ticks") de duração fixa: 10 por segundo a velocidade 1×. As velocidades 3× e 10× correm mais ticks por fotograma (D57).
-- A mesma seed e os mesmos comandos dão sempre exatamente o mesmo jogo.
-- **Porquê:** torna os bugs reproduzíveis, permite testes automáticos da economia e deixa a gravação ser verificada por hash.
-- **Regras que isto impõe:**
-  - proibido `System.Random`, `DateTime.Now` e qualquer dependência do tempo real dentro da Sim;
-  - cada sistema tem o seu próprio gerador aleatório (`Rng.ForStream`), para que mexer num sistema não altere os outros;
-  - nunca iterar sobre `Dictionary` ou `HashSet` quando a ordem influencia o resultado;
-  - os sistemas correm numa ordem fixa, escrita em `Simulation.Tick()`.
-- **Única exceção ao relógio real:** `SimTimings` mede o tempo de cada sistema para o painel de depuração. É só diagnóstico: o valor nunca volta a entrar no jogo, no hash nem na gravação.
+### D1: Deterministic fixed-step simulation
+- Sim advances in steps ("ticks") of fixed duration: 10 per second at 1x speed. Speeds 3x and 10x run more ticks per frame (D57).
+- The same seed and the same commands always give exactly the same game.
+- **Why:** it makes bugs reproducible, allows automated tests of the economy and lets the save be verified by hash.
+- **Rules this imposes:**
+  - `System.Random`, `DateTime.Now` and any dependence on real time inside Sim are forbidden;
+  - each system has its own random generator (`Rng.ForStream`), so changing one system does not change the others;
+  - never iterate over a `Dictionary` or `HashSet` when order influences the result;
+  - systems run in a fixed order, written in `Simulation.Tick()`.
+- **Only exception to the real-clock rule:** `SimTimings` measures the time of each system for the debug panel. It is diagnostics only: the value never goes back into the game, the hash or the save.
 
-### D2 — Comandos para dentro, estado e eventos para fora
-- A interface só altera o jogo através de `Simulation.Commands` (por exemplo `ClearFeaturesCommand`). Os comandos são aplicados no início do tick seguinte.
-- A interface lê o estado diretamente (só leitura) e consome `Simulation.Events` para notificações.
-- **Porquê:** os testes conduzem o jogo exatamente como um jogador, e fica aberta a porta a repetições (replays) e a "bots" de equilíbrio.
+### D2: Commands in, state and events out
+- The interface changes the game only through `Simulation.Commands` (for example `ClearFeaturesCommand`). Commands are applied at the start of the next tick.
+- The interface reads the state directly (read-only) and consumes `Simulation.Events` for notifications.
+- **Why:** the tests drive the game exactly as a player does, and the door stays open to replays and to balance "bots".
 
-### D3 — Mapa em camadas de arrays, com chunks de 32×32
-- `WorldGrid` guarda um array por camada (elevação, terreno, fertilidade, elemento natural, dados do elemento), com um valor por célula. São 262 144 células num mapa de 512×512.
-- O mapa divide-se em 256 chunks de 32×32. Cada chunk tem um número de versão, incrementado quando algo visível muda.
-- **Porquê:** um sistema que só precisa de uma camada percorre memória contígua. As versões por chunk dizem ao renderer exatamente o que redesenhar.
+### D3: Map in layers of arrays, with 32x32 chunks
+- `WorldGrid` stores one array per layer (elevation, terrain, fertility, natural feature, feature data), with one value per cell. There are 262,144 cells in a 512x512 map.
+- The map is divided into 256 chunks of 32x32. Each chunk has a version number, incremented when something visible changes.
+- **Why:** a system that only needs one layer walks contiguous memory. The per-chunk versions tell the renderer exactly what to redraw.
 
-### D4 — Árvores, arbustos e pedras são dados da célula, não entidades
-- Um mapa tem cerca de 40 000 árvores no início. Cada uma ocupa 2 bytes nas camadas `Feature` e `FeatureData`.
-- **Porquê:** não precisam de comportamento próprio. Como entidades custariam memória e tempo em cada tick. O autor do Banished tinha mais de 30 000 entidades num mapa grande, quase todas árvores.
-- Entidades a sério ficam reservadas para o que tem comportamento: aldeões, animais, edifícios.
+### D4: Trees, bushes and stones are cell data, not entities
+- A map has about 40,000 trees at the start. Each one occupies 2 bytes in the `Feature` and `FeatureData` layers.
+- **Why:** they need no behaviour of their own. As entities they would cost memory and time on every tick. The author of Banished had more than 30,000 entities on a large map, almost all of them trees.
+- Real entities are reserved for what has behaviour: villagers, animals, buildings.
 
-### D5 — Sistemas com frequências diferentes
-- Aldeões (futuro): todos os ticks.
-- Ecossistema: um chunk por tick, em rotação. Cada chunk é visitado a cada 256 ticks.
-- Clima: uma vez por dia de jogo (100 ticks).
-- **Porquê:** o custo por tick fica constante e pequeno, seja qual for o tamanho do mapa. Medido: 4,6 µs por tick com o mundo sem aldeões.
+### D5: Systems with different frequencies
+- Villagers (future): every tick.
+- Ecosystem: one chunk per tick, in rotation. Each chunk is visited every 256 ticks.
+- Climate: once per game day (100 ticks).
+- **Why:** the cost per tick stays constant and small, whatever the map size. Measured: 4.6 µs per tick with the world without villagers.
 
-### D6 — Conteúdo em dados, validado ao arrancar
-- Recursos, edifícios, climas, dificuldades e constantes de equilíbrio vivem em `src/Game/data/*.jsonc` (JSON com comentários).
-- Ficam dentro do projeto Godot para irem na app exportada. O jogo lê-os pelo sistema de ficheiros do Godot (`GodotDataSource`, `res://data`); os testes e as medições leem-nos do disco (`DataLocator`).
-- A extensão é `.jsonc` porque o Godot trataria `.json` como recurso JSON estrito e rejeitaria os comentários que documentam os valores.
-- `GameData.Load` verifica todas as referências cruzadas e rejeita campos mal escritos. Um erro nos dados falha ao arrancar, com uma mensagem que lista todos os problemas.
-- **Porquê:** o autor do Banished arrependeu-se de ter tipos de recurso e profissões no código (ver doc 02, secção 7). Aqui, acrescentar um recurso ou edifício não deve exigir C#.
-- **Nota técnica:** nos registos de dados, só os campos `required` usam `init`. Os opcionais usam `set`, porque o gerador de código do `System.Text.Json` perde os valores por omissão dos campos `init`. Há um teste que protege isto.
+### D6: Content in data, validated at startup
+- Resources, buildings, climates, difficulties and balance constants live in `src/Game/data/*.jsonc` (JSON with comments).
+- They live inside the Godot project so they ship in the exported app. The game reads them through the Godot file system (`GodotDataSource`, `res://data`); the tests and measurements read them from disk (`DataLocator`).
+- The extension is `.jsonc` because Godot would treat `.json` as a strict JSON resource and reject the comments that document the values.
+- `GameData.Load` checks every cross-reference and rejects misspelled fields. An error in the data fails at startup, with a message listing all the problems.
+- **Why:** the author of Banished regretted having resource types and professions in code (see doc 02, section 7). Here, adding a resource or a building must not require C#.
+- **Technical note:** in the data records, only `required` fields use `init`. The optional ones use `set`, because the `System.Text.Json` code generator loses the default values of `init` fields. A test protects this.
 
-### D7 — Navegação em três camadas
-- `NavMap` calcula o custo de cada célula a partir do terreno, do elemento natural e dos edifícios que bloqueiam, sem cópia do mapa. Mantém também um mapa de conectividade (regiões ligadas), que responde a "existe caminho?" em tempo constante.
-- `PathFinder` é um A* de 8 direções, sem cortar esquinas, com custos inteiros e memória reutilizada (zero lixo por pesquisa).
-- `PathService` partilha o A* com um **orçamento por tick contado em nós expandidos, nunca em tempo** (um orçamento em tempo dependeria da velocidade do computador e quebraria o determinismo). Quem fica sem orçamento tenta no tick seguinte.
-- `CoarseGraph` estima distâncias a pé para as decisões: cada chunk divide-se nas suas zonas ligadas (nós), ligadas às zonas vizinhas que se tocam. Se há linha de vista, usa a distância em linha reta; senão, A* sobre os nós e "esticar a corda" com linha de vista. Erro médio medido abaixo de 15% em mapas reais e com desvios.
-- O grafo depende só do terreno, dos edifícios sólidos e das pontes (nunca de árvores nem de estradas de terra), por isso é função pura da topologia: não se grava e reconstrói-se ao carregar, sempre igual. **Regra:** tudo o que `GroundCostAt` lê tem de incrementar `TopologyVersion` quando muda. Uma versão anterior lia as estradas de terra sem as declarar e fazia os jogos carregados divergirem; um teste compara agora um grafo novo com o vivo depois de construir estradas, pontes e casas.
+### D7: Navigation in three layers
+- `NavMap` computes the cost of each cell from the terrain, the natural feature and blocking buildings, without copying the map. It also keeps a connectivity map (connected regions), which answers "is there a path?" in constant time.
+- `PathFinder` is an 8-direction A* with no corner cutting, integer costs and reused memory (zero garbage per search).
+- `PathService` shares the A* with a **budget per tick counted in expanded nodes, never in time** (a time budget would depend on the computer's speed and break determinism). Whoever runs out of budget tries again on the next tick.
+- `CoarseGraph` estimates walking distances for decisions: each chunk is divided into its connected zones (nodes), linked to neighbouring zones that touch. If there is line of sight, it uses the straight-line distance; otherwise, A* over the nodes and "string pulling" with line of sight. Average error measured below 15% on real maps and with detours.
+- The graph depends only on the terrain, solid buildings and bridges (never on trees or dirt roads), so it is a pure function of the topology: it is not saved and is rebuilt on load, always the same. **Rule:** everything `GroundCostAt` reads must increment `TopologyVersion` when it changes. An earlier version read dirt roads without declaring them and made loaded games diverge; a test now compares a fresh graph with the live one after building roads, bridges and houses.
 
-### D15 — Aldeões, tarefas e edifícios
-- **Entidades em arrays por campo** (`VillagerStore`, `BuildingStore`, `TaskBoard`), com posições reutilizadas e identificadores com geração (`EntityId`), para que uma referência antiga nunca aponte para outra entidade. A lista de posições livres e as gerações fazem parte do estado (gravadas e no hash). Percorre-se sempre por ordem de posição, nunca por ordem de um dicionário.
-- **Planos de ações:** cada aldeão tem uma pequena fila (andar, trabalhar, recolher, depositar). Com a fila vazia, decide um plano novo. Tudo o que pode mudar entretanto (a árvore morreu, o armazém encheu, o caminho ficou bloqueado) é verificado outra vez quando a ação corre.
-- **Movimento inteiro:** cada passo custa o custo da célula × `ticksPerCell`; o aldeão avança 10 por tick. Terreno aberto = 1 célula por segundo a 1×, como no original. Sem colisões entre aldeões (o original também não as tem).
-- **Escolha de tarefas:** só aceita tarefas dentro de um raio que cresce com a idade da tarefa (solução do original para a "marcha da morte"); entre as mais próximas em linha reta, escolhe pela distância a pé estimada. Tarefas inalcançáveis (outro lado do rio) ficam por fazer e aparecem a cinzento.
-- **Armazéns por peso e categoria:** pilhas para matérias-primas (250 por célula), celeiro para comida e ferramentas; os colonos chegam com uma carroça que guarda os bens iniciais. Pesos e carga de 100 vêm do original.
-- **Posição desenhada:** a simulação guarda a posição no fim do tick anterior; o desenho interpola com `SimRunner.Alpha`, para movimento suave a qualquer velocidade.
-- **Gravação v3:** inclui aldeões (com caminhos e planos), edifícios e inventários, tarefas e reservas, ocupação e a fila de comandos ainda por aplicar.
+### D15: Villagers, tasks and buildings
+- **Entities in arrays per field** (`VillagerStore`, `BuildingStore`, `TaskBoard`), with reused slots and identifiers with generation (`EntityId`), so that an old reference never points at another entity. The free-slot list and the generations are part of the state (saved and in the hash). Always iterate in slot order, never in dictionary order.
+- **Action plans:** each villager has a small queue (walk, work, gather, deposit). With the queue empty, they decide a new plan. Everything that may have changed in the meantime (the tree died, the store filled up, the path became blocked) is checked again when the action runs.
+- **Integer movement:** each step costs the cell cost × `ticksPerCell`; the villager advances 10 per tick. Open ground = 1 cell per second at 1x, as in the original. No collisions between villagers (the original has none either).
+- **Task choice:** only accepts tasks within a radius that grows with the age of the task (the original's solution to the "death march"); among the nearest in a straight line, it chooses by estimated walking distance. Unreachable tasks (other side of the river) stay undone and appear greyed out.
+- **Stores by weight and category:** stockpiles for raw materials (250 per cell), barn for food and tools; the settlers arrive with a wagon that holds the initial goods. Weights and a load of 100 come from the original.
+- **Drawn position:** the simulation stores the position at the end of the previous tick; drawing interpolates with `SimRunner.Alpha`, for smooth movement at any speed.
+- **Save v3:** includes villagers (with paths and plans), buildings and inventories, tasks and reservations, occupation and the queue of commands not yet applied.
 
-### D16 — Construção, estradas e pontes
-- **Estados:** a limpar o terreno → em construção → concluído (`BuildState`). Ao colocar um edifício, as árvores e pedras no local tornam-se tarefas de recolha **urgentes** (feitas antes das normais); os arbustos são simplesmente removidos. Edifícios sem custo (pilhas, campos) concluem-se assim que o terreno fica limpo.
-- **Materiais:** os trabalhadores vão buscar o que falta a qualquer armazém (incluindo a carroça) e levam-no à obra. A quantidade é **prometida à obra** no momento da decisão (`ReservedAmount`), para que dois aldeões nunca tragam os mesmos toros; se a entrega falhar, a promessa é desfeita.
-- **Trabalho:** só os construtores trabalham nas obras; 1 unidade de trabalho do original = 30 ticks (`laborTicksPerUnit`). Sem obras, os construtores fazem trabalho de trabalhador, como no original.
-- **Profissões por número:** o jogador escolhe quantos construtores quer (`SetProfessionCommand`); a reatribuição faz-se pela ordem das posições, todos os dias e quando o número muda.
-- **Pausar, cancelar e demolir:** cancelar devolve tudo o que foi entregue; demolir um edifício concluído devolve 50% do custo. As devoluções vão diretamente para o armazém mais próximo com espaço (ninguém as carrega).
-- **Estradas e pontes** são obras em linha reta que, ao concluir, passam para a camada `Road` do mapa e a obra desaparece. Os custos de movimento passaram a relva 20 / estrada 17 (+17,6%, como os ~17% do original). A ponte de madeira (4 toros + 1 pedra por célula, pontas em terra, meio sobre água) liga as margens e muda a conectividade.
-- **Regras de colocação** numa função pura partilhada pela simulação e pela pré-visualização: água, montanha, ocupação, estradas, declive (1,5 m; o dobro para edifícios que se pisam), forma em linha e forma de ponte.
-- **Edifícios sólidos** só bloqueiam a passagem quando ficam concluídos; os aldeões que estejam lá dentro são postos na célula livre mais próxima.
-- **Desempenho:** a heurística do A* usa o custo da estrada só quando já existem estradas (`RoadCellCount`), senão os caminhos ficariam 2,5× mais lentos; a escolha de armazém pré-filtra os 3 mais próximos em linha reta; a procura de tarefas salta a passagem das urgentes quando não há nenhuma.
-- **Gravação v4:** estados de obra, materiais entregues e prometidos, rotação, profissões e metas, camada de estradas.
+### D16: Construction, roads and bridges
+- **States:** clearing the ground → under construction → finished (`BuildState`). When a building is placed, the trees and stones on the site become **urgent** gather tasks (done before normal ones); bushes are simply removed. Buildings with no cost (stockpiles, fields) finish as soon as the ground is clear.
+- **Materials:** workers fetch what is missing from any store (including the wagon) and take it to the site. The amount is **promised to the site** at decision time (`ReservedAmount`), so two villagers never bring the same logs; if delivery fails, the promise is undone.
+- **Work:** only builders work on sites; 1 unit of work from the original = 30 ticks (`laborTicksPerUnit`). With no sites, builders do labourer work, as in the original.
+- **Professions by number:** the player chooses how many builders they want (`SetProfessionCommand`); reassignment happens in slot order, every day and when the number changes.
+- **Pause, cancel and demolish:** cancelling returns everything that was delivered; demolishing a finished building returns 50% of the cost. Returns go straight to the nearest store with space (nobody carries them).
+- **Roads and bridges** are straight-line works that, on completion, move to the map's `Road` layer and the work disappears. Movement costs became grass 20 / road 17 (+17.6%, like the original's ~17%). The wooden bridge (4 logs + 1 stone per cell, ends on land, middle over water) links the banks and changes connectivity.
+- **Placement rules** in a pure function shared by the simulation and the preview: water, mountain, occupation, roads, slope (1.5 m; double for buildings you walk through), straight-line shape and bridge shape.
+- **Solid buildings** only block passage once finished; villagers inside them are put on the nearest free cell.
+- **Performance:** the A* heuristic uses the road cost only when roads already exist (`RoadCellCount`), otherwise paths would be 2.5× slower; store choice pre-filters the 3 nearest in a straight line; the task search skips the urgent pass when there is none.
+- **Save v4:** work-site states, materials delivered and promised, rotation, professions and targets, road layer.
 
-### D17 — Necessidades, casas, produção e animais
-- **Necessidades em inteiros por tick** (`NeedsConfig`): saciedade (uma refeição de 5 de comida dura 1800 ticks: ~100 de comida por ano, como no original), calor (perde-se 1 por tick por grau abaixo de 7 °C) e saúde (fome ou frio a zero tiram saúde; com saúde a zero o aldeão morre). A temperatura de cada tick é arredondada para baixo a graus inteiros antes de entrar nas contas.
-- **Fome com distância:** abaixo do limiar o aldeão larga o que está a fazer (fica com o que leva) e vai comer; longe da comida vai mais cedo (caminho estimado + metade da margem). Come em casa ou, se estiver mais perto, no celeiro; quem leva comida na mão come dela. O frio também conta com o caminho para casa.
-- **Casas:** cada família ocupa uma casa livre (atribuição diária, por ordem de posição); a casa guarda comida e lenha (300 de peso), que os moradores vão buscar ao armazém quando baixa (a quantidade prometida conta, para não irem todos). A lareira só gasta lenha com moradores e frio: 1 lenha = 3600 graus·tick, ~25-40 por inverno.
-- **Morte:** liberta a tarefa, a promessa à obra ou à casa e o que levava (vai para o armazém mais próximo); evento `VillagerDied` com o nome (o lugar é reutilizado).
-- **Locais de trabalho como dados:** profissão, vagas, receita (lenhador 1 toro → 3 lenha; ferreiro 1 ferro + 1 toro → 1 ferramenta), caça ou recolha. Os trabalhadores saem dos trabalhadores comuns por ordem de posição; o jogador limita vagas por edifício (`SetWorkersCommand`) ou por profissão. Sem trabalho, os especialistas fazem trabalho de trabalhador.
-- **Ferramentas:** cada aldeão vai buscar uma ao armazém; gastam-se com o trabalho (25 000 ticks); sem ferramenta trabalha a metade da velocidade.
-- **Recolector:** colhe bagas dos arbustos no círculo da cabana sem os destruir; os arbustos voltam a crescer quando está quente (~90 por ano).
-- **Veados** (`DeerSystem`): manadas que vagueiam em volta de um centro e o deslocam para floresta sossegada, longe de edifícios. O caçador mata um veado no círculo da cabana; cada abate dá 200 de carne e a cabana espera 2 meses (como no original).
-- **Carroça como último recurso:** quando nenhum armazém pode receber um bem, a carroça dos colonos recebe-o. Sem isto todos podiam ficar com bens na mão enquanto o terreno da primeira pilha precisava de ser limpo.
-- **Bot de referência** (`ReferenceBot`): uma abertura fixa que joga só por comandos (pilha, casas, lenhador, recolector, celeiro, e marca mais floresta ou pedra quando faltam). Prova o critério da fase: 4 famílias sobrevivem ao primeiro inverno (30 de 30 sementes testadas; 5 nos testes).
-- **Gravação v5:** necessidades, casas, famílias, locais de trabalho, ferramentas, calor das casas, vagas, espera da caça e veados.
+### D17: Needs, houses, production and animals
+- **Needs in integers per tick** (`NeedsConfig`): satiety (a meal of 5 food lasts 1800 ticks: ~100 food per year, as in the original), warmth (loses 1 per tick per degree below 7 °C) and health (hunger or cold at zero take health away; with health at zero the villager dies). The temperature of each tick is rounded down to whole degrees before entering the calculations.
+- **Hunger with distance:** below the threshold the villager drops what they are doing (keeps what they carry) and goes to eat; far from food they go earlier (estimated path + half the margin). They eat at home or, if closer, at the barn; whoever carries food in hand eats from it. Cold also counts the path home.
+- **Houses:** each family occupies a free house (daily assignment, in slot order); the house stores food and firewood (300 by weight), which the residents fetch from the store when it runs low (the promised amount counts, so they do not all go). The fireplace only burns firewood with residents and cold: 1 firewood = 3600 degree-ticks, ~25-40 per winter.
+- **Death:** frees the task, the promise to the site or to the house and what they carried (it goes to the nearest store); `VillagerDied` event with the name (the slot is reused).
+- **Workplaces as data:** profession, openings, recipe (woodcutter 1 log → 3 firewood; blacksmith 1 iron + 1 log → 1 tool), hunting or gathering. Workers come from the common labourers in slot order; the player limits openings per building (`SetWorkersCommand`) or per profession. With no work, specialists do labourer work.
+- **Tools:** each villager fetches one from the store; they wear out with work (25,000 ticks); without a tool they work at half speed.
+- **Gatherer:** picks berries from the bushes in the hut's circle without destroying them; the bushes regrow when it is warm (~90 per year).
+- **Deer** (`DeerSystem`): herds that wander around a centre and move it to quiet forest, far from buildings. The hunter kills a deer in the hut's circle; each kill gives 200 meat and the hut waits 2 months (as in the original).
+- **Wagon as a last resort:** when no store can receive a good, the settlers' wagon receives it. Without this, everyone could be left holding goods while the ground of the first stockpile still needed clearing.
+- **Reference bot** (`ReferenceBot`): a fixed opening that plays only through commands (stockpile, houses, woodcutter, gatherer, barn, and marks more forest or stone when short). It proves the phase criterion: 4 families survive the first winter (30 of 30 seeds tested; 5 in the tests).
+- **Save v5:** needs, houses, families, workplaces, tools, house warmth, openings, hunting wait and deer.
 
-### D18 — Campos, solo, neve e ecossistema
-- **Campos** (`FarmingSystem`, sem estado próprio; o estado vive em `BuildingStore`): um agricultor por 56 células (até 4), calculado pela área (`MaxWorkers`). Semeia-se célula a célula na primavera em dias acima de 4 °C; a cultura soma graus-dia acima de 5 °C e amadurece no fim do verão num clima temperado; colhe-se célula a célula e a colheita espera no campo até ser levada (15 por célula). Uma vez por dia o campo avança no ano.
-- **Geada:** reduz o rendimento de uma cultura a crescer (5 por dia de geada) e mata depressa uma cultura madura por colher (34 por dia). O que fica no campo na viragem do ano perde-se.
-- **Solo:** o rendimento de cada célula segue a sua fertilidade (referência: a média da relva nos mapas, 45), a saúde da cultura e o verão (seco 70%, chuvoso 85%). Cada colheita gasta 6 de fertilidade; um ano de pousio (`SetFallowCommand`, conta a partir do ano seguinte) devolve 20. A fertilidade é uma camada do mapa (já gravada e no hash) e as mudanças marcam o bloco para a sobreposição.
-- **Neve:** a profundidade (do clima) torna-se, uma vez por tick, uma percentagem inteira: abranda o andar até 20% (também nas estimativas de caminho para comer e aquecer) e impede a recolha de bagas acima de 25%.
-- **Florestador:** planta rebentos em células livres do círculo (nunca encostadas a edifícios) e abate árvores adultas não marcadas para os trabalhadores; alterna por dia.
-- **Veados:** crias na primavera, mortes todos os meses e mais nos invernos rigorosos, teto de densidade e divisão de manadas grandes. Estável a 10 anos nos três climas.
-- **Florestas:** cada bloco de 32×32 guarda uma capacidade (as árvores iniciais + 20%, pelo menos +16), gravada; as sementes só pegam abaixo dela. Sem pessoas, 20 anos estabilizam em cerca de +16%.
-- **Gravação v6:** estado dos campos, pousio e capacidade de árvores por bloco.
-- **Critério da fase:** o plano de referência (com campo e, quando há uma manada a 55 células ou menos, cabana de caça junto a ela) atravessa três anos sem mortes em 30 de 30 mapas; caça em 20 deles. Três mapas com inverno rigoroso e caça estão nos testes, que confirmam o inverno e a carne.
-- **Testes de determinismo** gravam a meio de semear, colher, abater e plantar, e repetem um pousio através da viragem do ano. Um teste mede a lenha: 31 no outono e inverno temperados (original: 25-30).
+### D18: Fields, soil, snow and ecosystem
+- **Fields** (`FarmingSystem`, no state of its own; the state lives in `BuildingStore`): one farmer per 56 cells (up to 4), computed from the area (`MaxWorkers`). Sown cell by cell in spring on days above 4 °C; the crop adds degree-days above 5 °C and matures at the end of summer in a temperate climate; harvested cell by cell and the harvest waits in the field until taken (15 per cell). Once a day the field advances in the year.
+- **Frost:** reduces the yield of a growing crop (5 per day of frost) and quickly kills a mature unharvested crop (34 per day). What is left in the field at the turn of the year is lost.
+- **Soil:** the yield of each cell follows its fertility (reference: the grass average on the maps, 45), the health of the crop and the summer (dry 70%, rainy 85%). Each harvest spends 6 fertility; one year of fallow (`SetFallowCommand`, counts from the following year) returns 20. Fertility is a map layer (already saved and in the hash) and changes mark the block for the overlay.
+- **Snow:** the depth (from the climate) becomes, once per tick, a whole percentage: slows walking by up to 20% (also in the path estimates for eating and warming up) and prevents berry gathering above 25%.
+- **Forester:** plants saplings in free cells in the circle (never next to buildings) and fells adult unmarked trees for the labourers; alternates by day.
+- **Deer:** births in spring, deaths every month and more in harsh winters, a density ceiling and splitting of large herds. Stable at 10 years in the three climates.
+- **Forests:** each 32x32 block stores a capacity (the initial trees + 20%, at least +16), saved; seeds only take hold below it. With no people, 20 years stabilise at about +16%.
+- **Save v6:** field states, fallow and tree capacity per block.
+- **Phase criterion:** the reference plan (with a field and, when a herd is within 55 cells, a hunting hut next to it) gets through three years without deaths on 30 of 30 maps; hunting on 20 of them. Three maps with a harsh winter and hunting are in the tests, which confirm the winter and the meat.
+- **Determinism tests** save in the middle of sowing, harvesting, felling and planting, and replay a fallow across the turn of the year. One test measures firewood: 31 in temperate autumn and winter (original: 25-30).
 
-### D8 — Gravação binária versionada com verificação
-- Cabeçalho (assinatura, versão, hash do estado e um resumo: aldeia, ano, mês, clima, dificuldade, seed) seguido do corpo comprimido com zlib. O ecrã de carregar lê só o resumo.
-- Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
-- Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
-- **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`).
-- **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
-- **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
-- Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
+### D8: Versioned binary save with verification
+- Header (signature, version, state hash and a summary: village, year, month, climate, difficulty, seed) followed by the body compressed with zlib. The load screen reads only the summary.
+- Saves the complete map rather than just the seed, so that old saves survive changes to the generator.
+- On load, the hash is recomputed. If it does not match, or if the file is truncated, it is rejected.
+- **No pauses when saving:** `SaveGame.Capture` copies the state on the game thread (0.1 ms measured). Then `Snapshot.WriteTo` computes the hash, compresses and writes on another thread (24 ms).
+- **Atomic writing:** `SaveStore` writes to a temporary file and only then renames it, so a failure never destroys the previous save. Saves live in `~/Library/Application Support/Emberfold/saves` (on Windows, `%APPDATA%\Emberfold\saves`).
+- **Autosave** at the start of each season. F5 saves and F9 loads the village's save.
+- **Command log:** each applied command is stored with the tick at which it was applied (`CommandQueue.Log`) and goes in the save. `Simulation.Replay` plays the game again from the start and must reach the same hash. Each command type has a fixed number (`CommandType`), which is part of the format.
+- Current format version: **2**. Version 1 (Phase 0) is no longer supported; there were no saved saves.
 
-### D9 — Apresentação criada em código
-- Existe uma única cena (`Main.tscn`). Terreno, árvores, câmara, luz e interface são criados em C#.
-- **Porquê:** tudo fica em ficheiros de texto fáceis de rever, comparar e gerar. Cenas feitas à mão no editor só entram quando houver arte que o justifique.
+### D9: Presentation created in code
+- There is a single scene (`Main.tscn`). Terrain, trees, camera, light and interface are created in C#.
+- **Why:** everything stays in text files that are easy to review, compare and generate. Hand-made scenes in the editor only come in when there is art that justifies them.
 
-### D10 — Renderização por instâncias e por chunks
-- Terreno: uma malha por chunk (33×33 vértices), com a cor por vértice.
-- Elementos naturais: um `MultiMesh` por chunk e por tipo, desenhado numa única chamada. Só é reconstruído quando a versão do chunk muda, no máximo 24 chunks por fotograma.
-- Variação visual (rotação, escala, tom) derivada de um hash da célula. Não é guardada.
-- **Detalhe à distância:** como a câmara olha sempre para baixo, tudo no ecrã está a uma distância parecida. Um único interruptor global troca as árvores por modelos simplificados acima de 120 m de distância da câmara. Reduziu o pior caso de 2,7 para 0,9 milhões de triângulos.
-- **Sombras:** o alcance das sombras acompanha o zoom (de 60 a 420 m).
-- **Reconstruir sem lixo:** cada tipo de elemento tem um buffer reutilizável do tamanho de um chunk, enviado com `RenderingServer.MultimeshSetBuffer` a partir de um `ReadOnlySpan`. Cada `MultiMesh` tem limites (AABB) definidos à mão, para o motor não os recalcular.
+### D10: Rendering by instances and by chunks
+- Terrain: one mesh per chunk (33x33 vertices), with colour per vertex.
+- Natural features: one `MultiMesh` per chunk and per type, drawn in a single call. Rebuilt only when the chunk version changes, at most 24 chunks per frame.
+- Visual variation (rotation, scale, tone) derived from a hash of the cell. It is not stored.
+- **Far detail:** since the camera always looks down, everything on screen is at a similar distance. A single global switch swaps trees for simplified models above 120 m from the camera. It reduced the worst case from 2.7 to 0.9 million triangles.
+- **Shadows:** the shadow range follows the zoom (from 60 to 420 m).
+- **Rebuilding without garbage:** each feature type has a reusable buffer the size of a chunk, sent with `RenderingServer.MultimeshSetBuffer` from a `ReadOnlySpan`. Each `MultiMesh` has hand-defined limits (AABB), so the engine does not recompute them.
 
-### D13 — Estações e sobreposições nos shaders
-- Há três materiais partilhados: `terrain.gdshader` (todo o terreno), `features.gdshader` (todas as árvores, arbustos e pedras) e `water.gdshader`.
-- `SeasonController` transforma o calendário e o clima em poucos números (folhas, outono, inverno, neve, gelo) e passa-os aos materiais em cada fotograma. Mudar de estação não reconstrói nada no mapa.
-- Os valores são funções suaves da posição no ano, não do nome da estação, para que a mudança seja gradual.
-- Nos modelos, o alfa da cor de vértice indica a parte: 1 = folhagem caduca (muda de cor e cai), 0,5 = folhagem perene, 0 = tronco, pedra, bagas. Ao cair, a copa encolhe para o seu centro no shader de vértices; os ramos ficam à vista.
-- Os shaders recebem cores sRGB e convertem-nas para linear; a neve usa um albedo moderado (0,6) para não ficar queimada com o tonemapping.
-- **Textura de dados do mapa** (`MapDataTexture`), 512×512 RGBA8, um texel por célula, lida pelo shader do terreno: R = fertilidade, G = facilidade de passagem, B reservado para estradas (3.13), A reservado para campos (5.10). Atualiza-se pelas versões dos chunks e envia-se ao GPU no máximo 4 vezes por segundo.
-- A grelha e o contorno da célula sob o cursor e da selecionada são desenhados no shader do terreno, sem malhas extra.
+### D13: Seasons and overlays in the shaders
+- There are three shared materials: `terrain.gdshader` (all terrain), `features.gdshader` (all trees, bushes and stones) and `water.gdshader`.
+- `SeasonController` turns the calendar and the climate into a few numbers (leaves, autumn, winter, snow, ice) and passes them to the materials every frame. Changing season rebuilds nothing on the map.
+- The values are smooth functions of the position in the year, not of the season name, so the change is gradual.
+- In the models, the vertex colour alpha indicates the part: 1 = deciduous foliage (changes colour and falls), 0.5 = evergreen foliage, 0 = trunk, stone, berries. When it falls, the canopy shrinks towards its centre in the vertex shader; the branches stay in view.
+- The shaders receive sRGB colours and convert them to linear; the snow uses a moderate albedo (0.6) so it does not blow out with tonemapping.
+- **Map data texture** (`MapDataTexture`), 512x512 RGBA8, one texel per cell, read by the terrain shader: R = fertility, G = ease of passage, B reserved for roads (3.13), A reserved for fields (5.10). It updates from the chunk versions and is sent to the GPU at most 4 times per second.
+- The grid and the outline of the cell under the cursor and of the selected cell are drawn in the terrain shader, with no extra meshes.
 
-### D14 — Aplicação, sessões e interface
-- `Main` é a aplicação: carrega os dados, mostra os menus e cria ou destrói sessões. `GameSession` é um jogo: tem a simulação e todos os nós que a mostram, e é libertada inteira quando o jogador sai.
-- A interface usa um tema único (`GameTheme`) e uma pequena fábrica (`Ui`). Os ecrãs nunca definem cores ou tamanhos à mão. Textos em `Texts`, num só sítio.
-- A escala da interface acompanha a resolução (`stretch mode = canvas_items`, base 1600×900).
-- **Entrada por ações:** o código só pergunta por ações (`InputActions`), nunca por teclas, para o ecrã de teclas da tarefa 7.4. O botão esquerdo fica livre para ferramentas; o direito arrasta o mapa; no trackpad, dois dedos movem e o gesto de pinça faz zoom; o scroll faz zoom para o cursor.
-- **Seleção sem física:** `TerrainPicker` encontra a célula sob o rato avançando ao longo do raio da câmara contra a altura do terreno e refinando por bisseção.
-- **Regra de desempenho:** passar um `string` onde o Godot espera um `StringName` (parâmetros de shader, ações) cria um objeto novo em cada chamada. Nos caminhos críticos usam-se `StringName` em cache. Assim a alocação em jogo desceu de cerca de 80 KB/s para 4 KB/s.
+### D14: Application, sessions and interface
+- `Main` is the application: loads the data, shows the menus and creates or destroys sessions. `GameSession` is one game: it has the simulation and all the nodes that display it, and is freed whole when the player leaves.
+- The interface uses a single theme (`GameTheme`) and a small factory (`Ui`). Screens never define colours or sizes by hand. Texts in `Texts`, in one place.
+- The interface scale follows the resolution (`stretch mode = canvas_items`, base 1600x900).
+- **Input by actions:** the code only asks for actions (`InputActions`), never for keys, for the key screen of task 7.4. The left button stays free for tools; the right one drags the map; on a trackpad, two fingers move and the pinch gesture zooms; the scroll zooms towards the cursor.
+- **Selection without physics:** `TerrainPicker` finds the cell under the mouse by advancing along the camera ray against the terrain height and refining by bisection.
+- **Performance rule:** passing a `string` where Godot expects a `StringName` (shader parameters, actions) creates a new object on every call. On critical paths, cached `StringName`s are used. This brought in-game allocation from about 80 KB/s down to 4 KB/s.
 
-### D19 — População e competências
-- **Idades:** cada aldeão tem sexo e tick de nascimento; envelhece 5 anos de idade por ano de jogo (original). Criança até aos 10, idoso a partir dos 60, reformado aos 70; morte por velhice a partir dos 60, com probabilidade que cresce com a idade. Gerador aleatório próprio (`RngStream.Population`).
-- **Capacidades num só sítio** (`CarryOf`, `SpeedOf`, `IsWorkingAdult`, `ProductivityPercent`): crianças a partir dos 6 recolhem perto de casa (20 células) com um terço da carga; idosos andam a 80% e carregam 60%; bebés e reformados esperam em casa; só adultos em idade de trabalhar têm profissão.
-- **Casais e nascimentos:** um casal novo só se forma havendo uma casa vazia (original). Ordem diária: famílias sem casa, depois casais novos, depois solteiros. Um casal com espaço em casa e comida armazenada (20 por pessoa) concebe com 22% por mês; o bebé nasce 6 meses depois; a mulher até aos 40.
-- **Condições iniciais:** casais com as crianças de cada dificuldade (difícil: 8 adultos e 5 crianças, como o original) e os edifícios da dificuldade já construídos.
-- **Competências:** 0 a 100 por profissão; sobem 1 ponto por 400 unidades de trabalho, descem 1 a cada 30 dias sem prática. Produtividade de 60% a 130% por um acumulador de trabalho por aldeão (sem ferramenta, metade); os colonos começam com 57 (100%), por isso todas as calibrações anteriores se mantêm. Locais de trabalho e construtores escolhem os mais competentes; os recém-nascidos herdam 20% da competência dos pais na profissão destes.
-- **Frio a caminho de casa:** a decisão de largar o trabalho por frio conta o caminho até casa (estimativa em linha reta com neve e idade), e o frio vem antes da fome.
-- **Gravação v7:** sexo, nascimento, cônjuge, gravidez, competências, prática, acumulador de trabalho e o gerador da população.
-- **Gravação v8 (Fase 7):** histórico mensal da aldeia (`Statistics/VillageStatistics`: população, comida, lenha e ferramentas, até 100 anos). As gravações v7 continuam a abrir, com o histórico vazio (o hash delas é verificado sem o histórico). Cada versão suportada tem um ficheiro de referência em `src/Sim.Tests/saves/` (teste `CompatibilityTests`).
-- **Critério da fase:** o plano de referência joga 5 anos: os inícios difíceis chegam a 32-48 habitantes (cerca de 40), os médios a 40-60 e os fáceis a 48-72 (cerca de 10 por família inicial), sem mortes de fome ou de frio nos 7 casos dos testes. Em 30 mapas difíceis: 27 sem nenhuma morte, população no ano 5 entre 32 e 50 (média 40); as sementes 1, 18 e 30 perdem 1 a 4 pessoas. Médio e fácil só foram varridos com 10 sementes (médio, semente 3: 3 mortes de fome).
-- **Desempenho:** sem interface, 300 aldeões custam 80 µs por tick (meta da fase: 0,5 ms). Dentro do jogo, com a multidão ao perto, o tick chega a 1,3-1,5 ms: acima da meta; a otimização é a tarefa 7.11.
+### D19: Population and skills
+- **Ages:** each villager has a sex and a birth tick; ages 5 years of age per year of game (original). Child until 10, elder from 60, retired at 70; death by old age from 60, with a probability that grows with age. Its own random generator (`RngStream.Population`).
+- **Abilities in one place** (`CarryOf`, `SpeedOf`, `IsWorkingAdult`, `ProductivityPercent`): children from 6 gather near home (20 cells) with a third of the load; elders walk at 80% and carry 60%; babies and retirees wait at home; only working-age adults have a profession.
+- **Couples and births:** a new couple only forms when there is an empty house (original). Daily order: families without a house, then new couples, then singles. A couple with room at home and stored food (20 per person) conceives with 22% per month; the baby is born 6 months later; the woman up to age 40.
+- **Starting conditions:** couples with the children of each difficulty (hard: 8 adults and 5 children, as in the original) and the buildings of the difficulty already built.
+- **Skills:** 0 to 100 per profession; rise 1 point per 400 units of work, fall 1 every 30 days without practice. Productivity from 60% to 130% through a work accumulator per villager (without a tool, half); settlers start with 57 (100%), so all previous calibrations hold. Workplaces and builders choose the most skilled; newborns inherit 20% of their parents' skill in their profession.
+- **Cold on the way home:** the decision to drop work because of cold counts the path home (straight-line estimate with snow and age), and cold comes before hunger.
+- **Save v7:** sex, birth, spouse, pregnancy, skills, practice, work accumulator and the population generator.
+- **Save v8 (Phase 7):** monthly village history (`Statistics/VillageStatistics`: population, food, firewood and tools, up to 100 years). v7 saves continue to open, with an empty history (their hash is verified without the history). Each supported version has a reference file in `src/Sim.Tests/saves/` (the `CompatibilityTests` test).
+- **Phase criterion:** the reference plan plays 5 years: hard starts reach 32-48 inhabitants (about 40), medium 40-60 and easy 48-72 (about 10 per starting family), with no deaths from hunger or cold in the 7 cases in the tests. On 30 hard maps: 27 with no deaths at all, population in year 5 between 32 and 50 (average 40); seeds 1, 18 and 30 lose 1 to 4 people. Medium and easy were only swept with 10 seeds (medium, seed 3: 3 hunger deaths).
+- **Performance:** without the interface, 300 villagers cost 80 µs per tick (phase target: 0.5 ms). Inside the game, with the crowd nearby, the tick reaches 1.3-1.5 ms: above target; optimisation is task 7.11.
 
-### D11 — Câmara como no original
-- Olha sempre para um ponto do chão e nunca mostra o horizonte. A inclinação vai de 38° (perto) a 66° (longe).
-- **Porquê:** foi esta restrição que tornou o Banished viável (doc 02, lição 11). Dispensa paisagem distante e permite o interruptor global de detalhe.
+### D11: Camera as in the original
+- Always looks at a point on the ground and never shows the horizon. The tilt goes from 38° (near) to 66° (far).
+- **Why:** it was this restriction that made Banished viable (doc 02, lesson 11). It dispenses with distant landscape and allows the global detail switch.
 
-### D12 — Convenções de código
-- Código e comentários em inglês. Documentação e textos do jogo em português de Portugal.
-- Avisos do compilador são erros. `Nullable` ativo. Estilo definido em `.editorconfig`.
-- Nos caminhos críticos (tudo o que corre por tick ou por fotograma): sem LINQ, sem alocações, sem `foreach` sobre interfaces.
-- Um ficheiro por conceito. Comentários explicam o porquê, não o quê.
+### D12: Code conventions
+- Code and comments in English. Documentation and game texts in European Portuguese.
+- Compiler warnings are errors. `Nullable` active. Style defined in `.editorconfig`.
+- On critical paths (everything that runs per tick or per frame): no LINQ, no allocations, no `foreach` over interfaces.
+- One file per concept. Comments explain the why, not the what.
 
-### D20 — Arte gerada em código
+### D20: Art generated in code
 
-Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de modelos: tudo é gerado no arranque, em `src/Game/scripts/Art/`.
+Art pass made before Phase 7. There are no image or model files: everything is generated at startup, in `src/Game/scripts/Art/`.
 
-- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno.
-- `ModelBuilder`: constrói malhas com UV em unidades do mundo; UV2.x é a camada da textura, UV2.y a marca de animação e o alfa da cor a "parte" (folha caduca, perene, sólido).
-- `BuildingModels`, `NatureModels`, `PeopleModels` (veados e cargas), `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
-- Shaders: `model` (edifícios, adereços, veados, searas; neve; `reveal_height` por instância para a obra), `features` (árvores e pedras), `villager`, `terrain` (relva, terra batida dos pátios e estradas, solo lavrado dos campos pelo canal A = 128 do `MapDataTexture`, neve).
-- Luz: sol quente, cascatas de sombra adaptativas (4 perto, 2 longe), SSAO só perto, nevoeiro leve, FXAA. A exposição desce com a neve para o branco não estourar.
-- `tools/art-shots.sh` fotografa a aldeia de teste (`DevScenarios.AddArtVillage`) para `out/bench-arte-*.png`: é a forma de rever a arte.
-- Custo: com 300 aldeões a 2560×1440, 61 a 84 FPS (antes 110 a 120), acima dos 60 FPS pedidos em todas as vistas; recuperar mais margem fica na tarefa 7.11.
-- Pessoas e veados: são a exceção, modelados no Blender por script (`tools/art/figures.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (avental ou lenço; cabeça descoberta ou chapéu e barba), cerca de 1700 a 1900 triângulos cada. O veado (1500 triângulos) usa o mesmo shader das pessoas, com as pernas a trotar em pares diagonais.
-- Árvores de folha em três níveis de detalhe, trocados pela distância da câmara (até 70, até 125, mais longe): copa completa, três tufos com ramos maiores, e uma só massa.
-- Terreno: a relva e a terra batida usam camadas do mesmo `Texture2DArray` (prado e terra) a duas escalas; a neve tem ondulação de vento, mais azul nas covas.
+- `TextureLibrary`: a `Texture2DArray` of repeating 256² surfaces (boards, logs, thatch, wood shingles, stone, plaster, bark, foliage, leaf branches, needles, rock...), with a normal map taken from a relief, and a noise texture for the terrain.
+- `ModelBuilder`: builds meshes with UVs in world units; UV2.x is the texture layer, UV2.y the animation mark and the vertex colour alpha the "part" (deciduous leaf, evergreen, solid).
+- `BuildingModels`, `NatureModels`, `PeopleModels` (deer and loads), `CropModels`: the models. Buildings with 3 variants per type, props, scaffolding and piles of goods; leaf trees with cut-out leaf branches (alpha) around a dark core; conifers in tiers of branches; grain crops in three furrows per cell.
+- Shaders: `model` (buildings, props, deer, crops; snow; `reveal_height` per instance for the work site), `features` (trees and stones), `villager`, `terrain` (grass, packed earth of yards and roads, ploughed soil of fields through channel A = 128 of the `MapDataTexture`, snow).
+- Light: warm sun, adaptive shadow cascades (4 near, 2 far), SSAO only near, light fog, FXAA. The exposure drops with snow so the white does not blow out.
+- `tools/art-shots.sh` photographs the test village (`DevScenarios.AddArtVillage`) to `out/bench-arte-*.png`: this is how the art is reviewed.
+- Cost: with 300 villagers at 2560x1440, 61 to 84 FPS (before 110 to 120), above the requested 60 FPS in all views; recovering more margin stays in task 7.11.
+- People and deer: the exception, modelled in Blender by script (`tools/art/figures.py`, run by `tools/build-models.sh`). Each figure is a list of pieces made of simple solids, fused into a skin (voxel remesh), smoothed and reduced; ambient occlusion is baked into the vertex colours. The result goes to `src/Game/models/*.mdl` (own format, read by `Art/ModelFile.cs`), which stays in the repository: the game needs no Blender to run. Two looks per sex (apron or headscarf; bare head or hat and beard), about 1700 to 1900 triangles each. The deer (1500 triangles) uses the same shader as people, with its legs trotting in diagonal pairs.
+- Leaf trees in three levels of detail, switched by camera distance (up to 70, up to 125, further): full canopy, three tufts with larger branches, and a single mass.
+- Terrain: the grass and the packed earth use layers of the same `Texture2DArray` (meadow and earth) at two scales; the snow has wind ripple, bluer in the hollows.
 
-### D21 — Interface, som e opções do MVP (Fase 7)
+### D21: Interface, sound and MVP options (Phase 7)
 
-- **Histórico da aldeia na simulação.** As estatísticas (`Statistics/VillageStatistics`) guardam uma amostra por mês (população, comida, lenha, ferramentas), num anel de 100 anos. Ficam na simulação e não na interface para sobreviverem a gravar e carregar; entram no hash e na gravação v8.
-- **Som gerado em código** (`scripts/Audio/`), como a arte: ambiente por estação (vento, vento frio, aves, grilos) em ciclos sem costura, sons de trabalho posicionais e sons de interface. Quatro grupos (`Master`, `Ambience`, `Effects`, `Interface`) com volume nas opções. Os sons de trabalho usam 10 vozes 3D reutilizadas; nada é alocado por fotograma.
-- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar). `VillagerView` envia o movimento e a fase do golpe em `INSTANCE_CUSTOM.a`; o som usa o mesmo relógio e o mesmo desfasamento, por isso o golpe soa quando o braço desce.
-- **Opções do jogador** em `user://settings.cfg` (`GameSettings`), fora das gravações: qualidade gráfica (Baixa, Média, Alta: sombras de contacto, cascatas de sombra e escala do 3D), ecrã inteiro, sincronização vertical, volumes e teclas. As corridas automáticas (`--bench`, `--ui-tour`) não leem nem escrevem este ficheiro.
-- **Ajuda (F1)** com as teclas lidas do `InputMap` (acompanha a troca de teclas) e uma lista de primeiros passos que se marca sozinha pelo estado da aldeia; abre no início de cada jogo novo.
-- **Duração do ano:** 30 minutos a 1× (20 ticks por segundo). Muda só o ritmo do relógio; todas as taxas são por tick, por isso o equilíbrio não muda.
+- **Village history in the simulation.** The statistics (`Statistics/VillageStatistics`) store one sample per month (population, food, firewood, tools), in a 100-year ring. They live in the simulation and not in the interface so they survive saving and loading; they enter the hash and save v8.
+- **Sound generated in code** (`scripts/Audio/`), like the art: ambience per season (wind, cold wind, birds, crickets) in seamless loops, positional work sounds and interface sounds. Four groups (`Master`, `Ambience`, `Effects`, `Interface`) with volume in the options. The work sounds use 10 reused 3D voices; nothing is allocated per frame.
+- **Work animation in the villager shader.** `WorkMotions.Of` reads from the simulation what each villager is doing (cutting, chopping, hammering, anvil, picking, reaping). `VillagerView` sends the movement and the phase of the blow in `INSTANCE_CUSTOM.a`; the sound uses the same clock and the same offset, so the blow sounds when the arm comes down.
+- **Player options** in `user://settings.cfg` (`GameSettings`), outside the saves: graphics quality (Low, Medium, High: contact shadows, shadow cascades and 3D scale), fullscreen, vertical sync, volumes and keys. The automatic runs (`--bench`, `--ui-tour`) neither read nor write this file.
+- **Help (F1)** with the keys read from the `InputMap` (it follows key remapping) and a list of first steps that ticks itself off from the state of the village; it opens at the start of each new game.
+- **Year duration:** 30 minutes at 1x (20 ticks per second). It only changes the rhythm of the clock; all rates are per tick, so the balance does not change.
 
-### D22 — Variedade alimentar (Fase 8)
+### D22: Food variety (Phase 8)
 
-- **Sementes, rebentos e gado conhecidos** ficam num só sítio (`Farming/SeedBank`): cada dificuldade traz os seus (Fácil tudo, Médio parte, Difícil só trigo); os recolectores encontram de vez em quando sementes e rebentos, e os caçadores podem trazer um animal perdido. Decisão do utilizador: na Fase 11 o comércio será outra fonte. Ritmo (afinado com o utilizador): uma semente em cada 100 idas de um recolector; nos testes, uma aldeia em Difícil conhece 2 a 8 culturas ao fim de 5 anos.
-- **Confirmado pelo utilizador:** par reprodutor grátis em cada pasto de um tipo que a aldeia tenha; árvores do pomar com a idade do pomar; fome extrema antes do frio.
-- **Culturas** (`farming.crops` em `config.jsonc`): graus-dia, geada e rendimento por cultura. Cada campo guarda a cultura deste ano e a escolhida (comando `ChooseCrop`, número 10): muda logo se ainda nada foi semeado, senão no ano seguinte.
-- **Pesca** (`Fishing/FishSystem`): peixe por bloco do mapa (capacidade pela água), crescimento logístico diário; o cais apanha conforme a água no círculo e o peixe que lá resta, por isso cais sobrepostos esgotam-no. O cais tem de ficar em terra com água encostada a um lado.
-- **Dieta**: cada alimento tem um grupo (cereais, vegetais, fruta, proteína). Cada aldeão guarda o dia em que comeu cada grupo, escolhe o grupo comido há mais tempo e leva para casa o que lá falta. A saúde máxima é 60% mais 10% por grupo comido na última estação. Os recolectores trazem também raízes e cogumelos.
-- **Pomares** (`Farming/OrchardSystem`): árvores a cada 3 células na largura e 2 na altura, plantadas pelos agricultores; todas têm a idade do pomar (contada da primeira plantação): fruto a partir dos 4 anos, colheita plena aos 6, quebra a partir dos 18, morte aos 25 e replantação. São edifício e não elementos do mapa, por isso lenhadores e silvicultores nunca lhes tocam.
-- **Gado** (`Farming/LivestockSystem`): animais contados por pasto, não um a um. Reprodução e produtos acumulam sem dados aleatórios; o pastor abate o que passa da capacidade e recolhe ovos e lã. Um par reprodutor nunca é abatido. Mudar de animal num pasto faz o pastor abater o rebanho primeiro.
-- **Estrume**: no início de cada ano, os campos a menos de 12 células de um pasto com animais recuperam 10 de fertilidade em todas as células.
-- **Gravações v9 a v13**: cada versão acrescenta estado (peixe; culturas e sementes; dieta; pomares e rebentos; gado). O corpo da gravação passou a dizer quantos recursos e profissões tinha, para que recursos, edifícios e profissões novos se acrescentem sempre no fim das listas. As versões antigas migram ao carregar (sem novo estado, ou com o da dificuldade); o hash só é verificado na versão atual. Há gravação de referência de cada versão.
-- **Correção de prioridades**: quem está quase a morrer de fome e ainda não está a gelar come primeiro (antes, o frio mandava-o buscar lenha longe e morria de fome); quem tem comida nas mãos come dela.
+- **Known seeds, saplings and livestock** live in one place (`Farming/SeedBank`): each difficulty brings its own (Easy everything, Medium part, Hard only wheat); gatherers occasionally find seeds and saplings, and hunters may bring back a lost animal. User decision: in Phase 11 trade will be another source. Pace (tuned with the user): one seed in every 100 gatherer trips; in the tests, a village on Hard knows 2 to 8 crops after 5 years.
+- **Confirmed by the user:** a free breeding pair in each pasture of a type the village has; orchard trees with the age of the orchard; extreme hunger before cold.
+- **Crops** (`farming.crops` in `config.jsonc`): degree-days, frost and yield per crop. Each field stores this year's crop and the chosen one (the `ChooseCrop` command, number 10): it changes straight away if nothing has been sown yet, otherwise next year.
+- **Fishing** (`Fishing/FishSystem`): fish per map block (capacity from the water), daily logistic growth; the dock catches according to the water in the circle and the fish left there, so overlapping docks deplete it. The dock must be on land with water against one side.
+- **Diet**: each food has a group (cereals, vegetables, fruit, protein). Each villager stores the day they last ate each group, chooses the group eaten longest ago and fetches home what is missing there. Maximum health is 60% plus 10% per group eaten in the last season. Gatherers also bring roots and mushrooms.
+- **Orchards** (`Farming/OrchardSystem`): trees every 3 cells in width and 2 in height, planted by farmers; all have the age of the orchard (counted from the first planting): fruit from age 4, full harvest at 6, decline from 18, death at 25 and replanting. They are buildings and not map features, so woodcutters and foresters never touch them.
+- **Livestock** (`Farming/LivestockSystem`): animals counted per pasture, not one by one. Reproduction and products accumulate with no random data; the herdsman slaughters what exceeds capacity and gathers eggs and wool. A breeding pair is never slaughtered. Changing the animal in a pasture makes the herdsman slaughter the herd first.
+- **Manure:** at the start of each year, fields within 12 cells of a pasture with animals recover 10 fertility in every cell.
+- **Saves v9 to v13:** each version adds state (fish; crops and seeds; diet; orchards and saplings; livestock). The save body now states how many resources and professions it had, so new resources, buildings and professions are always added at the end of the lists. Old versions migrate on load (with no new state, or with that of the difficulty); the hash is only verified on the current version. There is a reference save of each version.
+- **Priority fix:** whoever is about to die of hunger and is not yet freezing eats first (before, cold sent them to fetch firewood far away and they died of hunger); whoever has food in hand eats from it.
 
-### D23 — Roupa, pedra e minério (Fase 9)
+### D23: Clothing, stone and ore (Phase 9)
 
-- **Pedreira e mina** (`ExtractionDef` nos edifícios): jazigo próprio que se esgota (pedreira 8000 de pedra; mina 7000 de reserva, ferro a 2 por unidade ou carvão a 3, escolhido no painel com o comando `ChooseCrop`). A mina tem de encostar à montanha. Ao remover uma delas fica um buraco (`TerrainType.Pit`) onde não se anda nem se constrói. Acidentes raros por ciclo de trabalho (5 e 8 em 10 000), contados como causa de morte própria (`DeathCause.Accident`).
-- **Carvão e aço**: as casas queimam primeiro o combustível de `burnOrder` mais baixo (lenha antes de carvão). Ferramentas de aço (ferro, tronco e carvão) duram o dobro; o aldeão leva a ferramenta que mais dura. O ferreiro e o alfaiate têm várias receitas (`recipes`), escolhidas como a cultura de um campo.
-- **Casacos** (categoria `Clothing`): de couro e de lã deixam passar 65% do frio, o quente 40%; gastam-se só enquanto o aldeão sente frio. Vão-se buscar ao celeiro como as ferramentas, o mais quente primeiro. O couro vem do gado e da caça (10 por veado), a lã das ovelhas. Cada dificuldade traz casacos de couro (60, 30, 20).
-- **Casa de pedra** (`fuelUsePercent` 55): cada tronco aquece-a quase o dobro do tempo.
-- **Pensão** (`households` 5, 25 lugares): recebe famílias sem casa quando não há casa vazia; não conta como casa vazia para casais novos; ali não há gravidezes; todas as manhãs uma família da pensão muda-se para a primeira casa vazia (antes dos casais novos). Os solteiros ficam.
-- **Estrada de pedra** (`RoadKind.Stone`, custo 15 contra 17 da de terra e 20 da erva, ou seja +33% de velocidade contra +17%): pode-se pôr por cima da de terra; uma de terra por cima de uma de pedra não a estraga. **Túnel** (`RoadKind.Tunnel`, forma `Tunnel`): linha com terra firme nas pontas e só montanha no meio; as células continuam montanha mas passam a andar-se, como as pontes sobre a água (o grafo grosso conta-as como chão).
-- **Gravações v14 a v16**: pedreiras, minas e buracos; ferramentas de aço; casacos. Casas de pedra, pensões, estradas de pedra e túneis não acrescentam estado (só valores novos em listas existentes).
-- **Correção de prioridades**: um aldeão a gelar e com fome largava o plano por causa da fome e a decisão seguinte voltava a escolher o frio, a cada tick, até morrer parado. Agora a fome não interrompe quem está a gelar e já vai buscar lenha para casa; quem tem só algum frio continua a parar para comer (encontrado pelo bot em Difícil, semente 10, que serve de teste de regressão).
-- **Bot de referência**: constrói pedreira, mina (se houver montanha perto), alfaiate (com couro ou lã e ferro), casas de pedra (com pedra e ferro de sobra), manda apanhar minério de ferro e faz outro celeiro quando os que há estão quase cheios. Nos testes, todas as aldeias têm pedreira e casas de pedra; as que têm couro ou lã têm alfaiate e gente de casaco. Duas aldeias de teste (semente 4) não têm caça nem gado, logo não fazem casacos.
-- **Decisões nossas, para o utilizador confirmar**: casacos iniciais por dificuldade; força dos casacos (65% e 40%); acidentes (5 e 8 em 10 000 ciclos); estrada de pedra +33%; pensão sem nascimentos e sem solteiros a mudar-se; couro da caça (10 por veado); o celeiro guarda também roupa.
+- **Quarry and mine** (`ExtractionDef` in the buildings): their own deposit that runs out (quarry 8000 stone; mine 7000 reserve, iron at 2 per unit or coal at 3, chosen in the panel with the `ChooseCrop` command). The mine must touch the mountain. When one is removed a hole remains (`TerrainType.Pit`) where one neither walks nor builds. Rare accidents per work cycle (5 and 8 in 10,000), counted as their own cause of death (`DeathCause.Accident`).
+- **Coal and steel:** houses burn first the fuel with the lowest `burnOrder` (firewood before coal). Steel tools (iron, log and coal) last twice as long; the villager takes the tool that lasts longest. The blacksmith and the tailor have several recipes (`recipes`), chosen like the crop of a field.
+- **Coats** (category `Clothing`): leather and wool let 65% of the cold through, the warm one 40%; they wear out only while the villager feels cold. They are fetched from the barn like tools, the warmest first. Leather comes from livestock and hunting (10 per deer), wool from sheep. Each difficulty brings leather coats (60, 30, 20).
+- **Stone house** (`fuelUsePercent` 55): each log heats it for almost twice as long.
+- **Boarding house** (`households` 5, 25 places): takes in families without a house when there is no empty house; it does not count as an empty house for new couples; there are no pregnancies there; every morning a family from the boarding house moves into the first empty house (before new couples). Singles stay.
+- **Stone road** (`RoadKind.Stone`, cost 15 against 17 for dirt and 20 for grass, i.e. +33% speed against +17%): it can be placed over dirt; dirt over stone does not spoil it. **Tunnel** (`RoadKind.Tunnel`, shape `Tunnel`): line with firm ground at the ends and only mountain in the middle; the cells remain mountain but become walkable, like bridges over water (the coarse graph counts them as ground).
+- **Saves v14 to v16:** quarries, mines and holes; steel tools; coats. Stone houses, boarding houses, stone roads and tunnels add no state (only new values in existing lists).
+- **Priority fix:** a villager freezing and hungry dropped the plan because of hunger and the next decision chose cold again, every tick, until dying where they stood. Now hunger does not interrupt whoever is freezing and already fetching firewood home; whoever has only some cold still stops to eat (found by the bot on Hard, seed 10, which serves as a regression test).
+- **Reference bot:** builds a quarry, a mine (if there is a mountain nearby), a tailor (with leather or wool and iron), stone houses (with surplus stone and iron), sends iron ore to be gathered and makes another barn when the existing ones are nearly full. In the tests, all villages have a quarry and stone houses; those with leather or wool have a tailor and people in coats. Two test villages (seed 4) have no hunting or livestock, so they make no coats.
+- **Decisions of ours, for the user to confirm:** starting coats per difficulty; coat strength (65% and 40%); accidents (5 and 8 in 10,000 cycles); stone road +33%; boarding house with no births and singles not moving in; leather from hunting (10 per deer); the barn also stores clothing.
 
-### D24 — Saúde e felicidade (Fase 10)
+### D24: Health and happiness (Phase 10)
 
-- **Felicidade** (0 a 100, `VillagerSystem.Mood`): cada aldeão tem um alvo calculado a partir da vida dele, e a felicidade aproxima-se 4 pontos por dia, uma vez por dia por aldeão, espalhado pelos ticks. Entram no alvo:
-  - fome e frio;
-  - estar sem casa;
-  - luto (morte na família, 1 ano; metade se houve campa) e alegria (casamento ou nascimento, 1 ano);
-  - casaco e variedade da dieta;
-  - pedreira ou mina à porta;
-  - poço, taberna e cemitério perto de casa (cada tipo conta uma vez);
-  - capela com clérigo (todos, enquanto houver lugares; senão uma parte);
-  - cerveja bebida há menos de 90 dias;
-  - doença.
-- **Efeito da felicidade:** a partir de 50 o aldeão está contente, trabalha a 100% e não para. Abaixo de 50 trabalha mais devagar (80% a 0) e, quando decide ir trabalhar, às vezes fica parado (até 30% das vezes). A fome e o frio continuam a passar à frente. Aldeias pequenas começam contentes (70), como o original foi reequilibrado.
-- **Edifícios novos:** poço, capela (clérigo, 200 lugares), taberna (cervejeiro; 10 de cerveja de 100 trigo, 60 bagas ou 30 fruta), cemitério (1 trabalho e 1 pedra por célula; uma campa por célula do interior; as lápides desfazem-se em 4 a 6 anos), ervanário (2 trabalhadores, círculo de 62) e hospital (médico, 30 camas). Categoria de construção "Serviços"; categorias de recurso `Drink` e `Medicine` (o celeiro aceita ambas).
-- **Ervas:** cada ida do ervanário traz ervas na proporção das árvores adultas no círculo (cheio com 200). Abaixo de 75% de saúde, um aldeão toma uma erva do armazém (no máximo uma a cada 10 dias): recupera meio coração (100) e, durante a janela da dieta, a erva conta como um grupo de comida em falta.
-- **Doenças:** as 12 do original passam a dados, com as probabilidades de morte, raios e pesos da lista de um jogador; o "tempo entre transmissões" foi lido como décimos de 10 dias.
-  - Surtos: no início de cada mês, 2,5% de probabilidade, mais até 15% conforme a parte da aldeia com pouca saúde.
-  - A doença dura 20 dias. Em casa, o doente perde um coração de saúde.
-  - Contágio: cada doente tem uma oportunidade por intervalo, dentro do raio; apanha-se com 15% de probabilidade com saúde cheia e 60% sem saúde. Depois fica-se imune a essa doença durante um ano.
-  - O doente deixa de trabalhar. Se tiver menos de 70% de saúde e houver cama, vai para o hospital; senão descansa à porta de casa.
-  - No hospital não contagia, é alimentado e aquecido, e morre a um terço; com uma erva do armazém, a metade disso.
-  - A morte decide-se por sorteio no fim da doença e fica com causa própria (`DeathCause.Disease`).
-- **Fluxos aleatórios novos:** `Mood` (pausas e lápides) e `Health` (surtos e contágio), guardados na gravação, para não baralhar os sorteios que já existiam.
-- **Gravações v17 a v21:** felicidade, luto e alegria; campas e cerveja; ervas; doenças e imunidade; felicidade e saúde no histórico das estatísticas.
+- **Happiness** (0 to 100, `VillagerSystem.Mood`): each villager has a target computed from their life, and happiness moves towards it 4 points per day, once a day per villager, spread across the ticks. Entering the target:
+  - hunger and cold;
+  - being homeless;
+  - grief (death in the family, 1 year; half if there was a grave) and joy (marriage or birth, 1 year);
+  - coat and diet variety;
+  - quarry or mine at the door;
+  - well, tavern and cemetery near home (each type counts once);
+  - chapel with a cleric (everyone, while there are places; otherwise a part);
+  - beer drunk less than 90 days ago;
+  - illness.
+- **Effect of happiness:** from 50 up the villager is content, works at 100% and does not stop. Below 50 they work more slowly (80% at 0) and, when they decide to go to work, sometimes stay still (up to 30% of the time). Hunger and cold still take precedence. Small villages start content (70), as the original was rebalanced.
+- **New buildings:** well, chapel (cleric, 200 places), tavern (brewer; 10 beer from 100 wheat, 60 berries or 30 fruit), cemetery (1 work and 1 stone per cell; one grave per interior cell; the headstones decay in 4 to 6 years), herbalist (2 workers, circle of 62) and hospital (medic, 30 beds). "Services" building category; `Drink` and `Medicine` resource categories (the barn accepts both).
+- **Herbs:** each herbalist trip brings herbs in proportion to the adult trees in the circle (full with 200). Below 75% health, a villager takes a herb from the store (at most one every 10 days): recovers half a heart (100) and, during the diet window, the herb counts as a missing food group.
+- **Diseases:** the 12 of the original become data, with the death probabilities, rays and weights from one player's list; the "time between transmissions" was read as tenths of 10 days.
+  - Outbreaks: at the start of each month, 2.5% probability, plus up to 15% according to the part of the village with low health.
+  - The illness lasts 20 days. At home, the patient loses one heart of health.
+  - Contagion: each patient has one chance per interval, within the radius; caught with 15% probability at full health and 60% with no health. Afterwards they are immune to that disease for one year.
+  - The patient stops working. If they have less than 70% health and there is a bed, they go to the hospital; otherwise they rest at the door of home.
+  - In the hospital they do not infect, are fed and warmed, and die at one third; with a herb from the store, at half of that.
+  - Death is decided by lottery at the end of the illness and keeps its own cause (`DeathCause.Disease`).
+- **New random streams:** `Mood` (pauses and headstones) and `Health` (outbreaks and contagion), stored in the save, so as not to disturb the lotteries that already existed.
+- **Saves v17 to v21:** happiness, grief and joy; graves and beer; herbs; diseases and immunity; happiness and health in the statistics history.
 - **Interface:**
-  - painel do aldeão com felicidade, razões e doença;
-  - painéis dos edifícios novos;
-  - avisos de surto;
-  - gráficos de felicidade e saúde médias;
-  - sobreposição de felicidade (tecla O): um círculo por casa, de vermelho a verde, com um anel roxo onde há doentes.
-- **Correções encontradas pelo caminho:**
-  - um lote de 1200 ticks na taberna nunca acabava, porque as refeições o interrompiam e o progresso perdia-se; passou a 600, como o ferreiro;
-  - a cerveja passou a pesar 5, para sair da taberna de dois em dois lotes;
-  - os doentes internados deixaram de sair para comer, o que os fazia contagiar pelo caminho.
-- **Decisões nossas, para o utilizador confirmar:**
-  - os valores da felicidade (base 60, limiar 50, penalizações);
-  - pausas e produtividade abaixo de 50;
-  - surtos a 2,5% por mês;
-  - duração e contágio das doenças;
-  - leitura do "tempo entre transmissões";
-  - o hospital a um terço das mortes;
-  - ervas a uma por 10 dias;
-  - cerveja de 90 em 90 dias e com peso 5;
-  - o luto a metade com campa.
+  - villager panel with happiness, reasons and illness;
+  - panels of the new buildings;
+  - outbreak warnings;
+  - charts of average happiness and health;
+  - happiness overlay (key O): a circle per house, from red to green, with a purple ring where there are patients.
+- **Fixes found along the way:**
+  - a batch of 1200 ticks at the tavern never finished, because meals interrupted it and progress was lost; it became 600, like the blacksmith;
+  - beer came to weigh 5, to leave the tavern two batches at a time;
+  - admitted patients stopped going out to eat, which made them infect along the way.
+- **Decisions of ours, for the user to confirm:**
+  - the values of happiness (base 60, threshold 50, penalties);
+  - pauses and productivity below 50;
+  - outbreaks at 2.5% per month;
+  - duration and contagion of diseases;
+  - reading of the "time between transmissions";
+  - the hospital at one third of the deaths;
+  - herbs at one per 10 days;
+  - beer every 90 days and weighing 5;
+  - grief at half with a grave.
 
-### D25 — Línguas: pt-PT e EN (tarefa 11.0)
+### D25: Languages: pt-PT and EN (task 11.0)
 
-- **Pedido do utilizador (dezembro de 2026):** o jogo existe em português de Portugal e em inglês. A documentação continua só em pt-PT.
-- **Textos da interface:** em `src/Game/locale/pt-PT.jsonc` e `en.jsonc`, um objeto plano de chave para texto, com marcadores `{0}`. `UI/Texts*.cs` mantém a mesma interface, mas cada texto vem de `Lang.T`/`Lang.F`. Frases inteiras, nunca bocados colados no código; o género e o plural do português têm chaves próprias.
-- **Nomes dos dados:** cada recurso, edifício, clima, dificuldade e doença tem `name` (pt) e `nameEn` nos ficheiros de dados, e o carregamento recusa os que não o tiverem. No jogo passam sempre por `Lang.Name(def)`. Os nomes de aldeias e de pessoas são nomes próprios e não se traduzem.
-- **Números:** cada língua escreve-os à sua maneira (pt "0,2" e "7,5 mil"; en "0.2" e "7.5k"). O projeto corre com globalização invariante, por isso o formato é construído à mão em `Lang`.
-- **Escolha da língua:** a língua do sistema na primeira vez; depois, a das Opções (o ecrã é redesenhado logo). A simulação e as gravações nunca guardam texto traduzido. Nos testes automáticos usa-se `--lang=pt|en`.
-- **Testes:** as duas línguas têm as mesmas chaves e os mesmos marcadores, sem textos vazios; todos os dados têm nome em inglês; uma varredura recusa texto escrito nos scripts fora dos ficheiros de língua (exceto mensagens para quem programa).
+- **User request (December 2026):** the game exists in European Portuguese and in English. At the time, the documentation remained only in pt-PT; this document has since been translated into English (issue #3).
+- **Interface texts:** in `src/Game/locale/pt-PT.jsonc` and `en.jsonc`, a flat object from key to text, with `{0}` markers. `UI/Texts*.cs` keeps the same interface, but each text comes from `Lang.T`/`Lang.F`. Whole sentences, never pieces glued together in code; the gender and plural of Portuguese have their own keys.
+- **Data names:** each resource, building, climate, difficulty and disease has `name` (pt) and `nameEn` in the data files, and loading rejects those that do not. In the game they always go through `Lang.Name(def)`. Village and person names are proper names and are not translated.
+- **Numbers:** each language writes them its own way (pt "0,2" and "7,5 mil"; en "0.2" and "7.5k"). The project runs with invariant globalisation, so the format is built by hand in `Lang`.
+- **Language choice:** the system language the first time; afterwards, that of the Options (the screen is redrawn at once). The simulation and the saves never store translated text. In the automated tests `--lang=pt|en` is used.
+- **Tests:** both languages have the same keys and the same markers, with no empty texts; all data have a name in English; a sweep rejects text written in the scripts outside the language files (except messages for programmers).
 
-### D26 — Mercado e comércio (Fase 11)
+### D26: Market and trade (Phase 11)
 
-- **Mercado** (`IsMarket`): armazém de 10 000 com vendedores (profissão nova, carrinho de 500). Os vendedores trazem dos armazéns um pouco de cada bem de consumo (comida, lenha, ferramentas, roupa, cerveja, ervas), até 250 de peso de cada. Regras de procura:
-  - os produtores nunca entregam no mercado;
-  - obras, ofícios, vendedores e comerciantes nunca vão buscar ao mercado;
-  - quem consome (refeições, abastecer a casa, casacos, cerveja, ervas) usa o mercado mais próximo cujo círculo (90 de diâmetro) cobre o sítio onde está;
-  - nada volta do mercado para os armazéns.
-- **Posto de comércio** (`IsTradingPost`): não é armazém. Os bens ficam na capacidade de local de trabalho (20 000), por isso nenhuma procura de armazém o vê. Fica na margem de um rio grande: água ligada à borda do mapa com pelo menos 1500 células, calculada uma vez por mapa. Os comerciantes levam bens até ao alvo de cada um (comando `SetTradeTarget`) e devolvem aos armazéns o que passa do alvo, incluindo o que se comprou.
-- **Mercadores** (`Trade/TradeSystem`, fluxo aleatório próprio):
-  - o primeiro chega 60 dias depois de o posto acabar, os seguintes de 270 a 450 dias depois de o anterior partir, e cada um fica 90 dias;
-  - há cinco tipos (comida, bens, geral, sementes, gado), com o que vendem e o que aceitam nos dados; só os de comida e o geral aceitam comida;
-  - cada visita traz lotes de bens ao acaso (de 150 a 600 de valor cada), as sementes e rebentos que a aldeia não tem (vendedor de sementes) ou animais (vendedor de gado), e a encomenda feita;
-  - há 5% de probabilidade de trazerem uma doença.
-- **Troca** (comando `Trade`): bens do posto por linhas do mercador. Só passa se o mercador aceitar o que se dá e o valor cobrir o que se leva; os valores são os do original. As sementes ensinam a cultura. Os animais vão para pastos do mesmo tipo com espaço, depois para pastos vazios; sem espaço, a troca é recusada. Comandos `DismissMerchant` e `PlaceOrder` (encomenda para a visita seguinte, +25%, arredondado para baixo por unidade).
-- **Gravações v22 e v23**: vendedores; comércio (alvos, mercador, oferta e encomenda de cada posto, e o fluxo aleatório).
-- **Bot**: faz um mercado e, quando já tem uma casa de pedra, um posto de comércio num sítio alcançável. Guarda lá couro, lã, lenha e toros para pagar, encomenda as sementes que lhe faltam e compra sementes, rebentos ou gado (para pastos com espaço). Com os preços do original, uma aldeia pobre em Difícil só consegue pagar sementes ao fim de uns anos (no teste, por volta do ano 7).
-- **Decisões nossas, para o utilizador confirmar:**
-  - o rio grande (1500 células ligadas à borda);
-  - a capacidade do posto (20 000, o original tem 60 000);
-  - os intervalos entre visitas;
-  - o tamanho dos lotes;
-  - 5% de doença por visita;
-  - os quatro vendedores com que o mercado começa;
-  - os 250 de cada bem no mercado;
-  - a cerveja e o hospital como antes.
+- **Market** (`IsMarket`): a 10,000 store with vendors (new profession, 500 cart). Vendors fetch from the stores a little of each consumer good (food, firewood, tools, clothing, beer, herbs), up to 250 by weight of each. Fetching rules:
+  - producers never deliver to the market;
+  - works, crafts, vendors and traders never fetch from the market;
+  - whoever consumes (meals, restocking the house, coats, beer, herbs) uses the nearest market whose circle (90 in diameter) covers where they are;
+  - nothing returns from the market to the stores.
+- **Trading post** (`IsTradingPost`): it is not a store. The goods live in the workplace capacity (20,000), so no store search sees it. It stands on the bank of a large river: water connected to the edge of the map with at least 1500 cells, computed once per map. Traders take goods up to each one's target (`SetTradeTarget` command) and return to the stores what exceeds the target, including what was bought.
+- **Merchants** (`Trade/TradeSystem`, own random stream):
+  - the first arrives 60 days after the post is finished, the following ones 270 to 450 days after the previous one left, and each stays 90 days;
+  - there are five types (food, goods, general, seeds, livestock), with what they sell and what they accept in the data; only food and general ones accept food;
+  - each visit brings batches of goods at random (from 150 to 600 in value each), the seeds and saplings the village does not have (seed merchant) or animals (livestock merchant), and the order placed;
+  - there is a 5% probability of bringing a disease.
+- **Trade** (`Trade` command): post goods for merchant lines. It only goes through if the merchant accepts what is given and the value covers what is taken; the values are those of the original. Seeds teach the crop. Animals go to pastures of the same type with room, then to empty pastures; with no room, the trade is refused. `DismissMerchant` and `PlaceOrder` commands (order for the next visit, +25%, rounded down per unit).
+- **Saves v22 and v23**: vendors; trade (targets, merchant, offer and order of each post, and the random stream).
+- **Bot**: makes a market and, when it already has a stone house, a trading post in a reachable place. Stores there leather, wool, firewood and logs to pay with, orders the seeds it lacks and buys seeds, saplings or livestock (for pastures with room). At the original's prices, a poor village on Hard can only pay for seeds after a few years (in the test, around year 7).
+- **Decisions of ours, for the user to confirm:**
+  - the large river (1500 cells connected to the edge);
+  - the capacity of the post (20,000, the original has 60,000);
+  - the intervals between visits;
+  - the size of the batches;
+  - 5% illness per visit;
+  - the four vendors the market starts with;
+  - the 250 of each good in the market;
+  - beer and the hospital as before.
 
-### D27 — Escola, câmara e nómadas (Fase 12)
+### D27: School, town hall and nomads (Phase 12)
 
-- **Escola** (`VillagerSystem.School`): professor (profissão nova) e 20 lugares. Os jovens dos 10 aos 15 anos com lugar vão às aulas em vez de trabalhar; sem professor, trabalham como os outros. Quem tem lugar é decidido em cada tick, por ordem de posição, numa lista derivada que não se grava (uma lista diária ficava diferente num jogo carregado a meio do dia, quando um aluno faz 16 anos).
-- **Escolaridade** (melhoria escolhida pelo utilizador: não é um interruptor): cada tick de aula conta. Com escolaridade completa (20 000 ticks, cerca de dois terços de um ano), aprende-se pela prática até +50% mais depressa, para sempre e na proporção; cada 1500 ticks de aula dão um ponto em todas as competências (cerca de 13). A prática passou a guardar-se em centésimos para a proporção não se perder.
-- **Câmara** (`IsTownHall`, sem trabalhadores): o histórico mensal passa a guardar adultos, estudantes e crianças e o stock de cada bem. A câmara desbloqueia os nómadas.
-- **Nómadas** (`Villagers/NomadSystem`, fluxo aleatório próprio):
-  - só com câmara: o primeiro grupo 180 dias depois, os seguintes de 300 a 600 dias depois;
-  - cada grupo tem 10 a 30% da população (mínimo 2) e espera 30 dias à porta da câmara;
-  - depois de cada recusa, o grupo seguinte é metade;
-  - aceites (comando `AcceptNomads`), chegam em famílias (casal e até dois filhos), com competência 20, felicidade 90, sem escolaridade nem ferramentas; em 40% dos grupos, um vem doente.
-- **Gravações v24 a v26**: escolaridade (e prática em centésimos); histórico por idade e stock; nómadas.
+- **School** (`VillagerSystem.School`): teacher (new profession) and 20 places. Young people aged 10 to 15 with a place go to lessons instead of working; without a teacher, they work like the others. Who has a place is decided every tick, in slot order, in a derived list that is not saved (a daily list came out different in a game loaded mid-day, when a pupil turns 16).
+- **Education** (improvement chosen by the user: it is not a switch): every lesson tick counts. With complete education (20,000 ticks, about two thirds of a year), one learns by practice up to +50% faster, forever and in proportion; every 1500 lesson ticks give one point in all skills (about 13). Practice came to be stored in hundredths so the proportion is not lost.
+- **Town hall** (`IsTownHall`, no workers): the monthly history now stores adults, pupils and children and the stock of each good. The town hall unlocks the nomads.
+- **Nomads** (`Villagers/NomadSystem`, own random stream):
+  - only with a town hall: the first group 180 days later, the following ones 300 to 600 days later;
+  - each group has 10 to 30% of the population (minimum 2) and waits 30 days at the door of the town hall;
+  - after each refusal, the next group is half;
+  - accepted (`AcceptNomads` command), they arrive in families (couple and up to two children), with skill 20, happiness 90, no education and no tools; in 40% of groups, one arrives ill.
+- **Saves v24 to v26**: education (and practice in hundredths); history by age and stock; nomads.
 - **Bot**:
-  - os edifícios que levam ferro fazem-se um de cada vez, por esta ordem: alfaiate, mercado, taberna, escola, capela, câmara, hospital, posto;
-  - quando o ferro acaba, marca minério mais longe;
-  - o lenhador para quando há lenha que chegue, e há mais lenhadores nas aldeias grandes;
-  - só leva lenha e toros para o posto quando sobram;
-  - com câmara, mantém casas vazias à espera e aceita um grupo quando há casa para cada família, comida e lenha.
-- **Critério** (no plano): a câmara chega por volta dos anos 4 a 6, por isso a câmara e os nómadas têm teste próprio de 8 anos. A faixa de população dos 5 anos conta só o crescimento da própria aldeia.
-- **Os alunos tiram mão de obra**, como no original: uma escola cheia são 20 jovens que não trabalham.
-- **Decisões nossas, para o utilizador confirmar:**
-  - idades da escola (10 a 15);
-  - escolaridade completa em 20 000 ticks, +50% e um ponto por 1500 ticks;
-  - quando chegam os nómadas: aos 180 dias, de 300 a 600 dias e 30 de espera;
-  - tamanho dos grupos (10 a 30%, metade depois de cada recusa);
-  - 40% de grupos com um doente;
-  - competência 20 e felicidade 90 à chegada.
+  - the buildings that take iron are made one at a time, in this order: tailor, market, tavern, school, chapel, town hall, hospital, post;
+  - when the iron runs out, it marks ore further away;
+  - the woodcutter stops when there is enough firewood, and there are more woodcutters in large villages;
+  - it only takes firewood and logs to the post when there is surplus;
+  - with a town hall, it keeps empty houses waiting and accepts a group when there is a house for each family, food and firewood.
+- **Criterion** (in the plan): the town hall arrives around years 4 to 6, so the town hall and the nomads have their own 8-year test. The population band at 5 years counts only the growth of the village itself.
+- **Pupils take labour away**, as in the original: a full school is 20 young people who do not work.
+- **Decisions of ours, for the user to confirm:**
+  - school ages (10 to 15);
+  - complete education in 20,000 ticks, +50% and one point per 1500 ticks;
+  - when the nomads arrive: at 180 days, 300 to 600 days apart and 30 days waiting;
+  - group sizes (10 to 30%, half after each refusal);
+  - 40% of groups with one ill person;
+  - skill 20 and happiness 90 on arrival.
 
-### D28 — Janela da câmara, escola e nómadas na interface (tarefa 12.4)
+### D28: Town hall window, school and nomads in the interface (task 12.4)
 
-- **Janela da câmara** (`UI/TownHallPanel`, abre-se pelo botão do painel do edifício): quatro separadores.
-  - Gráficos: as nove séries do histórico (população, adultos, alunos, crianças, comida, lenha, ferramentas, felicidade, saúde) com períodos de 1, 2, 5, 10, 25, 50 e 100 anos. Os gráficos são os mesmos do painel K (`SeriesCharts`).
-  - Inventário: cada bem com o que os edifícios terminados guardam hoje e a tendência do mesmo período (sem eixos, para caber em linha).
-  - Famílias e casas: famílias (agregados), casas, casas vazias, sem casa e pessoas por fase.
-  - Nómadas: o grupo à porta, quanto tempo fica, e Aceitar e Recusar (comandos).
-- **Relatórios**: a tecla K continua a abrir os gráficos sem depender da câmara, para não quebrar o percurso de interface. A câmara tem os mesmos gráficos com período escolhido.
-- **Escola**: o painel do edifício mostra alunos de quantos lugares, se há professor e a escolaridade média dos alunos. Sem professor não há alunos.
-- **Aldeão**: uma linha "Escolaridade X%", com "na escola" quando tem lugar.
-- **Registo e avisos**: a chegada dos nómadas aparece como aviso e no registo; a saída e a entrada só no registo.
-- **Modelos**: escola e câmara são feitas em código (`Art/BuildingModels`); os nómadas à espera são figuras à porta da câmara (`NomadsView`, até 12).
-- **Percurso de UI**: `CheckTownHall` fotografa a escola, um aluno, a câmara e os seus quatro separadores, e aceita o grupo. Usa `DevScenarios.AddSchoolAndTownHall`, que põe um edifício de cada e um professor já no lugar (sem isto, um aldeão novo ia primeiro para outros postos).
+- **Town hall window** (`UI/TownHallPanel`, opened by the building panel button): four tabs.
+  - Charts: the nine history series (population, adults, pupils, children, food, firewood, tools, happiness, health) with periods of 1, 2, 5, 10, 25, 50 and 100 years. The charts are the same as those of the K panel (`SeriesCharts`).
+  - Inventory: each good with what the finished buildings hold today and the trend over the same period (no axes, to fit on one line).
+  - Families and houses: families (households), houses, empty houses, homeless and people per stage.
+  - Nomads: the group at the door, how long it stays, and Accept and Refuse (commands).
+- **Reports**: the K key continues to open the charts without depending on the town hall, so as not to break the interface path. The town hall has the same charts with a chosen period.
+- **School**: the building panel shows pupils out of how many places, whether there is a teacher and the average education of the pupils. Without a teacher there are no pupils.
+- **Villager**: a row "Education X%", with "at school" when they have a place.
+- **Log and warnings**: the arrival of the nomads appears as a warning and in the log; departure and entry only in the log.
+- **Models**: school and town hall are made in code (`Art/BuildingModels`); the waiting nomads are figures at the door of the town hall (`NomadsView`, up to 12).
+- **UI path**: `CheckTownHall` photographs the school, a pupil, the town hall and its four tabs, and accepts the group. It uses `DevScenarios.AddSchoolAndTownHall`, which puts one building of each and a teacher already in place (without this, a new villager would first go to other posts).
 
-### D29 — Desastres (Fase 13)
+### D29: Disasters (Phase 13)
 
-- **Opção no jogo novo** (`NewGameParams.Disasters`): fica gravada no jogo e não se muda a meio. As gravações antigas abrem sem desastres. No código vale desligado por omissão, para os testes antigos não mudarem; o ecrã de jogo novo traz-a ligada, como o original.
-- **Três fluxos aleatórios próprios** (Disasters, Tornado, Blight): os desastres nunca mudam os números das outras partes do jogo.
-- **Fogo** (`Disasters/FireSystem`):
-  - começa ao acaso, por dia, nas casas, armazéns, mercado, alfaiate e ferreiro (`fireChance` nos dados);
-  - arde até destruir o edifício e tudo o que tem lá dentro; a madeira arde em 1500 ticks e a pedra mais devagar (`flammability`);
-  - salta para edifícios até 5 células, com a chance toda ao lado e menos a cada célula de distância e com a água que já levou; salta também para as árvores, que ardem de árvore em árvore até um limite de 300 por fogo;
-  - nada custa enquanto nada arde: as listas de edifícios e árvores a arder estão pela ordem em que pegaram fogo.
-- **Combate**: de 25 em 25 ticks, os adultos saudáveis (sem doença, frio ou fome) a até 50 células de um fogo com água perto vão combatê-lo, até 50 por fogo. Correm ao dobro da velocidade. A água vem de um poço a até 20 células do fogo ou da margem mais próxima. Cada balde atrasa o fogo 40 ticks e 20 baldes apagam-no. A doença, o frio e a fome tiram-nos do combate.
-- **Destruição**: um edifício que arde ou que o tornado leva sai pelo mesmo caminho da demolição, mas sem devolver nada. Quem lá morava fica sem casa e as ações que apontavam para ele caem quando correm (regra 10).
+- **Option in the new game** (`NewGameParams.Disasters`): it is saved in the game and is not changed mid-way. Old saves open with no disasters. In code it is off by default, so old tests do not change; the new-game screen brings it on, as in the original.
+- **Three own random streams** (Disasters, Tornado, Blight): disasters never change the numbers of the other parts of the game.
+- **Fire** (`Disasters/FireSystem`):
+  - starts at random, per day, in houses, stores, market, tailor and blacksmith (`fireChance` in the data);
+  - burns until it destroys the building and everything inside it; wood burns in 1500 ticks and stone more slowly (`flammability`);
+  - jumps to buildings up to 5 cells away, with the full chance alongside and less with each cell of distance and with the water already taken; it also jumps to trees, which burn from tree to tree up to a limit of 300 per fire;
+  - nothing costs while nothing burns: the lists of burning buildings and trees are in the order they caught fire.
+- **Fighting**: every 25 ticks, healthy adults (no illness, cold or hunger) within 50 cells of a fire with water nearby go to fight it, up to 50 per fire. They run at double speed. The water comes from a well within 20 cells of the fire or from the nearest bank. Each bucket delays the fire 40 ticks and 20 buckets put it out. Illness, cold and hunger take them out of the fight.
+- **Destruction**: a building that burns or that the tornado takes leaves by the same path as demolition, but returning nothing. Who lived there becomes homeless and the actions pointing at it fall when they run (rule 10).
 - **Tornado** (`Disasters/TornadoSystem`):
-  - cerca de um em cada nove anos;
-  - entra por um ponto da borda em direção ao meio do mapa, em linha reta, com a posição em milésimos de célula;
-  - destrói árvores, edifícios, aldeões (causa de morte nova) e veados num raio de 3;
-  - campos, pomares, pastos e o cemitério ficam (escolha nossa: o original só fala de vegetação, edifícios e pessoas).
-- **Pragas e doença do gado** (`Disasters/BlightSystem`, uma vez por dia):
-  - um campo ou pomar infestado perde 20 de saúde por dia até a colheita do ano morrer;
-  - a praga passa a campos e pomares com a mesma cultura a até 12 células (15% por dia);
-  - cada ano seguido com a mesma cultura acrescenta 100% ao risco;
-  - um pasto doente perde 6% dos animais por dia durante 15 dias e passa a doença a pastos com o mesmo animal.
-- **Gravações v27 a v29**: opção e fogo (incluindo o fogo que cada aldeão combate); tornado; pragas, doença e anos da mesma cultura.
+  - about one in nine years;
+  - enters through a point on the edge towards the middle of the map, in a straight line, with the position in thousandths of a cell;
+  - destroys trees, buildings, villagers (new cause of death) and deer within a radius of 3;
+  - fields, orchards, pastures and the cemetery stay (our choice: the original only speaks of vegetation, buildings and people).
+- **Crop blight and livestock disease** (`Disasters/BlightSystem`, once a day):
+  - an infested field or orchard loses 20 health per day until that year's harvest dies;
+  - the blight passes to fields and orchards with the same crop within 12 cells (15% per day);
+  - each consecutive year with the same crop adds 100% to the risk;
+  - a sick pasture loses 6% of the animals per day for 15 days and passes the disease to pastures with the same animal.
+- **Saves v27 to v29**: option and fire (including the fire each villager fights); tornado; blights, disease and years of the same crop.
 - **Bot**:
-  - depois do primeiro fogo, faz um poço a até 16 células de tudo o que pode pegar fogo, um de cada vez, guardando 60 de pedra para as casas;
-  - volta a fazer o que ardeu pelas regras de sempre;
-  - confirma que o casebre do recolector ainda é o mesmo edifício.
-- **Critério**: com os desastres ligados, a aldeia tem de chegar ao ano 5 sem mortes de frio nem de fome, dentro da faixa de população e com a felicidade acima do limite; as mortes por tornado contam à parte, até 6. O que a aldeia construiu até ao ano 5 só se verifica sem desastres: um fogo, um tornado ou uma praga atrasam o plano, e até as árvores e os veados que um tornado leva mudam o rumo da aldeia.
-- **Decisões nossas, para o utilizador confirmar** (estão em `config.jsonc` e `buildings.jsonc`):
-  - frequência dos fogos por edifício (casas 6 em 100 000 por dia, ferreiro 12) e inflamabilidade;
-  - tempos de fogo, propagação, baldes e raios de combate e de água;
-  - tornado: frequência, velocidade, raio, e o que deixa de pé;
-  - pragas: frequência, dano por dia, propagação e o peso de repetir a cultura;
-  - doença do gado: duração e perdas.
+  - after the first fire, it makes a well within 16 cells of everything that can catch fire, one at a time, keeping 60 stone for the houses;
+  - it rebuilds what burned by the usual rules;
+  - it confirms that the gatherer's hut is still the same building.
+- **Criterion**: with disasters on, the village must reach year 5 with no deaths from cold or hunger, within the population band and with happiness above the limit; deaths by tornado count separately, up to 6. What the village built by year 5 is only checked without disasters: a fire, a tornado or a blight delay the plan, and even the trees and deer a tornado takes change the course of the village.
+- **Decisions of ours, for the user to confirm** (they are in `config.jsonc` and `buildings.jsonc`):
+  - fire frequency per building (houses 6 in 100,000 per day, blacksmith 12) and flammability;
+  - fire times, spread, buckets and radii of fighting and of water;
+  - tornado: frequency, speed, radius, and what it leaves standing;
+  - blights: frequency, damage per day, spread and the weight of repeating the crop;
+  - livestock disease: duration and losses.
 
-### D30 — Desastres na interface (tarefa 13.4)
+### D30: Disasters in the interface (task 13.4)
 
-- **Opção no jogo novo:** "Desastres", ligada por omissão, no ecrã de novo jogo. Vai para a simulação e fica na gravação. Não há comando para ligar ou desligar a meio do jogo. Os jogos antigos abrem desligados e a linha de estado mostra "Desastres desligados".
-- **Fogo:** chamas e fumo em cada edifício a arder, mais fortes à medida que a percentagem sobe. Árvores a arder ganham chamas pequenas, no máximo 32 de cada vez (com mais, mostra-se uma amostra). Os emissores são um conjunto fixo, reutilizado.
-- **Terreno queimado:** uma mancha escura onde um edifício ardeu ou foi levado pelo tornado. Desaparece ao fim de 90 dias. É só visual: não entra no jogo nem na gravação, por isso um jogo carregado começa sem manchas.
-- **Combate:** os aldeões que combatem levam um balde na mão.
-- **Tornado:** funil escuro e poeirento de 14 unidades de altura, que roda, com poeira e destroços à volta da base. Só aparece enquanto o tornado está no mapa.
-- **Pragas e doenças:** um campo infestado fica com um tom ocre; um pomar infestado perde o fruto e as folhas ficam amarelas; um pasto doente tem os animais mais pálidos, parados e agachados.
-- **Avisos:** incêndio, edifício destruído (aviso e registo), fogo apagado (só registo), tornado que entra e que sai (com contagens de edifícios e de mortos), praga e doença do gado. Os textos dos avisos estão nos dois idiomas.
-- **Painéis:** "A arder (N%)", "Praga" (com "Mesma cultura há N" quando se repete), "Doença: o pasto perde animais durante uns dias".
-- **Custo** (`tools/bench-render.sh 2560x1440`, sem e com um fogo, um tornado e uma praga ao mesmo tempo): 75 a 91 FPS com os desastres, 66 a 90 sem; a alocação é a mesma ordem de grandeza (11 a 37 KB/s). Dentro dos limites da D20.
-- **Decisões nossas, para o utilizador confirmar:**
-  - 24 edifícios e 32 árvores a arder ao mesmo tempo, no máximo;
-  - manchas que duram 90 dias;
-  - funil de 14 unidades de altura;
-  - chamas com brilho aditivo (pouco realistas de perto, mas legíveis de longe);
-  - o balde é um modelo simples, carregado no ombro como o saco.
+- **Option in the new game:** "Disasters", on by default, on the new-game screen. It goes to the simulation and stays in the save. There is no command to turn it on or off mid-game. Old games open switched off and the status line shows "Disasters off".
+- **Fire:** flames and smoke on each burning building, stronger as the percentage rises. Burning trees gain small flames, at most 32 at a time (with more, a sample is shown). The emitters are a fixed set, reused.
+- **Burnt ground:** a dark patch where a building burned or was taken by the tornado. It disappears after 90 days. It is visual only: it enters neither the game nor the save, so a loaded game starts with no patches.
+- **Fighting:** the fighting villagers carry a bucket in hand.
+- **Tornado:** dark dusty funnel of 14 units high, rotating, with dust and debris around the base. It only appears while the tornado is on the map.
+- **Blights and diseases:** an infested field takes an ochre tone; an infested orchard loses its fruit and the leaves turn yellow; a sick pasture has paler, still, crouching animals.
+- **Warnings:** fire, destroyed building (warning and log), fire put out (log only), tornado entering and leaving (with counts of buildings and of the dead), blight and livestock disease. The warning texts are in both languages.
+- **Panels:** "Burning (N%)", "Blight" (with "Same crop for N" when repeated), "Disease: the pasture loses animals for a few days".
+- **Cost** (`tools/bench-render.sh 2560x1440`, without and with a fire, a tornado and a blight at the same time): 75 to 91 FPS with disasters, 66 to 90 without; allocation is the same order of magnitude (11 to 37 KB/s). Within the limits of D20.
+- **Decisions of ours, for the user to confirm:**
+  - 24 buildings and 32 trees burning at the same time, at most;
+  - patches lasting 90 days;
+  - funnel 14 units high;
+  - flames with additive glow (little realistic up close, but readable from far);
+  - the bucket is a simple model, carried on the shoulder like the sack.
 
-### D31 — Tamanhos de mapa, lagos e afluentes (tarefa 14.1)
+### D31: Map sizes, lakes and tributaries (task 14.1)
 
-- **Tamanhos:** pequeno 256, médio 384 e grande 512 células. A lista e os nomes nas duas línguas estão em `config.jsonc` (`mapSizes`); cada tamanho tem de ser múltiplo de 32. O grande é o mapa do MVP e é o tamanho por omissão no ecrã de jogo novo (`--size=small|medium|large` na linha de comando). O tamanho já ia nos parâmetros do mapa (`MapGenParams`), por isso a gravação não muda de versão.
-- **Gravações antigas:** guardam o terreno, não o regeneram. Mudar o gerador não toca nos jogos gravados. Só a repetição a partir da seed (usada nos testes) gera o mapa novo.
-- **Afluentes:** um no mapa pequeno e no médio, dois no grande. Cada um nasce na borda oeste ou leste e serpenteia até ao rio principal. A água tem exatamente a largura do leito (cerca de 3 células) e as margens descem até pouco acima da água. As montanhas afastam-se dele, como do rio principal.
-- **Lagos:** cerca de 1 a 2 no mapa pequeno, 2 a 3 no médio e 3 a 4 no grande, com raio de 8 a 20 células e contorno irregular. Ficam longe das bordas, do rio principal, dos afluentes e uns dos outros, por isso nunca se juntam à água grande.
-- **Posto de comércio:** os barcos precisam de um canal com um quadrado de água de 5 × 5 (`bigRiverHalfWidth` 2) ligado à borda do mapa sem interrupção. O rio principal passa em todo o comprimento; os afluentes e os lagos, mesmo que um afluente os ligue ao rio, não recebem barcos. É o que o original diz: rios pequenos e lagos isolados não recebem barcos (doc 01, 4.4).
-- **Ponto de partida:** numa zona de terra andável com pelo menos 15% do mapa (nunca numa bolsa fechada por rios e montanhas), e com pelo menos 200 árvores e 15 pedras a 32 células, do mesmo lado da água. Se nenhum sítio cumprir, fica o melhor pelo critério antigo. Esta regra nasceu de uma varrição do bot: as seeds que morriam de frio (também nos mapas antigos) começavam sem floresta à volta, e com os afluentes uma delas ficou separada da única floresta perto.
-- **Custo:** gerar o mapa grande passou para cerca de 39 ms (orçamento 400 ms).
-- **Testes do bot revistos (contrato de equilíbrio):** uma varrição de 60 corridas de 5 anos (3 dificuldades, 10 seeds, desastres ligados e desligados), nos mapas antigos e nos novos, mostrou que os limites anteriores tinham sido afinados em amostras com sorte:
-  - mortes por acidente até 3 (eram 2) e por doença até 10 (eram 4) em 5 anos. Os surtos matam 5 a 10 com frequência nos dois tipos de mapa, com ou sem desastres;
-  - a faixa de população soma de volta as mortes que já têm limite próprio (doença, acidentes, tornado), para não contarem duas vezes;
-  - duas corridas novas, no mapa médio e no grande, verificam sobrevivência e crescimento. O que a aldeia constrói até ao ano 5 continua a verificar-se no mapa pequeno; nos mapas grandes, em Difícil, a escola às vezes só chega depois do ano 5;
-  - três testes de gravação e de sementes passam de 3 ou 3,5 para 4 anos de preparação, porque nos mapas novos dessas seeds a aldeia chega lá um pouco mais tarde.
-- **Limitação conhecida:** o bot de referência ainda falha em algumas seeds fora das que os testes usam (por exemplo, a seed 1 congela entre os anos 5 e 8, também nos mapas antigos; tratado em D35). Os tornados que passam pelo centro da aldeia chegam a matar 9 a 13 pessoas.
-- **Decisões nossas, para o utilizador confirmar:** os três tamanhos, o grande por omissão, o número de lagos e afluentes, e a exigência de floresta e pedra perto do ponto de partida.
+- **Sizes:** small 256, medium 384 and large 512 cells. The list and the names in both languages are in `config.jsonc` (`mapSizes`); each size must be a multiple of 32. The large one is the MVP map and is the default size on the new-game screen (`--size=small|medium|large` on the command line). The size was already in the map parameters (`MapGenParams`), so the save does not change version.
+- **Old saves:** they store the terrain, they do not regenerate it. Changing the generator does not touch saved games. Only replay from the seed (used in the tests) generates the new map.
+- **Tributaries:** one on the small and medium map, two on the large one. Each is born on the west or east edge and meanders to the main river. The water is exactly the width of the bed (about 3 cells) and the banks descend to just above the water. Mountains keep away from it, as from the main river.
+- **Lakes:** about 1 to 2 on the small map, 2 to 3 on the medium and 3 to 4 on the large, with a radius of 8 to 20 cells and an irregular outline. They stay away from the edges, the main river, the tributaries and each other, so they never join the large water.
+- **Trading post:** boats need a channel with a square of water of 5 × 5 (`bigRiverHalfWidth` 2) connected to the edge of the map without interruption. The main river passes along its whole length; tributaries and lakes, even if a tributary links them to the river, receive no boats. It is what the original says: small rivers and isolated lakes receive no boats (doc 01, 4.4).
+- **Starting point:** in a walkable land area with at least 15% of the map (never in a pocket closed by rivers and mountains), and with at least 200 trees and 15 stones within 32 cells, on the same side of the water. If no site qualifies, the best by the old criterion stands. This rule came from a bot sweep: the seeds that died of cold (also on the old maps) started with no forest around, and with the tributaries one of them ended up separated from the only nearby forest.
+- **Cost:** generating the large map went to about 39 ms (budget 400 ms).
+- **Bot tests revised (balance contract):** a sweep of 60 runs of 5 years (3 difficulties, 10 seeds, disasters on and off), on the old maps and the new ones, showed that the previous limits had been tuned on lucky samples:
+  - deaths by accident up to 3 (they were 2) and by disease up to 10 (they were 4) in 5 years. Outbreaks kill 5 to 10 frequently on both map types, with or without disasters;
+  - the population band adds back the deaths that already have their own limit (disease, accidents, tornado), so they do not count twice;
+  - two new runs, on the medium and large map, check survival and growth. What the village builds by year 5 continues to be checked on the small map; on the large maps, on Hard, the school sometimes only arrives after year 5;
+  - three save and seed tests go from 3 or 3.5 to 4 years of warm-up, because on the new maps of those seeds the village gets there a little later.
+- **Known limitation:** the reference bot still fails on some seeds outside those the tests use (for example, seed 1 freezes between years 5 and 8, also on the old maps; dealt with in D35). Tornadoes that pass through the centre of the village kill 9 to 13 people.
+- **Decisions of ours, for the user to confirm:** the three sizes, the large one by default, the number of lakes and tributaries, and the requirement of forest and stone near the starting point.
 
-### D32 — Segunda passagem de arte e som (tarefa 14.2)
+### D32: Second art and sound pass (task 14.2)
 
-- **Tornado** (`shaders/funnel.gdshader`, `TornadoView`): funil de pó escuro, cinzento-acastanhado, estreito no chão e largo na nuvem, que gira em hélice. À base, uma saia de pó fina e transparente, de poucas células (`skirt`, 1,6 vezes o raio do tornado); no topo, uma nuvem de quatro blocos escuros. A opacidade desce do centro para as bordas, que é o que lhe dá volume de perto. Uma primeira versão tinha a saia com 2,4 vezes o raio e opaca, e nas fotografias de arte com a saia visível via-se um disco pálido à base; com a saia escondida esse disco desaparece. O disco grande que continua na captura de tour não é do tornado (ver abaixo).
-- **Fogo** (`Art/Fire.cs`, `FireView`): as chamas são línguas de fogo, desenhadas por transparência e já não por brilho aditivo, que faz o branco da neve estourar. A folha de chamas (quatro quadros) é gerada em código: amarelo-branco na base, laranja no meio, vermelho-escuro na ponta, e a tremer entre quadros. Ângulo limitado a ±12°. O fumo é mais denso, mais escuro e mais alto (36 partículas por fogo, 5 segundos). Os limites de emissores ficam (24 edifícios, 32 árvores). Isto substitui a decisão de D30 sobre as chamas com brilho aditivo.
-- **Pastos doentes** (`PastureView`, `shaders/sick_ground.gdshader`): os animais doentes ficam mais cinzentos e esverdeados (o tom multiplica a cor da roupa, que é a cor própria do animal), e o pasto doente ganha um manto de relva amarelada e pisada. O manto é uma malha por pasto doente (até 16, em nós reaproveitados), com vértices a meia célula, cada um pousado no terreno por baixo: segue o declive e cobre exatamente o retângulo do pasto, dentro da cerca. Reconstrói-se só quando o pasto doente muda ou muda de sítio (raro, fora do ciclo por fotograma). Usa só o `IsSick` que já existia: sem estado novo, sem alterar a simulação.
-- **Lagos e afluentes:** verificados nos três tamanhos (`--lakes`). As margens de areia descem até à água sem costuras, e a junção de um afluente com o rio não mostra z-fighting nem degrau. Não foi preciso alterar o terreno. Limitação observada e não corrigida: onde o rio sai do mapa, a superfície da água acaba numa cunha visível contra o céu.
-- **Disco pálido do tornado** (tarefa 14.2, ponto 5): identificado. É um bloco de montanha de cerca de 36 × 40 células logo a norte de onde o tornado do percurso começa (mapa 777). O terreno de montanha é desenhado como uma mancha cinzenta lisa, sem relevo que se leia de cima, e na captura parece um disco de nevoeiro. Já existia antes da 14.2 e com todas as vistas de desastres escondidas, o que bate com isto. Não é um defeito do tornado; é arte de montanha fraca, a rever numa passagem própria.
-- **Som** (`Audio/SoundLibrary.cs`, `WorldSounds.cs`, `GameUi.cs`, `GameSession.cs`): três sons novos, sintetizados em código, no fim do enum `Sound` (`Crackle`, `Roar`, `Alarm`). Os sons em ciclo passam a ser listados explicitamente, e o caso por omissão (que tocava grilos) deixou de existir.
-  - Crepitar em ciclo, junto dos fogos: o volume sobe com a proximidade do fogo mais próximo (árvores amostradas, não listadas) e com o número de fogos ativos.
-  - Rugido em ciclo do tornado: enquanto estiver no mapa; alto perto, baixo ao longe.
-  - Sino de alarme: uma vez quando começa um fogo, no lugar do aviso normal, no máximo de 6 em 6 segundos (os fogos espalham-se e disparam vários eventos).
-- **Ferramentas:** o `--size` do bench, que era a janela (`WIDTHxHEIGHT`), passou a `--window`, para que `--size=small|medium|large` escolha o mapa também no bench. Novo `--lakes` no bench: fotografa o mapa inteiro e um lago (o maior que não toca na borda).
-- **Custo** (`tools/bench-render.sh 2560x1440 --disasters=on`): 92, 75, 90, 79, 66 e 64 FPS, antes 91, 75, 89, 80, 66 e 65. Alocação com desastres: de 12 para cerca de 15 KB/s. Dentro dos limites de D20.
-- **Testes:** `tools/test.sh` passa (334 testes, 0 avisos, orçamentos dentro do limite). Os percursos de interface em pt e EN terminam com `TOUR ok`. Os sons não foram ouvidos nesta passagem: foram sintetizados e revistos pelo código, mas falta ouvi-los no Mac.
-- **Decisões nossas, para o utilizador confirmar:** o tom e a altura do funil e da nuvem; quatro quadros de chama e ângulo ±12°; 36 partículas de fumo por fogo, com 5 segundos; a cor dos animais doentes e o manto de até 16 pastos; os volumes dos três sons e os 6 segundos entre alarmes; o rugido do tornado audível em todo o mapa, mas baixo.
+- **Tornado** (`shaders/funnel.gdshader`, `TornadoView`): funnel of dark dust, grey-brown, narrow at the ground and wide at the cloud, spinning in a helix. At the base, a thin transparent skirt of dust, a few cells wide (`skirt`, 1.6 times the tornado radius); at the top, a cloud of four dark blocks. The opacity falls from the centre to the edges, which is what gives it volume up close. A first version had the skirt at 2.4 times the radius and opaque, and in the art photographs with the skirt visible a pale disc was seen at the base; with the skirt hidden that disc disappears. The large disc that remains in the tour capture is not from the tornado (see below).
+- **Fire** (`Art/Fire.cs`, `FireView`): the flames are tongues of fire, drawn by transparency and no longer by additive glow, which made the white of the snow blow out. The sheet of flames (four frames) is generated in code: yellow-white at the base, orange in the middle, dark red at the tip, and trembling between frames. Angle limited to ±12°. The smoke is denser, darker and taller (36 particles per fire, 5 seconds). The emitter limits stay (24 buildings, 32 trees). This replaces the D30 decision on additive-glow flames.
+- **Sick pastures** (`PastureView`, `shaders/sick_ground.gdshader`): sick animals become greyer and greener (the tone multiplies the clothing colour, which is the animal's own colour), and the sick pasture gains a mantle of yellowed, trampled grass. The mantle is one mesh per sick pasture (up to 16, on reused nodes), with vertices half a cell apart, each resting on the terrain below: it follows the slope and covers exactly the pasture rectangle, inside the fence. It is rebuilt only when the sick pasture changes or moves (rare, outside the per-frame cycle). It uses only the existing `IsSick`: no new state, no change to the simulation.
+- **Lakes and tributaries:** checked at the three sizes (`--lakes`). The sandy banks descend to the water without seams, and the junction of a tributary with the river shows no z-fighting or step. No change to the terrain was needed. Limitation observed and not corrected: where the river leaves the map, the water surface ends in a visible wedge against the sky.
+- **Pale disc of the tornado** (task 14.2, point 5): identified. It is a block of mountain about 36 × 40 cells just north of where the tour tornado starts (map 777). Mountain terrain is drawn as a smooth grey patch, with no relief readable from above, and in the capture it looks like a disc of fog. It already existed before 14.2 and with all disaster views hidden, which matches this. It is not a tornado defect; it is weak mountain art, to be reviewed in its own pass.
+- **Sound** (`Audio/SoundLibrary.cs`, `WorldSounds.cs`, `GameUi.cs`, `GameSession.cs`): three new sounds, synthesised in code, at the end of the `Sound` enum (`Crackle`, `Roar`, `Alarm`). Looping sounds are now listed explicitly, and the default case (which played crickets) no longer exists.
+  - Crackle looped, near fires: the volume rises with the proximity of the nearest fire (trees sampled, not listed) and with the number of active fires.
+  - Tornado roar looped: while it is on the map; loud nearby, low far away.
+  - Alarm bell: once when a fire starts, in place of the normal warning, at most every 6 seconds (fires spread and fire several events).
+- **Tools:** the bench `--size`, which was the window (`WIDTHxHEIGHT`), became `--window`, so that `--size=small|medium|large` also chooses the map in the bench. New `--lakes` in the bench: photographs the whole map and a lake (the largest one not touching the edge).
+- **Cost** (`tools/bench-render.sh 2560x1440 --disasters=on`): 92, 75, 90, 79, 66 and 64 FPS, before 91, 75, 89, 80, 66 and 65. Allocation with disasters: from 12 to about 15 KB/s. Within the limits of D20.
+- **Tests:** `tools/test.sh` passes (334 tests, 0 warnings, budgets within limit). The UI paths in pt and EN end with `TOUR ok`. The sounds were not heard in this pass: they were synthesised and reviewed by the code, but still need listening to on the Mac.
+- **Decisions of ours, for the user to confirm:** the tone and height of the funnel and the cloud; four flame frames and ±12° angle; 36 smoke particles per fire, with 5 seconds; the colour of sick animals and the mantle of up to 16 pastures; the volumes of the three sounds and the 6 seconds between alarms; the tornado roar audible across the whole map, but low.
 
-### D33 — Conquistas (tarefa 14.3)
+### D33: Achievements (task 14.3)
 
-- **Sim** (`src/Sim/Achievements/AchievementSystem.cs`; os dados estão em `config.jsonc`, em `achievements`, nos dois idiomas): 26 conquistas, verificadas uma vez por mês, depois da amostra das estatísticas. As que duram anos contam meses seguidos; as restantes contam o que há no momento.
-- **Estado guardado** (gravação v30): o tick de cada vitória (-1 enquanto não ganha), os meses seguidos das que duram anos, os edifícios alguma vez terminados (para "sem nunca construir"), os nómadas acolhidos e o valor trocado com os mercadores, no total.
-- **Evento** `AchievementWon` (26), com o índice da conquista. Chega ao jogo como aviso e como linha do registo, nos dois idiomas, e fica no perfil.
-- **Deixadas de fora**, porque o jogo não tem o que pedem: contagens de ferramentas de aço por pessoa, pontes longas e totais produzidos em 100 anos.
-- **Nossos limiares:** 95% para a saúde e a felicidade "cheias", com 100 ou mais habitantes durante 10 anos; os restantes números estão em `config.jsonc` e são nossos.
-- **Perfil do jogador** (`GameSettings`, secção `achievements` do ficheiro de definições): guarda os identificadores das conquistas ganhas em qualquer jogo. Nunca vai para a gravação. As execuções automáticas usam o seu próprio ficheiro (`--settings`), e o percurso de interface escreve em `out/tour-settings.cfg`; nenhuma toca no perfil real.
-- **Janela "Conquistas"** (botão no topo, ao lado de Profissões, e tecla **C**):
-  - as 26 conquistas, cada uma com nome, o que pede e o estado;
-  - ganha nesta aldeia: nome a dourado e o ano e o mês da vitória;
-  - ganha noutro jogo e ainda não nesta: nome e estado a verde, com "Ganha noutro jogo";
-  - por ganhar: "Por ganhar", e para as que duram anos o progresso em meses seguidos;
-  - resumo: "Neste jogo: N de 26 · em todos os jogos: M".
-  - Redesenha-se só quando uma vitória ou o progresso mudam.
-- **Percurso de interface** (pt e EN): abre a janela com C (`conquistas`), fixa uma vitória de outro jogo, força a vitória "Bombeiro" com vinte poços e a verificação mensal (`DevScenarios.WinFirefighter`), mostra o aviso (`conquista-aviso`) e a janela com a vitória (`conquistas-ganha`).
-- **Decisões nossas, para o utilizador confirmar:** os números dos limiares, a tecla C, e que as conquistas de uma aldeia são mostradas com a data mas não se apagam ao carregar outro jogo.
+- **Sim** (`src/Sim/Achievements/AchievementSystem.cs`; the data are in `config.jsonc`, in `achievements`, in both languages): 26 achievements, checked once a month, after the statistics sample. Those that last years count consecutive months; the rest count what there is at the moment.
+- **Stored state** (save v30): the tick of each win (-1 while not won), the consecutive months of those that last years, the buildings ever finished (for "without ever building"), the nomads taken in and the value traded with the merchants, in total.
+- **Event** `AchievementWon` (26), with the index of the achievement. It reaches the game as a warning and as a log line, in both languages, and stays in the profile.
+- **Left out**, because the game does not have what they ask for: counts of steel tools per person, long bridges and totals produced in 100 years.
+- **Our thresholds:** 95% for health and happiness "full", with 100 or more inhabitants for 10 years; the remaining numbers are in `config.jsonc` and are ours.
 
-### D34 — Comida perecível (tarefa 14.4)
+- **Player profile** (`GameSettings`, `achievements` section of the settings file): stores the identifiers of the achievements won in any game. It never goes into the save. The automatic runs use their own file (`--settings`), and the UI path writes to `out/tour-settings.cfg`; neither touches the real profile.
+- **"Achievements" window** (button at the top, next to Professions, and key **C**):
+  - the 26 achievements, each with name, what it asks for and status;
+  - won in this village: name in gold and the year and month of the win;
+  - won in another game and not yet in this one: name and status in green, with "Won in another game";
+  - not yet won: "Not yet won", and for those that last years the progress in consecutive months;
+  - summary: "In this game: N of 26 · in all games: M".
+  - Redrawn only when a win or progress changes.
+- **UI path** (pt and EN): opens the window with C (`conquistas`), pins a win from another game, forces the "Firefighter" win with twenty wells and the monthly check (`DevScenarios.WinFirefighter`), shows the warning (`conquista-aviso`) and the window with the win (`conquistas-ganha`).
+- **Decisions of ours, for the user to confirm:** the numbers of the thresholds, the C key, and that a village's achievements are shown with the date but are not erased when loading another game.
 
-- **Escolha do utilizador:** das ideias em reserva da Fase 14, só a comida perecível. Ficam para depois o ciclo de dia e noite com rotinas, os laços familiares, as prioridades de construção e os alertas preditivos.
-- **Opção no jogo novo:** "Comida perecível", ligada por omissão no ecrã de jogo novo e desligada nas medições (`--perishable=on|off`). Fica nos parâmetros do jogo (gravação v31) e não se muda a meio. Os jogos antigos abrem com ela desligada. O original não tem comida que se estrague; tudo isto é nosso.
-- **Regra** (`Buildings/SpoilageSystem.cs`): no início de cada mês, cada edifício acabado perde parte de cada comida que guarda: `quantidade × ritmo × percentagem do edifício × frio`, em unidades inteiras (montes pequenos podem não perder nada).
-  - Ritmo por alimento (`spoilPerMille` em `resources.jsonc`, por mês): carne, peixe e bagas 4%; ovos, fruta e cogumelos 3%; legumes 2%; batata, raízes e feijão 1,5%; cereais e frutos secos 0,8%.
-  - Edifício (`spoilagePercent` em `buildings.jsonc`): o celeiro 50%, os outros 100%.
-  - Frio (`spoilage.coldPercent` em `config.jsonc`): 50% depois de um mês com média abaixo de 0 °C, pela tabela do clima.
-  - Um carregador a caminho leva o que lá estiver quando chegar.
-- **Estado:** só o que se perdeu no último mês (para a interface), gravado e no hash. Evento `FoodSpoiled` (27) com a quantidade.
-- **Interface:** opção no jogo novo, "comida perecível" na linha de estado, uma linha por mês no registo ("Estragaram-se N de comida este mês") e, nos armazéns e casas com comida, o ritmo desse edifício e a perda do último mês.
-- **Efeito medido** (bot, 5 anos, mapa pequeno): perdem-se 3 500 a 7 000 unidades e o stock final de comida fica cerca de um terço abaixo, sem mortes de fome. O plano de construção do bot não mudou.
-- **Decisões nossas, para o utilizador confirmar:** os ritmos por alimento, o celeiro a metade, o frio a metade, a opção ligada por omissão.
+### D34: Perishable food (task 14.4)
 
-### D35 — Bot robusto e pais que não abandonam os filhos (tarefa 15.1)
+- **User choice:** of the ideas kept in reserve from Phase 14, only perishable food. Left for later are the day and night cycle with routines, family ties, building priorities and predictive alerts.
+- **Option in the new game:** "Perishable food", on by default on the new-game screen and off in the measurements (`--perishable=on|off`). It stays in the game parameters (save v31) and is not changed mid-way. Old games open with it off. The original has no food that spoils; all of this is ours.
+- **Rule** (`Buildings/SpoilageSystem.cs`): at the start of each month, each finished building loses part of each food it stores: `quantity × rate × building percentage × cold`, in whole units (small piles may lose nothing).
+  - Rate per food (`spoilPerMille` in `resources.jsonc`, per month): meat, fish and berries 4%; eggs, fruit and mushrooms 3%; vegetables 2%; potato, roots and beans 1.5%; cereals and dried fruit 0.8%.
+  - Building (`spoilagePercent` in `buildings.jsonc`): the barn 50%, the others 100%.
+  - Cold (`spoilage.coldPercent` in `config.jsonc`): 50% after a month averaging below 0 °C, from the climate table.
+  - A carrier on the way takes what is there when they arrive.
+- **State:** only what was lost in the last month (for the interface), saved and in the hash. `FoodSpoiled` event (27) with the quantity.
+- **Interface:** option in the new game, "perishable food" in the status line, one line per month in the log ("N food spoiled this month") and, in stores and houses with food, the rate of that building and the loss of the last month.
+- **Measured effect** (bot, 5 years, small map): 3,500 to 7,000 units are lost and the final food stock ends about a third lower, with no hunger deaths. The bot's building plan did not change.
+- **Decisions of ours, for the user to confirm:** the rates per food, the barn at half, cold at half, the option on by default.
 
-- **Ferramenta** (`src/Sim.Tests/BotSweepTests.cs`, só corre com variáveis de ambiente):
-  - `B2_BOT_SWEEP=anos,seeds`: uma linha por aldeia, com as mortes por causa e o ano em que aconteceram; `B2_BOT_SWEEP_DIFF` escolhe as dificuldades e `B2_BOT_SWEEP_DISASTERS=1` liga os desastres.
-  - `B2_BOT_TRACE=dificuldade,seed`: uma linha por mês em `$TMPDIR/b2-trace.txt` (comida, lenha, troncos, obras, ofícios, o que fazem os trabalhadores livres).
-  - `B2_BOT_COLD=1`: o estado de cada pessoa que morre de frio, no tick anterior.
-  - `B2_BOT_CONTRACT=1-40`: os critérios de `TheVillageGrowsForFiveYears` em todas as seeds, com a contagem de falhas por critério.
-- **Ponto de partida medido** (120 aldeias, 8 anos, sem desastres): 13 colapsos (10 ou mais mortes de frio e fome numa aldeia), 739 mortes de frio e fome no total. O contrato de 5 anos falha em cerca de metade das 120 aldeias, também com o bot antigo. Os testes passam porque as suas seeds foram escolhidas entre as que passam.
-- **Causas encontradas e correções:**
-  - **Defeito do jogo: pais que saíam de casa para casar.** Um pai ou mãe sem cônjuge podia ser escolhido para um casal novo e mudar-se, deixando filhos pequenos sozinhos. Como as crianças com menos de 6 anos não vão buscar lenha, gelavam ao lado do lume apagado com o armazém cheio. Agora quem deixaria uma criança pequena em casa sem ninguém com idade para trabalhar não sai para casar (`WouldLeaveChildAlone`, em `VillagerSystem.Population.cs`). Não há estado novo; a gravação não muda de versão.
-  - **Bot: ninguém para cortar árvores.** O bot punha todos os adultos em ofícios, as árvores marcadas acumulavam-se e os troncos ficavam a zero a partir do ano 2 ou 3. A construção levava os poucos troncos antes do cortador de lenha, e a lenha descia até acabar. Correções:
-    - **Florestador:** uma cabana na floresta mais densa perto da aldeia (2 trabalhadores), quando a aldeia tem 12 ou mais pessoas e a árvore mais próxima fora dos círculos dos florestadores está a mais de 30 células. Outra por cada 40 pessoas, até 3.
-    - **Árvores dos florestadores:** o bot deixou de marcar para corte árvores dentro do círculo de um florestador. Marcadas, ficavam reservadas aos trabalhadores livres (que não havia) e os florestadores só plantavam.
-    - **Lenha curta** (menos de 6 por pessoa, mínimo 150): sem obras novas de comida variada, pedreira, mina, posto nem doca, para os troncos irem para a lenha.
-    - **Lenha crítica** (menos de 3 por pessoa): também param o alfaiate, a taberna, a capela, o posto, a escola, o mercado, a pedreira e a mina, e as suas pessoas voltam a trabalho livre. As obras únicas (escola, câmara, mercado, etc.) só esperam neste nível; com a trava no nível anterior, a câmara aparecia em 77 aldeias em vez de 97.
-    - Cada nível só se desliga com mais um quinto de lenha, para não oscilar.
-  - **Experimentado e posto de parte:**
-    - Travar casas novas com pouca comida por pessoa e fazer campos extra: sem efeito medido.
-    - Tornar as árvores mais rápidas a crescer (`treeGrowthChance` 0,30 → 0,68). Hoje uma árvore plantada fica adulta em cerca de 4,5 anos; no original leva cerca de 2 (doc 01, 6.4). Com 0,68 fica adulta em 2 anos, mas a varrição piorou: 8 colapsos contra 5. Ficou o valor de antes nesta tarefa; depois o utilizador escolheu 3 anos (D37).
-- **Resultado** (120 aldeias, seeds 1 a 40):
-  - **8 anos:** 6 colapsos em vez de 13; 254 mortes de frio e fome em vez de 739; câmara em 95 aldeias (antes 97); nómadas acolhidos em 44 (antes 44). Os colapsos que restam são todos nos anos 6 e 7.
-  - **Contrato de 5 anos:** mortes de frio e fome em 1 aldeia (antes 3, e antes da correção dos casamentos 8). Os critérios de construção variam 3 ou 4 em 120 (mercado 24 contra 20, capela ou taberna 23 contra 19, escola 22 contra 23), o que está dentro do ruído de uma corrida caótica.
-- **Testes revistos:**
-  - O critério "casacos vestidos onde há alfaiate" passa a ver se houve casacos vestidos em algum momento dos 5 anos, e não só no último dia. Os casacos gastam-se, e o critério antigo falhava em cerca de 40% das seeds com qualquer bot. O novo não falha em nenhuma das 120.
-  - O teste de determinismo da Fase 12 (escola e nómadas) passa da seed 4 para a 6 em Médio: com o plano novo, a seed 4 só acolhe nómadas depois do ano 5.
-- **Limitações conhecidas:**
-  - Com desastres, as mortes de frio são quase todas de pessoas sem casa depois de um fogo ou tornado; o bot não reconstrói casas para elas.
-  - Restam mortes isoladas de adultos que gelam a trazer lenha de um armazém longe de casa.
-- **Decisões nossas, para o utilizador confirmar:** os limiares do bot (6 e 3 de lenha por pessoa, florestador a partir de 12 pessoas e de 30 células), a regra de quem não sai para casar.
+### D35: Robust bot and parents who do not abandon their children (task 15.1)
 
-### D36 — Doenças menos contagiosas e comer ao lume (tarefa 15.2)
+- **Tool** (`src/Sim.Tests/BotSweepTests.cs`, only runs with environment variables):
+  - `B2_BOT_SWEEP=years,seeds`: one line per village, with the deaths by cause and the year in which they happened; `B2_BOT_SWEEP_DIFF` chooses the difficulties and `B2_BOT_SWEEP_DISASTERS=1` turns disasters on.
+  - `B2_BOT_TRACE=difficulty,seed`: one line per month in `$TMPDIR/b2-trace.txt` (food, firewood, logs, works, crafts, what the free labourers are doing).
+  - `B2_BOT_COLD=1`: the state of each person who dies of cold, on the previous tick.
+  - `B2_BOT_CONTRACT=1-40`: the criteria of `TheVillageGrowsForFiveYears` on all seeds, with the count of failures per criterion.
+- **Measured starting point** (120 villages, 8 years, no disasters): 13 collapses (10 or more deaths from cold and hunger in a village), 739 deaths from cold and hunger in total. The 5-year contract fails on about half of the 120 villages, also with the old bot. The tests pass because their seeds were chosen among those that pass.
+- **Causes found and fixes:**
+  - **Game defect: parents who left home to marry.** A father or mother without a spouse could be chosen for a new couple and move out, leaving small children alone. As children under 6 do not fetch firewood, they froze next to the dead fire with the store full. Now whoever would leave a small child at home with nobody of working age does not go out to marry (`WouldLeaveChildAlone`, in `VillagerSystem.Population.cs`). No new state; the save does not change version.
+  - **Bot: nobody to cut trees.** The bot put every adult in crafts, the marked trees piled up and the logs hit zero from year 2 or 3. Construction took the few logs before the woodcutter, and firewood fell until it ran out. Fixes:
+    - **Forester:** a hut in the densest forest near the village (2 workers), when the village has 12 or more people and the nearest tree outside the foresters' circles is more than 30 cells away. Another per 40 people, up to 3.
+    - **Forester trees:** the bot stopped marking for felling trees inside a forester's circle. Marked, they stayed reserved for the free labourers (which there were none of) and the foresters only planted.
+    - **Short firewood** (less than 6 per person, minimum 150): no new varied-food, quarry, mine, post or dock works, so the logs go to firewood.
+    - **Critical firewood** (less than 3 per person): the tailor, tavern, chapel, post, school, market, quarry and mine also stop, and their people return to free labour. The one-off works (school, town hall, market, etc.) only wait at this level; with the brake at the previous level, the town hall appeared in 77 villages instead of 97.
+    - Each level only switches off with one fifth more firewood, so as not to oscillate.
+  - **Tried and set aside:**
+    - Braking new houses with little food per person and making extra fields: no measured effect.
+    - Making trees grow faster (`treeGrowthChance` 0.30 → 0.68). Today a planted tree becomes adult in about 4.5 years; in the original it takes about 2 (doc 01, 6.4). With 0.68 it becomes adult in 2 years, but the sweep got worse: 8 collapses against 5. The previous value stayed in this task; afterwards the user chose 3 years (D37).
+- **Result** (120 villages, seeds 1 to 40):
+  - **8 years:** 6 collapses instead of 13; 254 deaths from cold and hunger instead of 739; town hall in 95 villages (before 97); nomads taken in in 44 (before 44). The remaining collapses are all in years 6 and 7.
+  - **5-year contract:** deaths from cold and hunger in 1 village (before 3, and before the marriage fix 8). The building criteria vary by 3 or 4 in 120 (market 24 against 20, chapel or tavern 23 against 19, school 22 against 23), which is within the noise of a chaotic run.
+- **Tests revised:**
+  - The "coats worn where there is a tailor" criterion now checks whether coats were worn at any point in the 5 years, and not only on the last day. Coats wear out, and the old criterion failed on about 40% of seeds with any bot. The new one fails on none of the 120.
+  - The Phase 12 determinism test (school and nomads) moves from seed 4 to 6 on Medium: with the new plan, seed 4 only takes in nomads after year 5.
+- **Known limitations:**
+  - With disasters, deaths from cold are almost all of people left homeless after a fire or tornado; the bot does not rebuild houses for them.
+  - Isolated deaths remain of adults who freeze bringing firewood from a store far from home.
+- **Decisions of ours, for the user to confirm:** the bot's thresholds (6 and 3 firewood per person, forester from 12 people and from 30 cells), the rule of who does not go out to marry.
 
-- **Medição** (`BotSweepTests`, 120 aldeias, 8 anos; a linha de cada aldeia passou a ter os infetados, o máximo de doentes ao mesmo tempo e o ano do hospital): cada surto infetava em média 33 pessoas, e no pior momento havia 39 doentes de uma vez, quase a aldeia inteira. Morriam cerca de 5% dos infetados: 539 mortes por doença nas 120 aldeias.
-- **Causa:** cada doente, durante os 20 dias de doença, tenta a cada 5 a 9 dias contagiar todos os vizinhos num raio de 8 células, com 15% (saudável) a 60% (fraco) de cada vez. Numa aldeia compacta isso dá várias infeções novas por doente, e o surto só para quando já não há quem apanhar.
-- **Afinação** (`config.jsonc`, `disease`): contágio de 3% (saudável) a 30% (fraco). Valores medidos:
+### D36: Less contagious diseases and eating by the fire (task 15.2)
 
-  | Contágio | Infetados por surto | Mortes por doença (120 aldeias, 8 anos) |
+- **Measurement** (`BotSweepTests`, 120 villages, 8 years; each village's line now has the infected, the maximum number ill at the same time and the year of the hospital): each outbreak infected on average 33 people, and at the worst moment there were 39 ill at once, almost the whole village. About 5% of the infected died: 539 deaths by disease in the 120 villages.
+- **Cause:** each patient, during the 20 days of illness, tries every 5 to 9 days to infect all neighbours within a radius of 8 cells, with 15% (healthy) to 60% (weak) each time. In a compact village that makes several new infections per patient, and the outbreak only stops when there is nobody left to catch.
+- **Tuning** (`config.jsonc`, `disease`): contagion from 3% (healthy) to 30% (weak). Measured values:
+
+  | Contagion | Infected per outbreak | Deaths by disease (120 villages, 8 years) |
   |---|---|---|
-  | 15% a 60% (antes) | 33 | 539 |
-  | 5% a 40% | 21 | 317 |
-  | 3% a 30% (escolhido) | 10 | 154 |
-  | 2% a 20% | 4 | 50 |
+  | 15% to 60% (before) | 33 | 539 |
+  | 5% to 40% | 21 | 317 |
+  | 3% to 30% (chosen) | 10 | 154 |
+  | 2% to 20% | 4 | 50 |
 
-  Com 3% a 30% um surto atinge cerca de 10 pessoas, mata pouco mais de uma por aldeia em 8 anos e, numa aldeia com pouca saúde, ainda alastra. Com 2% a 20% os surtos quase deixavam de contar. O resto das regras (frequência dos surtos, hospital, ervas, imunidade) não mudou.
-- **Defeito do jogo: morrer de fome ao lume.** Aquecer-se nunca era interrompido para comer, e demora cerca de 128 ticks. Quem chegava a casa a gelar e quase sem comer morria de fome junto do lume, com comida em casa. Agora quem se aquece com o estômago vazio (abaixo de `starvingAt`) come uma refeição da comida da casa sem largar o lume (`WarmUp`, em `VillagerSystem.Needs.cs`). Não há estado novo.
-- **Resultado** (120 aldeias):
-  - **Contrato de 5 anos:** de 64 para 54 aldeias com algum critério em falta. Escola em falta 22 → 13, mercado 24 → 15, capela ou taberna 23 → 12, fora da faixa de população 10 → 1, mortes por doença acima de 10 em 3 → 0. Mortes de frio ou fome: 5 aldeias (antes 1 a 2), todas com uma pessoa isolada, exceto uma.
-  - **8 anos:** mortes por doença 541 → 155; colapsos 6 → 7; mortes de frio e fome 254 → 296, porque as aldeias ficam maiores; câmara em 97 aldeias, nómadas em 52 (antes 45).
-- **Seeds dos testes escolhidas de novo:** as mudanças mexem em todas as corridas, e algumas seeds fixas deixaram de produzir o cenário que o teste precisa, embora as taxas gerais tenham melhorado:
-  - câmara e nómadas em Difícil, 8 anos: seed 2 → 9 (os nómadas chegam a 12 de 40 aldeias em Difícil);
-  - compra de sementes no posto, Difícil: 2 → 7;
-  - determinismo da Fase 11 (mercado e posto em 4 anos, Fácil): 8 → 12;
-  - determinismo da Fase 12 (escola e nómadas em 5 anos, Médio): 4 → 6 (15.1) → 4;
-  - corrida de 5 anos no mapa médio: seed 2 → 3.
-- **Limitações conhecidas** (mortes isoladas que restam):
-  - quem leva lenha de um armazém longe de casa pode gelar pelo caminho;
-  - quem fica com fome e frio no limite ao mesmo tempo pode morrer de fome a caminho de casa.
-- **Decisões nossas, para o utilizador confirmar:** o contágio de 3% a 30%.
+  With 3% to 30% an outbreak reaches about 10 people, kills little more than one per village in 8 years and, in a village with low health, still spreads. With 2% to 20% outbreaks almost stopped counting. The rest of the rules (outbreak frequency, hospital, herbs, immunity) did not change.
+- **Game defect: dying of hunger by the fire.** Warming up was never interrupted to eat, and it takes about 128 ticks. Whoever arrived home freezing and almost without eating died of hunger by the fire, with food at home. Now whoever warms up on an empty stomach (below `starvingAt`) eats a meal from the house's food without leaving the fire (`WarmUp`, in `VillagerSystem.Needs.cs`). No new state.
+- **Result** (120 villages):
+  - **5-year contract:** from 64 to 54 villages with some criterion missing. School missing 22 → 13, market 24 → 15, chapel or tavern 23 → 12, outside the population band 10 → 1, deaths by disease above 10 in 3 → 0. Deaths from cold or hunger: 5 villages (before 1 to 2), all with one isolated person, except one.
+  - **8 years:** deaths by disease 541 → 155; collapses 6 → 7; deaths from cold and hunger 254 → 296, because the villages get larger; town hall in 97 villages, nomads in 52 (before 45).
+- **Test seeds chosen again:** the changes move every run, and some fixed seeds stopped producing the scenario the test needs, although the overall rates improved:
+  - town hall and nomads on Hard, 8 years: seed 2 → 9 (nomads arrive in 12 of 40 villages on Hard);
+  - seed purchase at the post, Hard: 2 → 7;
+  - Phase 11 determinism (market and post in 4 years, Easy): 8 → 12;
+  - Phase 12 determinism (school and nomads in 5 years, Medium): 4 → 6 (15.1) → 4;
+  - 5-year run on the medium map: seed 2 → 3.
+- **Known limitations** (isolated deaths that remain):
+  - whoever carries firewood from a store far from home may freeze along the way;
+  - whoever ends up with hunger and cold at the limit at the same time may die of hunger on the way home.
+- **Decisions of ours, for the user to confirm:** the contagion from 3% to 30%.
 
-### D37 — Árvores adultas em 3 anos (tarefa 15.3)
+### D37: Adult trees in 3 years (task 15.3)
 
-- **Escolha do utilizador:** aproximar do original, com 3 anos. Disse também que a aldeia deve poder colapsar quando não se tomam decisões acertadas: o bot e o equilíbrio não precisam de eliminar todos os colapsos.
-- **Valor** (`config.jsonc`, `ecology.treeGrowthChance`): 0,30 → 0,47. Medido com 400 rebentos (`B2_TREE_GROWTH=1`): os primeiros ficam adultos aos 2,5 anos, mais de metade aos 2,75 e todos aos 3,5. Antes eram 3,75 a 5,5 anos.
-- Só o crescimento das árvores novas mudou; o envelhecimento das adultas, a queda e as sementes ficam iguais. Não há estado novo, por isso os jogos já gravados passam também a ter árvores a crescer a este ritmo.
-- **Efeito medido** (120 aldeias): no contrato de 5 anos, aldeias com algum critério em falta 54 → 48, com mortes de frio ou fome 5 → 1; em 8 anos, colapsos 7 → 5, mortes de frio e fome 296 → 226, mortes por doença 155 → 174, câmara em 98 (era 97) e nómadas em 46 (eram 52).
-- **Seeds dos testes escolhidas de novo:** corrida de 5 anos em Difícil 10 → 7; posto de comércio em Difícil 7 → 9; determinismo da Fase 11 em Fácil 12 → 2.
+- **User choice:** to get closer to the original, with 3 years. They also said the village must be able to collapse when the right decisions are not taken: the bot and the balance need not eliminate all collapses.
+- **Value** (`config.jsonc`, `ecology.treeGrowthChance`): 0.30 → 0.47. Measured with 400 saplings (`B2_TREE_GROWTH=1`): the first become adult at 2.5 years, more than half at 2.75 and all at 3.5. Before they were 3.75 to 5.5 years.
+- Only the growth of new trees changed; the ageing of adults, falling and seeds stay the same. No new state, so already-saved games also get trees growing at this rate.
+- **Measured effect** (120 villages): in the 5-year contract, villages with some criterion missing 54 → 48, with deaths from cold or hunger 5 → 1; in 8 years, collapses 7 → 5, deaths from cold and hunger 296 → 226, deaths by disease 155 → 174, town hall in 98 (it was 97) and nomads in 46 (they were 52).
+- **Test seeds chosen again:** 5-year run on Hard 10 → 7; trading post on Hard 7 → 9; Phase 11 determinism on Easy 12 → 2.
 
-### D38 — Os três níveis de dificuldade (tarefa 16.1)
+### D38: The three difficulty levels (task 16.1)
 
-- **Pedido do utilizador:** Fácil, relativamente fácil de manter sem colapsar; Médio, mais difícil e a exigir boas decisões e gestão; Difícil, ainda mais difícil. E, antes: é um jogo, a aldeia deve poder colapsar se não se tomarem decisões acertadas.
-- **Ponto de partida medido** (80 aldeias por nível, 8 anos, bot perito): quase nenhuma colapsava, nem em Difícil (menos de 5%). A dificuldade só mudava as condições iniciais (Difícil usa os valores do original; Fácil e Médio são nossos), e depois do início o jogo era igual nos três níveis.
-- **Dois jogadores de referência** (`BotSkill`, em `ReferenceBot`): o **perito** é o plano completo (variedade de comida, comércio, florestador, lenha prevista, poços, câmara e nómadas), com mais uma perícia nova, prever a falta de comida (abaixo de 100 de comida por pessoa não faz casas novas, abaixo de 200 faz mais 2 campos). O **médio** é o jogador que trata do básico mas não gere a comida, a saúde nem a lenha: casas para as famílias novas, campos e recolectores à medida que a aldeia cresce, lenhadores, celeiros, e nada mais (sem variedade de comida, tecido, saúde, comércio, poços nem florestador). Cada nível tem de ser mais difícil para os dois, e o perito tem de se dar melhor do que o médio.
-- **Regras por nível** (`difficulties.jsonc`; nossas, o original não tem nenhuma): quanto se come (`appetitePercent`, o consumo de comida de cada pessoa, em percentagem) e a frequência dos surtos (`outbreakPercent`). Os valores foram afinados com a varrição (`B2_BOT_SKILL`, `B2_BOT_FIRST`, `B2_BOT_SIZE`, `B2_BOT_SWEEP_DISASTERS`, `B2_BOT_PERISHABLE`):
+- **User request:** Easy, relatively easy to keep from collapsing; Medium, harder and demanding good decisions and management; Hard, harder still. And, before that: it is a game, the village must be able to collapse if the right decisions are not taken.
+- **Measured starting point** (80 villages per level, 8 years, expert bot): almost none collapsed, not even on Hard (less than 5%). Difficulty only changed the starting conditions (Hard uses the original's values; Easy and Medium are ours), and after the start the game was the same at the three levels.
+- **Two reference players** (`BotSkill`, in `ReferenceBot`): the **expert** is the complete plan (food variety, trade, forester, forecast firewood, wells, town hall and nomads), with one more new skill, forecasting a food shortage (below 100 food per person it builds no new houses, below 200 it makes 2 more fields). The **medium** player is the one who deals with the basics but does not manage food, health or firewood: houses for new families, fields and gatherers as the village grows, woodcutters, barns, and nothing more (no food variety, cloth, health, trade, wells or forester). Each level must be harder for both, and the expert must do better than the medium.
+- **Rules per level** (`difficulties.jsonc`; ours, the original has none): how much is eaten (`appetitePercent`, the food consumption of each person, as a percentage) and the frequency of outbreaks (`outbreakPercent`). The values were tuned with the sweep (`B2_BOT_SKILL`, `B2_BOT_FIRST`, `B2_BOT_SIZE`, `B2_BOT_SWEEP_DISASTERS`, `B2_BOT_PERISHABLE`):
 
-  | Nível | Consumo | Surtos |
+  | Level | Consumption | Outbreaks |
   |---|---|---|
-  | Fácil | 100% | 100% |
-  | Médio | 120% | 150% |
-  | Difícil | 140% | 220% |
+  | Easy | 100% | 100% |
+  | Medium | 120% | 150% |
+  | Hard | 140% | 220% |
 
-  Fácil tem as regras de base, e é por isso que os cenários dos testes unitários usam "easy" (as regras de dificuldade não são estado guardado: lêem-se dos dados pelo identificador do nível, por isso uma gravação carregada tem de ver as mesmas regras do jogo que a criou).
-- **O que não resultou:** mexer só nos surtos (o jogador médio até colapsa menos, porque os surtos não são a causa dos colapsos: todos acabam em fome entre os anos 5 e 7); um consumo de 175% em Difícil (o perito e o médio colapsam ambos, 65% e 60%, e a habilidade deixa de contar); uma diferença de temperatura por nível (repete o clima e mexe nas estações, na neve e nas árvores).
-- **Escolha do utilizador:** a primeira afinação usou 140% e 160% de consumo, com a diferença bem marcada (Médio: o jogador médio colapsava em metade das aldeias). O utilizador pediu **120% e 140%**, que dão níveis mais suaves, e depois os surtos em **150% e 200%**, com Difícil subido a pedido para 150% e 220% e depois, a pedido, o consumo de Difícil baixado outra vez para **140%** (surtos 220%) (com 140% e 200% o jogador médio colapsava em 22% das aldeias em Difícil e 14% em Médio; agora 38% e 14%) (a afinação inicial tinha 180% e 220%; houve uma passagem por 125% e 150%). Os surtos pesam pouco: entre 125% e 220% os resultados mal mudam.
-- **Resultado** (clima Temperado, mapa pequeno, comida perecível ligada, desastres desligados, 8 anos; colapso = população final abaixo de metade do pico):
+  Easy has the base rules, and that is why the unit test scenarios use "easy" (the difficulty rules are not stored state: they are read from the data by the level identifier, so a loaded save must see the same rules of the game that created it).
+- **What did not work:** changing only the outbreaks (the medium player even collapses less, because outbreaks are not the cause of collapses: they all end in hunger between years 5 and 7); a consumption of 175% on Hard (expert and medium both collapse, 65% and 60%, and skill stops counting); a temperature difference per level (repeats the climate and moves the seasons, the snow and the trees).
+- **User choice:** the first tuning used 140% and 160% consumption, with the difference well marked (Medium: the medium player collapsed in half the villages). The user asked for **120% and 140%**, which give softer levels, and then the outbreaks at **150% and 200%**, with Hard raised on request to 150% and 220% and then, on request, Hard consumption lowered again to **140%** (outbreaks 220%) (with 140% and 200% the medium player collapsed in 22% of villages on Hard and 14% on Medium; now 38% and 14%) (the initial tuning had 180% and 220%; there was a pass through 125% and 150%). Outbreaks weigh little: between 125% and 220% the results barely change.
+- **Result** (temperate climate, small map, perishable food on, disasters off, 8 years; collapse = final population below half the peak):
 
-  | Nível | Perito: colapsos / população | Médio: colapsos / população |
+  | Level | Expert: collapses / population | Medium: collapses / population |
   |---|---|---|
-  | Fácil | 0% / 105 | 6% / 74 |
-  | Médio | 5% / 77 | 14% / 59 |
-  | Difícil | 32% / 43 | 38% / 35 |
+  | Easy | 0% / 105 | 6% / 74 |
+  | Medium | 5% / 77 | 14% / 59 |
+  | Hard | 32% / 43 | 38% / 35 |
 
-  Valores com 80 seeds (1 a 80). A ordem entre níveis e entre jogadores mantém-se nas duas. Com 140% e 160% (a primeira afinação) as diferenças eram maiores: médio com 50% de colapsos em Médio e perito com 37% em Difícil. A medição com mapa grande e com desastres foi feita nessa primeira afinação; com desastres ligados todos os níveis pioraram 10 a 25 pontos (o primeiro ano, com 18 pessoas, é muito frágil a um tornado, e o bot não reconstrói casas), sem inverter a ordem.
-- **Contraste entre Médio e Difícil:** com Difícil em 140% e 200% as diferenças eram curtas (jogador médio: 14% e 22% de colapsos em 80 seeds, 59 e 44 pessoas), o utilizador pediu que Difícil subisse ligeiramente e ficou 150% e 220%: perito 5% e 32%, médio 14% e 38%. O consumo pesa muito: de 140% para 150% a taxa de colapso do perito quase duplica.
-- **Comércio em Difícil:** com Difícil assim, só 2 de 80 aldeias do bot constroem o posto e comerciam em 8 anos; o teste do posto passou para Médio.
-- **Teste** (`DifficultyBalanceTests`): 30 seeds por nível e por jogador, 8 anos, em paralelo (cerca de 40 segundos, o teste mais pesado do conjunto). Verifica a ordem entre níveis, a ordem entre jogadores e bandas de colapso e de população com margem. Substitui, na prática, a exigência de zero mortes de fome em seeds fixas para dizer que o nível está certo; os testes fixos de 5 anos continuam e usam seeds em que o perito sobrevive.
-- **Testes revistos:** seeds escolhidas de novo na corrida de 5 anos em Médio com comida perecível (4 → 5), na câmara em Médio (4 → 15), no posto de comércio em Difícil (9 → 13) e na procura de sementes em Difícil (2 → 3). O teste "aldeia deixada sozinha" passa a aceitar a fome como causa (em Difícil comem mais e a fome chega antes do frio).
-- **Jogos já gravados:** não há estado novo, mas as regras vêm do nível guardado, por isso um jogo Médio ou Difícil já gravado passa a comer mais e a ter mais surtos quando é carregado.
-- **Decisões nossas, para o utilizador confirmar:** as bandas do teste, o que é o "jogador médio" e a escolha de medir sem desastres. O ecrã de jogo novo descreve os níveis e as regras que mudam (D39).
+  Values with 80 seeds (1 to 80). The order between levels and between players holds in both. With 140% and 160% (the first tuning) the differences were larger: medium with 50% collapses on Medium and expert with 37% on Hard. The measurement with a large map and with disasters was made in that first tuning; with disasters on all levels got 10 to 25 points worse (the first year, with 18 people, is very fragile to a tornado, and the bot does not rebuild houses), without reversing the order.
+- **Contrast between Medium and Hard:** with Hard at 140% and 200% the differences were small (medium player: 14% and 22% collapses in 80 seeds, 59 and 44 people), the user asked Hard to rise slightly and it settled at 150% and 220%: expert 5% and 32%, medium 14% and 38%. Consumption weighs a lot: from 140% to 150% the expert's collapse rate almost doubles.
+- **Trade on Hard:** with Hard like this, only 2 of 80 bot villages build the post and trade in 8 years; the post test moved to Medium.
+- **Test** (`DifficultyBalanceTests`): 30 seeds per level and per player, 8 years, in parallel (about 40 seconds, the heaviest test in the suite). It checks the order between levels, the order between players and bands of collapse and population with margin. It effectively replaces the requirement of zero hunger deaths on fixed seeds to say the level is right; the fixed 5-year tests continue and use seeds where the expert survives.
+- **Tests revised:** seeds chosen again in the 5-year run on Medium with perishable food (4 → 5), in the town hall on Medium (4 → 15), in the trading post on Hard (9 → 13) and in the seed search on Hard (2 → 3). The "village left alone" test now accepts hunger as a cause (on Hard they eat more and hunger arrives before cold).
+- **Already-saved games:** no new state, but the rules come from the saved level, so an already-saved Medium or Hard game now eats more and has more outbreaks when loaded.
+- **Decisions of ours, for the user to confirm:** the bands of the test, what the "medium player" is and the choice to measure without disasters. The new-game screen describes the levels and the rules that change (D39).
 
-### D39 — Descrição dos níveis no ecrã de jogo novo (tarefa 16.2)
+### D39: Description of the levels on the new-game screen (task 16.2)
 
-- Ao lado do formulário (um segundo painel, para o formulário não crescer além do ecrã) aparece a descrição do nível escolhido, atualizada ao mudar a escolha. Tem uma frase escrita à mão por nível (`description` e `descriptionEn` em `difficulties.jsonc`) e, a seguir, linhas geradas a partir dos dados: famílias e crianças, comida, lenha e casacos, o que já está construído, sementes, árvores de fruto e tipos de animais, e as regras do nível (consumo e surtos). Assim os números nunca ficam desatualizados em relação aos dados.
-- Os textos fixos estão em `locale/*.jsonc` (`newGame.difficulty*`), e as frases por nível nos dados, como as das conquistas. O teste das línguas verifica que cada nível tem nome e descrição nas duas.
+- Next to the form (a second panel, so the form does not grow beyond the screen) appears the description of the chosen level, updated when the choice changes. It has one hand-written sentence per level (`description` and `descriptionEn` in `difficulties.jsonc`) and, afterwards, lines generated from the data: families and children, food, firewood and coats, what is already built, seeds, fruit trees and animal types, and the rules of the level (consumption and outbreaks). This way the numbers never go out of date relative to the data.
+- The fixed texts are in `locale/*.jsonc` (`newGame.difficulty*`), and the per-level sentences in the data, like those of the achievements. The language test checks that each level has a name and a description in both.
 
-### D40 — Anos de graça e reparação dos desastres (tarefas 17.1 e 17.2)
+### D40: Grace years and repair of disasters (tasks 17.1 and 17.2)
 
-- **Pedido do utilizador:** sem desastres naturais intensos nos primeiros anos, e depois de um desastre os danos devem ser reparados.
-- **Anos de graça** (`disasters.graceYears`, 3, em `config.jsonc`): antes do fim do 3.º ano nenhum fogo, tornado nem praga (campos e doença do gado) começa sozinho. Medido antes: um tornado no primeiro ano, com 18 pessoas, matava a aldeia em qualquer nível. As provocações à mão (testes, percurso de UI) continuam a funcionar. Não é estado novo.
-- **Reparação** (`Disasters/RuinsSystem.cs`; `disasters.ruins`): cada edifício acabado que um fogo ou um tornado destrói deixa uma ruína (sítio, tamanho, rotação). Uma vez por dia, a aldeia põe um estaleiro novo na mesma ruína se a ruína está livre e há em armazém todos os materiais do edifício, até 2 por dia e com no máximo 6 estaleiros abertos; as casas vão primeiro. Os materiais só se gastam quando os construtores os levam, como num estaleiro posto pelo jogador, que também o pode demolir. Uma ruína que fica 120 dias bloqueada ou sem materiais é esquecida; guardam-se no máximo 48.
-- **Estado:** a lista de ruínas, gravada (versão 32) e no hash. Evento `RuinRebuilt` (28) e uma linha no registo ("Reconstrução começada: X"). Gravação de referência v32.
-- **Não repara** (o jogo já recupera ou não há o que reparar): as árvores que o tornado ou o fogo levam (voltam a crescer), os campos com praga e os pastos doentes (recuperam com o tempo).
-- **Efeito medido** (bot, 40 seeds, 8 anos, desastres e comida perecível ligados; antes → depois): colapsos do perito 10% → 2% em Fácil, 27% → 10% em Médio, 55% → 50% em Difícil; do jogador médio 22% → 30% em Fácil, 70% → 45% em Médio, 70% → 72% em Difícil. Os desastres continuam a pesar nas aldeias que não têm poços nem variedade, e Difícil com desastres continua muito duro (o perito colapsa em metade).
-- **Testes:** `RuinsTests` (seis). O teste de determinismo da Fase 13 passa a jogar 5 anos (os primeiros 3 não têm fogos).
-- **Decisões nossas, para o utilizador confirmar:** 3 anos de graça, que a pragas e a doença do gado também esperem, e que a reconstrução seja automática (sem pedir ao jogador).
+- **User request:** no intense natural disasters in the first years, and after a disaster the damage must be repaired.
+- **Grace years** (`disasters.graceYears`, 3, in `config.jsonc`): before the end of year 3 no fire, tornado or blight (fields and livestock disease) starts on its own. Measured before: a tornado in the first year, with 18 people, killed the village at any level. Hand provocations (tests, UI path) continue to work. It is not new state.
+- **Repair** (`Disasters/RuinsSystem.cs`; `disasters.ruins`): each finished building that a fire or tornado destroys leaves a ruin (site, size, rotation). Once a day, the village puts a new work site on the same ruin if the ruin is free and all the building's materials are in store, up to 2 per day and with at most 6 open sites; houses go first. Materials are only spent when the builders take them, as on a player-placed site, which the player can also demolish. A ruin that stays 120 days blocked or without materials is forgotten; at most 48 are stored.
+- **State:** the list of ruins, saved (version 32) and in the hash. `RuinRebuilt` event (28) and a log line ("Rebuilding started: X"). Reference save v32.
+- **Does not repair** (the game already recovers or there is nothing to repair): the trees that the tornado or fire takes (they regrow), blighted fields and sick pastures (they recover with time).
+- **Measured effect** (bot, 40 seeds, 8 years, disasters and perishable food on; before → after): expert collapses 10% → 2% on Easy, 27% → 10% on Medium, 55% → 50% on Hard; of the medium player 22% → 30% on Easy, 70% → 45% on Medium, 70% → 72% on Hard. Disasters continue to weigh on villages that have no wells or variety, and Hard with disasters remains very hard (the expert collapses in half).
+- **Tests:** `RuinsTests` (six). The Phase 13 determinism test now plays 5 years (the first 3 have no fires).
+- **Decisions of ours, for the user to confirm:** 3 grace years, that blights and livestock disease also wait, and that reconstruction is automatic (without asking the player).
 
-### D41 — Ajuda e interface mais modernas (tarefas 17.3 e 17.4)
+### D41: More modern help and interface (tasks 17.3 and 17.4)
 
-- **Pedido do utilizador:** rever menus e tipos de letra, que pareciam pouco modernos; algo alinhado com o estilo do jogo mas com ar mais atual; melhor tipo de letra e tamanhos revistos.
-- **Tipos de letra** (`UI/GameTheme.cs`; não se descarrega nem se instala nada: o jogo é só para Mac e usa fontes do próprio macOS):
-  - **Texto:** San Francisco, a fonte do sistema (`/System/Library/Fonts/SFNS.ttf`), lida como ficheiro e usada como fonte variável: peso 450 e tamanho óptico 22 (o desenho para texto, que dá o espaçamento certo; o do título, por omissão, aperta as letras). Se o ficheiro não existir, usa Avenir Next ou Helvetica Neue.
-  - **Títulos:** Iowan Old Style, uma serifada quente, no tom dourado do jogo (títulos dos painéis e o nome do jogo, este com as letras um pouco afastadas). Fallback: New York ou Georgia.
-  - O pedido de peso da `SystemFont` do Godot não faz efeito no macOS (a fonte escolhida é sempre a mesma), por isso o texto não usa `SystemFont` mas o ficheiro variável.
-- **Tamanhos:** texto 16 → 17, legendas 13 → 14, títulos 24 → 28, nome do jogo 54 → 68. Os tamanhos que estavam escritos no ecrã de jogo (12, 14, 15, 17) passam a usar as constantes do tema. A janela base é 1600 × 900, com ampliação automática.
-- **Estilo:** painéis com cantos de 9 px, borda mais discreta e sombra suave; botões planos, com o dourado ao passar o rato e um anel visível quando têm o foco do teclado (antes não havia nenhum); separadores, abas (sem caixas, a escolhida marcada por uma linha dourada), barras de deslocamento e cursores com o mesmo estilo; o menu das opções, a partir do menu principal, tem o mesmo fundo do menu.
-- **Disposição:** com letra maior, a barra de edifícios ficava por baixo do painel do edifício escolhido; agora o painel do lado direito fica acima da barra, e os botões da barra têm um ponto menos de letra. A ajuda tem os controlos em duas colunas, para não ficar maior do que o ecrã.
-- **Ajuda (F1):** passo novo "guardar comida para o inverno" (feito quando há 150 de comida por pessoa), o passo do florestador com o nome do edifício, e as dicas em linhas: o inverno, os trabalhadores livres, onde ver o estado (J, L e C), a variedade de comida e a comida perecível, e os desastres (três anos de descanso, reconstrução e poços).
-- **Testes:** `tools/ui-tour.sh` nas duas línguas, com as capturas antes e depois revistas (menu principal, jogo novo, opções, painéis, ajuda, conquistas); o teste "nenhum texto no código" só deixa passar os nomes das fontes (marcados com comentário).
-- **Decisões nossas, para o utilizador confirmar:** as fontes (San Francisco e Iowan Old Style), o peso, os tamanhos, os cantos e as sombras. Dependem de o Mac ter as fontes do sistema, o que é sempre verdade no macOS atual.
+- **User request:** review menus and typefaces, which looked unmodern; something aligned with the style of the game but with a more current look; better typeface and revised sizes.
+- **Typefaces** (`UI/GameTheme.cs`; nothing is downloaded or installed: the game is Mac-only and uses fonts from macOS itself):
+  - **Text:** San Francisco, the system font (`/System/Library/Fonts/SFNS.ttf`), read as a file and used as a variable font: weight 450 and optical size 22 (the text design, which gives the right spacing; the title one, by default, tightens the letters). If the file does not exist, Avenir Next or Helvetica Neue is used.
+  - **Titles:** Iowan Old Style, a warm serif, in the gold tone of the game (panel titles and the name of the game, this one with the letters a little spaced out). Fallback: New York or Georgia.
+  - Godot's `SystemFont` weight request has no effect on macOS (the chosen font is always the same), so the text does not use `SystemFont` but the variable file.
+- **Sizes:** text 16 → 17, captions 13 → 14, titles 24 → 28, game name 54 → 68. The sizes that were written on the game screen (12, 14, 15, 17) now use the theme constants. The base window is 1600 × 900, with automatic scaling.
+- **Style:** panels with 9 px corners, a more discreet border and a soft shadow; flat buttons, with gold on hover and a visible ring when they have keyboard focus (before there was none); separators, tabs (no boxes, the chosen one marked by a gold line), scroll bars and cursors with the same style; the options menu, from the main menu, has the same background as the menu.
+- **Layout:** with larger type, the building bar sat below the panel of the chosen building; now the panel on the right side stays above the bar, and the bar buttons have one point less of type. The help has the controls in two columns, so as not to be larger than the screen.
+- **Help (F1):** new step "store food for the winter" (done when there are 150 food per person), the forester step with the name of the building, and tips in lines: winter, the free labourers, where to see the state (J, L and C), food variety and perishable food, and disasters (three years of respite, reconstruction and wells).
+- **Tests:** `tools/ui-tour.sh` in both languages, with the captures before and after reviewed (main menu, new game, options, panels, help, achievements); the "no text in code" test only lets the names of the fonts through (marked with a comment).
+- **Decisions of ours, for the user to confirm:** the fonts (San Francisco and Iowan Old Style), the weight, the sizes, the corners and the shadows. They depend on the Mac having the system fonts, which is always true on current macOS.
 
-### D42 — Uma necessidade só interrompe o plano se a decisão seguinte puder agir (tarefa 18.1)
+### D42: A need only interrupts the plan if the following decision can act (task 18.1)
 
-- **Problema (doc 09, F-001):** aldeões com frio ou fome largavam o plano, a decisão seguinte não conseguia fazer nada por essa necessidade e criava o mesmo plano. Isto repetia-se a cada tick: ficavam parados até morrer ou até a situação mudar.
-- **Causa:** a regra que interrompe (`MustDropPlanForNeeds`) e a que decide (`Decide`) faziam perguntas diferentes. Exemplos: a gelar sem lenha em lado nenhum; com frio e fome a caminho da lenha; uma criança pequena a gelar, que nunca vai buscar lenha; comida que existe mas não se alcança.
-- **Decisão:** a interrupção segue a ordem da decisão e usa **as mesmas verificações que os planos** (`FindMeal`, `FindRestock`, `CanPlanWarmUp`). Se nada se pode fazer, o aldeão continua o que está a fazer. Não há estado novo nem muda o formato da gravação.
-- **Custo:** a procura só corre para quem tem fome ou está a gelar e ainda não trata disso; a pergunta "há lenha nalgum armazém?" é feita uma vez por tick. Em corridas alternadas do `Sim.Bench` (6 de cada), o tick com 300 aldeões fica em 87–92 µs antes e 90–95 µs depois, dentro da variação da máquina.
-- **Regra para o futuro:** uma interrupção nova tem de ter a mesma condição que o plano que a vai substituir, e um cenário em `NeedsReplanTests`.
-- **Efeito medido:** em 162 aldeias de 12 anos, verificadas tick a tick (`tools/campaign.sh stuck`), não há um único ciclo de replaneamento nem um aldeão parado um dia inteiro a meio de uma caminhada; no código anterior, 54 aldeias tinham centenas de cada. As taxas de colapso não mudam (720 aldeias: 72,8% antes, 73,1% depois): onde falta comida ou lenha morre-se na mesma.
+- **Problem (doc 09, F-001):** villagers with cold or hunger dropped the plan, the following decision could do nothing for that need and created the same plan. This repeated every tick: they stayed still until they died or until the situation changed.
+- **Cause:** the rule that interrupts (`MustDropPlanForNeeds`) and the one that decides (`Decide`) asked different questions. Examples: freezing with no firewood anywhere; with cold and hunger on the way to the firewood; a small child freezing, who never fetches firewood; food that exists but cannot be reached.
+- **Decision:** the interruption follows the order of the decision and uses **the same checks as the plans** (`FindMeal`, `FindRestock`, `CanPlanWarmUp`). If nothing can be done, the villager continues what they are doing. No new state and no change to the save format.
+- **Cost:** the search only runs for whoever is hungry or freezing and does not yet deal with it; the question "is there firewood in any store?" is asked once per tick. In alternating `Sim.Bench` runs (6 of each), the tick with 300 villagers stays at 87-92 µs before and 90-95 µs after, within the variation of the machine.
+- **Rule for the future:** a new interruption must have the same condition as the plan that will replace it, and a scenario in `NeedsReplanTests`.
+- **Measured effect:** in 162 villages of 12 years, checked tick by tick (`tools/campaign.sh stuck`), there is not a single replanning cycle nor a villager stopped for a whole day in the middle of a walk; in the previous code, 54 villages had hundreds of each. Collapse rates do not change (720 villages: 72.8% before, 73.1% after): where food or firewood is lacking, one dies all the same.
 
-### D43 — Bugs pequenos da campanha (tarefa 18.2)
+### D43: Small campaign bugs (task 18.2)
 
-- **Gravações danificadas (F-004, F-009):** tudo o que a leitura de bytes errados pode lançar passa a `InvalidDataException`, na lista e no carregamento. Um cabeçalho estragado deixa de impedir o menu de abrir.
-- **Nomes de gravação (F-010):** a gravação rápida de uma aldeia leva um número (`Vila-2`) quando o ficheiro com o seu nome é a gravação automática ou é de outra aldeia (maiúsculas ou caracteres trocados). **Fica por decidir:** duas partidas de aldeias com o nome exatamente igual continuam a partilhar o ficheiro; distingui-las pede um identificador de partida na gravação (formato v33).
-- **Aluno (F-007):** o painel do aldeão diz “Aluno” ou “Aluna”.
-- **Fora do mapa (F-017):** a verificação deixa de transbordar com coordenadas enormes.
-- **Troca desencontrada (F-018):** o comando recusa-se a nascer; recusá-lo ao aplicar não bastava, porque já estaria no registo.
-- **Carga perdida (F-026):** quem vai buscar lenha com as mãos cheias guarda primeiro o que traz, no armazém onde levanta a lenha ou no mais próximo com lugar. A correção está no ato de levantar, não no plano, para não criar outra pergunta que o plano e a interrupção tenham de partilhar (D42).
-- **Marcas órfãs (F-019):** uma árvore marcada que morre de velha leva a marca. O abate do florestador, também apontado no finding, não precisava de nada: o florestador não corta árvores marcadas.
+- **Damaged saves (F-004, F-009):** everything that reading wrong bytes can throw now becomes `InvalidDataException`, in listing and in loading. A damaged header no longer prevents the menu from opening.
+- **Save names (F-010):** the quick save of a village takes a number (`Vila-2`) when the file with its name is the autosave or belongs to another village (case or characters swapped). **Still to decide:** two games of villages with exactly the same name continue to share the file; distinguishing them needs a game identifier in the save (format v33).
+- **Pupil (F-007):** the villager panel says "Pupil" (masculine or feminine in pt-PT).
+- **Off the map (F-017):** the check no longer overflows with enormous coordinates.
+- **Mismatched trade (F-018):** the command refuses to be born; refusing it on application was not enough, because it would already be in the log.
+- **Lost load (F-026):** whoever goes to fetch firewood with full hands first stores what they bring, in the store where they pick up the firewood or in the nearest one with room. The fix is in the act of picking up, not in the plan, so as not to create another question that the plan and the interruption have to share (D42).
+- **Orphan marks (F-019):** a marked tree that dies of old age takes the mark with it. The forester's felling, also pointed out in the finding, needed nothing: the forester does not cut marked trees.
 
-### D44 — Explicar o solo e avisar quando um campo está gasto (tarefa 18.3)
+### D44: Explaining the soil and warning when a field is spent (task 18.3)
 
-- **Problema (doc 09, F-002):** cada colheita gasta o solo, o rendimento cai com ele e nada no jogo o dizia. Sem pousio, ferreiro e campos suficientes, quase todas as aldeias colapsam até ao ano 12.
-- **Aviso anual**, no primeiro dia do inverno (`farming.soilWarningMonth`): quantos campos estão abaixo de `tiredFertility` (35%) e quantos, em pousio, já voltaram a `restedFertility` (50%). Os dois num só acontecimento. A data é depois da colheita e a tempo de decidir o que descansa na primavera. A segunda contagem existe porque o pousio não acaba sozinho: quem seguisse o aviso e se esquecesse ficava sem o campo.
-- **Sem estado novo:** o aviso é calculado nesse dia e não muda a simulação nem o formato da gravação.
-- **Painel do campo:** uma linha quando o solo está fraco ou gasto, e outra quando um campo em pousio já recuperou.
-- **Ajuda (F1):** duas dicas com os números deste jogo, lidos dos dados: quantas pessoas um agricultor alimenta no nível escolhido, e o que gasta a colheita e devolvem o pousio e o estrume. As dicas passaram para debaixo dos controlos, para a ajuda não ficar mais alta que o ecrã.
-- **O número de pessoas** (`FarmingSystem.PeopleFedPerFarmer`) é o rendimento de 56 células de solo médio num verão normal, com `typicalHarvestPercent` (80%) para geadas e maus verões; o teste `AFarmerYieldsWhatTheHelpSays` compara-o com um campo a sério em três climas.
-- **Fica para decidir** (F-002, pontos c e d): pousio automático e o custo de 6 por colheita. Os valores 35, 50 e 80% são estimativas nossas.
+- **Problem (doc 09, F-002):** each harvest spends the soil, the yield falls with it and nothing in the game said so. Without fallow, a blacksmith and enough fields, almost all villages collapse by year 12.
+- **Annual warning**, on the first day of winter (`farming.soilWarningMonth`): how many fields are below `tiredFertility` (35%) and how many, in fallow, have already returned to `restedFertility` (50%). Both in a single event. The date is after the harvest and in time to decide what rests in spring. The second count exists because fallow does not end on its own: whoever followed the warning and forgot was left without the field.
+- **No new state:** the warning is computed on that day and changes neither the simulation nor the save format.
+- **Field panel:** one line when the soil is weak or spent, and another when a fallow field has already recovered.
+- **Help (F1):** two tips with the numbers of this game, read from the data: how many people a farmer feeds at the chosen level, and what the harvest spends and fallow and manure return. The tips moved below the controls, so the help is not taller than the screen.
+- **The number of people** (`FarmingSystem.PeopleFedPerFarmer`) is the yield of 56 cells of average soil in a normal summer, with `typicalHarvestPercent` (80%) for frosts and bad summers; the `AFarmerYieldsWhatTheHelpSays` test compares it with a real field in three climates.
+- **Still to decide** (F-002, points c and d): automatic fallow and the cost of 6 per harvest. The values 35, 50 and 80% are our estimates.
 
-### D45 — Bot com ferreiro e pousio, contrato de dificuldade a 12 anos (tarefa 18.4)
+### D45: Bot with blacksmith and fallow, difficulty contract at 12 years (task 18.4)
 
-- **Problema (doc 09, F-003):** o bot de referência nunca fazia um ferreiro nem punha campos em pousio, e o contrato parava no ano 8. Media um jogador pior do que quem siga a ajuda.
-- **Os dois bots** fazem agora o que a ajuda e os avisos pedem: ferreiro (com o ferro marcado desde o primeiro ano), um campo por cada 7 pessoas e, no mês do aviso, pousio dos campos gastos, que voltam quando recuperam. Procuram terreno para campos até mais longe.
-- **Jogador médio (escolha do utilizador):** o básico mais o que a ajuda e os avisos pedem, sem variedade de comida, roupa, saúde, comércio nem previsão de lenha ou de comida. A alternativa (ignorar ferreiro e pousio) colapsava em 65 / 83 / 90% e teria obrigado a baixar a dificuldade do jogo.
-- **Ferramentas do perito:** o ferreiro descansa com uma ferramenta de reserva por pessoa quando há 80 de ferro, senão por cada cinco. Uma reserva sempre grande tirava o ferro a escola, câmara e comércio; sempre pequena piorava o Difícil.
-- **Contrato** (`DifficultyBalanceTests`): 30 aldeias por caso, **12 anos**, sementes 1–30. As bandas vêm de 180 aldeias por caso (sementes 1–60, 101–160, 201–260), e só se afirmam relações que se mantiveram nos seis grupos de 30. O teste demora cerca de 2 minutos (antes 40 s).
-- **Medido** (clima normal, vales, sem desastres, 180 aldeias, colapso no ano 12 / população):
+- **Problem (doc 09, F-003):** the reference bot never made a blacksmith nor put fields in fallow, and the contract stopped at year 8. It measured a worse player than whoever follows the help.
+- **The two bots** now do what the help and the warnings ask for: blacksmith (with the iron marked from the first year), one field per 7 people and, in the warning month, fallow of the spent fields, which return when they recover. They look for field ground further away.
+- **Medium player (user choice):** the basics plus what the help and the warnings ask for, without food variety, clothing, health, trade or forecasting of firewood or food. The alternative (ignoring blacksmith and fallow) collapsed in 65 / 83 / 90% and would have forced lowering the difficulty of the game.
+- **Expert tools:** the blacksmith rests with one reserve tool per person when there are 80 iron, otherwise per five. A reserve always large took iron from school, town hall and trade; always small made Hard worse.
+- **Contract** (`DifficultyBalanceTests`): 30 villages per case, **12 years**, seeds 1-30. The bands come from 180 villages per case (seeds 1-60, 101-160, 201-260), and only relationships that held in the six groups of 30 are asserted. The test takes about 2 minutes (before 40 s).
+- **Measured** (normal climate, valleys, no disasters, 180 villages, collapse at year 12 / population):
 
-| | Fácil | Médio | Difícil |
+| | Easy | Medium | Hard |
 |---|---|---|---|
-| Perito | 1% / 131 | 5% / 111 | 35% / 60 |
-| Médio | 2% / 70 | 11% / 64 | 39% / 47 |
+| Expert | 1% / 131 | 5% / 111 | 35% / 60 |
+| Medium | 2% / 70 | 11% / 64 | 39% / 47 |
 
-- **Todos os climas** (120 aldeias por caso, mesmos 12 anos):
+- **All climates** (120 villages per case, same 12 years):
 
-| Colapso | Fácil | Médio | Difícil |
+| Collapse | Easy | Medium | Hard |
 |---|---|---|---|
-| Perito, sem / com desastres | 7 / 16% | 17 / 20% | 46 / 53% |
-| Médio, sem / com desastres | 8 / 48% | 27 / 60% | 43 / 80% |
-| Perito, clima duro sem desastres (40) | 20% | 50% | 78% |
-| Médio, clima duro sem desastres (40) | 15% | 48% | 62% |
+| Expert, without / with disasters | 7 / 16% | 17 / 20% | 46 / 53% |
+| Medium, without / with disasters | 8 / 48% | 27 / 60% | 43 / 80% |
+| Expert, harsh climate without disasters (40) | 20% | 50% | 78% |
+| Medium, harsh climate without disasters (40) | 15% | 48% | 62% |
 
-- **Leitura:** sem mudar um valor do jogo, os três níveis ficam distintos no clima normal. Continuam a pesar mais do que o nível o clima duro (F-005) e, para o jogador médio, os desastres (F-006). A habilidade nota-se sobretudo no tamanho da aldeia; no colapso separa pouco no Médio (5 contra 11%) e no Difícil (35 contra 39%), e aí há grupos de 30 em que se inverte. Duas verificações do contrato estão no limite nas sementes 1–30 (população no Difícil, 60 contra 58; colapso do jogador médio no Médio, 3,3% para um mínimo de 3): serão as primeiras a falhar depois de uma mudança na simulação.
-- **Efeito nos testes do bot:** aos 5 anos, 49 de 120 aldeias falham algum critério (antes 58): há mais casacos, mas mercado e escola chegam mais tarde. As aldeias são maiores, encontram quase todas as sementes na natureza e quase não têm o que comprar: só 1 semente em 80 no Difícil comercia. Sementes de oito casos escolhidas de novo pela varrição.
-- **Campanha:** as estratégias `smith`, `fallow` e `competent` já não acrescentam nada aos bots.
+- **Reading:** without changing a game value, the three levels stay distinct in the normal climate. They continue to weigh more than the level: the harsh climate (F-005) and, for the medium player, disasters (F-006). Skill shows mostly in the size of the village; in collapse it separates little on Medium (5 against 11%) and on Hard (35 against 39%), and there are groups of 30 where it reverses. Two contract checks are at the limit on seeds 1-30 (population on Hard, 60 against 58; collapse of the medium player on Medium, 3.3% for a minimum of 3): they will be the first to fail after a change in the simulation.
+- **Effect on the bot tests:** at 5 years, 49 of 120 villages fail some criterion (before 58): there are more coats, but market and school arrive later. The villages are larger, find almost all the seeds in nature and have almost nothing to buy: only 1 seed in 80 on Hard trades. Seeds of eight cases chosen again by the sweep.
+- **Campaign:** the `smith`, `fallow` and `competent` strategies no longer add anything to the bots.
 
-### D46 — Frequência dos desastres por nível e estudo do clima rigoroso (tarefa 18.5)
+### D46: Disaster frequency per level and study of the harsh climate (task 18.5)
 
-- **Mecanismo:** `disasterPercent` em `difficulties.jsonc` escala a probabilidade de começarem fogos, tornados, pragas e doença do gado. O que cada um faz e como alastra não muda. Não é estado gravado. A 100% o jogo é exatamente o de antes.
-- **Desastres** (clima normal, 12 anos, 60 aldeias por caso; colapso Fácil / Médio / Difícil):
+- **Mechanism:** `disasterPercent` in `difficulties.jsonc` scales the probability that fires, tornadoes, blights and livestock disease start. What each does and how it spreads does not change. It is not saved state. At 100% the game is exactly as before.
+- **Disasters** (normal climate, 12 years, 60 villages per case; collapse Easy / Medium / Hard):
 
-| Frequência | Perito | Jogador médio |
+| Frequency | Expert | Medium player |
 |---|---|---|
-| 100% (hoje) | 7 / 12 / 38% | 37 / 53 / 82% |
+| 100% (today) | 7 / 12 / 38% | 37 / 53 / 82% |
 | 50% | 3 / 10 / 37% | 17 / 35 / 58% |
 | 25% | 2 / 12 / 43% | 5 / 27 / 48% |
-| sem desastres | 0 / 3 / 28% | 2 / 13 / 40% |
+| no disasters | 0 / 3 / 28% | 2 / 13 / 40% |
 
-- **Clima rigoroso** (sem desastres, 40 aldeias por caso):
+- **Harsh climate** (no disasters, 40 villages per case):
 
-| Variante | Perito | Jogador médio |
+| Variant | Expert | Medium player |
 |---|---|---|
-| hoje | 20 / 50 / 78% | 15 / 48 / 62% |
-| invernos +3 °C | 20 / 45 / 80% | 15 / 42 / 65% |
-| primavera a outono +2 °C | 5 / 8 / 50% | 2 / 25 / 62% |
-| as duas | 0 / 18 / 42% | 2 / 20 / 58% |
-| (clima normal, para comparar) | 0 / 0 / 30% | 2 / 18 / 40% |
+| today | 20 / 50 / 78% | 15 / 48 / 62% |
+| winters +3 °C | 20 / 45 / 80% | 15 / 42 / 65% |
+| spring to autumn +2 °C | 5 / 8 / 50% | 2 / 25 / 62% |
+| both | 0 / 18 / 42% | 2 / 20 / 58% |
+| (normal climate, for comparison) | 0 / 0 / 30% | 2 / 18 / 40% |
 
-- **Leitura:** no clima rigoroso o que mata não é o inverno, é a época de crescimento curta: aquecer os invernos não muda nada. Dar mais lenha ao bot também não (menos mortes de frio, mais de fome), por isso não é um defeito do bot.
-- **Escolha do utilizador:** `disasterPercent` 25 / 50 / 75 e o clima rigoroso 2 °C mais quente da primavera ao outono (os invernos iguais). O ecrã de jogo novo diz a frequência de desastres de cada nível. Os mundos de teste feitos à mão (`CreateEmpty`) ficam na probabilidade base.
-- **Medido com os valores finais** (12 anos; colapso Fácil / Médio / Difícil):
+- **Reading:** in the harsh climate what kills is not the winter, it is the short growing season: warming the winters changes nothing. Giving the bot more firewood does not either (fewer deaths from cold, more from hunger), so it is not a bot defect.
+- **User choice:** `disasterPercent` 25 / 50 / 75 and the harsh climate 2 °C warmer from spring to autumn (winters the same). The new-game screen states the disaster frequency of each level. Hand-made test worlds (`CreateEmpty`) stay at the base probability.
+- **Measured with the final values** (12 years; collapse Easy / Medium / Hard):
 
-| Cenário | Perito | Jogador médio |
+| Scenario | Expert | Medium player |
 |---|---|---|
-| clima normal, desastres ligados (60) | 2 / 10 / 42% | 5 / 35 / 72% |
-| rigoroso, sem desastres (40) | 5 / 8 / 50% | 2 / 25 / 62% |
-| rigoroso, desastres ligados (40) | 12 / 30 / 62% | 15 / 55 / 80% |
+| normal climate, disasters on (60) | 2 / 10 / 42% | 5 / 35 / 72% |
+| harsh, no disasters (40) | 5 / 8 / 50% | 2 / 25 / 62% |
+| harsh, disasters on (40) | 12 / 30 / 62% | 15 / 55 / 80% |
 
-### D47 — Erros de interface, textos e gravação rápida (tarefa 19.1)
+### D47: Interface errors, texts and quick save (task 19.1)
 
-- **Gravação rápida (F-010):** cada partida tem o seu ficheiro; distinguem-se por nome, semente do mapa, clima e dificuldade, que já estavam no cabeçalho. Sem formato novo.
-- **Sobreposições (F-011):** a barra de recursos passou para a direita e quebra em duas linhas se precisar; a lista de profissões desliza em vez de sair do ecrã, e o registo de acontecimentos espera enquanto está aberta; os painéis da direita escondem-se com uma janela aberta; o texto do painel tem largura fixa.
-- **Pormenores (F-024):** eixos dos gráficos com quatro passos iguais; barras de deslizamento visíveis (não tinham largura); lista de gravações mais larga; avisos por cima das janelas, mais abaixo para não taparem o botão de fechar; o separador "Gráficos", onde está a língua, chama-se "Geral".
-- **Textos (F-016):** tratamento por "tu" em todo o lado; "recoletor"; "toros"; receitas como "lenha ×3"; "A troca pode fazer-se" em vez de "Troca justa"; a dica da ferramenta com fundo.
-- **Percurso de UI (F-022):** aceita `--window=LARGURAxALTURA`; as capturas foram revistas a 1600×900, o tamanho base.
+- **Quick save (F-010):** each game has its own file; they are distinguished by name, map seed, climate and difficulty, which were already in the header. No new format.
+- **Overlays (F-011):** the resource bar moved to the right and breaks onto two lines if needed; the professions list scrolls instead of leaving the screen, and the event log waits while it is open; the right-hand panels hide with a window open; the panel text has a fixed width.
+- **Details (F-024):** chart axes with four equal steps; visible scroll bars (they had no width); a wider saves list; warnings over the windows, lower down so as not to cover the close button; the "Charts" tab, where the language is, is now called "General".
+- **Texts (F-016):** treatment by "you" everywhere; "recoletor" [sic, pt-PT]; "toros"; recipes like "firewood ×3"; "Trade can be made" instead of "Fair trade"; the tool tip with a background.
+- **UI path (F-022):** accepts `--window=WIDTHxHEIGHT`; the captures were reviewed at 1600x900, the base size.
 
-### D48 — Fome a caminho de casa e comida presa (tarefa 19.2)
+### D48: Hunger on the way home and trapped food (task 19.2)
 
-- **Morrer de fome ao lado da comida (F-013):** quem ia a casa aquecer-se não podia ser interrompido, mesmo quase morto de fome e a passar junto a um celeiro. Agora, abaixo de `starvingAt` e ainda sem gelar, se houver uma refeição mais perto do que a de casa, come-a primeiro (a decisão seguinte escolhe o mesmo, por isso não há ciclo; D42).
-- **Comida presa (F-020):** os trabalhadores livres levam para o armazém a comida de locais sem trabalhadores e a comida e a lenha de casas sem moradores. As outras matérias ficam onde estão: são com o que o local vai trabalhar.
-- **Mortes de frio com lenha (F-014):** sem alteração. Com o código atual, 61% das mortes de frio são sem lenha em lado nenhum e 33% de gente sem casa (consequências de jogo); só 5% acontecem com lenha em armazém e casa, contra 15–37% antes da tarefa 18.1.
-- **Equilíbrio** (180 aldeias por caso, 12 anos, sem desastres), colapso antes → depois: perito 1/5/35% → 1/8/32%; jogador médio 2/11/39% → 2/11/41%. Dentro do ruído.
-- **Com desastres e em clima rigoroso** (medições da D46 repetidas): dentro da margem de erro de 40 a 60 aldeias; as escolhas da D46 mantêm-se.
-- **Contrato:** saem duas verificações que, nos grupos de 30 aldeias, não se mantêm sempre (o jogador médio colapsar no Fácil não mais que no Médio, e colapsar pelo menos 3% no Médio): nas sementes do teste o Médio deu 0%. Três testes mudam de semente.
+- **Dying of hunger next to food (F-013):** whoever was going home to warm up could not be interrupted, even almost dead of hunger and passing by a barn. Now, below `starvingAt` and still not freezing, if there is a meal closer than the one at home, they eat it first (the following decision chooses the same, so there is no cycle; D42).
+- **Trapped food (F-020):** free labourers take to the store the food of workplaces with no workers and the food and firewood of houses with no residents. Other raw materials stay where they are: they are what the workplace will work with.
+- **Deaths from cold with firewood (F-014):** no change. With the current code, 61% of deaths from cold are with no firewood anywhere and 33% of people without a house (game consequences); only 5% happen with firewood in store and a house, against 15-37% before task 18.1.
+- **Balance** (180 villages per case, 12 years, no disasters), collapse before → after: expert 1/5/35% → 1/8/32%; medium player 2/11/39% → 2/11/41%. Within the noise.
+- **With disasters and in a harsh climate** (measurements of D46 repeated): within the error margin of 40 to 60 villages; the choices of D46 stand.
+- **Contract:** two checks come out that, in the groups of 30 villages, do not always hold (the medium player collapsing no more on Easy than on Medium, and collapsing at least 3% on Medium): on the test seeds Medium gave 0%. Three tests change seed.
 
-### D49 — Gravações antigas detetam danos (tarefa 20.1)
+### D49: Old saves detect damage (task 20.1)
 
-- **F-021:** o hash do estado só se confere na versão atual, e uma troca de byte no corpo de uma gravação antiga carregava um jogo diferente (49 em 300 na v31). O zlib guarda no fim do corpo a sua própria soma (Adler-32), mas só a confere quem lê até ao fim; o carregamento parava antes. Agora lê até ao fim e exige que nada sobre: a soma confere-se em todas as versões, também nas gravações que já existem. Sem formato novo.
+- **F-021:** the state hash was only checked on the current version, and a byte change in the body of an old save loaded a different game (49 in 300 on v31). zlib stores at the end of the body its own checksum (Adler-32), but only whoever reads to the end checks it; loading stopped before. Now it reads to the end and requires that nothing is left over: the checksum is checked on all versions, also on saves that already exist. No new format.
 
-### D50 — "Lavrador" pede cultivar tudo (tarefa 20.2)
+### D50: "Farmer" asks to cultivate everything (task 20.2)
 
-- **F-012:** "Lavrador" pedia conhecer todas as sementes, árvores e animais, e no Fácil o arranque já os traz: ganhava-se no primeiro mês. Agora pede, ao mesmo tempo, um campo a semear cada cultura (em pousio não conta), um pomar de cada árvore e um pasto com cada animal: 8 + 8 + 3 edifícios. Os níveis mais difíceis continuam a ter de comprar primeiro o que falta. Conquistas já ganhas mantêm-se.
+- **F-012:** "Farmer" asked to know all the seeds, trees and animals, and on Easy the start already brings them: it was won in the first month. Now it asks, at the same time, for a field sowing each crop (fallow does not count), an orchard of each tree and a pasture with each animal: 8 + 8 + 3 buildings. Harder levels still have to buy what is missing first. Achievements already won stay won.
 
-### D51 — Pousio automático (tarefa 20.3)
+### D51: Automatic fallow (task 20.3)
 
-- **F-002 (c):** cada campo tem a opção «Pousio automático» no painel, desligada por omissão (o pousio continua a ser uma decisão do jogador). No mês do aviso do solo (`farming.soilWarningMonth`, depois da colheita), um campo com a opção entra em pousio se a fertilidade média estiver abaixo de `tiredFertility` e volta a ser semeado se, em pousio, já chegou a `restedFertility`; as duas mudanças valem a partir do ano seguinte, como o botão. Os campos com a opção não entram no aviso anual.
-- **Estado e formato:** um booleano por edifício, no hash e na gravação (versão 33; as anteriores carregam com a opção desligada). Comando novo `SetAutoFallow = 17`.
-- **Equilíbrio:** sem efeito nos bots, que já faziam o mesmo por conta própria (D45).
+- **F-002 (c):** each field has the "Automatic fallow" option in the panel, off by default (fallow remains a player decision). In the soil warning month (`farming.soilWarningMonth`, after the harvest), a field with the option goes into fallow if the average fertility is below `tiredFertility` and is sown again if, in fallow, it has already reached `restedFertility`; both changes take effect from the following year, like the button. Fields with the option do not enter the annual warning.
+- **State and format:** one boolean per building, in the hash and in the save (version 33; previous ones load with the option off). New `SetAutoFallow = 17` command.
+- **Balance:** no effect on the bots, which already did the same on their own (D45).
 
-### D52 — Relevo das montanhas e fim das sombras (tarefa 20.4)
+### D52: Mountain relief and the end of shadows (task 20.4)
 
-- **Montanhas lisas (F-023):** a altitude da simulação é uma cúpula suave. O `TerrainView` junta-lhe, só para mostrar, cristas e ravinas (ruído "ridged" em três escalas, até 7 de altura), que crescem do zero no sopé (onde ficam minas e caminhos) até à altura toda seis células para dentro; o `HeightAt` inclui-as. Os pedaços de terreno com montanha projetam sombra. No shader, a rocha (chão cinzento sem saturação) escurece e aquece nas faces íngremes, com estratos ao longo da altura e líquenes nos patamares. A câmara sobe o olho quando uma crista se mete entre ele e o ponto para onde olha.
-- **"Cunha" clara junto ao rio (F-023):** não era o rio, era a sombra. Com as duas cascatas usadas de longe, as sombras suaves (sol com largura, `LightAngularDistance`) clareavam uma zona do mapa com aresta reta. Agora a largura do sol desce a zero entre as distâncias 30 e 44, antes de se passar para duas cascatas; de perto mantêm-se as sombras suaves.
-- **Desempenho:** sem mudança mensurável em `tools/bench-render.sh` (120 fps nas quatro vistas). `--no-shadows` junta-se às opções de diagnóstico.
+- **Smooth mountains (F-023):** the simulation altitude is a smooth dome. `TerrainView` adds to it, for display only, ridges and ravines ("ridged" noise at three scales, up to 7 high), which grow from zero at the foot (where mines and paths are) to full height six cells in; `HeightAt` includes them. Mountain terrain pieces cast shadows. In the shader, the rock (grey ground with no saturation) darkens and warms on steep faces, with strata along the height and lichens on the ledges. The camera raises its eye when a ridge gets between it and the point it looks at.
+- **Light "wedge" next to the river (F-023):** it was not the river, it was the shadow. With the two cascades used from far, the soft shadows (sun with width, `LightAngularDistance`) lightened an area of the map with a straight edge. Now the sun width falls to zero between distances 30 and 44, before switching to two cascades; up close the soft shadows stay.
+- **Performance:** no measurable change in `tools/bench-render.sh` (120 fps in the four views). `--no-shadows` joins the diagnostic options.
 
-### D53 — Limites de produção (tarefa 21.1)
+### D53: Production limits (task 21.1)
 
-- **Pedido do utilizador**, a partir do F-015. Como no original (doc 01, secção 3.3): um limite por categoria (toros, pedra, ferro, carvão, lenha, ferramentas, casacos, comida, cerveja, ervas), em `config.jsonc` (`limits`; só se acrescenta no fim).
-- **Regra:** com o limite em armazém, o local de trabalho não começa mais um ciclo (e o ofício não vai buscar matérias-primas). O que já está feito continua a ser levado para o armazém. Quem fica sem que fazer segue para obras, transportes e recolhas.
-- **Não param:** campos, pomares e pastos (uma colheita madura ou um animal adulto perdiam-se) nem a recolha marcada pelo jogador.
-- **O que conta:** pilhas, celeiros, mercados e carroça. O posto de comércio não conta (são bens para trocar); casas e locais de trabalho também não.
-- **Por omissão não há limites**, por isso o equilíbrio e os jogadores automáticos não mudam. Escolha nossa.
-- **Estado:** `ProductionLimits`, gravado (versão 34) e no hash; comando `SetProductionLimit` (18). As quantidades contam-se no máximo uma vez por tick, só quando alguém pergunta.
-- **Interface:** botão "Limites" na barra de recursos; o painel do edifício diz "Parado: já há o suficiente".
+- **User request**, from F-015. As in the original (doc 01, section 3.3): one limit per category (logs, stone, iron, coal, firewood, tools, coats, food, beer, herbs), in `config.jsonc` (`limits`; only added at the end).
+- **Rule:** with the limit in store, the workplace does not start another cycle (and the craft does not fetch raw materials). What is already made continues to be taken to the store. Whoever is left with nothing to do moves on to works, transports and gatherings.
+- **Do not stop:** fields, orchards and pastures (a ripe harvest or an adult animal would be lost) nor player-marked gathering.
+- **What counts:** stockpiles, barns, markets and wagon. The trading post does not count (they are goods to trade); houses and workplaces do not either.
+- **By default there are no limits**, so the balance and the automatic players do not change. Our choice.
+- **State:** `ProductionLimits`, saved (version 34) and in the hash; `SetProductionLimit` command (18). Quantities are counted at most once per tick, only when someone asks.
+- **Interface:** "Limits" button in the resource bar; the building panel says "Stopped: there is already enough".
 
-### D54 — A aplicação para macOS (tarefa 7.12)
+### D54: The macOS application (task 7.12)
 
-- `tools/export.sh` cria `build/Emberfold.app` (universal, cerca de 335 MB, leva o .NET consigo). Pede o modelo de exportação de macOS do Godot 4.7.2 .NET (instalado só o `macos.zip`).
-- `export_presets.cfg` passa a estar no repositório; `data/`, `locale/` e `models/` vão no filtro de inclusão. Ícone próprio em `src/Game/icon.svg`.
-- **Assinatura:** a assinatura ad hoc do Godot escreve permissões que o macOS não consegue ler e a app é morta ao arrancar; o script volta a assinar com o `codesign` da Apple.
-- **Verificado:** copiada para fora do repositório e sem `DOTNET_ROOT`, faz o passeio completo (`TOUR ok`). Usa as mesmas gravações que o jogo corrido do projeto. Não é notarizada: é só para este Mac.
+- `tools/export.sh` creates `build/Emberfold.app` (universal, about 335 MB, carries .NET with it). It needs the macOS export template of Godot 4.7.2 .NET (only the `macos.zip` installed).
+- `export_presets.cfg` is now in the repository; `data/`, `locale/` and `models/` go in the inclusion filter. Its own icon in `src/Game/icon.svg`.
+- **Signing:** Godot's ad hoc signing writes permissions that macOS cannot read and the app is killed at startup; the script signs again with Apple's `codesign`.
+- **Verified:** copied out of the repository and with no `DOTNET_ROOT`, it does the full tour (`TOUR ok`). It uses the same saves as the game run from the project. It is not notarised: it is only for this Mac.
 
-### D55 — O rato (tarefa 21.2)
+### D55: The mouse (task 21.2)
 
-**Pedido do utilizador:** a seleção de menus falhava em muitos casos. Duas causas:
+**User request:** menu selection failed in many cases. Two causes:
 
-- **Cliques engolidos.** O contentor de cada janela central ocupa o ecrã todo, mesmo com a janela fechada, e apanhava o rato: os botões das barras de cima e de baixo e os cliques no mapa não chegavam ao destino. `Ui.Centered` passa a ignorar o rato.
-- **Ordens em pausa.** Os comandos só se aplicavam no tick seguinte, por isso em pausa nada acontecia. `Simulation.ApplyCommands` aplica-os sem o tempo andar, no mesmo ponto em que o tick o faria; `Replay` trata os dados no último tick (`PausedOrderTests`).
+- **Swallowed clicks.** The container of each centred window occupies the whole screen, even with the window closed, and caught the mouse: the buttons of the top and bottom bars and clicks on the map never reached their destination. `Ui.Centered` now ignores the mouse.
+- **Orders in pause.** Commands were only applied on the next tick, so in pause nothing happened. `Simulation.ApplyCommands` applies them without time advancing, at the same point where the tick would; `Replay` handles the data on the last tick (`PausedOrderTests`).
 
-Também: o Escape fecha a janela de comércio.
+Also: Escape closes the trade window.
 
-**Porque o passeio não viu:** chamava as funções diretamente. Agora (`UiTour.Mouse.cs`, `MouseProbe`) clica e arrasta pelo caminho de entrada do motor, e a cada fotografia verifica que todos os botões visíveis são alcançáveis. Não substitui um rato verdadeiro: não houve permissão de gravação do ecrã para o usar.
+**Why the tour did not see it:** it called the functions directly. Now (`UiTour.Mouse.cs`, `MouseProbe`) it clicks and drags through the engine input path, and at each photograph it checks that every visible button is reachable. It does not replace a real mouse: there was no screen-recording permission to use one.
 
-### D56 — Janelas e menus mais densos (tarefa 21.3)
+### D56: Denser windows and menus (task 21.3)
 
-- **Pedido do utilizador:** as janelas pareciam pouco refinadas, umas com muito espaço vazio, outras com a letra um pouco grande. Continua a D41 (as mesmas fontes e cores).
-- **Tamanhos:** texto 17 → 15, legendas 14 → 13, títulos 28 → 23, nome do jogo 68 → 60. Botões, listas e caixas de quantidade com 32 px de altura (eram 38), margens laterais confortáveis e pouca altura. Janelas com uma margem só (18 px, `Ui.Window`).
-- **Disposição:** botões das janelas à direita, como nos diálogos do macOS (`Ui.Footer`); as abas têm a mesma altura em todas as páginas, para a janela não saltar; a câmara e o posto de comércio passam de 1000 para 840 px, e o inventário da câmara tem duas colunas; o painel do edifício ajusta a largura ao texto (230 a 360 px); o formulário de jogo novo não deixa uma linha vazia para o erro.
-- **Caixas de seleção:** sem o botão à volta, com caixas desenhadas pelo jogo (as do motor quase não se viam vazias).
-- **Profissões:** a lista desenha-se logo ao abrir (antes ficava vazia até ao refrescamento seguinte).
-- **Decisões nossas, para o utilizador confirmar:** os tamanhos e o alinhamento à direita.
+- **User request:** the windows looked unpolished, some with a lot of empty space, others with the type a little large. It continues D41 (the same fonts and colours).
+- **Sizes:** text 17 → 15, captions 14 → 13, titles 28 → 23, game name 68 → 60. Buttons, lists and quantity boxes 32 px high (they were 38), comfortable side margins and little height. Windows with a single margin (18 px, `Ui.Window`).
+- **Layout:** window buttons on the right, as in macOS dialogs (`Ui.Footer`); the tabs have the same height on every page, so the window does not jump; town hall and trading post go from 1000 to 840 px, and the town hall inventory has two columns; the building panel adjusts its width to the text (230 to 360 px); the new-game form no longer leaves an empty line for the error.
+- **Check boxes:** no button around them, with boxes drawn by the game (the engine's were almost invisible when empty).
+- **Professions:** the list is drawn as soon as it opens (before it stayed empty until the next refresh).
+- **Decisions of ours, for the user to confirm:** the sizes and the right alignment.
 
-### D57 — Desbloqueios, cartão de construção e velocidade (tarefas 21.4 e 21.5)
+### D57: Unlocks, build card and speed (tasks 21.4 and 21.5)
 
-- **Pedido do utilizador:** ver com facilidade os materiais e requisitos de cada edifício; regras para construir certos edifícios, com mais desbloqueios à medida que a população cresce, ajustadas à dificuldade; um controlo de velocidade no ecrã com três níveis.
-- **Regras** (`buildings.jsonc`, campo `unlock`; regra nossa, o original tem tudo desde o início): habitantes e edifícios acabados. Por omissão (Médio):
+- **User request:** to see easily the materials and requirements of each building; rules for building certain buildings, with more unlocks as the population grows, adjusted to the difficulty; a speed control on screen with three levels.
+- **Rules** (`buildings.jsonc`, `unlock` field; our rule, the original has everything from the start): inhabitants and finished buildings. By default (Medium):
 
-  | Edifício | Habitantes | Edifício acabado |
+  | Building | Inhabitants | Finished building |
   |---|---|---|
-  | Pedreira, Ervanário | 15 | — |
-  | Mina, Alfaiate | 20 | — |
-  | Posto de comércio | 20 | — |
-  | Escola, Taberna, Câmara municipal | 25 | — |
-  | Mercado | 25 | Celeiro |
-  | Casa de pedra | 25 | Pedreira |
-  | Estrada de pedra | — | Pedreira |
-  | Túnel | — | Mina |
-  | Pensão, Capela | 40 | — |
-  | Hospital | 50 | Ervanário |
+  | Quarry, Herbalist | 15 | - |
+  | Mine, Tailor | 20 | - |
+  | Trading post | 20 | - |
+  | School, Tavern, Town hall | 25 | - |
+  | Market | 25 | Barn |
+  | Stone house | 25 | Quarry |
+  | Stone road | - | Quarry |
+  | Tunnel | - | Mine |
+  | Boarding house, Chapel | 40 | - |
+  | Hospital | 50 | Herbalist |
 
-  O resto (casas de madeira, armazéns, comida, lenha, ferreiro, estradas de terra, pontes, poço, cemitério) está disponível desde o início.
-- **Dificuldade** (`difficulties.jsonc`, `unlockPercent`): Fácil 75%, Médio 100%, Difícil 125% dos habitantes (a capela pede 30, 40 e 50).
-- **Comportamento:** verifica-se uma vez por dia; um edifício desbloqueado fica disponível mesmo que a aldeia encolha. Aviso "Já podes construir: X". A ordem de construir recusa o que está bloqueado (`PlacementResult.Locked`); o jogador automático espera pelo desbloqueio.
-- **Estado:** `UnlockSystem`, gravado (versão 35) e no hash; evento `BuildingUnlocked` (30). Gravações antigas ficam com tudo o que já construíram e com o que cumprem. Mundos de teste feitos à mão têm tudo desbloqueado.
-- **Ajuste:** câmara, posto de comércio e mercado começaram em 30 a 40 habitantes. Desceram (25, 20 e 25) porque, no Difícil, a câmara (que traz os nómadas) e o mercado ficavam fora do alcance de uma aldeia de 5 anos, e o posto, aberto ao mesmo tempo que o mercado, perdia para ele o ferro.
-- **Cartão de construção:** ao apontar para um edifício do menu (ou enquanto se coloca) aparece por cima da barra: materiais com o que há em armazém (a vermelho o que falta), trabalho de construção, trabalhadores e, se bloqueado, o que falta (✓ cumprido, ○ por cumprir). Os edifícios bloqueados aparecem esbatidos.
-- **Velocidade:** pausa, 1×, 3× e 10× (antes 1×, 2×, 5× e 10×), em botões debaixo da data; teclas 1 a 3 e Espaço. A tecla 4 deixou de existir.
+  The rest (wooden houses, stores, food, firewood, blacksmith, dirt roads, bridges, well, cemetery) is available from the start.
+- **Difficulty** (`difficulties.jsonc`, `unlockPercent`): Easy 75%, Medium 100%, Hard 125% of the inhabitants (the chapel asks for 30, 40 and 50).
+- **Behaviour:** checked once a day; an unlocked building stays available even if the village shrinks. Warning "You can now build: X". The build order refuses what is locked (`PlacementResult.Locked`); the automatic player waits for the unlock.
+- **State:** `UnlockSystem`, saved (version 35) and in the hash; `BuildingUnlocked` event (30). Old saves keep everything they already built and what they already meet. Hand-made test worlds have everything unlocked.
+- **Adjustment:** town hall, trading post and market started at 30 to 40 inhabitants. They came down (25, 20 and 25) because, on Hard, the town hall (which brings the nomads) and the market were out of reach of a 5-year village, and the post, opened at the same time as the market, lost iron to it.
+- **Build card:** when pointing at a building in the menu (or while placing) it appears above the bar: materials with what there is in store (in red what is missing), building work, workers and, if locked, what is missing (✓ met, ○ to meet). Locked buildings appear faded.
+- **Speed:** pause, 1x, 3x and 10x (before 1x, 2x, 5x and 10x), in buttons below the date; keys 1 to 3 and Space. Key 4 no longer exists.
 
-### D58 — Exigências de uma aldeia que cresce (tarefa 21.6)
+### D58: Demands of a growing village (task 21.6)
 
-- **Pedido do utilizador:** à medida que a população cresce, as exigências devem aumentar, sobretudo de bens não essenciais. Antes, uma aldeia com comida e casa ficava contente (felicidade média de 76 a 94 nas aldeias automáticas) e os bens não essenciais eram um extra.
-- **Exigências** (`config.jsonc`, `demands`; regra nossa). Contam a partir de um número de habitantes, ajustado ao nível como os desbloqueios (`unlockPercent`), e sempre depois de o edifício de que precisam estar desbloqueado:
+- **User request:** as the population grows, the demands should increase, above all of non-essential goods. Before, a village with food and a house was content (average happiness of 76 to 94 in the automatic villages) and the non-essential goods were an extra.
+- **Demands** (`config.jsonc`, `demands`; our rule). They count from a number of inhabitants, adjusted to the level like the unlocks (`unlockPercent`), and always after the building they need is unlocked:
 
-  | Habitantes (Médio) | Exigência | Quando está satisfeita |
+  | Inhabitants (Medium) | Demand | When it is satisfied |
   |---|---|---|
-  | 20 | Comida variada | 3 grupos de comida na janela da dieta |
-  | 20 | Casaco | o aldeão tem casaco |
-  | 30 | Poço perto de casa | um poço no raio de felicidade da casa |
-  | 30 | Cerveja | bebeu cerveja nos últimos 90 dias |
-  | 45 | Lugar na capela | lugares em capelas com clérigo para toda a aldeia |
-  | 45 | Escola | todas as crianças em idade escolar na escola |
-  | 60 | Hospital | um hospital com médico |
-  | 60 | Ervas | ervas em armazém |
+  | 20 | Varied food | 3 food groups in the diet window |
+  | 20 | Coat | the villager has a coat |
+  | 30 | Well near home | a well within the happiness radius of the house |
+  | 30 | Beer | drank beer in the last 90 days |
+  | 45 | Place in the chapel | places in chapels with a cleric for the whole village |
+  | 45 | School | all school-age children at school |
+  | 60 | Hospital | a hospital with a medic |
+  | 60 | Herbs | herbs in store |
 
-- **Efeito:** cada exigência em vigor e por satisfazer tira 10 de felicidade a cada adulto que não a tem (a soma pode passar os 80). O descontentamento já abrandava o trabalho; agora também os nascimentos: a probabilidade de conceber desce de 100% (contente) até 60% (felicidade 0; começou em 25%, ver D59).
-- **Por nível** (`difficulties.jsonc`, `demandPercent`): as exigências chegam aos 140% dos habitantes em Fácil, 100% em Médio e 80% em Difícil — ao contrário dos desbloqueios, que em Fácil chegam mais cedo. Com a mesma escala dos desbloqueios, o Fácil pedia mais cedo do que o Médio e ficava com aldeias mais pequenas.
-- **Casaco:** só falta a quem não o tem quando está frio.
-- **Sem estado novo:** as exigências calculam-se a partir da população e da aldeia, e a gravação não muda. Uma aldeia que encolhe pede logo menos. O sorteio da conceção é o mesmo; só muda a probabilidade, por isso o determinismo mantém-se.
-- **Medido** (60 aldeias, jogador Perito, 20 por nível, 10 anos; antes → depois): habitantes 128 → 126 (Fácil), 103 → 105 (Médio), 62 → 59 (Difícil); colapsos iguais (1, 1 e 6); felicidade média 94 → 80, 89 → 73, 76 → 67.
-- **Dois jogadores** (`DifficultyBalanceTests`, 30 aldeias, 12 anos; habitantes e colapsos): Fácil 134 e 3% (Perito), 68 e 3% (Médio); Médio 121 e 7%, 61 e 3%; Difícil 60 e 40%, 41 e 37%.
-- **Jogador automático:** faz o poço e a taberna seis habitantes antes de serem exigidos, sem esperar pela primeira casa de pedra.
-- **Testes revistos:** o chão de felicidade dos testes de crescimento desceu de 55 para 50 (o limiar de descontentamento); uma semente de Difícil (6 → 13) e a do comércio (2 → 13) foram trocadas. Em Difícil, o contrato de 5 anos cumpre-se agora em poucas sementes (1 de 9 candidatas), em boa parte porque a casa de pedra só desbloqueia aos 32 habitantes.
-- **Interface:** janela "Exigências" na barra de cima (cada exigência, a partir de quantos habitantes e quantos adultos a têm); o painel do aldeão diz o que lhe falta; uma dica na ajuda.
-- **Decisões nossas, para o utilizador confirmar:** a lista, os limiares, a penalização de 10 e os 60% de nascimentos.
+- **Effect:** each demand in force and unsatisfied takes 10 happiness from each adult who does not have it (the sum can pass 80). Discontent already slowed work; now births too: the probability of conceiving falls from 100% (content) to 60% (happiness 0; it started at 25%, see D59).
+- **Per level** (`difficulties.jsonc`, `demandPercent`): the demands arrive at 140% of the inhabitants on Easy, 100% on Medium and 80% on Hard, unlike the unlocks, which on Easy arrive earlier. With the same scale as the unlocks, Easy would ask earlier than Medium and end up with smaller villages.
+- **Coat:** only missing for whoever does not have one when it is cold.
+- **No new state:** the demands are computed from the population and the village, and the save does not change. A shrinking village asks for less at once. The conception lottery is the same; only the probability changes, so determinism holds.
+- **Measured** (60 villages, Expert player, 20 per level, 10 years; before → after): inhabitants 128 → 126 (Easy), 103 → 105 (Medium), 62 → 59 (Hard); collapses the same (1, 1 and 6); average happiness 94 → 80, 89 → 73, 76 → 67.
+- **Two players** (`DifficultyBalanceTests`, 30 villages, 12 years; inhabitants and collapses): Easy 134 and 3% (Expert), 68 and 3% (Medium); Medium 121 and 7%, 61 and 3%; Hard 60 and 40%, 41 and 37%.
+- **Automatic player:** makes the well and the tavern six inhabitants before they are demanded, without waiting for the first stone house.
+- **Tests revised:** the happiness floor of the growth tests fell from 55 to 50 (the discontent threshold); a Hard seed (6 → 13) and that of trade (2 → 13) were swapped. On Hard, the 5-year contract is now met on few seeds (1 of 9 candidates), in good part because the stone house only unlocks at 32 inhabitants.
+- **Interface:** "Demands" window in the top bar (each demand, from how many inhabitants and how many adults have it); the villager panel says what is missing to them; a tip in the help.
+- **Decisions of ours, for the user to confirm:** the list, the thresholds, the penalty of 10 and the 60% of births.
 
-### D59 — O Médio volta a exigir boas decisões (tarefa 21.7)
+### D59: Medium demands good decisions again (task 21.7)
 
-- **Pedido do utilizador:** com as exigências, quase não havia colapsos em Médio. Alvo acordado: jogador Médio com 15 a 25% de colapsos em Médio, Perito até 10%, Difícil como estava.
-- **Medido** (Médio, 90 aldeias por jogador, 12 anos, comida perecível, sem desastres; colapsos Perito / Médio):
+- **User request:** with the demands, there were almost no collapses on Medium. Agreed target: Medium player with 15 to 25% collapses on Medium, Expert up to 10%, Hard as it was.
+- **Measured** (Medium, 90 villages per player, 12 years, perishable food, no disasters; collapses Expert / Medium):
 
-  | Configuração | Colapsos |
+  | Configuration | Collapses |
   |---|---|
-  | Como estava (consumo 120%, nascimentos 25%) | 7% / 7% |
-  | Consumo 130% | 22% / 34% |
-  | Sem a regra dos nascimentos | 7% / 29% |
-  | Nascimentos 60% (**escolhido**) | 8% / 16% |
-  | Nascimentos 75% | 8% / 14% |
+  | As it was (consumption 120%, births 25%) | 7% / 7% |
+  | Consumption 130% | 22% / 34% |
+  | Without the births rule | 7% / 29% |
+  | Births 60% (**chosen**) | 8% / 16% |
+  | Births 75% | 8% / 14% |
 
-- **Causa:** a regra dos nascimentos com 25% protegia quem ignorava as exigências: a aldeia descontente crescia menos e passava menos fome. O consumo de comida não mudou.
-- **Três níveis depois** (`DifficultyBalanceTests`, 30 aldeias; habitantes e colapsos, Perito / Médio): Fácil 132 e 3% / 68 e 3%; Médio 121 e 7% / 60 e 13%; Difícil 61 e 43% / 42 e 50% (o jogador Médio em Difícil subiu de 37% para 50%, dentro dos limites do teste).
+- **Cause:** the births rule at 25% protected whoever ignored the demands: the discontented village grew less and went hungry less. Food consumption did not change.
+- **Three levels after** (`DifficultyBalanceTests`, 30 villages; inhabitants and collapses, Expert / Medium): Easy 132 and 3% / 68 and 3%; Medium 121 and 7% / 60 and 13%; Hard 61 and 43% / 42 and 50% (the Medium player on Hard rose from 37% to 50%, within the limits of the test).
 
-### D60 — Árvore de competências (tarefa 21.8)
+### D60: Skill tree (task 21.8)
 
-- **Pedido do utilizador:** uma ficha a cada X habitantes novos; uma árvore de 6 níveis com dois ramos iniciais exclusivos, vários caminhos dentro do escolhido, 12 fichas para um caminho completo. Bónus à nossa escolha (proposta aprovada).
-- **Dados** (`config.jsonc`, `skillTree`): 34 nós, um efeito por nó (`SkillEffect`), custos 1, 1, 2, 2, 3, 3. Só se acrescenta no fim.
-- **Fichas:** uma por cada 8 habitantes acima do número de partida (2 × famílias + crianças), contando o máximo que a aldeia já teve. Não se guardam: calculam-se desse máximo e dos nós comprados.
-- **Regras:** só um dos dois ramos iniciais, para sempre; um nó precisa do anterior; enquanto não houver um caminho completo, um só filho por nó.
-- **Estado:** `Progress/SkillTree` (nós comprados e máximo de habitantes), gravado (versão 36) e no hash; comando `BuySkill` (19); evento `SkillTokenEarned` (31). Gravações antigas ganham as fichas do crescimento que já têm.
-- **Baralhada em cada jogo** (pedido do utilizador: "para não escolhermos sempre o mesmo caminho"): a forma, os custos e os dois ramos ficam; dentro de cada ramo, as competências de cada nível (2 a 6) trocam de lugar ao acaso, a partir da semente do mapa (fluxo `SkillTree`, 15). A mesma semente dá a mesma árvore, e a ordem guarda-se na gravação (versão 37). Gravações anteriores ficam com a árvore original. Só os ramos têm título: os nomes de caminho ("Lavoura", "Gado") deixaram de fazer sentido. Medido com a árvore baralhada (Médio, 90 aldeias por jogador, o jogador automático a comprar um caminho; colapsos Perito / Médio e habitantes): Filhos da Terra 4% / 8% (124 / 63); Mestres de Ofício 3% / 10% (120 / 61). **Nenhum ramo é claramente mais forte**; a diferença vista antes (abaixo) era entre dois caminhos concretos, não entre os ramos. Nenhum valor foi alterado.
-- **Bónus:** os de velocidade passam por `WorkUnits`; quantidades pequenas arredondam-se repartidas no tempo (`SkillTree.Spread`), para a percentagem ser certa em média. Ferramentas e casacos mais duradouros valem para os que se vão buscar depois da compra.
-- **Interface:** botão "Competências" (com as fichas livres) e aviso ao ganhar ficha. A janela (pedido do utilizador: "design mais bonito") tem um separador por ramo, com a árvore em cartões ligados por linhas (douradas no que já tens) numa área que desliza. Cada cartão tem nome próprio, ícone, efeito curto, custo e um "i". Um cabeçalho mostra as fichas livres, gastas e ganhas, com uma barra até à próxima, e um painel lateral os pormenores (descrição, efeito, estado, botão de compra; o ramo inicial pede confirmação). Os 34 ícones são desenhados em código (`UI/SkillIcon.cs`); nomes e descrições estão nos dados, nas duas línguas.
-- **Efeito no equilíbrio** (Médio, 90 aldeias por jogador, o jogador automático a comprar um caminho; colapsos Perito / Médio): sem árvore 8% / 16%; ramo A, lavoura e gado, 3% / 8%; ramo B, pedra e forja, 7% / 14%. Eram caminhos fixos da árvore original. Com a árvore, o Médio fica abaixo do alvo de colapsos da D59 (sem árvore 16%). Os testes de equilíbrio não usam a árvore.
+- **User request:** one token per X new inhabitants; a tree of 6 levels with two exclusive starting branches, several paths within the chosen one, 12 tokens for a complete path. Bonuses at our choice (approved proposal).
+- **Data** (`config.jsonc`, `skillTree`): 34 nodes, one effect per node (`SkillEffect`), costs 1, 1, 2, 2, 3, 3. Only added at the end.
+- **Tokens:** one per 8 inhabitants above the starting number (2 × families + children), counting the maximum the village has ever had. They are not stored: they are computed from that maximum and from the bought nodes.
+- **Rules:** only one of the two starting branches, forever; a node needs the previous one; while there is no complete path, a single child per node.
+- **State:** `Progress/SkillTree` (bought nodes and maximum inhabitants), saved (version 36) and in the hash; `BuySkill` command (19); `SkillTokenEarned` event (31). Old saves gain the tokens of the growth they already have.
+- **Shuffled in each game** (user request: "so we do not always choose the same path"): the shape, the costs and the two branches stay; within each branch, the skills of each level (2 to 6) swap places at random, from the map seed (the `SkillTree` stream, 15). The same seed gives the same tree, and the order is stored in the save (version 37). Earlier saves keep the original tree. Only the branches have a title: the path names ("Tillage", "Livestock") stopped making sense. Measured with the shuffled tree (Medium, 90 villages per player, the automatic player buying one path; collapses Expert / Medium and inhabitants): Children of the Earth 4% / 8% (124 / 63); Masters of Craft 3% / 10% (120 / 61). **No branch is clearly stronger**; the difference seen before (below) was between two concrete paths, not between the branches. No value was changed.
+- **Bonuses:** speed ones go through `WorkUnits`; small quantities are rounded spread over time (`SkillTree.Spread`), so the percentage is right on average. Longer-lasting tools and coats apply to those fetched after the purchase.
+- **Interface:** "Skills" button (with the free tokens) and warning on gaining a token. The window (user request: "nicer design") has one tab per branch, with the tree in cards linked by lines (gold on what you already have) in a scrolling area. Each card has its own name, icon, short effect, cost and an "i". A header shows the free, spent and earned tokens, with a bar to the next one, and a side panel the details (description, effect, status, buy button; the starting branch asks for confirmation). The 34 icons are drawn in code (`UI/SkillIcon.cs`); names and descriptions are in the data, in both languages.
+- **Effect on balance** (Medium, 90 villages per player, the automatic player buying one path; collapses Expert / Medium): with no tree 8% / 16%; branch A, tillage and livestock, 3% / 8%; branch B, stone and forge, 7% / 14%. Those were fixed paths of the original tree. With the tree, Medium falls below the collapse target of D59 (with no tree 16%). The balance tests do not use the tree.
 
-### D61 — Pares de competências e Médio um pouco mais difícil (tarefa 21.9)
+### D61: Skill pairs and Medium a little harder (task 21.9)
 
-- **Pedido do utilizador:** combinações que beneficiem mais do que outras a partir do mesmo ponto, para o jogador ter de analisar a árvore; e dificultar o Médio, com o jogador básico a perder mais 5 a 10 pontos de aldeias e o perito metade disso.
-- **Pares** (`config.jsonc`, `skillTree.combos`): 5 por ramo; com as duas competências, um bónus extra. São entre competências, não entre lugares, por isso a árvore baralhada junta-os no mesmo caminho nuns jogos e em caminhos diferentes noutros (em pelo menos 7 de 10 jogos há caminhos com mais pares que outros). Sem estado novo: o bónus calcula-se dos nós comprados.
-- **Interface:** o painel de pormenores diz o par, o bónus e se o parceiro está no mesmo caminho; o parceiro fica contornado a verde; o cabeçalho conta os pares ativos.
-- **Médio:** consumo de comida de 120% para 125%. Medido (90 aldeias por jogador, árvore com pares, metade em cada ramo; colapsos Perito / Médio): 120% 6% / 9%; 123% 6% / 11%; **125% 7% / 17%**; 127% 10% / 26%. O básico sobe 8 pontos; o perito só 1, abaixo do pedido, porque nenhum valor acerta nos dois.
-- **Três níveis sem árvore** (`DifficultyBalanceTests`, 30 aldeias; Perito / Médio): Fácil 3% / 3%; Médio 3% / 20%; Difícil 43% / 50%.
+- **User request:** combinations that benefit more than others from the same point, so the player has to analyse the tree; and make Medium harder, with the basic player losing a further 5 to 10 villages and the expert half of that.
+- **Pairs** (`config.jsonc`, `skillTree.combos`): 5 per branch; with both skills, an extra bonus. They are between skills, not between places, so the shuffled tree puts them on the same path in some games and on different paths in others (in at least 7 of 10 games there are paths with more pairs than others). No new state: the bonus is computed from the bought nodes.
+- **Interface:** the detail panel states the pair, the bonus and whether the partner is on the same path; the partner is outlined in green; the header counts the active pairs.
+- **Medium:** food consumption from 120% to 125%. Measured (90 villages per player, tree with pairs, half in each branch; collapses Expert / Medium): 120% 6% / 9%; 123% 6% / 11%; **125% 7% / 17%**; 127% 10% / 26%. The basic player rises 8 points; the expert only 1, below the request, because no value hits both.
+- **Three levels with no tree** (`DifficultyBalanceTests`, 30 villages; Expert / Medium): Easy 3% / 3%; Medium 3% / 20%; Hard 43% / 50%.
 
-### D62 — Nome do jogo: Emberfold
+### D62: Name of the game: Emberfold
 
-- **Decisão do utilizador:** o jogo chama-se **Emberfold** (antes, "Banished 2", nome provisório que era o do jogo original). Escolhido entre vários nomes por não ter encontrado nenhum jogo igual no Steam, no itch.io nem na web (pesquisa simples; confirmar antes de publicar).
-- **Mudou:** namespaces e projetos (`Emberfold.*`), solução, título da janela, pasta de dados do utilizador (`~/Library/Application Support/Emberfold`), identificador da aplicação (`local.emberfold`), `build/Emberfold.app`, scripts, documentação e o ícone (chama numa "dobra" sobre uma aldeia com neve).
-- **Não mudou:** as referências ao Banished original (docs 01 a 03) e o código mágico das gravações (`B2SV`), para os ficheiros continuarem a abrir. A pasta do projeto no disco continua com o nome antigo.
+- **User decision:** the game is called **Emberfold** (before, "Banished 2", a provisional name that was that of the original game). Chosen from several names for having found no game of the same name on Steam, itch.io or the web (simple search; confirm before publishing).
+- **Changed:** namespaces and projects (`Emberfold.*`), solution, window title, user data folder (`~/Library/Application Support/Emberfold`), application identifier (`local.emberfold`), `build/Emberfold.app`, scripts, documentation and the icon (a flame in a "fold" over a village with snow).
+- **Did not change:** the references to the original Banished (docs 01 to 03) and the magic code of the saves (`B2SV`), so the files continue to open. The project folder on disk keeps the old name.
 
-### D63 — Botão direito e seleção de objetos inteiros (tarefas 22.1 e 22.2)
+### D63: Right button and selection of whole objects (tasks 22.1 and 22.2)
 
-- **Pedido do utilizador:** um clique direito sem arrastar deve fazer o mesmo que Esc; selecionar os objetos como um todo, não os quadrados por baixo.
-- **Botão direito:** `CameraRig` distingue o clique do arrasto (até 6 px ainda é clique, e o mapa não mexe). O clique chama `GameSession.GoBack`, a mesma função do Esc: fecha a janela aberta, ou larga a ferramenta, ou limpa a seleção. **Diferença:** sem nada para cancelar, o Esc abre o menu de pausa e o botão direito não faz nada.
-- **Seletor** (`ObjectPicker`): o raio do cursor é testado contra as faces dos modelos desenhados (`PickMesh`, cópia das faces em arrays, feita uma vez por modelo) e ganha o que está à frente. O telhado e a copa contam como a casa e a árvore. Pátios, campos e estradas em obra contam pelo chão. Uma árvore num estaleiro por limpar conta como o estaleiro. As pessoas têm prioridade, salvo com um edifício à frente; ao longe, e só sobre chão livre, têm uma folga de 28 px.
-- **Consequência:** uma copa ou um telhado à frente de um edifício apanha o clique, como se vê no ecrã.
-- **Realce:** o objeto sob o cursor acende um pouco e o selecionado mais. Edifícios: parâmetro `highlight` por instância e contorno da área inteira no chão; árvores e pedras: o shader compara o pé da instância com o escolhido, sem refazer blocos; pessoas: um anel no chão (`SelectionRings`). O quadrado só aparece em chão livre ou com uma ferramenta na mão. Com o cursor sobre a interface nada se realça.
-- **Custo:** 0,1 ms por fotograma e 0 B, medido no passeio (1000 pontos, a 60 m).
+- **User request:** a right click without dragging should do the same as Esc; select objects as a whole, not the squares underneath.
+- **Right button:** `CameraRig` distinguishes the click from the drag (up to 6 px is still a click, and the map does not move). The click calls `GameSession.GoBack`, the same function as Esc: it closes the open window, or drops the tool, or clears the selection. **Difference:** with nothing to cancel, Esc opens the pause menu and the right button does nothing.
+- **Picker** (`ObjectPicker`): the cursor ray is tested against the faces of the drawn models (`PickMesh`, copy of the faces into arrays, made once per model) and what is in front wins. The roof and the canopy count as the house and the tree. Yards, fields and roads under construction count by the ground. A tree in a site to be cleared counts as the site. People have priority, except with a building in front; far away, and only over free ground, they have a slack of 28 px.
+- **Consequence:** a canopy or a roof in front of a building catches the click, as seen on screen.
+- **Highlight:** the object under the cursor lights up a little and the selected one more. Buildings: `highlight` parameter per instance and outline of the whole area on the ground; trees and stones: the shader compares the foot of the instance with the chosen one, without redoing blocks; people: a ring on the ground (`SelectionRings`). The square only appears on free ground or with a tool in hand. With the cursor over the interface nothing is highlighted.
+- **Cost:** 0.1 ms per frame and 0 B, measured on the tour (1000 points, at 60 m).
 
-### D64 — Barras da pessoa e visão geral da aldeia (tarefas 22.3 e 22.4)
+### D64: Person bars and village overview (tasks 22.3 and 22.4)
 
-- **Pessoa** (`VillagerPanel`): saciedade, calor, saúde e felicidade em barras; depois competência, ferramenta e casaco. O resto continua em texto. Na saciedade e no calor, a cor muda nos limiares em que o próprio aldeão reage (`NeedsConfig`).
-- **Aldeia:** as quatro médias estão sempre no canto superior esquerdo; a janela (botão "Visão geral" ou V) junta quantos estão com fome, com frio, doentes ou descontentes, as reservas e quem tem casa, ferramenta e casaco.
-- **Contas** em `Sim/Statistics/VillageOverview.cs`: calculadas ao pedir, sem estado novo; a gravação não muda. A comida em meses usa o consumo da dificuldade e das competências. A lenha compara-se com 40 por casa habitada, o máximo medido num inverno (D17): é uma estimativa.
-- **Decisões nossas, para o utilizador confirmar:** os limiares das cores, a barra da comida cheia aos 12 meses e a tecla V.
+- **Person** (`VillagerPanel`): satiety, warmth, health and happiness in bars; then skill, tool and coat. The rest continues in text. In satiety and warmth, the colour changes at the thresholds where the villager themselves reacts (`NeedsConfig`).
+- **Village:** the four averages are always in the top left corner; the window ("Overview" button or V) gathers how many are hungry, cold, ill or discontented, the reserves and who has a house, a tool and a coat.
+- **Counts** in `Sim/Statistics/VillageOverview.cs`: computed on request, no new state; the save does not change. Food in months uses the consumption of the difficulty and of the skills. Firewood is compared with 40 per inhabited house, the maximum measured in a winter (D17): it is an estimate.
+- **Decisions of ours, for the user to confirm:** the colour thresholds, the food bar full at 12 months and the V key.
 
-### D65 — Windows (Fase 23)
+### D65: Windows (Phase 23)
 
-- **Pedido do utilizador:** preparar a compatibilidade com Windows, num ramo à parte. O macOS continua a ser a máquina de desenvolvimento e não muda. Como compilar e jogar: doc 10.
-- **Exportação feita no Mac** (`tools/export-windows.sh`, preset "Windows Desktop", só x86_64): `.exe`, `.pck` e a pasta do .NET, sem assinatura. Pede os modelos de exportação de Windows do Godot 4.7.2 .NET.
-- **Determinismo entre processadores:** a simulação só usa vírgula flutuante em somas, produtos, divisões e raízes, que o IEEE 754 define por completo, e corre com globalização invariante. `Sim.Bench -- --fingerprint` deu os mesmos valores em ARM64 e em x64 (Rosetta). Uma função nova como `MathF.Sin` ou `Pow` na simulação pode dar resultados diferentes entre sistemas: não usar.
-- **Nomes de gravações:** seguem as regras do Windows nos dois sistemas, para os ficheiros se poderem copiar. Um ficheiro que já exista com o nome antigo continua a abrir.
-- **Letras:** Segoe UI e Georgia onde as do macOS não existem.
-- **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
+- **User request:** prepare Windows compatibility, on a separate branch. macOS remains the development machine and does not change. How to build and play: doc 10.
+- **Export made on the Mac** (`tools/export-windows.sh`, "Windows Desktop" preset, x86_64 only): `.exe`, `.pck` and the .NET folder, unsigned. It needs the Windows export templates of Godot 4.7.2 .NET.
+- **Determinism across processors:** the simulation only uses floating point in sums, products, divisions and roots, which IEEE 754 defines completely, and runs with invariant globalisation. `Sim.Bench -- --fingerprint` gave the same values on ARM64 and on x64 (Rosetta). A new function such as `MathF.Sin` or `Pow` in the simulation may give different results between systems: do not use.
+- **Save names:** they follow the Windows rules on both systems, so the files can be copied. A file that already exists with the old name continues to open.
+- **Fonts:** Segoe UI and Georgia where the macOS ones do not exist.
+- **Renderer, sound and keys:** unchanged. The Godot defaults on Windows are Vulkan and WASAPI, and no shortcut uses Cmd or Ctrl.
 
-## 4. Orçamentos de desempenho
+## 4. Performance budgets
 
-Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
-`tools/test.sh` falha se algum orçamento da simulação for excedido.
+Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
+`tools/test.sh` fails if any simulation budget is exceeded.
 
-### Simulação (`src/Sim.Bench`)
+### Simulation (`src/Sim.Bench`)
 
-| Medição | Valor atual | Orçamento |
+| Measurement | Current value | Budget |
 |---|---|---|
-| Gerar mapa 512×512 | 55 ms | 400 ms |
-| Tick médio, mundo sem aldeões | 4,6 µs | 20 µs |
-| Pior tick | 0,5 ms | 2 ms |
-| Um ano de jogo (36 000 ticks) | 166 ms | 800 ms |
-| Memória alocada por ano de jogo | 1 KB | 64 KB |
-| Hash do estado | 1,5 ms | 10 ms |
-| Gravar: cópia no fio do jogo | 0,1 ms | 2 ms |
-| Gravar: escrita em segundo plano | 24 ms (1,1 MB) | 100 ms (2 MB) |
-| Carregar jogo | 3,8 ms | 100 ms |
-| Carregar dados (a frio, com compilação) | 124 ms | 150 ms (era 100 até à tarefa 14.3 e 120 até à 21.9) |
-| Mapa de conectividade | 1,8 ms | 20 ms |
-| Caminho curto (até 60 células), médio | 67 µs | 150 µs |
-| Caminho longo (mapa inteiro), médio | 0,7 ms | 8 ms |
-| **300 aldeões a trabalhar (com casas, comida e lenha): tick médio** | 82 µs | 300 µs |
-| 300 aldeões: pior tick | 1,2 ms | 8 ms |
-| 300 aldeões: memória alocada, 1.º ano (buffers a crescer) | 446 KB | 512 KB |
-| **300 aldeões: memória alocada, 2.º ano** | **2 KB** | 64 KB |
-| 300 aldeões: mortos em 2 anos (a aldeia tem de viver) | 2 | 6 |
-| 300 aldeões: cópia para gravar | 1,6 ms | 4 ms |
-| Pensões (12, com 60 famílias): uma manhã de atribuição de casas | 0,21 ms | 3 ms |
-| Pensões: memória por manhã | 4 B | 64 B |
-| Felicidade de 300 aldeões: um dia | 0,08 ms | 3 ms |
-| Felicidade: memória por dia | 0 B | 0 B |
-| Surto: contágio de 30 doentes entre 300 | 0,14 ms | 2 ms |
-| Surto: memória por ronda | 0 B | 0 B |
-| Mercado com 20 vendedores: tick médio da aldeia | 9 µs | 300 µs |
-| Mercadores (10 postos): um dia | 0,3 µs | 100 µs |
-| Mercadores: memória por dia | 0,2 B | 0,5 B |
-| Escola com 20 alunos (100 aldeões): tick médio | 7 µs | 300 µs |
-| Nómadas: um dia | < 0,1 µs | 50 µs |
-| Nómadas: memória por dia | 0 B | 0,5 B |
-| Nómadas: aceitar um grupo (14 pessoas) | 0,3 ms | 2 ms |
-| Fogo numa casa com 60 aldeões perto (até 50 a combatê-lo): tick médio | 13 µs | 300 µs |
-| Fogo na floresta (90×90 árvores): pior tick | 0,1 ms | 2 ms |
-| Tornado na aldeia: tick médio | 13 µs | 300 µs |
+| Generate 512x512 map | 55 ms | 400 ms |
+| Average tick, world without villagers | 4.6 µs | 20 µs |
+| Worst tick | 0.5 ms | 2 ms |
+| One year of game (36,000 ticks) | 166 ms | 800 ms |
+| Memory allocated per year of game | 1 KB | 64 KB |
+| State hash | 1.5 ms | 10 ms |
+| Save: copy on the game thread | 0.1 ms | 2 ms |
+| Save: background writing | 24 ms (1.1 MB) | 100 ms (2 MB) |
+| Load game | 3.8 ms | 100 ms |
+| Load data (cold, with compilation) | 124 ms | 150 ms (it was 100 until task 14.3 and 120 until 21.9) |
+| Connectivity map | 1.8 ms | 20 ms |
+| Short path (up to 60 cells), average | 67 µs | 150 µs |
+| Long path (whole map), average | 0.7 ms | 8 ms |
+| **300 working villagers (with houses, food and firewood): average tick** | 82 µs | 300 µs |
+| 300 villagers: worst tick | 1.2 ms | 8 ms |
+| 300 villagers: allocated memory, year 1 (buffers growing) | 446 KB | 512 KB |
+| **300 villagers: allocated memory, year 2** | **2 KB** | 64 KB |
+| 300 villagers: dead in 2 years (the village must live) | 2 | 6 |
+| 300 villagers: copy to save | 1.6 ms | 4 ms |
+| Boarding houses (12, with 60 families): one morning of house assignment | 0.21 ms | 3 ms |
+| Boarding houses: memory per morning | 4 B | 64 B |
+| Happiness of 300 villagers: one day | 0.08 ms | 3 ms |
+| Happiness: memory per day | 0 B | 0 B |
+| Outbreak: contagion of 30 patients among 300 | 0.14 ms | 2 ms |
+| Outbreak: memory per round | 0 B | 0 B |
+| Market with 20 vendors: average village tick | 9 µs | 300 µs |
+| Merchants (10 posts): one day | 0.3 µs | 100 µs |
+| Merchants: memory per day | 0.2 B | 0.5 B |
+| School with 20 pupils (100 villagers): average tick | 7 µs | 300 µs |
+| Nomads: one day | < 0.1 µs | 50 µs |
+| Nomads: memory per day | 0 B | 0.5 B |
+| Nomads: accepting a group (14 people) | 0.3 ms | 2 ms |
+| Fire in a house with 60 villagers near (up to 50 fighting it): average tick | 13 µs | 300 µs |
+| Forest fire (90x90 trees): worst tick | 0.1 ms | 2 ms |
+| Tornado in the village: average tick | 13 µs | 300 µs |
 
-No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
+At the end of Phase 4, with 300 villagers, houses, barns and deer (`tools/bench-render.sh 2560x1440 --crowd`): 110 to 120 FPS, 7 to 15 KB/s allocated; the tick inside the game costs 0.2 to 1.3 ms (cold cache between frames; to optimise in task 7.11). With 300 working villagers on screen: 112 to 120 FPS at the end of Phase 2; 115 to 207 FPS at the end of Phase 3 (in this run the window was no longer limited to 120 Hz, so numbers above 120 depend on the screen where the window opens). 4 to 9 KB/s of allocated memory. Inside the game the tick costs 128 µs when it runs back to back and 0.2 to 0.8 ms when it runs isolated between frames (cold cache).
 
-### Renderização no fim da Fase 7 (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões)
+### Rendering at the end of Phase 7 (`tools/bench-render.sh 2560x1440 --crowd`, 300 villagers)
 
-Com a arte da D20, o som, as animações de trabalho e o relógio a 20 ticks por segundo.
+With the D20 art, the sound, the work animations and the clock at 20 ticks per second.
 
-| Vista | FPS | p99 (ms) | Triângulos | Chamadas de desenho | Simulação por tick dentro do jogo |
+| View | FPS | p99 (ms) | Triangles | Draw calls | Simulation per tick inside the game |
 |---|---|---|---|---|---|
-| Perto | 84 | 16,7 | 6,0 M | 240 | 1,2 ms |
-| Médio | 80 | 15,6 | 4,0 M | 332 | 0,9 ms |
-| Longe | 72 | 16,8 | 4,5 M | 670 | 0,5 ms |
-| Zoom máximo | 61 | 19,3 | 3,9 M | 882 | 0,6 ms |
-| Zoom máximo a 10× | 61 | 19,8 | 4,1 M | 877 | 0,5 ms |
+| Near | 84 | 16.7 | 6.0 M | 240 | 1.2 ms |
+| Medium | 80 | 15.6 | 4.0 M | 332 | 0.9 ms |
+| Far | 72 | 16.8 | 4.5 M | 670 | 0.5 ms |
+| Maximum zoom | 61 | 19.3 | 3.9 M | 882 | 0.6 ms |
+| Maximum zoom at 10x | 61 | 19.8 | 4.1 M | 877 | 0.5 ms |
 
-- Todas as vistas ficam acima dos 60 FPS. O limite é o GPU (o CPU prepara o desenho em 0,6 a 1,2 ms). 8 a 21 KB/s alocados.
-- A simulação custa 190 µs por tick quando corre seguida dentro do jogo (80 µs no `Sim.Bench`) e 0,5 a 1,2 ms quando corre isolada entre fotogramas (cache fria). A 1× são 20 ticks por segundo (menos de 0,5 ms por fotograma); a 10× são 200 (cerca de 2 ms por fotograma). Cabe no orçamento; correr a simulação noutro fio fica como melhoria futura.
+- All views stay above 60 FPS. The limit is the GPU (the CPU prepares the drawing in 0.6 to 1.2 ms). 8 to 21 KB/s allocated.
+- The simulation costs 190 µs per tick when it runs back to back inside the game (80 µs in `Sim.Bench`) and 0.5 to 1.2 ms when it runs isolated between frames (cold cache). At 1x there are 20 ticks per second (less than 0.5 ms per frame); at 10x there are 200 (about 2 ms per frame). It fits the budget; running the simulation on another thread stays as a future improvement.
 
-### Renderização no fim da Fase 1 (`tools/bench-render.sh`, 2560×1440, Metal)
+### Rendering at the end of Phase 1 (`tools/bench-render.sh`, 2560x1440, Metal)
 
-Medido no fim da Fase 1, com os shaders de estações, água animada e ramos nas árvores.
+Measured at the end of Phase 1, with the season shaders, animated water and branches on the trees.
 
-| Vista | FPS | FPS a 2× a resolução (5120×2880) | Triângulos | Chamadas de desenho |
+| View | FPS | FPS at 2x resolution (5120x2880) | Triangles | Draw calls |
 |---|---|---|---|---|
-| Perto | 120 | 57 | 0,45 M | 82 |
-| Médio | 120 | 51 | 1,08 M | 211 |
-| Longe | 120 | 49 | 0,91 M | 568 |
-| Zoom máximo | 113 | 45 | 1,18 M | 790 |
-| Zoom máximo a 10× | 114 | — | 1,18 M | 790 |
+| Near | 120 | 57 | 0.45 M | 82 |
+| Medium | 120 | 51 | 1.08 M | 211 |
+| Far | 120 | 49 | 0.91 M | 568 |
+| Maximum zoom | 113 | 45 | 1.18 M | 790 |
+| Maximum zoom at 10x | 114 | - | 1.18 M | 790 |
 
-- Os 120 FPS são o limite do ecrã (sincronização vertical). Para ver a margem real, `tools/bench-render.sh 2560x1440 --render-scale=2` desenha o 3D com o dobro da resolução. Isso põe o GPU como limite: a 1440p o GPU gasta cerca de 4,5 a 5,5 ms por fotograma.
-- O zoom máximo desceu de 120 para cerca de 113 FPS na Fase 1 (mais triângulos dos ramos e shaders novos). Fica para a passagem de desempenho (7.11).
-- Tempo de CPU a preparar o desenho: 0,1 a 1,1 ms por fotograma.
-- Memória alocada em regime normal: 0 a 8 KB/s.
-- Custo de um tick dentro do jogo: 5 a 22 µs, contra 4,6 µs no `Sim.Bench`. A diferença vem de a cache do processador estar fria entre fotogramas e da medição em si, não de falta de otimização: desde a Fase 1, `Directory.Build.props` otimiza também a build Debug que o Godot usa.
-- Construir as vistas de um mapa novo: terreno 90 ms, árvores 30 a 40 ms, textura de dados 5 ms.
+- The 120 FPS are the limit of the screen (vertical sync). To see the real margin, `tools/bench-render.sh 2560x1440 --render-scale=2` draws the 3D at double resolution. That puts the GPU as the limit: at 1440p the GPU spends about 4.5 to 5.5 ms per frame.
+- Maximum zoom fell from 120 to about 113 FPS in Phase 1 (more branch triangles and new shaders). It stays for the performance pass (7.11).
+- CPU time preparing the drawing: 0.1 to 1.1 ms per frame.
+- Allocated memory in normal operation: 0 to 8 KB/s.
+- Cost of a tick inside the game: 5 to 22 µs, against 4.6 µs in `Sim.Bench`. The difference comes from the processor cache being cold between frames and from the measurement itself, not from lack of optimisation: since Phase 1, `Directory.Build.props` also optimises the Debug build that Godot uses.
+- Building the views of a new map: terrain 90 ms, trees 30 to 40 ms, data texture 5 ms.
 
-### Metas para o MVP completo
+### Targets for the complete MVP
 
-| Meta | Valor |
+| Target | Value |
 |---|---|
-| Fotogramas por segundo, 300 aldeões, zoom máximo | 60 no mínimo |
-| Tick médio com 300 aldeões | 0,5 ms no máximo |
-| Jogo a 10× sem abrandar (100 ticks por segundo) | 50 ms de simulação por segundo no máximo |
-| Alocações por tick em regime normal | zero |
+| Frames per second, 300 villagers, maximum zoom | 60 at least |
+| Average tick with 300 villagers | 0.5 ms at most |
+| Game at 10x without slowing down (100 ticks per second) | 50 ms of simulation per second at most |
+| Allocations per tick in normal operation | zero |
 
-`SimRunner` protege a taxa de fotogramas: se a simulação gastar mais de 8 ms num fotograma, o jogo abranda em vez de congelar, e o HUD mostra "LIMITADA".
+`SimRunner` protects the frame rate: if the simulation spends more than 8 ms in a frame, the game slows down instead of freezing, and the HUD shows "LIMITED".
 
-## 5. Como trabalhar no projeto
+## 5. How to work on the project
 
-| Tarefa | Comando |
+| Task | Command |
 |---|---|
-| Verificar tudo (compilar, testes, orçamentos) | `tools/test.sh` |
-| Jogar | `tools/run.sh` (abre o menu; `--play` salta-o; opções: `--seed=42 --climate=harsh --style=mountains --difficulty=hard`) |
-| Medir a renderização e fotografar as estações | `tools/bench-render.sh` (opcional: `3024x1964`, `--render-scale=2`) |
-| Testar a interface (menus, câmara, gravar, carregar) | `tools/ui-tour.sh` (termina com `TOUR ok`; capturas em `out/`) |
+| Check everything (build, tests, budgets) | `tools/test.sh` |
+| Play | `tools/run.sh` (opens the menu; `--play` skips it; options: `--seed=42 --climate=harsh --style=mountains --difficulty=hard`) |
+| Measure rendering and photograph the seasons | `tools/bench-render.sh` (optional: `3024x1964`, `--render-scale=2`) |
+| Test the interface (menus, town hall, save, load) | `tools/ui-tour.sh` (ends with `TOUR ok`; captures in `out/`) |
 
-As ferramentas automáticas usam `--saves=out/saves` e nunca tocam nas gravações reais.
-| Abrir o editor do Godot | `tools/editor.sh` |
-| Só os testes | `dotnet test src/Sim.Tests -c Release` |
-| Só as medições | `dotnet run -c Release --project src/Sim.Bench` |
+The automatic tools use `--saves=out/saves` and never touch the real saves.
+| Open the Godot editor | `tools/editor.sh` |
+| Tests only | `dotnet test src/Sim.Tests -c Release` |
+| Measurements only | `dotnet run -c Release --project src/Sim.Bench` |
 
-Controlos no jogo: WASD ou setas para mover, botão direito para arrastar o mapa, Q/E ou botão do meio para rodar, scroll ou pinça para zoom, Espaço para pausa, 1 a 4 para a velocidade, clique esquerdo para ver uma célula, O para mudar a sobreposição, G para a grelha, F3 para o painel de depuração, F5/F9 para gravar e carregar, Esc para o menu.
+Controls in the game: WASD or arrows to move, right button to drag the map, Q/E or middle button to rotate, scroll or pinch to zoom, Space to pause, 1 to 4 for speed, left click to view a cell, O to change the overlay, G for the grid, F3 for the debug panel, F5/F9 to save and load, Esc for the menu.
 
-### Definição de "feito"
-Uma tarefa só está concluída quando:
-1. `tools/test.sh` passa (compilação sem avisos, testes, orçamentos);
-2. o que é novo na Sim tem testes, incluindo um de determinismo se houver estado novo;
-3. o estado novo entra em `ComputeStateHash` e em `SaveGame` (com a versão do formato incrementada);
-4. se mexeu na renderização, `tools/bench-render.sh` foi corrido, as capturas revistas e os números registados;
-5. se mexeu na interface, `tools/ui-tour.sh` termina com `TOUR ok`;
-6. a documentação afetada foi atualizada.
+### Definition of "done"
+A task is only complete when:
+1. `tools/test.sh` passes (build with no warnings, tests, budgets);
+2. what is new in Sim has tests, including a determinism test if there is new state;
+3. the new state enters `ComputeStateHash` and `SaveGame` (with the format version incremented);
+4. if rendering was touched, `tools/bench-render.sh` was run, the captures reviewed and the numbers recorded;
+5. if the interface was touched, `tools/ui-tour.sh` ends with `TOUR ok`;
+6. the affected documentation was updated.
 
-## 6. Ferramentas instaladas
+## 6. Installed tools
 
-- Godot 4.7.2 (versão .NET), em `/Applications/Godot_mono.app`, instalado com Homebrew.
-- .NET SDK 10.0.403 (Homebrew). Todos os projetos usam `net10.0`.
-- Renderer: Forward+ sobre Metal 4.0 (confirmado no arranque: `Metal 4.0 - Forward+ - Apple M4`).
+- Godot 4.7.2 (.NET version), in `/Applications/Godot_mono.app`, installed with Homebrew.
+- .NET SDK 10.0.403 (Homebrew). All projects use `net10.0`.
+- Renderer: Forward+ over Metal 4.0 (confirmed at startup: `Metal 4.0 - Forward+ - Apple M4`).
 
-## 7. Limitações conhecidas e registo de alterações
+## 7. Known limitations and change log
 
-- **Documentação do Godot:** a quota do Context7 esgotou-se. A referência das classes do Godot 4.7.2 está localmente em `GodotSharp.xml` (dentro da app) e pode ser gerada com `Godot --doctool`. As chamadas são confirmadas por compilação e execução.
-- **Exportação (tarefa 7.12):** feita (D54).
-- **Rio sem travessia:** o rio divide o mapa em duas regiões e as pontes estão fora do MVP. Ver questão em aberto no plano.
-- **Florestas a crescer:** no mapa de teste, as árvores aumentam cerca de 17% em 3 anos. Aceitável por agora; será afinado quando houver lenhadores.
-- **Tempo de GPU:** o Metal não devolve o tempo de GPU pela API de medição do Godot. Usamos FPS, tempo de CPU e triângulos.
+- **Godot documentation:** the Context7 quota ran out. The class reference of Godot 4.7.2 is locally in `GodotSharp.xml` (inside the app) and can be generated with `Godot --doctool`. Calls are confirmed by building and running.
+- **Export (task 7.12):** done (D54).
+- **River with no crossing:** the river divides the map into two regions and bridges are outside the MVP. See open question in the plan.
+- **Growing forests:** on the test map, the trees increase about 17% in 3 years. Acceptable for now; it will be tuned when there are woodcutters.
+- **GPU time:** Metal does not return GPU time through the Godot measurement API. We use FPS, CPU time and triangles.
 
-| Data | Alteração |
+| Date | Change |
 |---|---|
-| 2026-12-06 | Versão inicial: fundações implementadas. |
-| 2026-12-06 | Fase 1: dados em `src/Game/data`, gravação v2 com registo de comandos e escrita em segundo plano, decisões D13 (shaders) e D14 (aplicação e interface), novos números de desempenho. |
-| 2026-12-06 | Fase 2: aldeões, edifícios, tarefas, `PathService` e `CoarseGraph` (D7, D15), gravação v3, medição com 300 aldeões. |
-| 2026-12-06 | Fase 3: construção, construtores, estradas e pontes (D16), custos de movimento 20/17, gravação v4. |
-| 2026-12-06 | Fase 4: necessidades, casas, morte, locais de trabalho, ferramentas, recolector, veados e caçador, bot de referência (D17), gravação v5. A carroça passa a receber bens quando nenhum armazém pode. A memória do 1.º ano da multidão está perto do orçamento (446 de 512 KB). |
-| 2026-12-06 | Fase 5: campos, geada, solo e pousio, neve, florestador, população de veados, capacidade das florestas, campos no ecrã (D18), gravação v6. Calibrações: lenha a 25-30 por casa por inverno (como o original), neve até -20%. |
-| 2026-12-06 | Fase 6: idades, casais e nascimentos, crianças e idosos, competências pela prática, condições iniciais por dificuldade (D19), gravação v7. |
-| 2026-12-06 | Passagem de arte (D20): modelos e texturas gerados em código; pessoas e veados no Blender por script. |
-| 2026-12-06 | Fase 7: estatísticas, painéis, raios de trabalho, ajuda, opções, som, animações de trabalho, testes de derrota e de compatibilidade (D21), gravação v8, ano de 30 minutos. |
-| 2026-12-06 | Fase 8: pesca, oito culturas, dieta por grupos, pomares, gado e estrume (D22), gravações v9 a v13. |
-| 2026-12-06 | Fase 11: o jogo em pt-PT e EN (D25), mercado, posto de comércio, mercadores, sementes, gado e encomendas (D26), gravações v22 e v23. |
-| 2026-12-06 | Fase 12: escola e escolaridade, câmara, histórico por idade e stock, nómadas (D27), gravações v24 a v26. |
-| 2026-12-06 | Fase 13: opção de desastres, fogo e combate, tornado, pragas e doença do gado (D29), gravações v27 a v29. |
-| 2026-12-06 | Fase 10: felicidade, poço, capela, taberna, cemitério, ervanário, doenças e hospital, indicadores (D24), gravações v17 a v21. |
-| 2026-12-06 | Fase 9: pedreira e mina, carvão e aço, casacos e alfaiate, casa de pedra e pensão, estrada de pedra e túnel (D23), gravações v14 a v16. |
-| 2026-12-06 | Tarefa 13.4: desastres na interface, opção no jogo novo, percurso de interface com desastres e capturas (D30). |
-| 2026-12-07 | Tarefa 14.1: tamanhos de mapa, lagos, afluentes, posto só em água larga, ponto de partida com floresta, limites dos testes do bot revistos (D31). Gerar o mapa grande: 39 ms. |
-| 2026-12-07 | Tarefa 14.2: segunda passagem de arte e som: funil do tornado, chamas e fumo, pastos doentes, sons de fogo, tornado e alarme (D32). O `--size` do bench passa a `--window`. |
-| 2026-12-07 | Tarefa 14.3: conquistas, 26 objetivos opcionais do original, verificação mensal, gravação v30 (estado das conquistas), janela, perfil do jogador, aviso e registo (D33). |
-| 2026-12-08 | Orçamento de "Carregar dados" sobe de 120 para 150 ms: as exigências, a árvore de competências e os pares em `config.jsonc` (com os seus tipos novos no leitor de JSON) puseram a carga a frio em 120 a 128 ms (antes 107 a 118). Só acontece uma vez, ao abrir o jogo. |
-| 2026-12-07 | Orçamento de "Carregar dados" sobe de 100 para 120 ms: a lista de conquistas em `config.jsonc` pôs a primeira carga, a frio e com a compilação do leitor de JSON, entre 100 e 104 ms (antes 94 a 95). Só acontece uma vez, ao abrir o jogo. |
-| 2026-12-07 | Tarefa 14.4: comida perecível, opção no jogo novo, gravação v31 (D34). Fase 14 concluída. |
-| 2026-12-07 | Tarefa 15.1: varrição do bot em 120 aldeias, florestador e travões de lenha no bot, pais que não abandonam filhos pequenos para casar (D35). Colapsos em 8 anos: 13 → 6. |
-| 2026-12-07 | Tarefa 15.2: contágio das doenças de 15–60% para 3–30% (33 → 10 infetados por surto, 539 → 155 mortes em 120 aldeias de 8 anos), comer ao lume, seeds de cinco testes escolhidas de novo (D36). Fase 15 concluída. |
-| 2026-12-07 | Tarefa 15.3: árvores adultas em cerca de 3 anos em vez de 4,5 (D37). |
-| 2026-12-07 | Tarefa 16.1: três níveis de dificuldade com regras de consumo e de surtos, dois jogadores de referência, teste de dificuldade (D38). |
-| 2026-12-07 | Tarefa 16.2: descrição dos níveis no ecrã de jogo novo (D39). |
-| 2026-12-07 | Tarefas 17.1 e 17.2: três anos sem desastres e reconstrução do que o fogo e o tornado destroem, gravação v32 (D40). |
-| 2026-12-07 | Tarefas 17.3 e 17.4: ajuda atualizada, San Francisco e Iowan Old Style, tamanhos, painéis, botões, abas e cursores novos (D41). Fase 17 concluída. |
-| 2026-12-07 | Tarefa 18.1: fim dos aldeões parados a replanear (D42); seed do teste do posto de comércio escolhida de novo (14 → 7). |
-| 2026-12-07 | Tarefa 18.2: bugs pequenos da campanha (D43). |
-| 2026-12-07 | Tarefa 18.3: aviso anual do solo, linha no painel do campo e dicas na ajuda (D44). |
-| 2026-12-07 | Tarefa 18.4: bots com ferreiro e pousio, contrato de dificuldade a 12 anos (D45). |
-| 2026-12-07 | Tarefa 18.5: frequência dos desastres por nível (a 100%) e medições do clima rigoroso (D46). |
-| 2026-12-07 | Tarefa 19.1: erros de interface, textos e gravação rápida da campanha (D47). |
-| 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
-| 2026-12-08 | Fase 23: o jogo passa a exportar também para Windows (D65). Substitui o "só para Mac" de D41 e D54. |
-| 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
-| 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |
+| 2026-12-06 | Initial version: foundations implemented. |
+| 2026-12-06 | Phase 1: data in `src/Game/data`, save v2 with command log and background writing, decisions D13 (shaders) and D14 (application and interface), new performance numbers. |
+| 2026-12-06 | Phase 2: villagers, buildings, tasks, `PathService` and `CoarseGraph` (D7, D15), save v3, measurement with 300 villagers. |
+| 2026-12-06 | Phase 3: construction, builders, roads and bridges (D16), movement costs 20/17, save v4. |
+| 2026-12-06 | Phase 4: needs, houses, death, workplaces, tools, gatherer, deer and hunter, reference bot (D17), save v5. The wagon now receives goods when no store can. The memory of the crowd's year 1 is near the budget (446 of 512 KB). |
+| 2026-12-06 | Phase 5: fields, frost, soil and fallow, snow, forester, deer population, forest capacity, fields on screen (D18), save v6. Calibrations: firewood at 25-30 per house per winter (as in the original), snow up to -20%. |
+| 2026-12-06 | Phase 6: ages, couples and births, children and elders, skills by practice, starting conditions per difficulty (D19), save v7. |
+| 2026-12-06 | Art pass (D20): models and textures generated in code; people and deer in Blender by script. |
+| 2026-12-06 | Phase 7: statistics, panels, work radii, help, options, sound, work animations, defeat and compatibility tests (D21), save v8, 30-minute year. |
+| 2026-12-06 | Phase 8: fishing, eight crops, diet by groups, orchards, livestock and manure (D22), saves v9 to v13. |
+| 2026-12-06 | Phase 11: the game in pt-PT and EN (D25), market, trading post, merchants, seeds, livestock and orders (D26), saves v22 and v23. |
+| 2026-12-06 | Phase 12: school and education, town hall, history by age and stock, nomads (D27), saves v24 to v26. |
+| 2026-12-06 | Phase 13: disasters option, fire and fighting, tornado, blights and livestock disease (D29), saves v27 to v29. |
+| 2026-12-06 | Phase 10: happiness, well, chapel, tavern, cemetery, herbalist, diseases and hospital, indicators (D24), saves v17 to v21. |
+| 2026-12-06 | Phase 9: quarry and mine, coal and steel, coats and tailor, stone house and boarding house, stone road and tunnel (D23), saves v14 to v16. |
+| 2026-12-06 | Task 13.4: disasters in the interface, option in the new game, UI path with disasters and captures (D30). |
+| 2026-12-07 | Task 14.1: map sizes, lakes, tributaries, post only on wide water, starting point with forest, bot test limits revised (D31). Generating the large map: 39 ms. |
+| 2026-12-07 | Task 14.2: second art and sound pass: tornado funnel, flames and smoke, sick pastures, sounds of fire, tornado and alarm (D32). The bench `--size` becomes `--window`. |
+| 2026-12-07 | Task 14.3: achievements, 26 optional goals from the original, monthly check, save v30 (achievement state), window, player profile, warning and log (D33). |
+| 2026-12-08 | "Load data" budget rises from 120 to 150 ms: the demands, the skill tree and the pairs in `config.jsonc` (with their new types in the JSON reader) put the cold load at 120 to 128 ms (before 107 to 118). It only happens once, when opening the game. |
+| 2026-12-07 | "Load data" budget rises from 100 to 120 ms: the achievements list in `config.jsonc` put the first load, cold and with compilation of the JSON reader, at between 100 and 104 ms (before 94 to 95). It only happens once, when opening the game. |
+| 2026-12-07 | Task 14.4: perishable food, option in the new game, save v31 (D34). Phase 14 complete. |
+| 2026-12-07 | Task 15.1: bot sweep in 120 villages, forester and firewood brakes in the bot, parents who do not abandon small children to marry (D35). Collapses in 8 years: 13 → 6. |
+| 2026-12-07 | Task 15.2: disease contagion from 15-60% to 3-30% (33 → 10 infected per outbreak, 539 → 155 deaths in 120 villages of 8 years), eating by the fire, seeds of five tests chosen again (D36). Phase 15 complete. |
+| 2026-12-07 | Task 15.3: adult trees in about 3 years instead of 4.5 (D37). |
+| 2026-12-07 | Task 16.1: three difficulty levels with consumption and outbreak rules, two reference players, difficulty test (D38). |
+| 2026-12-07 | Task 16.2: description of the levels on the new-game screen (D39). |
+| 2026-12-07 | Tasks 17.1 and 17.2: three years without disasters and reconstruction of what fire and tornado destroy, save v32 (D40). |
+| 2026-12-07 | Tasks 17.3 and 17.4: updated help, San Francisco and Iowan Old Style, sizes, panels, buttons, tabs and cursors new (D41). Phase 17 complete. |
+| 2026-12-07 | Task 18.1: end of the villagers stopped replanning (D42); seed of the trading post test chosen again (14 → 7). |
+| 2026-12-07 | Task 18.2: small campaign bugs (D43). |
+| 2026-12-07 | Task 18.3: annual soil warning, line in the field panel and tips in the help (D44). |
+| 2026-12-07 | Task 18.4: bots with blacksmith and fallow, difficulty contract at 12 years (D45). |
+| 2026-12-07 | Task 18.5: disaster frequency per level (at 100%) and measurements of the harsh climate (D46). |
+| 2026-12-07 | Task 19.1: interface errors, texts and campaign quick save (D47). |
+| 2026-12-07 | Task 19.2: meal on the way to the fire and collection of trapped food (D48). |
+| 2026-12-08 | Phase 23: the game now also exports to Windows (D65). It replaces the "Mac only" of D41 and D54. |
+| 2026-12-10 | The game is now called Emberfold; new icon (D62). |
+| 2026-12-12 | Tasks 22.1 to 22.4: right button like Esc, selection of whole objects (D63), person bars and village overview (D64). |
