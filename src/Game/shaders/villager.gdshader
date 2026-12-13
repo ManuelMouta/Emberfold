@@ -27,10 +27,14 @@ vec3 swing(vec3 v, float pivot_y, float angle) {
 	return vec3(v.x, pivot_y + p.x * c - p.y * s, p.x * s + p.y * c);
 }
 
-// How much of a vertex belongs to the upper body (bends and turns with it); legs never do.
+// How much of a vertex belongs to the upper body (bends and turns with it):
+// legs never do; arms, down to the hands and the tools in them, always do.
 float upper_weight(float y, float limb) {
 	if (limb > 0.5 && limb < 2.5) {
 		return 0.0;
+	}
+	if (limb > 2.5) {
+		return 1.0;
 	}
 	return smoothstep(hip_y - 0.02, hip_y + 0.12, y);
 }
@@ -43,7 +47,9 @@ vec3 turn_y(vec3 v, float angle) {
 }
 
 // Work poses (see WorkMotion in WorkMotion.cs). phase runs 0..1 per stroke and
-// the stroke lands as it wraps to 0, when the sound plays.
+// the stroke lands as it wraps to 0, when the sound plays. The tools in the
+// hands (ToolModels.cs) are modelled for the angles at the end of the stroke:
+// change those there too when changing them here.
 void work_pose(inout vec3 v, inout vec3 n, float limb, float motion, float phase) {
 	bool left = limb > 2.5 && limb < 3.5;
 	bool right = limb > 3.5;
@@ -72,19 +78,29 @@ void work_pose(inout vec3 v, inout vec3 n, float limb, float motion, float phase
 		float wave = sin(phase * 6.2831);
 		arm_angle = -0.85 + (left ? wave : -wave) * 0.25;
 		body = 0.55;
-	} else if (motion > 6.5) {
-		// Cast (7): both arms drawn back over the shoulder, then the net thrown forward.
+	} else if (motion < 6.5) {
+		// Reap (6): leaning in, arms forward, the body sweeping from side to side.
+		arm_angle = -1.0;
+		body = 0.3;
+		turn = sin(phase * 6.2831 + 1.5708) * 0.55;
+	} else if (motion < 7.5) {
+		// Cast (7): both arms drawn back over the shoulder, then the rod cast forward.
 		float back = smoothstep(0.1, 0.7, phase);
 		float throw_ = clamp((phase - 0.75) / 0.25, 0.0, 1.0);
 		arm_angle = mix(-0.6, -2.4, back);
 		arm_angle = mix(arm_angle, -1.3, throw_);
 		body = mix(-0.1, 0.25, throw_);
 		turn = mix(0.0, 0.35, back) * (1.0 - throw_);
+	} else if (motion < 8.5) {
+		// Aim (8): the bow held out in the left hand, the string drawn back slowly, loosed as the stroke wraps.
+		float draw = smoothstep(0.05, 0.85, phase);
+		arm_angle = left ? -1.55 : mix(-1.2, -1.5, draw);
+		body = -0.04;
 	} else {
-		// Reap (6): leaning in, arms forward, the body sweeping from side to side.
-		arm_angle = -1.0;
-		body = 0.3;
-		turn = sin(phase * 6.2831 + 1.5708) * 0.55;
+		// Handwork (9): standing at the bench, hands busy in front, by turns.
+		float wave = sin(phase * 6.2831);
+		arm_angle = -1.0 + (left ? wave : -wave) * 0.14;
+		body = 0.12;
 	}
 	float w = upper_weight(v.y, limb);
 	if (arm) {

@@ -190,8 +190,9 @@ public partial class WorldSounds : Node3D
             }
 
             WorkMotion motion = WorkMotions.Of(_simulation, slot);
-            if (motion == WorkMotion.None)
+            if (motion is WorkMotion.None or WorkMotion.Aim or WorkMotion.Handwork)
             {
+                // Quiet work: stalking a deer, sewing, brewing.
                 _lastStroke[slot] = 0f; // back at work, the first stroke waits for the swing
                 continue;
             }
@@ -251,6 +252,8 @@ public static class WorkRhythm
         WorkMotion.Anvil => 0.8f,
         WorkMotion.Reap => 1.2f,
         WorkMotion.Cast => 2.4f,
+        WorkMotion.Aim => 3.2f,
+        WorkMotion.Handwork => 1.4f,
         _ => 1.6f,
     };
 

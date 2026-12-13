@@ -6,8 +6,8 @@ using Godot;
 namespace Emberfold.Game;
 
 /// <summary>
-/// Draws every villager with one MultiMesh (and what they carry with three
-/// more), updated each frame from the simulation. Positions are interpolated
+/// Draws every villager with one MultiMesh per body (and what they carry, and
+/// the tools they work with, with more), updated each frame from the simulation. Positions are interpolated
 /// between the last two ticks with <see cref="SimRunner.Alpha"/>, so motion is
 /// smooth at any frame rate and game speed. No allocation per frame.
 /// </summary>
@@ -47,7 +47,16 @@ public partial class VillagerView : Node3D
     private readonly MultiMeshInstance3D[] _carried = new MultiMeshInstance3D[5];
     private readonly float[][] _carryBuffers = new float[5][];
     private readonly int[] _carryCounts = new int[5];
+    // Tools in the hands or beside the worker (task 25.2), one MultiMesh each, indexed by HeldTool.
+    private readonly MultiMeshInstance3D[] _tools = new MultiMeshInstance3D[Art.ToolModels.Count];
+    private readonly float[][] _toolBuffers = new float[Art.ToolModels.Count][];
+    private readonly int[] _toolCounts = new int[Art.ToolModels.Count];
+    // Chips, grit and sparks off the blows: one instance per worker, shown only just after a blow.
+    private MultiMeshInstance3D _chips = null!;
+    private float[] _chipBuffer = [];
+    private int _chipCount;
     private float[] _yaw = [];
+    private int _showcaseNext;
     private Vector3[] _positions = [];
     private int _logIndex;
     private int _stoneIndex;
@@ -91,6 +100,16 @@ public partial class VillagerView : Node3D
             node.MaterialOverride = Art.ArtMaterials.Model;
         }
 
+        // The tools use the people's shader and instance data, so the work pose moves them with the arm.
+        for (int tool = 1; tool < Art.ToolModels.Count; tool++)
+        {
+            _tools[tool] = CreateMultiMesh($"Tool{(HeldTool)tool}", Art.ToolModels.Build((HeldTool)tool), useCustomData: true, bounds, shadow: false);
+            _tools[tool].MaterialOverride = Material;
+        }
+
+        _chips = CreateMultiMesh("Chips", Art.ToolModels.Chips(), useCustomData: true, bounds, shadow: false);
+        _chips.MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/chips.gdshader") };
+
         EnsureCapacity(simulation.Villagers.Store.Slots.Capacity);
     }
 
@@ -99,11 +118,14 @@ public partial class VillagerView : Node3D
     /// Animation state for the shader (INSTANCE_CUSTOM.a): a walk phase, -1 to
     /// stand, or the work motion and stroke phase, on the same clock as the work sounds.
     /// </summary>
-    private float Pose(int slot, bool moving, float now)
+    private float Pose(int slot, bool moving, float now, out HeldTool tool)
     {
+        tool = HeldTool.None;
         if (ShowcaseWork && !moving)
         {
-            return Working((WorkMotion)((slot % 6) + 1), slot, now);
+            var shown = (WorkMotion)((_showcaseNext++ % (WorkMotions.MotionCount - 1)) + 1);
+            tool = WorkMotions.ShowcaseTool(shown);
+            return ShowcasePhase >= 0f ? -2f - (int)shown - (ShowcasePhase * 0.999f) : Working(shown, slot, now);
         }
 
         if (_runner.Paused)
@@ -113,16 +135,51 @@ public partial class VillagerView : Node3D
 
         if (moving)
         {
+            // A hunter going after a deer carries the bow.
+            if (_simulation.Villagers.ActivityOf(slot) == Sim.Villagers.Activity.Hunting)
+            {
+                tool = HeldTool.Bow;
+            }
+
             return (slot % 7) / 7f;
         }
 
-        WorkMotion motion = WorkMotions.Of(_simulation, slot);
+        (WorkMotion motion, tool) = WorkMotions.Read(_simulation, slot);
         if (motion == WorkMotion.None)
         {
+            tool = HeldTool.None;
             return -1f;
         }
 
+        if (WorkMotions.NeedsIron(tool) && _simulation.Villagers.Store.ToolWear[slot] == 0)
+        {
+            tool = HeldTool.None; // works bare-handed
+        }
+
         return Working(motion, slot, now);
+    }
+
+    /// <summary>Which way a hunter stalking a deer must face to look at it; NaN when there is none.</summary>
+    private float FacingDeer(int slot, float x, float z)
+    {
+        VillagerStore store = _simulation.Villagers.Store;
+        if (store.FrontKind(slot) != ActionType.Hunt)
+        {
+            return float.NaN;
+        }
+
+        int front = (slot * VillagerStore.MaxActions) + store.ActionHead[slot];
+        int deer = store.ActionTarget[front];
+        Sim.Animals.DeerSystem herd = _simulation.Deer;
+        if (deer < 0 || !herd.Slots.IsAlive(deer))
+        {
+            return float.NaN;
+        }
+
+        int cell = herd.Cell[deer];
+        float dx = (cell % _simulation.Grid.Width) + 0.5f - x;
+        float dz = (cell / _simulation.Grid.Width) + 0.5f - z;
+        return (dx * dx) + (dz * dz) < 1e-4f ? float.NaN : Mathf.Atan2(dx, dz);
     }
 
     private static float Working(WorkMotion motion, int slot, float now)
@@ -134,6 +191,9 @@ public partial class VillagerView : Node3D
 
     /// <summary>Photographs only (bench "arte-trabalho"): every standing villager shows a work pose, one kind each.</summary>
     public static bool ShowcaseWork { get; set; }
+
+    /// <summary>Photographs only (bench "arte-golpe"): every showcase pose stopped at this point of its stroke; -1 to let them move.</summary>
+    public static float ShowcasePhase { get; set; } = -1f;
 
     public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
 
@@ -188,6 +248,9 @@ public partial class VillagerView : Node3D
         float now = (float)(Time.GetTicksMsec() / 1000.0);
         Array.Clear(_carryCounts);
         Array.Clear(_bodyCounts);
+        Array.Clear(_toolCounts);
+        _chipCount = 0;
+        _showcaseNext = 0;
 
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
@@ -234,6 +297,16 @@ public partial class VillagerView : Node3D
                 Sim.Villagers.LifeStage.Elder => ElderSize,
                 _ => 1f,
             };
+            float pose = Pose(slot, moving, now, out HeldTool tool);
+            if (tool == HeldTool.Bow && !moving)
+            {
+                float facing = FacingDeer(slot, wx, wz);
+                if (!float.IsNaN(facing))
+                {
+                    _yaw[slot] = facing;
+                }
+            }
+
             float cos = Mathf.Cos(_yaw[slot]) * size;
             float sin = Mathf.Sin(_yaw[slot]) * size;
             // The look is fixed per person; children never wear the hat and beard.
@@ -250,7 +323,33 @@ public partial class VillagerView : Node3D
             bodyBuffer[o + 12] = clothes.R;
             bodyBuffer[o + 13] = clothes.G;
             bodyBuffer[o + 14] = clothes.B;
-            bodyBuffer[o + 15] = Pose(slot, moving, now);
+            bodyBuffer[o + 15] = pose;
+
+            if (tool != HeldTool.None)
+            {
+                // The women's hands sit a little nearer the middle: move the tool sideways with them.
+                int hand = Art.ToolModels.HandOf(tool);
+                float shift = store.Sex[slot] == Sim.Villagers.Sex.Female ? -hand * Art.ToolModels.WomenHandShift : 0f;
+                Vector3 held = position + new Vector3(cos * shift, 0f, -sin * shift);
+                float[] toolBuffer = _toolBuffers[(int)tool];
+                int t = _toolCounts[(int)tool]++ * VillagerFloats;
+                WriteTransform(toolBuffer, t, cos, sin, held, size);
+                toolBuffer[t + 12] = clothes.R;
+                toolBuffer[t + 13] = clothes.G;
+                toolBuffer[t + 14] = clothes.B;
+                toolBuffer[t + 15] = pose;
+
+                Color chips = WorkMotions.ChipsOf((WorkMotion)(int)(-pose - 2f), tool);
+                if (pose <= -2f && chips.A > 0f)
+                {
+                    int c = _chipCount++ * VillagerFloats;
+                    WriteTransform(_chipBuffer, c, cos, sin, held, size);
+                    _chipBuffer[c + 12] = chips.R;
+                    _chipBuffer[c + 13] = chips.G;
+                    _chipBuffer[c + 14] = chips.B;
+                    _chipBuffer[c + 15] = pose;
+                }
+            }
 
             if (store.CarryAmount[slot] > 0)
             {
@@ -277,6 +376,13 @@ public partial class VillagerView : Node3D
         {
             Upload(_carried[kind], _carryBuffers[kind], _carryCounts[kind], CarryFloats);
         }
+
+        for (int tool = 1; tool < _tools.Length; tool++)
+        {
+            Upload(_tools[tool], _toolBuffers[tool], _toolCounts[tool], VillagerFloats);
+        }
+
+        Upload(_chips, _chipBuffer, _chipCount, VillagerFloats);
     }
 
     /// <summary>A yaw rotation (cos and sin already scaled) and a uniform size.</summary>
@@ -328,9 +434,18 @@ public partial class VillagerView : Node3D
             _carryBuffers[kind] = new float[capacity * CarryFloats];
             _carried[kind].Multimesh.InstanceCount = capacity;
         }
+
+        for (int tool = 1; tool < _tools.Length; tool++)
+        {
+            _toolBuffers[tool] = new float[capacity * VillagerFloats];
+            _tools[tool].Multimesh.InstanceCount = capacity;
+        }
+
+        _chipBuffer = new float[capacity * VillagerFloats];
+        _chips.Multimesh.InstanceCount = capacity;
     }
 
-    private MultiMeshInstance3D CreateMultiMesh(string name, Mesh mesh, bool useCustomData, Aabb bounds)
+    private MultiMeshInstance3D CreateMultiMesh(string name, Mesh mesh, bool useCustomData, Aabb bounds, bool shadow = true)
     {
         var node = new MultiMeshInstance3D
         {
@@ -342,7 +457,7 @@ public partial class VillagerView : Node3D
                 Mesh = mesh,
                 CustomAabb = bounds,
             },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.On,
+            CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(node);
         return node;

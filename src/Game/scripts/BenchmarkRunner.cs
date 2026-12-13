@@ -124,10 +124,15 @@ public partial class BenchmarkRunner : Node
         {
             // --art: a quick set of close photographs without the interface, to
             // judge models and materials (a village of every building, people, forest).
+            // The status icons stay out of these: the art village has nobody at work.
             session.SetHudVisible(false);
+            GameSettings.Current.Icons = IconSize.Hidden;
             (int artX, int artZ) = Sim.DevScenarios.AddArtVillage(session.Simulation);
             _steps.Add(Step.Photo("arte-pessoas", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-trabalho", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-golpe", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None));
+            _steps.Add(Step.Photo("arte-golpe-lado", artX, artZ - 1, CameraRig.MinDistance, toMonth: 0, OverlayMode.None,
+                () => session.Camera.JumpTo(artX, artZ - 1, CameraRig.MinDistance, 110f)));
             _steps.Add(Step.Photo("arte-culturas", artX + 8, artZ + 13, 17f, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-pasto", artX - 16, artZ - 12, 15f, toMonth: 0, OverlayMode.None));
             _steps.Add(Step.Photo("arte-obra", artX + 14, artZ - 2, 17f, toMonth: 0, OverlayMode.None));
@@ -325,7 +330,8 @@ public partial class BenchmarkRunner : Node
 
             _session.Seasons.Snap();
             _session.SetOverlay(step.Overlay);
-            VillagerView.ShowcaseWork = step.Name == "arte-trabalho";
+            VillagerView.ShowcaseWork = step.Name is "arte-trabalho" or "arte-golpe" or "arte-golpe-lado";
+            VillagerView.ShowcasePhase = step.Name.StartsWith("arte-golpe", StringComparison.Ordinal) ? 0.995f : -1f;
         }
         else
         {
