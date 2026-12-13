@@ -156,7 +156,7 @@ Emberfold/
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
 - Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
 - **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`).
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`; em Linux, `~/.local/share/Emberfold/saves`).
 - **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
 - **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
 - Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
@@ -911,6 +911,15 @@ Também: o Escape fecha a janela de comércio.
 - **Letras:** Segoe UI e Georgia onde as do macOS não existem.
 - **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
 
+### D66 — Linux (Fase 24)
+
+- **Pedido:** issue #2 do repositório. Jogar em Linux x86_64 sem mudar nada no macOS nem no Windows. Como compilar e jogar: doc 11.
+- **Exportação** (`tools/export-linux.sh`, preset "Linux", só x86_64): executável, `.pck` e a pasta do .NET, num `.tar.gz` para o executável manter a permissão de execução. Corre no Mac ou no Linux e pede os modelos de exportação de Linux do Godot 4.7.2 .NET.
+- **Scripts:** os de `tools/` passam a correr em Linux; o caminho do Godot vem de `GODOT` ou de um comando `godot-mono`/`godot` no PATH. No macOS nada muda.
+- **Letras:** Noto Sans e Noto Serif (as da maior parte das distribuições), depois DejaVu Sans e DejaVu Serif, depois as genéricas do sistema. Ficam no fim das listas, por isso o macOS e o Windows não mudam.
+- **Gravações:** `~/.local/share/Emberfold/saves`, a pasta que o Godot dá a `user://` com `custom_user_dir_name` (segue `XDG_DATA_HOME`). Sem alterações no código.
+- **Renderizador e som:** sem alterações. Os valores por omissão do Godot em Linux são Vulkan e PulseAudio (servido também pelo PipeWire), com ALSA como recurso.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1082,4 +1091,5 @@ Uma tarefa só está concluída quando:
 | 2026-12-07 | Tarefa 19.2: refeição a caminho do lume e recolha de comida presa (D48). |
 | 2026-12-08 | Fase 23: o jogo passa a exportar também para Windows (D65). Substitui o "só para Mac" de D41 e D54. |
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
+| 2026-12-13 | Fase 24: o jogo passa a exportar também para Linux (D66). |
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |

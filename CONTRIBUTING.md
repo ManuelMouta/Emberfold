@@ -17,7 +17,7 @@ Follow [Play it](README.md#play-it) in the README. Then run every check:
 tools/test.sh
 ```
 
-It builds with warnings as errors, runs the tests and checks the performance budgets of the simulation. Please run it before opening a pull request. The scripts in `tools/` are written for macOS; on Windows, use the equivalent commands in [docs/10-windows.md](docs/10-windows.md). The performance budgets were measured on an Apple M4, so they may fail on other machines without anything being wrong.
+It builds with warnings as errors, runs the tests and checks the performance budgets of the simulation. Please run it before opening a pull request. The scripts in `tools/` are written for macOS and also run on Linux (set `GODOT` to the Godot binary, see [docs/11-linux.md](docs/11-linux.md)); on Windows, use the equivalent commands in [docs/10-windows.md](docs/10-windows.md). The performance budgets were measured on an Apple M4, so they may fail on other machines without anything being wrong.
 
 Other useful scripts:
 
