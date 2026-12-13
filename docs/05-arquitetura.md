@@ -923,6 +923,30 @@ Também: o Escape fecha a janela de comércio.
 - **Efeito no equilíbrio** (240 aldeias de 8 anos, jogadores perito e médio, três níveis, com e sem celeiro), antes → depois: população final 17 281 → 17 353; colapsos 13 → 14; mortes de fome 673 → 711; mortes de frio 52 → 62. Duas aldeias de Difícil explicam quase toda a diferença (perito, sementes 109 e 106). Nas duas, a regra nova só atuou nas ervas: com o celeiro cheio, o ervanário deixa de ficar preso com elas e passa a fazer outro trabalho, e a partir daí a aldeia segue outro caminho. O colapso da 109 (fome ao mês 86) e o frio da 106 (lenha a zero) vêm depois, pelas crises já conhecidas; não são efeito direto da regra.
 - **Tamanho dos ícones:** "Normal" é cerca de 14% maior do que os ícones de fome e frio anteriores. **Decisão nossa, para o utilizador confirmar.**
 
+### D67 — Uma versão mais moderna e os pequenos gestos (Fase 25)
+
+- **Pedido do utilizador:** mudar os ícones e outros elementos visuais demasiado parecidos com o original, para uma versão mais moderna, e desenhar os pormenores que faltam ao trabalho (usar machado, picareta…).
+- **O que era cópia:** os ícones de estado. Eram círculos de cor com um sinal branco e o mesmo vocabulário do original: ponto de interrogação amarelo, stop, pausa, seta contra uma barra, círculo cortado, floco de neve, garfo e faca, martelo. Edifícios, árvores e terreno são do género (aldeia medieval de madeira e colmo) e não cópias: ficaram como estavam.
+- **Ícones (25.1, `StatusIconAtlas`).** Marcadores escuros, com um ponteiro para o que assinalam e um anel com a cor da urgência: vermelho para o que faz mal às pessoas, âmbar para o que o jogador deve ver, ardósia para o que o jogador escolheu. Os sinais são de traço:
+  - tigela a fumegar (fome), termómetro baixo (frio), micróbio (doença; a cruz vermelha é um emblema protegido);
+  - figura com um "+" (falta quem trabalhe), chave inglesa (sem ferramenta);
+  - símbolo de ligar (desligado), pausa, manómetro no máximo (limite);
+  - caixa tracejada (faltam materiais), caixote cheio até cima (sem lugar), picareta sobre o chão (jazigo esgotado).
+  - A pausa fica com as duas barras, por ser o sinal universal.
+  - São desenhados em SVG escrito no código (`Image.LoadSvgFromString`), a 128 px por ícone e com mipmaps: lisos a qualquer distância. Continua a não haver ficheiros de imagem (D20). O passeio de interface grava `out/tour-icones.png` (em relva e em neve, grandes e no tamanho de longe). O teste de textos no código passa a ignorar marcação SVG.
+- **Ferramentas nas mãos (25.2, `Art/ToolModels`, `WorkMotions.Read`).**
+  - Machado (lenhador, florestador, cortador de lenha), picareta (pedreira, mina, pedra e ferro), martelo (obras, ferreiro), gadanha (colheita), cana (pesca), arco (caça), cutelo (abate).
+  - No chão, ao lado de quem trabalha: cesto (recolha, ervas, fruta), saco de semente (sementeira), balde de leite (pastor).
+  - As ferramentas de ferro só aparecem a quem tem ferramenta; quem não tem trabalha de mãos vazias, como diz o ícone.
+  - O caçador vira-se para o veado e leva o arco quando vai atrás dele.
+  - Gestos novos: apontar o arco e trabalho de mãos (alfaiate, cervejeiro, que antes faziam o gesto do machado). Ervas, fruta e plantação de pomar passam a ter o gesto de apanhar (antes ficavam de pé, parados).
+  - No golpe saltam lascas de madeira (machado), pó de pedra (picareta) e faíscas (bigorna): `chips.gdshader`, um só desenho por trabalhador, escondido fora do golpe.
+  - **Técnica:** uma MultiMesh por ferramenta, com o shader e os dados de instância da pessoa, para o braço levar a ferramenta. Cada ferramenta é modelada na pose do golpe e levada para a pose de repouso desfazendo as rotações do ombro e da anca. Os braços passam a dobrar-se inteiros com o tronco (antes as mãos ficavam para trás). As ferramentas não fazem sombra.
+  - Fotografias para rever: `arte-golpe` e `arte-golpe-lado` (todos parados no fim do golpe, de frente e de lado).
+- **Marcação de recolha (25.3).** As árvores e pedras marcadas deixavam de se ver como árvores: ficavam pintadas de laranja liso. Agora guardam as cores sob um tom frio leve, e o contorno brilha e respira, como um plano desenhado por cima. É frio para se ver no meio das folhas de outono. O anel de seleção e o resto da interface já seguiam a D41 e não mudaram.
+- **Limites conhecidos:** a gadanha vista de frente parece só o cabo no fim do varrimento (a lâmina fica de topo); os gestos continuam a rodar o braço inteiro, sem cotovelo.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS iguais (83, 87, 80, 68 e 68); mais 11 chamadas de desenho (uma por ferramenta e uma das lascas, por exemplo 353 → 364 perto) e cerca de mil triângulos; memória alocada igual.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1098,3 +1122,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |
 | 2026-12-13 | Fase 24 (D66): quem não tem onde pôr a carga deixa de ficar preso, motivo de paragem, ícones de estado e opção de tamanho, avisos; orçamento novo para a varredura dos ícones. Sem mudança da gravação. |
+| 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |

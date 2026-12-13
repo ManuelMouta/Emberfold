@@ -519,9 +519,9 @@ Objetivo: tirar o que se parece demasiado com o original e acrescentar os pormen
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 25.1 | **J** Ícones de estado com forma, cores e desenhos próprios, sem a linguagem do original (círculo de cor, ponto de interrogação, stop, garfo e faca, floco, martelo); desenho liso e nítido a qualquer distância | Imagem dos ícones antes e depois; capturas do passeio |
-| 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido |
-| 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha, anel de seleção) | Capturas antes e depois |
+| 25.1 | **J** Ícones de estado com forma, cores e desenhos próprios, sem a linguagem do original (círculo de cor, ponto de interrogação, stop, garfo e faca, floco, martelo); desenho liso e nítido a qualquer distância | Imagem dos ícones antes e depois; capturas do passeio · **feito** (D67) |
+| 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido · **feito** |
+| 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha) | Capturas antes e depois · **feito** |
 
 ---
 
