@@ -940,11 +940,13 @@ Também: o Escape fecha a janela de comércio.
   - As ferramentas de ferro só aparecem a quem tem ferramenta; quem não tem trabalha de mãos vazias, como diz o ícone.
   - O caçador vira-se para o veado e leva o arco quando vai atrás dele.
   - Gestos novos: apontar o arco e trabalho de mãos (alfaiate, cervejeiro, que antes faziam o gesto do machado). Ervas, fruta e plantação de pomar passam a ter o gesto de apanhar (antes ficavam de pé, parados).
+  - Correção: o recolector a apanhar bagas e o florestador a cortar ou a plantar faziam o gesto do martelo, porque o tempo deles corre numa ação genérica de trabalho; agora apanham, cortam e plantam.
+  - Com o jogo em pausa, quem trabalha fica parado a meio do gesto, com a ferramenta na mão (antes ficavam todos de pé). O relógio dos gestos (`WorkRhythm.Now`) para na pausa e é o mesmo dos sons.
   - No golpe saltam lascas de madeira (machado), pó de pedra (picareta) e faíscas (bigorna): `chips.gdshader`, um só desenho por trabalhador, escondido fora do golpe.
   - **Técnica:** uma MultiMesh por ferramenta, com o shader e os dados de instância da pessoa, para o braço levar a ferramenta. Cada ferramenta é modelada na pose do golpe e levada para a pose de repouso desfazendo as rotações do ombro e da anca. Os braços passam a dobrar-se inteiros com o tronco (antes as mãos ficavam para trás). As ferramentas não fazem sombra.
   - Fotografias para rever: `arte-golpe` e `arte-golpe-lado` (todos parados no fim do golpe, de frente e de lado).
-- **Marcação de recolha (25.3).** As árvores e pedras marcadas deixavam de se ver como árvores: ficavam pintadas de laranja liso. Agora guardam as cores sob um tom frio leve, e o contorno brilha e respira, como um plano desenhado por cima. É frio para se ver no meio das folhas de outono. O anel de seleção e o resto da interface já seguiam a D41 e não mudaram.
-- **Limites conhecidos:** a gadanha vista de frente parece só o cabo no fim do varrimento (a lâmina fica de topo); os gestos continuam a rodar o braço inteiro, sem cotovelo.
+- **Marcação de recolha (25.3).** As árvores e pedras marcadas deixavam de se ver como árvores: ficavam pintadas de laranja liso. Agora guardam as cores sob um tom violeta leve, e o contorno brilha e respira, como um plano desenhado por cima. O violeta não aparece em nenhuma estação: nem o verde das folhas, nem o laranja do outono, nem o cinzento-azulado da neve e das agulhas no inverno (um primeiro tom azul-frio confundia-se com as coníferas nevadas). O anel de seleção e o resto da interface já seguiam a D41 e não mudaram.
+- **Limites conhecidos:** a gadanha vista de frente parece só o cabo no fim do varrimento (a lâmina fica de topo); os gestos continuam a rodar o braço inteiro, sem cotovelo; as lascas são pequenas e só se notam de perto.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS iguais (83, 87, 80, 68 e 68); mais 11 chamadas de desenho (uma por ferramenta e uma das lascas, por exemplo 353 → 364 perto) e cerca de mil triângulos; memória alocada igual.
 
 ## 4. Orçamentos de desempenho
