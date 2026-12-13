@@ -28,7 +28,7 @@ public partial class GameSession : Node3D
     private TerrainPicker _picker = null!;
     private CameraRig _camera = null!;
     private DirectionalLight3D _sun = null!;
-    private const float BaseExposure = 1.05f;
+    private const float BaseExposure = 1.9f;
 
     private WorldEnvironment _environment = null!;
     private int _featureDetail;
@@ -758,14 +758,20 @@ public partial class GameSession : Node3D
         Environment = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Color,
-            BackgroundColor = new Color(0.55f, 0.68f, 0.78f),
+            BackgroundColor = new Color(0.62f, 0.77f, 0.90f),
 
-            // Cool sky light against a warm sun, as on a clear afternoon.
+            // A clear morning: a bright, nearly white sun and a blue sky that
+            // fills the shadows, so they read blue rather than brown.
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
-            AmbientLightColor = new Color(0.62f, 0.72f, 0.88f),
-            AmbientLightEnergy = 0.5f,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            AmbientLightColor = new Color(0.56f, 0.70f, 1.0f),
+            AmbientLightEnergy = 0.62f,
+
+            // AgX keeps hues as they brighten (no yellowing of the light
+            // colours); it takes no 2x pre-scale, unlike Filmic.
+            TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapExposure = BaseExposure,
+            TonemapAgxWhite = 8f,
+            TonemapAgxContrast = 1.18f,
 
             // Contact shadows where walls meet the ground, under eaves and between trees.
             SsaoEnabled = true,
@@ -777,12 +783,12 @@ public partial class GameSession : Node3D
 
             // A little haze with distance.
             FogEnabled = true,
-            FogLightColor = new Color(0.70f, 0.78f, 0.85f),
+            FogLightColor = new Color(0.72f, 0.82f, 0.95f),
             FogDensity = 0.0009f,
             FogSkyAffect = 0f,
             AdjustmentEnabled = true,
-            AdjustmentContrast = 1.08f,
-            AdjustmentSaturation = 0.96f,
+            AdjustmentContrast = 1.0f,
+            AdjustmentSaturation = 1.12f,
         },
     };
 
@@ -793,8 +799,8 @@ public partial class GameSession : Node3D
     {
         Name = "Sun",
         RotationDegrees = new Vector3(-46f, -38f, 0f),
-        LightColor = new Color(1.0f, 0.93f, 0.80f),
-        LightEnergy = 1.55f,
+        LightColor = new Color(1.0f, 0.97f, 0.90f),
+        LightEnergy = 1.6f,
         LightAngularDistance = SunWidth,
         ShadowEnabled = true,
         ShadowBlur = 1.2f,

@@ -523,6 +523,18 @@ Objetivo: tirar o que se parece demasiado com o original e acrescentar os pormen
 | 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido · **feito** |
 | 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha) | Capturas antes e depois · **feito** |
 
+### Fase 26 — Identidade visual própria (pedido do utilizador)
+
+Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha do original. Base: doc 12.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois |
+| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois |
+| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto |
+| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe |
+| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
