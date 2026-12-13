@@ -99,17 +99,41 @@ public sealed class SaveStore
                 return old;
             }
 
-            if (!Exists(name))
+            string? taken = ExistingName(name);
+            if (taken is null)
             {
                 free ??= name;
             }
-            else if (Holds(name, game))
+            else if (Holds(taken, game))
             {
-                return name;
+                return taken;
             }
         }
 
         return free;
+    }
+
+    /// <summary>
+    /// The save already using this name in any casing, or null. Linux would keep
+    /// "Vila" and "vila" apart, but the two could not be copied to Windows or a Mac.
+    /// </summary>
+    private string? ExistingName(string name)
+    {
+        if (!System.IO.Directory.Exists(Directory))
+        {
+            return null;
+        }
+
+        foreach (string path in System.IO.Directory.EnumerateFiles(Directory, "*" + Extension))
+        {
+            string existing = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (string.Equals(existing, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return existing;
+            }
+        }
+
+        return null;
     }
 
     private bool Holds(string name, NewGameParams game)
