@@ -1,6 +1,6 @@
 # 11 — Linux
 
-> Estado: preparado a 13 de dezembro de 2026 (Fase 24, decisão D66 do doc 05). Exportado e arrancado sem ecrã num Ubuntu 24.04 x86_64.
+> Estado: preparado a 13 de dezembro de 2026 (Fase 24, decisão D66 do doc 05). Exportado num Ubuntu 24.04 x86_64 e num Bluefin 45 (Fedora Silverblue), e jogado neste último (ver abaixo).
 
 ## Jogar
 
@@ -58,10 +58,18 @@ Os orçamentos foram medidos num Apple M4; noutra máquina podem falhar sem have
 - **Som:** o Godot usa o PulseAudio (que o PipeWire também serve) e recorre ao ALSA. Sem alterações no código.
 - **Renderizador:** Vulkan, como em Windows; o Godot recorre a OpenGL se falhar, e aí os shaders podem ficar diferentes.
 
+## Confirmado numa máquina Linux
+
+A 13 de dezembro de 2026, num Framework 13 com Bluefin 45 (Fedora Silverblue), AMD Radeon 780M e GNOME em Wayland:
+
+- Vulkan 1.4 (RADV), Forward+. A janela corre por XWayland, como é o normal do Godot 4.7.
+- Som pelo PulseAudio do PipeWire.
+- Noto Sans no texto, serifada nos títulos, símbolos certos e nenhum texto cortado.
+- Listas e caixas das opções com o rato, ecrã inteiro ligado e desligado.
+- Gravar, sair, voltar a abrir e carregar.
+
 ## O que ainda falta confirmar
 
-- O jogo arranca e desenha como no Mac numa máquina com placa gráfica.
-- Som.
-- Letras: ver se nada fica cortado.
-- Wayland e X11, ecrã inteiro e escalas do ecrã.
-- Gravar, sair, voltar a carregar e abrir uma gravação vinda do Mac.
+- Placas NVIDIA e Intel, X11 puro e escalas do ecrã acima de 100%.
+- Abrir uma gravação vinda do Mac.
+- `tools/ui-tour.sh` num ambiente de trabalho a sério: em duas corridas falharam verificações do rato diferentes de cada vez (provavelmente o rato verdadeiro ou o foco da janela a interferir); a partida jogada à mão não teve problemas.

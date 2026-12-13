@@ -507,11 +507,11 @@ Objetivo: jogar em Linux x86_64 sem mudar nada no macOS nem no Windows.
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 24.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; arranque sem ecrã em Ubuntu 24.04 · **feito** |
+| 24.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; exportado em Ubuntu 24.04 e Bluefin 45, jogado neste último · **feito** |
 | 24.2 | **J** Tipos de letra do texto e dos títulos em Linux (Noto, DejaVu) | No Mac e em Windows nada muda · **feito** |
 | 24.3 | Documentação: como compilar e jogar em Linux (README, doc 11, D66) | Revisão · **feito** |
 
-Por confirmar numa máquina Linux com placa gráfica: a lista no fim do doc 11.
+Por confirmar noutras máquinas Linux: a lista no fim do doc 11.
 
 ---
 
