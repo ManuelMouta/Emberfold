@@ -23,7 +23,8 @@ public sealed partial class VillagerSystem
     private bool PlanFell(int slot, int cell, int lodge)
     {
         int tree = ClosestInCircle(slot, cell, lodge, ActionType.Fell, plant: false);
-        if (tree < 0 || Enough(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex))
+        if (tree < 0 || Enough(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex)
+            || !HasDestination(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex, _now))
         {
             return false;
         }

@@ -185,6 +185,7 @@ public class PopulationTests(ITestOutputHelper output)
         static int StoneLoad(int age)
         {
             Simulation simulation = Scenario.Flat(pantry: false, climate: "mild");
+            Scenario.Stockpile(simulation, 30, 10); // nobody picks up what nothing would take (task 24.1)
             simulation.Grid.SetFeature(20, 20, World.FeatureKind.Stone, 6);
             int villager = simulation.Villagers.SpawnPerson(0, simulation.Grid.Index(18, 20), 0, -1, Sex.Male, age).Slot;
             simulation.Villagers.Store.ToolWear[villager] = 10_000;

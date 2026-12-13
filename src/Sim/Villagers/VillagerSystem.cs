@@ -418,8 +418,8 @@ public sealed partial class VillagerSystem
                 return;
             }
 
-            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
-            return;
+            // Task 24.1: nothing will take it. Set it down and carry on with the day.
+            SetDownLoad(slot);
         }
 
         // Healthy adults near a fire fight it (task 13.1): sickness, cold and hunger come first.
@@ -773,6 +773,14 @@ public sealed partial class VillagerSystem
             {
                 // The tree died of old age (or similar) since it was marked.
                 _tasks.Remove(task);
+                continue;
+            }
+
+            // Task 24.1: no gathering what nothing would take. Clearing a site goes on
+            // regardless, or the first stockpile's own ground could never be cleared.
+            if (_tasks.PriorityOf(task) < ConstructionSystem.ClearingPriority
+                && !HasDestination(_data.Feature((FeatureKind)_grid.Feature[taskCell])!.ResourceIndex, tick))
+            {
                 continue;
             }
 

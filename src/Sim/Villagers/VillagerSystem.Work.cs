@@ -522,7 +522,8 @@ public sealed partial class VillagerSystem
     private bool PlanForage(int slot, int cell, int workplace)
     {
         FeatureDef? bush = _data.Feature(FeatureKind.BerryBush);
-        if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent || Enough(bush.ResourceIndex))
+        if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent || Enough(bush.ResourceIndex)
+            || !HasDestination(bush.ResourceIndex, _now))
         {
             return false;
         }
