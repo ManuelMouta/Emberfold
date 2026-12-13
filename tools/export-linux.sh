@@ -13,7 +13,8 @@ OUT="$ROOT/build/linux"
 TAR="$ROOT/build/Emberfold-linux-x86_64.tar.gz"
 
 dotnet build "$GAME/Emberfold.csproj" --nologo -v quiet
-"$GODOT" --headless --path "$GAME" --import >/dev/null 2>&1
+"$GODOT" --headless --path "$GAME" --import >/dev/null 2>&1 \
+  || { echo "Godot failed to import the project. Run it again to see why: $GODOT --headless --path $GAME --import" >&2; exit 1; }
 rm -rf "$OUT" "$TAR"
 mkdir -p "$OUT/Emberfold"
 "$GODOT" --headless --path "$GAME" --export-release "Linux" "$OUT/Emberfold/Emberfold.x86_64"
