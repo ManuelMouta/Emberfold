@@ -21,7 +21,7 @@ public static class BuildingModels
     private static readonly Dictionary<(string Id, int Width, int Height, int Variant), ArrayMesh?> Cache = [];
     private static readonly Dictionary<(string Id, int Variant), Vector3[]> Chimneys = [];
     private static readonly Dictionary<(string Id, int Variant), Opening[]> Openings = [];
-    private static readonly Dictionary<(string Id, int Variant), Ridge> Ridges = [];
+    private static readonly Dictionary<(string Id, int Variant), Ridge[]> Ridges = [];
 
     /// <summary>Collects the roofs of the model being built (null otherwise).</summary>
     private static List<Ridge>? _ridges;
@@ -96,19 +96,11 @@ public static class BuildingModels
             Chimneys[(id, variant)] = [.. smoke];
             Openings[(id, variant)] = [.. openings];
 
-            // The main roof is the biggest one (a hall's, not a porch's or a tower's).
-            Ridge main = default;
-            foreach (Ridge ridge in ridges)
+            // The main roof first: the biggest one (a hall's, not a porch's or a tower's).
+            if (ridges.Count > 0)
             {
-                if (ridge.Area > main.Area)
-                {
-                    main = ridge;
-                }
-            }
-
-            if (main.Area > 0f)
-            {
-                Ridges[(id, variant)] = main;
+                ridges.Sort((a, c) => c.Area.CompareTo(a.Area));
+                Ridges[(id, variant)] = [.. ridges];
             }
         }
 
@@ -320,9 +312,17 @@ public static class BuildingModels
         public float Area => From.DistanceTo(To) * HalfWidth;
     }
 
-    /// <summary>The ridge of a building's main roof (false for those without a roof: stockpiles, the market...).</summary>
-    public static bool RidgeOf(string id, int variant, out Ridge ridge) =>
-        Ridges.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out ridge);
+    /// <summary>The ridge of a building's main roof (false for those without a roof: stockpiles, fences...).</summary>
+    public static bool RidgeOf(string id, int variant, out Ridge ridge)
+    {
+        Ridge[] ridges = RidgesOf(id, variant);
+        ridge = ridges.Length > 0 ? ridges[0] : default;
+        return ridges.Length > 0;
+    }
+
+    /// <summary>Every roof of a building, the biggest first (the market's are its stalls' awnings).</summary>
+    public static Ridge[] RidgesOf(string id, int variant) =>
+        Ridges.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Ridge[]? ridges) ? ridges : [];
 
     /// <summary>Windows and doors of a building (fire shows through them), in the model's space.</summary>
     public static Opening[] OpeningsOf(string id, int variant) =>
@@ -581,6 +581,8 @@ public static class BuildingModels
             Post(b, x, 0.45f, 0f, 1.45f, 0.06f);
         }
 
+        // The awning slopes one way only: what burns is the band along its middle.
+        _ridges?.Add(new Ridge(b.Transform * new Vector3(-0.9f, 1.64f, 0.075f), b.Transform * new Vector3(0.9f, 1.64f, 0.075f), 0.25f, (b.Transform * new Vector3(0f, 1.56f, 0f)).Y));
         for (int s = 0; s < 4; s++)
         {
             float x0 = -0.9f + (s * 0.45f);

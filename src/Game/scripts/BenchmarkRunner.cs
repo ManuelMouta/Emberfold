@@ -238,10 +238,10 @@ public partial class BenchmarkRunner : Node
                 sim.Run(150);
             }, settleFrames: FireSettleFrames));
 
-            // How other kinds burn (task 27.2): one with a tower, waterside ones, a thatched shelter, a barn.
+            // How other kinds burn (task 27.2): one with a tower, waterside ones, a thatched shelter, a barn, the market's stalls.
             foreach ((string photo, string building) in (ReadOnlySpan<(string, string)>)[
                 ("arte-fogo-capela", "chapel"), ("arte-fogo-posto", "trading_post"),
-                ("arte-fogo-cais", "fishing_dock"), ("arte-fogo-cabana", "gatherers_hut"), ("arte-fogo-celeiro", "storage_barn")])
+                ("arte-fogo-cais", "fishing_dock"), ("arte-fogo-cabana", "gatherers_hut"), ("arte-fogo-celeiro", "storage_barn"), ("arte-fogo-mercado", "market")])
             {
                 _steps.Add(Step.Photo(photo, artX, artZ, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, Sim.DevScenarios.StartFireIn(sim, building)), settleFrames: FireStageFrames + 120));
             }
@@ -366,7 +366,7 @@ public partial class BenchmarkRunner : Node
             {
                 "arte-fogo-inicio" => 0.12f,
                 "arte-fogo" or "arte-fogo-verao" or "arte-fogo-lado" or "arte-fogo-arvore" => 0.5f,
-                "arte-fogo-capela" or "arte-fogo-posto" or "arte-fogo-cais" or "arte-fogo-cabana" or "arte-fogo-celeiro" => 0.55f,
+                "arte-fogo-capela" or "arte-fogo-posto" or "arte-fogo-cais" or "arte-fogo-cabana" or "arte-fogo-celeiro" or "arte-fogo-mercado" => 0.55f,
                 "arte-fogo-fim" => 0.88f,
                 _ => -1f,
             };

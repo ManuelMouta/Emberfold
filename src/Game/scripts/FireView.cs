@@ -39,8 +39,11 @@ public partial class FireView : Node3D
     private const int MaxMarks = 48;
     private const int FadeDays = 90;
 
-    /// <summary>A building without a model of its own (it should not happen): flames this high over its footprint.</summary>
-    private const float PlainRoofHeight = 2.4f;
+    /// <summary>A building without a model of its own (it should not happen) burns on the ground: flames this high over its footprint.</summary>
+    private const float GroundFlameHeight = 0.05f;
+
+    /// <summary>The roof made up for a model without one (reused: no allocation per update).</summary>
+    private readonly Art.BuildingModels.Ridge[] _ownRidge = new Art.BuildingModels.Ridge[1];
 
     /// <summary>
     /// For photographs (the bench): every fire is shown burnt this far, 0 to 1;
@@ -267,53 +270,55 @@ public partial class FireView : Node3D
     private void ShowFire(int i, int slot, float burn)
     {
         BuildingStore buildings = _simulation.Buildings;
-        if (!_buildings.ModelOf(slot, out Transform3D place, out Aabb box))
+        string id = buildings.DefOf(slot).Id;
+        Art.BuildingModels.Ridge[] ridges = [];
+        if (_buildings.ModelOf(slot, out Transform3D place, out Aabb box))
         {
+            ridges = Art.BuildingModels.RidgesOf(id, slot);
+        }
+        else
+        {
+            // No model (not expected): the fire burns on the ground of its footprint.
             (int x, int y, int width, int height) = buildings.RectOf(slot);
             float ground = _picker.HeightAt(x + (width * 0.5f), y + (height * 0.5f));
             place = new Transform3D(Basis.Identity, new Vector3(x, ground, y));
-            box = new Aabb(Vector3.Zero, new Vector3(width, PlainRoofHeight, height));
+            box = new Aabb(Vector3.Zero, new Vector3(width, GroundFlameHeight, height));
         }
 
-        // The roof: its ridge when the model has one (a hall's: not a tower, a pier or a porch),
-        // otherwise the top of the model's box along its long side.
-        string id = buildings.DefOf(slot).Id;
-        Vector3 from, to;
-        float halfWidth, eaveY;
-        if (Art.BuildingModels.RidgeOf(id, slot, out Art.BuildingModels.Ridge ridge))
+        // What burns: the main roof, and any other as big as half of it (the market's stalls).
+        // A model with no roof at all burns along the top of its box, on its long side.
+        int roofs = 0;
+        while (roofs < ridges.Length && ridges[roofs].Area >= ridges[0].Area * 0.5f)
         {
-            (from, to, halfWidth, eaveY) = (ridge.From, ridge.To, ridge.HalfWidth, ridge.EaveY);
+            roofs++;
         }
-        else
+
+        if (roofs == 0)
         {
             bool alongX = box.Size.X >= box.Size.Z;
             Vector3 middle = box.GetCenter() with { Y = box.End.Y };
             Vector3 half = alongX ? new Vector3(box.Size.X * 0.5f, 0f, 0f) : new Vector3(0f, 0f, box.Size.Z * 0.5f);
-            (from, to) = (middle - half, middle + half);
-            halfWidth = (alongX ? box.Size.Z : box.Size.X) * 0.5f;
-            eaveY = box.End.Y;
+            _ownRidge[0] = new Art.BuildingModels.Ridge(middle - half, middle + half, (alongX ? box.Size.Z : box.Size.X) * 0.5f, box.End.Y);
+            ridges = _ownRidge;
+            roofs = 1;
         }
 
-        float length = from.DistanceTo(to);
-        float across = halfWidth * 2f;
+        Art.BuildingModels.Ridge main = ridges[0];
         float fallen = Mathf.SmoothStep(0.7f, 1f, burn);
-        float standing = MathF.Min(from.Y, BuildingView.FallenTo(box.End.Y, from.Y, burn));
-        Vector3 lengthWorld = (place.Basis * (to - from)).Normalized();
-        bool worldAlongX = MathF.Abs(lengthWorld.X) >= MathF.Abs(lengthWorld.Z);
+        float standing = MathF.Min(box.End.Y, BuildingView.FallenTo(box.End.Y, main.From.Y, burn));
 
-        // The emitters are turned with the ridge, so their box lies along it.
-        var turn = new Vector3(0f, MathF.Atan2(-lengthWorld.Z, lengthWorld.X), 0f);
-        Vector3 along = (to - from).Normalized();
-        var side = new Vector3(-along.Z, 0f, along.X);
-        float slope = halfWidth > 0.01f ? (from.Y - eaveY) / halfWidth : 0f;
-
-        // Flames on the roof, lit one after another from where the fire started. Each one
-        // stands on the roof's surface: on one slope or the other, as high as the slope is
+        // Flames on the roofs, lit one after another from where the fire started. Each one
+        // stands on a roof's surface: on one slope or the other, as high as the slope is
         // there (or on the broken walls once the roof has fallen in), never above it.
-        int flames = Math.Clamp((int)MathF.Round(length * across / 6f) + 2, 3, RoofFlames);
+        float area = 0f;
+        for (int r = 0; r < roofs; r++)
+        {
+            area += ridges[r].Area * 2f;
+        }
+
+        int flames = Math.Clamp(Math.Max((int)MathF.Round(area / 6f) + 2, roofs), 3, RoofFlames);
         int start = (int)(Hash(slot, 1) * flames);
         float reach = (flames - 1) * Mathf.SmoothStep(0.02f, 0.55f, burn);
-        float segment = length / flames;
         for (int k = 0; k < RoofFlames; k++)
         {
             GpuParticles3D emitter = _roof[(i * RoofFlames) + k];
@@ -324,24 +329,54 @@ public partial class FireView : Node3D
                 continue;
             }
 
+            // Which roof (in turn, when there are several) and where along it.
+            int r = k % roofs;
+            int onRidge = (flames - r + roofs - 1) / roofs;
+            Art.BuildingModels.Ridge ridge = ridges[r];
+            float length = ridge.From.DistanceTo(ridge.To);
+            float segment = length / onRidge;
+            Vector3 along = (ridge.To - ridge.From).Normalized();
+            var side = new Vector3(-along.Z, 0f, along.X);
+            float slope = ridge.HalfWidth > 0.01f ? (ridge.From.Y - ridge.EaveY) / ridge.HalfWidth : 0f;
+            Vector3 alongWorld = (place.Basis * along).Normalized();
+
             // Older flames (nearer the start) are bigger; every flame has its own size and pace.
             float age = Math.Clamp((reach - distance + 1f) / 2f, 0.35f, 1f);
             float own = 0.75f + (0.5f * Hash(slot, 10 + k));
-            float offset = ((Hash(slot, 50 + k) * 2f) - 1f) * 0.65f * halfWidth * (1f - fallen);
-            float surface = from.Y - (slope * MathF.Abs(offset));
-            Vector3 local = from.Lerp(to, (k + 0.5f) / flames) + (side * offset);
+            float offset = ((Hash(slot, 50 + k) * 2f) - 1f) * 0.65f * ridge.HalfWidth * (1f - fallen);
+            float surface = ridge.From.Y - (slope * MathF.Abs(offset));
+            Vector3 local = ridge.From.Lerp(ridge.To, ((k / roofs) + 0.5f) / onRidge) + (side * offset);
             local.Y = MathF.Min(surface, standing) - 0.04f;
-            float size = (0.9f + (1.5f * burn)) * own * age * (1f + (0.2f * fallen));
+            float size = (0.9f + (1.5f * burn)) * own * age * (1f + (0.2f * fallen)) * MathF.Min(1f, 0.45f + (0.25f * length));
             ParticleProcessMaterial process = _roofProcess[(i * RoofFlames) + k];
-            process.EmissionBoxExtents = new Vector3(segment * 0.42f, 0.03f, 0.1f + (halfWidth * 0.5f * fallen));
+
+            // The emitter is turned with its ridge, so its box lies along it, flat on the roof.
+            process.EmissionBoxExtents = new Vector3(segment * 0.42f, 0.03f, 0.1f + (ridge.HalfWidth * 0.5f * fallen));
             process.ScaleMin = size * 0.55f;
             process.ScaleMax = size * 1.5f;
             emitter.SpeedScale = 0.85f + (0.3f * Hash(slot, 20 + k));
             emitter.Position = place * local;
-            emitter.Rotation = turn;
+            emitter.Rotation = new Vector3(0f, MathF.Atan2(-alongWorld.Z, alongWorld.X), 0f);
             emitter.AmountRatio = 0.35f + (0.25f * age);
             emitter.Emitting = true;
         }
+
+        // The sparks, smoke and glow cover the roof that burns, or the whole model when several do.
+        Vector3 centre;
+        float spanLength, spanAcross;
+        if (roofs == 1)
+        {
+            centre = main.From.Lerp(main.To, 0.5f);
+            (spanLength, spanAcross) = (main.From.DistanceTo(main.To), main.HalfWidth * 2f);
+        }
+        else
+        {
+            centre = box.GetCenter();
+            (spanLength, spanAcross) = (MathF.Max(box.Size.X, box.Size.Z), MathF.Min(box.Size.X, box.Size.Z));
+        }
+
+        Vector3 spanWorld = roofs == 1 ? place.Basis * (main.To - main.From) : place.Basis * (box.Size.X >= box.Size.Z ? Vector3.Right : Vector3.Back);
+        bool worldAlongX = MathF.Abs(spanWorld.X) >= MathF.Abs(spanWorld.Z);
 
         // Out of the windows and the door, once the fire has taken hold inside.
         Art.BuildingModels.Opening[] openings = Art.BuildingModels.OpeningsOf(id, slot);
@@ -376,17 +411,16 @@ public partial class FireView : Node3D
         }
 
         // Sparks over the whole roof, most of all when it falls in.
-        Vector3 centre = from.Lerp(to, 0.5f);
-        Vector3 top = place * (centre with { Y = standing });
-        var roofExtents = new Vector3(length * 0.4f, 0.3f, across * 0.4f);
+        Vector3 top = place * (centre with { Y = MathF.Min(main.From.Y, standing) });
+        var roofExtents = new Vector3(spanLength * 0.4f, 0.3f, spanAcross * 0.4f);
         _sparkProcess[i].EmissionBoxExtents = worldAlongX ? roofExtents : new Vector3(roofExtents.Z, roofExtents.Y, roofExtents.X);
-        _sparks[i].VisibilityAabb = new Aabb(new Vector3(-length - 2f, -1f, -length - 2f), new Vector3((length * 2f) + 4f, 14f, (length * 2f) + 4f));
+        _sparks[i].VisibilityAabb = new Aabb(new Vector3(-spanLength - 2f, -1f, -spanLength - 2f), new Vector3((spanLength * 2f) + 4f, 14f, (spanLength * 2f) + 4f));
         _sparks[i].Position = top;
         _sparks[i].AmountRatio = Math.Clamp((0.25f + burn + fallen) * 0.7f, 0.2f, 1f);
         _sparks[i].Emitting = burn > 0.05f;
 
         // Smoke: as wide as the building, thicker as it burns.
-        float bulk = 0.7f + (0.1f * length);
+        float bulk = 0.7f + (0.1f * spanLength);
         _smokeProcess[i].ScaleMin = 1.9f * bulk;
         _smokeProcess[i].ScaleMax = 3.1f * bulk;
         _smoke[i].Position = top + new Vector3(0f, 0.8f, 0f);
@@ -395,8 +429,8 @@ public partial class FireView : Node3D
 
         // The glow on the ground: wider than the building, strongest at the fire's height.
         Vector3 foot = place * (centre with { Y = 0f });
-        float glowLength = (length * 1.7f) + 3f;
-        float glowAcross = (across * 1.7f) + 3f;
+        float glowLength = (spanLength * 1.7f) + 3f;
+        float glowAcross = (spanAcross * 1.7f) + 3f;
         var spread = worldAlongX ? new Vector3(glowLength, 1f, glowAcross) : new Vector3(glowAcross, 1f, glowLength);
         _glow.Multimesh.SetInstanceTransform(i, new Transform3D(Basis.Identity.Scaled(spread), new Vector3(foot.X, _picker.HeightAt(foot.X, foot.Z) + 0.07f, foot.Z)));
         _glowStrength[i] = 0.1f + (0.3f * Mathf.SmoothStep(0f, 0.4f, burn) * (1f - (0.35f * fallen)));
