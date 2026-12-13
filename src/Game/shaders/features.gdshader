@@ -83,13 +83,18 @@ void fragment() {
 	float cover = up * smoothstep(0.1, 0.6, snow_amount);
 	color = mix(color, vec3(0.30, 0.325, 0.37), cover);
 
-	// Marked for gathering: a warm highlight that pulses gently; grey when out of reach.
+	// Marked for gathering (task 25.3): the object keeps its own colours under a
+	// light cool tint, and its outline glows and breathes, like a plan drawn over
+	// it. Cool, so it still shows among autumn leaves. Grey when out of reach.
 	if (mark > 1.5) {
 		color = mix(color, vec3(0.25), 0.6);
 	} else if (mark > 0.5) {
-		float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
-		color = mix(color, vec3(0.95, 0.55, 0.12), 0.55);
-		EMISSION = vec3(0.35, 0.16, 0.02) * (0.6 + 0.4 * pulse);
+		const vec3 planned = vec3(0.45, 0.85, 1.0);
+		float pulse = 0.5 + 0.5 * sin(TIME * 2.4);
+		// Thin trunks are almost all outline and leaf cards face every way: keep the outline faint.
+		float rim = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0) * (part > 0.25 ? 0.4 : 0.7);
+		color = mix(color, planned * 0.5, 0.3);
+		EMISSION = planned * (0.02 + 0.05 * pulse + rim * (0.06 + 0.08 * pulse));
 	}
 
 	color = mix(color, highlight_color, lit * 0.15);
