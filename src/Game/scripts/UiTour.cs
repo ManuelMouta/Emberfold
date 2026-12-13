@@ -29,6 +29,7 @@ public partial class UiTour : Node
         {
             await Frames(10);
             await Shot("menu-principal");
+            await CheckPlatform();
             await CheckOptions();
             await CheckMenusWithMouse();
 
@@ -905,6 +906,61 @@ public partial class UiTour : Node
         Expect(ambience > -60f, "the ambience is audible");
         Expect(effects > -60f, "work near the camera is audible");
         session.Runner.SetSpeedIndex(0);
+    }
+
+    /// <summary>
+    /// The machine the tour runs on, printed for the Windows test report (issue #1):
+    /// operating system, rendering and audio drivers, graphics adapter and display
+    /// size and scale. Then the symbols and accented letters the interface shows are
+    /// checked against the fonts, and full screen is switched on and off. Sound, the
+    /// camera and saving are checked elsewhere in the tour; what a person still has
+    /// to confirm by ear and eye is listed in docs/10-windows.md.
+    /// </summary>
+    private async Task CheckPlatform()
+    {
+        Vector2I window = DisplayServer.WindowGetSize();
+        Vector2I screen = DisplayServer.ScreenGetSize();
+        GD.Print($"TOUR|platform|os={System.Runtime.InteropServices.RuntimeInformation.OSDescription}|arch={System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture}|godot={Engine.GetVersionInfo()["string"]}|display_server={DisplayServer.GetName()}|driver={RenderingServer.GetCurrentRenderingDriverName()}|adapter={RenderingServer.GetVideoAdapterName()}|audio={AudioServer.GetDriverName()}|window={window.X}x{window.Y}|screen={screen.X}x{screen.Y}|scale={DisplayServer.ScreenGetScale():F2}");
+
+        // Every symbol the interface draws (docs/10-windows.md) and the accented letters of both languages.
+        const string symbols = "▶◀‖✓◆○↑↓−";
+        const string accented = "àáâãçéêíóôõúÀÁÂÃÇÉÊÍÓÔÕÚ«»·°×…—•µ";
+        string Missing(Font font, string text) => string.Concat(text.Where(c => !font.HasChar(c)));
+        string bodyMissing = Missing(UI.GameTheme.BodyFont, symbols + accented);
+        string headingMissing = Missing(UI.GameTheme.HeadingFont, accented);
+        GD.Print($"TOUR|fonts|body_missing={bodyMissing}|heading_missing={headingMissing}");
+        Expect(bodyMissing.Length == 0, $"the body font is missing glyphs: {bodyMissing}");
+        Expect(headingMissing.Length == 0, $"the heading font is missing letters: {headingMissing}");
+
+        if (DisplayServer.GetName() == "headless")
+        {
+            GD.Print("TOUR|fullscreen|skipped");
+            return;
+        }
+
+        // Full screen on and back, through the same settings the options checkbox uses.
+        bool wasFullscreen = GameSettings.Current.Fullscreen;
+        DisplayServer.WindowMode beforeMode = DisplayServer.WindowGetMode();
+        await SetFullscreen(true);
+        await SetFullscreen(false);
+        GameSettings.Current.Fullscreen = wasFullscreen;
+        GameSettings.Current.Apply(GetViewport());
+        if (beforeMode == DisplayServer.WindowMode.Maximized)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Maximized);
+        }
+
+        GD.Print("TOUR|fullscreen|ok");
+        return;
+
+        async Task SetFullscreen(bool on)
+        {
+            GameSettings.Current.Fullscreen = on;
+            GameSettings.Current.Apply(GetViewport());
+            await Frames(5);
+            bool isFullscreen = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
+            Expect(isFullscreen == on, on ? "full screen switches on" : "full screen switches off");
+        }
     }
 
     private static int SomeoneAtWork(Sim.Simulation sim)

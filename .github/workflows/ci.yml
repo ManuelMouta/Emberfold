@@ -1,6 +1,10 @@
-# Builds the whole solution (warnings are errors) and runs the tests on every
-# pull request. The performance budgets are not checked here: they were measured
-# on one computer and shared runners are too uneven for them.
+# Builds the whole solution (warnings are errors), runs the tests and prints
+# the simulation fingerprint on every pull request, on Linux, Windows and
+# macOS: the fingerprint lines must match on the three systems, which is how
+# the determinism of the simulation across processors is checked (the first
+# line, system and processor, is the only one that may differ). The performance
+# budgets are not checked here: they were measured on one computer and shared
+# runners are too uneven for them.
 name: CI
 
 on:
@@ -31,3 +35,5 @@ jobs:
           global-json-file: global.json
       - run: dotnet build Emberfold.sln -c Release --nologo
       - run: dotnet test src/Sim.Tests -c Release --no-build --nologo
+      - name: Fingerprint (every line but the first must match on the three systems)
+        run: dotnet run -c Release --no-build --project src/Sim.Bench -- --fingerprint
