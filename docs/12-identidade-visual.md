@@ -26,8 +26,19 @@ O Banished tem uma luz de fim de tarde, cor pouco saturada e uma paleta de casta
 
 - Cores que já têm sentido no jogo ficam reservadas: o dourado da seleção e do cursor, o violeta da recolha, o vermelho e o âmbar dos ícones de estado.
 - A cor do telhado diz o que o edifício é, de longe:
-  - **barro cor de brasa**: onde se vive (casas, pensão) e as casas de pedra;
-  - **ardósia azul**: edifícios públicos e de pedra (capela, câmara, escola, hospital, mercado, taberna, ferreiro);
+  - **barro cor de brasa** (com tijolo e barro claro como variantes): onde se vive e se convive (casas de madeira e de pedra, pensão, taberna);
+  - **ardósia**: edifícios públicos e ofícios (capela, câmara, escola, hospital, ferreiro, poço, portão do cemitério);
   - **colmo dourado**: abrigos de trabalho junto à natureza (recolector, caçador, florestador, ervanário, lenhador, pesca);
   - **telha verde-musgo**: armazéns e comércio (celeiro, posto de comércio, alfaiate).
-- Nada de preto puro nem de castanho-escuro em superfícies grandes: as sombras dão a profundidade.
+- Portas e portadas numa cor de destaque que responde ao telhado: azul-petróleo sob o barro, vermelho-sangue-de-boi sob a ardósia e o verde, salva sob o colmo.
+- Nada de preto puro nem de castanho-escuro em superfícies grandes: as sombras dão a profundidade. Os vidros mostram o céu.
+
+## Resultado (Fase 26)
+
+Feito como está na tabela, em cinco tarefas (D68). Fotografias antes e depois com `tools/art-shots.sh`; as imagens do README foram refeitas com o aspeto novo.
+
+O que fica por fazer, se o utilizador quiser ir mais longe:
+
+- As coníferas ainda são escuras e às riscas de perto (a textura das agulhas repete-se em bandas).
+- As formas dos edifícios mudaram só nas peças comuns; nenhum edifício foi redesenhado de raiz.
+- As pessoas e os animais ficaram como estavam.

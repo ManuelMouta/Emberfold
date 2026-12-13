@@ -216,7 +216,7 @@ Emberfold/
 
 Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de modelos: tudo é gerado no arranque, em `src/Game/scripts/Art/`.
 
-- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno.
+- `TextureLibrary`: um `Texture2DArray` de superfícies de 256² que se repetem (tábuas, troncos, colmo, telha de madeira, pedra, reboco, casca, folhagem, ramos de folhas, agulhas, rocha...), com mapa de normais tirado de um relevo, e uma textura de ruído para o terreno. A paleta, a telha (agora de barro), a pedra e a luz mudaram na D68.
 - `ModelBuilder`: constrói malhas com UV em unidades do mundo; UV2.x é a camada da textura, UV2.y a marca de animação e o alfa da cor a "parte" (folha caduca, perene, sólido).
 - `BuildingModels`, `NatureModels`, `PeopleModels` (veados e cargas), `CropModels`: os modelos. Edifícios com 3 variantes por tipo, adereços, andaimes e pilhas de bens; árvores de folha com ramos de folhas recortadas (alfa) à volta de um miolo escuro; coníferas em andares de ramos; searas em três regos por célula.
 - Shaders: `model` (edifícios, adereços, veados, searas; neve; `reveal_height` por instância para a obra), `features` (árvores e pedras), `villager`, `terrain` (relva, terra batida dos pátios e estradas, solo lavrado dos campos pelo canal A = 128 do `MapDataTexture`, neve).
@@ -949,6 +949,25 @@ Também: o Escape fecha a janela de comércio.
 - **Limites conhecidos:** a gadanha vista de frente parece só o cabo no fim do varrimento (a lâmina fica de topo); os gestos continuam a rodar o braço inteiro, sem cotovelo; as lascas são pequenas e só se notam de perto.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS iguais (83, 87, 80, 68 e 68); mais 11 chamadas de desenho (uma por ferramenta e uma das lascas, por exemplo 353 → 364 perto) e cerca de mil triângulos; memória alocada igual.
 
+### D68 — Identidade visual própria (Fase 26)
+
+- **Pedido do utilizador:** "Revê tudo", depois da Fase 25. Os edifícios, as árvores e o terreno tinham ficado como estavam por serem "do género"; o critério passa a ser parecer moderno e próprio, não só "não ser cópia". A comparação está no doc 12: a paleta de castanhos e cinzentos sob luz de fim de tarde fazia uma rua nossa ler-se como uma rua do original.
+- **Luz e cor (26.1, `GameSession`).** Manhã clara em vez de fim de tarde: sol quase branco, céu azul que enche as sombras (ambiente 0,62), curva AgX (branco 8, contraste 1,18) em vez de Filmic, saturação 1,12 e contraste neutro. A exposição passa de 1,05 para 1,9 porque o AgX não multiplica a luz por 2 como o Filmic. A neve continua a fechar a exposição.
+- **Materiais (26.2, `TextureLibrary`, `BuildingModels`).**
+  - Telhados: as tabuinhas de madeira passam a telha de barro (`Surface.Tiles`), clara e quase neutra, pintada pela cor do telhado de cada edifício (`ModelBuilder.RoofColour`, que `BuildingModels.RoofOf` escolhe):
+    - barro cor de brasa, tijolo ou barro claro (por variante) nas casas; barro cor de brasa na pensão e na taberna;
+    - verde-musgo nos armazéns e no comércio (celeiro, posto de comércio, alfaiate);
+    - ardósia nos edifícios públicos e nos ofícios (capela, câmara, escola, hospital, ferreiro, poço, portão do cemitério);
+    - colmo dourado e aparado só nos abrigos de trabalho junto ao bosque e à água (recolector, caçador, florestador, ervanário, lenhador, pesca).
+  - A cumeeira é do material do telhado, um pouco mais escura.
+  - Paredes: tábuas e troncos cor de mel, reboco caiado limpo, pedra aparelhada clara em fiadas (antes pedra irregular cinzenta), vigas castanho-médio. Menos relevo nas superfícies dos edifícios.
+- **Formas (26.3).** Portas e portadas pintadas numa cor de destaque que responde ao telhado: azul-petróleo nas casas, vermelho-sangue-de-boi sob ardósia e verde, salva nos abrigos de colmo. As portas têm almofadas. Caixilhos, molduras e beirados das empenas são pintados de claro, e os vidros mostram o céu em vez de um buraco preto. Mudou só nas peças comuns (`Door`, `Frame`, `Window`, `Roof`), por isso chegou aos 25 edifícios.
+- **Terreno e natureza (26.4).** Prado verde em manchas largas e suaves, do esmeralda ao verde-amarelo, com pouca textura fina (antes uma relva fotográfica escura e manchada); caminhos de areia clara; calçada clara; terra dos campos mais quente. Folhas e agulhas mais claras, e cada árvore de folha com o seu tom de verde.
+- **Interface (26.5).** Os ícones de estado e a marcação violeta continuam a ler-se no chão novo, no verão e na neve. As imagens do README foram refeitas.
+- **O que ficou igual:** pessoas e animais, água, câmara (D11, de propósito), interface (D41 e Fase 25).
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): nenhum. FPS 83, 87, 80, 68 e 68 → 84, 87, 80, 68 e 67; as mesmas chamadas de desenho (364 perto, 1052 no máximo) e a mesma memória alocada. As cores e as texturas continuam a ser geradas no arranque; as malhas só ganham as almofadas das portas e a metade de cima dos vidros.
+- Substitui, na D20, a telha de madeira, a pedra irregular e o sol quente de tarde.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1125,3 +1144,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |
 | 2026-12-13 | Fase 24 (D66): quem não tem onde pôr a carga deixa de ficar preso, motivo de paragem, ícones de estado e opção de tamanho, avisos; orçamento novo para a varredura dos ícones. Sem mudança da gravação. |
 | 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |
+| 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |

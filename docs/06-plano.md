@@ -529,11 +529,11 @@ Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois |
-| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois |
-| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto |
-| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe |
-| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual |
+| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois · **feito** (D68) |
+| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois · **feito** |
+| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto · **feito** |
+| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe · **feito** |
+| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual · **feito** |
 
 ---
 
