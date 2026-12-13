@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Godot;
 
 namespace Emberfold.Game;
@@ -19,158 +21,186 @@ public enum StatusIcon
 }
 
 /// <summary>
-/// Draws the status icons into one row of cells at start-up: a white sign on a
-/// coloured disc with a dark rim. Each disc keeps a margin in its cell so that
-/// the smaller mipmaps do not bleed into the neighbours.
+/// Draws the status icons into one row of cells at start-up, from SVG written
+/// here (no image files, as with the rest of the art, D20). Each icon is a dark
+/// map marker with a pointer towards what it is about, a ring in the colour of
+/// how pressing it is, and a line sign: red for what hurts people, amber for
+/// what the player should see to, slate for what the player chose. Each marker
+/// keeps a margin in its cell so that the smaller mipmaps do not bleed into the
+/// neighbours.
 /// </summary>
 public static class StatusIconAtlas
 {
-    public const int Cell = 64;
+    public const int Cell = 128;
     public const int Count = (int)StatusIcon.NoTool + 1;
-    private const int Margin = 4;
 
-    private static readonly Color Rim = new(0.1f, 0.08f, 0.06f);
-    private static readonly Color White = new(1f, 1f, 1f);
+    // The panels' colours (GameTheme): the dark of the background, the cream of the text.
+    private const string Body = "#1a1712";
+    private const string Sign = "#f5efe3";
+
+    private const string Urgent = "#ef6a55";
+    private const string Attention = "#e7b24e";
+    private const string Chosen = "#a3acb8";
+    private const string Ice = "#8fd0ff";
 
     public static ImageTexture Build()
     {
-        Image image = Image.CreateEmpty(Cell * Count, Cell, false, Image.Format.Rgba8);
-        var orange = new Color(0.86f, 0.52f, 0.16f);
-        var blue = new Color(0.30f, 0.55f, 0.85f);
-        var amber = new Color(0.78f, 0.58f, 0.08f); // a building that needs looking at
-        var grey = new Color(0.42f, 0.42f, 0.44f);  // the player's own doing
-        var red = new Color(0.76f, 0.22f, 0.18f);
-        var brown = new Color(0.50f, 0.36f, 0.22f);
-
-        // Hunger: fork and knife.
-        Disc(image, StatusIcon.Hunger, orange);
-        Line(image, StatusIcon.Hunger, 24, 17, 24, 47, 3);
-        Line(image, StatusIcon.Hunger, 19, 17, 19, 28, 2);
-        Line(image, StatusIcon.Hunger, 29, 17, 29, 28, 2);
-        Line(image, StatusIcon.Hunger, 19, 28, 29, 28, 2);
-        Line(image, StatusIcon.Hunger, 40, 17, 40, 47, 3);
-        Line(image, StatusIcon.Hunger, 40, 17, 44, 30, 3);
-
-        // Cold: snowflake.
-        Disc(image, StatusIcon.Cold, blue);
-        for (int arm = 0; arm < 6; arm++)
-        {
-            float angle = arm * Mathf.Pi / 3f;
-            Line(image, StatusIcon.Cold, 32, 32, 32 + (int)(Mathf.Cos(angle) * 17f), 32 + (int)(Mathf.Sin(angle) * 17f), 3);
-        }
-
-        // Nobody at work: a question mark.
-        Disc(image, StatusIcon.Nobody, amber);
-        Line(image, StatusIcon.Nobody, 24, 24, 27, 19, 5);
-        Line(image, StatusIcon.Nobody, 27, 19, 33, 17, 5);
-        Line(image, StatusIcon.Nobody, 33, 17, 39, 20, 5);
-        Line(image, StatusIcon.Nobody, 39, 20, 40, 25, 5);
-        Line(image, StatusIcon.Nobody, 40, 25, 32, 33, 5);
-        Line(image, StatusIcon.Nobody, 32, 33, 32, 37, 5);
-        Box(image, StatusIcon.Nobody, 30, 44, 35, 49);
-
-        // Turned off: a stop sign.
-        Disc(image, StatusIcon.TurnedOff, red);
-        Box(image, StatusIcon.TurnedOff, 22, 22, 42, 42);
-
-        // Paused: two bars.
-        Disc(image, StatusIcon.Paused, grey);
-        Box(image, StatusIcon.Paused, 22, 19, 28, 45);
-        Box(image, StatusIcon.Paused, 36, 19, 42, 45);
-
-        // At the production limit: an arrow up against a bar.
-        Disc(image, StatusIcon.AtLimit, grey);
-        Box(image, StatusIcon.AtLimit, 20, 16, 44, 20);
-        Line(image, StatusIcon.AtLimit, 32, 26, 32, 47, 5);
-        Line(image, StatusIcon.AtLimit, 32, 25, 23, 35, 4);
-        Line(image, StatusIcon.AtLimit, 32, 25, 41, 35, 4);
-
-        // Missing materials: a struck-out circle.
-        Disc(image, StatusIcon.MissingGoods, amber);
-        for (int step = 0; step < 24; step++)
-        {
-            float a = step * Mathf.Tau / 24f;
-            float b = (step + 1) * Mathf.Tau / 24f;
-            Line(image, StatusIcon.MissingGoods, 32 + (int)(Mathf.Cos(a) * 15f), 32 + (int)(Mathf.Sin(a) * 15f), 32 + (int)(Mathf.Cos(b) * 15f), 32 + (int)(Mathf.Sin(b) * 15f), 4);
-        }
-
-        Line(image, StatusIcon.MissingGoods, 22, 22, 42, 42, 5);
-
-        // Nowhere to store: a heap of boxes with no room left.
-        Disc(image, StatusIcon.NoRoom, amber);
-        Box(image, StatusIcon.NoRoom, 18, 34, 31, 46);
-        Box(image, StatusIcon.NoRoom, 33, 34, 46, 46);
-        Box(image, StatusIcon.NoRoom, 26, 20, 38, 32);
-
-        // Deposit spent: an arrow down to bare ground.
-        Disc(image, StatusIcon.DepositSpent, grey);
-        Line(image, StatusIcon.DepositSpent, 32, 16, 32, 36, 5);
-        Line(image, StatusIcon.DepositSpent, 32, 38, 23, 29, 4);
-        Line(image, StatusIcon.DepositSpent, 32, 38, 41, 29, 4);
-        Box(image, StatusIcon.DepositSpent, 19, 44, 45, 48);
-
-        // Sick: a cross.
-        Disc(image, StatusIcon.Sick, red);
-        Box(image, StatusIcon.Sick, 27, 18, 37, 46);
-        Box(image, StatusIcon.Sick, 18, 27, 46, 37);
-
-        // Working without a tool: a hammer, tilted so it does not read as a letter.
-        Disc(image, StatusIcon.NoTool, brown);
-        Line(image, StatusIcon.NoTool, 21, 45, 35, 31, 5);  // handle
-        Line(image, StatusIcon.NoTool, 30, 19, 45, 34, 9);  // head, across the handle
-        Line(image, StatusIcon.NoTool, 30, 19, 23, 21, 3);  // claw
-
-        image.GenerateMipmaps();
+        Image image = BuildImage();
         return ImageTexture.CreateFromImage(image);
     }
 
-    private static void Disc(Image image, StatusIcon icon, Color color)
+    /// <summary>The atlas with its mipmaps (one row of <see cref="Count"/> cells).</summary>
+    public static Image BuildImage()
     {
-        int ox = (int)icon * Cell;
-        float r = (Cell / 2f) - Margin;
-        for (int y = 0; y < Cell; y++)
+        Image image = Image.CreateEmpty(Cell * Count, Cell, false, Image.Format.Rgba8);
+        Error error = image.LoadSvgFromString(Svg());
+        if (error != Error.Ok)
         {
-            for (int x = 0; x < Cell; x++)
-            {
-                float dx = x + 0.5f - (Cell / 2f);
-                float dy = y + 0.5f - (Cell / 2f);
-                float d = Mathf.Sqrt((dx * dx) + (dy * dy));
-                if (d <= r)
-                {
-                    image.SetPixel(ox + x, y, d > r - 3f ? Rim : color);
-                }
-            }
+            throw new InvalidOperationException($"The status icons did not draw: {error}");
         }
+
+        image.Convert(Image.Format.Rgba8);
+        image.GenerateMipmaps();
+        return image;
     }
 
-    private static void Box(Image image, StatusIcon icon, int x0, int y0, int x1, int y1)
+    /// <summary>
+    /// For the UI tour: the icons on grass and on snow, at full size and at the
+    /// size they have on screen from afar, to judge them side by side.
+    /// </summary>
+    public static Image Preview()
     {
-        int ox = (int)icon * Cell;
-        for (int y = y0; y < y1; y++)
+        Image atlas = BuildImage();
+        atlas.ClearMipmaps();
+        const int Small = 36;
+        int band = Cell + Small + 24;
+        int width = (Cell * Count) + 32;
+        Image preview = Image.CreateEmpty(width, band * 2, false, Image.Format.Rgba8);
+        preview.FillRect(new Rect2I(0, 0, width, band), new Color(0.34f, 0.47f, 0.22f));
+        preview.FillRect(new Rect2I(0, band, width, band), new Color(0.88f, 0.9f, 0.93f));
+
+        Image small = (Image)atlas.Duplicate();
+        small.Resize(Small * Count, Small, Image.Interpolation.Lanczos);
+        for (int i = 0; i < Count; i++)
         {
-            for (int x = x0; x < x1; x++)
+            for (int row = 0; row < 2; row++)
             {
-                image.SetPixel(ox + x, y, White);
+                int top = (row * band) + 8;
+                preview.BlendRect(atlas, new Rect2I(i * Cell, 0, Cell, Cell), new Vector2I(16 + (i * Cell), top));
+                preview.BlendRect(small, new Rect2I(i * Small, 0, Small, Small), new Vector2I(16 + (i * Cell) + ((Cell - Small) / 2), top + Cell + 4));
             }
         }
+
+        return preview;
     }
 
-    private static void Line(Image image, StatusIcon icon, int x0, int y0, int x1, int y1, int thickness)
+    private static string Svg()
     {
-        int ox = (int)icon * Cell;
-        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
-        for (int i = 0; i <= steps; i++)
+        var svg = new StringBuilder();
+        svg.Append(CultureInfo.InvariantCulture, $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{Cell * Count}\" height=\"{Cell}\" viewBox=\"0 0 {Cell * Count} {Cell}\">");
+
+        Marker(svg, StatusIcon.Hunger, Urgent,
+            // A bowl of hot food.
+            Stroke("M30,56 H98") +
+            Stroke("M36,56 C36,76 50,86 64,86 C78,86 92,76 92,56") +
+            Stroke("M50,44 C44,38 56,32 50,24 M64,44 C58,38 70,32 64,24 M78,44 C72,38 84,32 78,24", width: 5));
+
+        Marker(svg, StatusIcon.Cold, Urgent,
+            // A thermometer run low.
+            Stroke("M56,64 V32 A8,8 0 0 1 72,32 V64 A14,14 0 1 1 56,64 Z") +
+            $"<circle cx=\"64\" cy=\"76\" r=\"7\" fill=\"{Ice}\"/>" +
+            Stroke("M64,76 V58", Ice) +
+            Stroke("M82,36 H90 M82,48 H90 M82,60 H88", width: 5));
+
+        Marker(svg, StatusIcon.Nobody, Attention,
+            // An empty place for a worker: a figure and a plus.
+            Stroke("M54,40 m-12,0 a12,12 0 1 0 24,0 a12,12 0 1 0 -24,0") +
+            Stroke("M30,86 C30,68 41,60 54,60 C67,60 78,68 78,86") +
+            Stroke("M92,34 V58 M80,46 H104"));
+
+        Marker(svg, StatusIcon.TurnedOff, Chosen,
+            // The power sign.
+            Stroke("M48.6,38.4 A25,25 0 1 0 79.4,38.4") +
+            Stroke("M64,26 V56"));
+
+        Marker(svg, StatusIcon.Paused, Chosen,
+            $"<rect x=\"45\" y=\"32\" width=\"13\" height=\"46\" rx=\"5\" fill=\"{Sign}\"/>" +
+            $"<rect x=\"70\" y=\"32\" width=\"13\" height=\"46\" rx=\"5\" fill=\"{Sign}\"/>");
+
+        Marker(svg, StatusIcon.AtLimit, Chosen,
+            // A gauge with the needle at its end.
+            Stroke("M33,74 A31,31 0 0 1 95,74") +
+            Stroke("M64,74 L89,60") +
+            $"<circle cx=\"64\" cy=\"74\" r=\"7\" fill=\"{Sign}\"/>" +
+            Stroke("M41,52 L36,48 M64,43 V36 M87,52 L92,48", width: 5));
+
+        Marker(svg, StatusIcon.MissingGoods, Attention,
+            // An empty crate, drawn in dashes.
+            Stroke("M64,26 L92,40 L64,54 L36,40 Z") +
+            Stroke("M36,40 V70 L64,84 L92,70 V40 M64,54 V84", dash: "9 7"));
+
+        Marker(svg, StatusIcon.NoRoom, Attention,
+            // A bin filled to the brim.
+            Stroke("M32,34 V84 H96 V34") +
+            $"<rect x=\"42\" y=\"66\" width=\"44\" height=\"10\" rx=\"3\" fill=\"{Sign}\"/>" +
+            $"<rect x=\"42\" y=\"51\" width=\"44\" height=\"10\" rx=\"3\" fill=\"{Sign}\"/>" +
+            $"<rect x=\"42\" y=\"36\" width=\"44\" height=\"10\" rx=\"3\" fill=\"{Sign}\"/>" +
+            $"<rect x=\"48\" y=\"21\" width=\"32\" height=\"10\" rx=\"3\" fill=\"{Sign}\"/>");
+
+        Marker(svg, StatusIcon.DepositSpent, Chosen,
+            // A pick laid over bare ground.
+            Stroke("M42,80 L80,36") +
+            Stroke("M60,26 Q88,26 98,52") +
+            Stroke("M28,90 H100", width: 5));
+
+        Marker(svg, StatusIcon.Sick, Urgent,
+            // A germ.
+            Germ());
+
+        Marker(svg, StatusIcon.NoTool, Attention,
+            // A wrench.
+            Stroke("M40,86 L68,58", width: 11) +
+            Stroke("M80,46 m-14,0 a14,14 0 1 0 28,0 a14,14 0 1 0 -28,0", width: 8) +
+            $"<rect x=\"84\" y=\"26\" width=\"12\" height=\"20\" fill=\"{Body}\" transform=\"rotate(45 90 36)\"/>");
+
+        svg.Append("</svg>");
+        return svg.ToString();
+    }
+
+    /// <summary>The marker of one cell: a rounded tag with a pointer below, and the sign inside.</summary>
+    private static void Marker(StringBuilder svg, StatusIcon icon, string ring, string sign)
+    {
+        const string Shape = "M42,8 H86 A27,27 0 0 1 113,35 V73 A27,27 0 0 1 86,100 H76 L64,117 L52,100 H42 A27,27 0 0 1 15,73 V35 A27,27 0 0 1 42,8 Z";
+        svg.Append(CultureInfo.InvariantCulture, $"<g transform=\"translate({(int)icon * Cell},0)\">");
+        // A soft dark edge first, so the marker stands out on snow as on grass.
+        svg.Append(CultureInfo.InvariantCulture, $"<path d=\"{Shape}\" fill=\"none\" stroke=\"#000\" stroke-opacity=\"0.35\" stroke-width=\"12\" stroke-linejoin=\"round\"/>");
+        svg.Append(CultureInfo.InvariantCulture, $"<path d=\"{Shape}\" fill=\"{Body}\" fill-opacity=\"0.92\" stroke=\"{ring}\" stroke-width=\"6\" stroke-linejoin=\"round\"/>");
+        svg.Append(sign);
+        svg.Append("</g>");
+    }
+
+    private static string Stroke(string path, string colour = Sign, float width = 7f, string? dash = null)
+    {
+        string dashes = dash == null ? string.Empty : $" stroke-dasharray=\"{dash}\"";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"<path d=\"{path}\" fill=\"none\" stroke=\"{colour}\" stroke-width=\"{width}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"{dashes}/>");
+    }
+
+    private static string Germ()
+    {
+        var germ = new StringBuilder();
+        germ.Append(Stroke("M64,54 m-15,0 a15,15 0 1 0 30,0 a15,15 0 1 0 -30,0"));
+        for (int spoke = 0; spoke < 8; spoke++)
         {
-            float t = steps == 0 ? 0f : (float)i / steps;
-            int x = (int)Mathf.Round(x0 + ((x1 - x0) * t));
-            int y = (int)Mathf.Round(y0 + ((y1 - y0) * t));
-            for (int dy = -thickness / 2; dy <= thickness / 2; dy++)
-            {
-                for (int dx = -thickness / 2; dx <= thickness / 2; dx++)
-                {
-                    image.SetPixel(ox + Math.Clamp(x + dx, 0, Cell - 1), Math.Clamp(y + dy, 0, Cell - 1), White);
-                }
-            }
+            float angle = spoke * Mathf.Pi / 4f;
+            float cos = Mathf.Cos(angle);
+            float sin = Mathf.Sin(angle);
+            germ.Append(Stroke(string.Create(CultureInfo.InvariantCulture, $"M{64 + (cos * 15):0.0},{54 + (sin * 15):0.0} L{64 + (cos * 25):0.0},{54 + (sin * 25):0.0}"), width: 5));
+            germ.Append(CultureInfo.InvariantCulture, $"<circle cx=\"{64 + (cos * 28):0.0}\" cy=\"{54 + (sin * 28):0.0}\" r=\"5\" fill=\"{Sign}\"/>");
         }
+
+        germ.Append(CultureInfo.InvariantCulture, $"<circle cx=\"59\" cy=\"50\" r=\"4\" fill=\"{Sign}\"/>");
+        germ.Append(CultureInfo.InvariantCulture, $"<circle cx=\"69\" cy=\"60\" r=\"3\" fill=\"{Sign}\"/>");
+        return germ.ToString();
     }
 }

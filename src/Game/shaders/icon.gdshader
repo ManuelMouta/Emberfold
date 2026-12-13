@@ -1,6 +1,7 @@
-// Status icons drawn as camera-facing quads over villagers and buildings, as
-// in the original. One MultiMesh; INSTANCE_CUSTOM.r picks the icon in a
-// horizontal atlas. Icons grow with distance so they stay readable.
+// Status icons drawn as camera-facing quads over villagers and buildings
+// (StatusIconAtlas: map markers drawn from SVG). One MultiMesh;
+// INSTANCE_CUSTOM.r picks the icon in a horizontal atlas. Icons grow with
+// distance so they stay readable.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, shadows_disabled;
 

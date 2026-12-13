@@ -834,6 +834,7 @@ public partial class UiTour : Node
         await Frames(40);
         Expect(session.NeedIcons.Shown >= 2, $"icons show over what stands still ({session.NeedIcons.Shown})");
         await Shot("parados");
+        StatusIconAtlas.Preview().SavePng(Path.Combine(_outputDirectory, "tour-icones.png"));
 
         foreach ((int building, string name, Sim.Villagers.StopReason expected) in new[]
         {
