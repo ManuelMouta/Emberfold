@@ -84,12 +84,13 @@ void fragment() {
 	color = mix(color, vec3(0.30, 0.325, 0.37), cover);
 
 	// Marked for gathering (task 25.3): the object keeps its own colours under a
-	// light cool tint, and its outline glows and breathes, like a plan drawn over
-	// it. Cool, so it still shows among autumn leaves. Grey when out of reach.
+	// light violet tint, and its outline glows and breathes, like a plan drawn
+	// over it. Violet is in no season: not the leaves' green or autumn orange,
+	// nor the grey-blue of snow and winter needles. Grey when out of reach.
 	if (mark > 1.5) {
 		color = mix(color, vec3(0.25), 0.6);
 	} else if (mark > 0.5) {
-		const vec3 planned = vec3(0.45, 0.85, 1.0);
+		const vec3 planned = vec3(0.78, 0.42, 1.0);
 		float pulse = 0.5 + 0.5 * sin(TIME * 2.4);
 		// Thin trunks are almost all outline and leaf cards face every way: keep the outline faint.
 		float rim = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0) * (part > 0.25 ? 0.4 : 0.7);
