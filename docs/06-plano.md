@@ -501,6 +501,18 @@ Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação contin
 
 Por confirmar numa máquina Windows: a lista no fim do doc 10.
 
+### Fase 24 — Indicar o que está parado (pedido do utilizador; por decidir)
+
+Objetivo: o jogador ver no mapa o que não está a trabalhar e porquê. Base: doc 11.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 24.1 | **S+J** Carga sem destino não imobiliza (doc 11, P1): não recolher sem onde guardar, soltar quem está preso, aviso de armazéns cheios | Testes de cenário; determinismo; medições do bot antes e depois |
+| 24.2 | **J** Ícones de estado em edifícios e pessoas | Capturas; custo por fotograma medido |
+| 24.3 | **S+J** Linha "Parado porque…" no painel do edifício (consulta só de leitura na simulação) | Testes da consulta; passeio |
+| 24.4 | **J** Aviso de edifícios sem trabalhadores, florestador na janela de profissões, texto de quem está livre | Passeio nas duas línguas |
+| 24.5 | **J** Tamanho ou visibilidade dos ícones nas opções | Passeio nas opções |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
