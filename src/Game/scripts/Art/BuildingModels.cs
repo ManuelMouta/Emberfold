@@ -21,6 +21,10 @@ public static class BuildingModels
     private static readonly Dictionary<(string Id, int Width, int Height, int Variant), ArrayMesh?> Cache = [];
     private static readonly Dictionary<(string Id, int Variant), Vector3[]> Chimneys = [];
     private static readonly Dictionary<(string Id, int Variant), Opening[]> Openings = [];
+    private static readonly Dictionary<(string Id, int Variant), Ridge> Ridges = [];
+
+    /// <summary>Collects the roofs of the model being built (null otherwise).</summary>
+    private static List<Ridge>? _ridges;
 
     /// <summary>Collects the windows and doors of the model being built (null otherwise).</summary>
     private static List<Opening>? _openings;
@@ -81,13 +85,31 @@ public static class BuildingModels
             var b = new ModelBuilder();
             var smoke = new List<Vector3>();
             var openings = new List<Opening>();
+            var ridges = new List<Ridge>();
             _openings = openings;
+            _ridges = ridges;
             bool known = Build(b, id, width, height, variant, smoke);
             _openings = null;
+            _ridges = null;
             mesh = known ? b.ToMesh() : null;
             Cache[(id, width, height, variant)] = mesh;
             Chimneys[(id, variant)] = [.. smoke];
             Openings[(id, variant)] = [.. openings];
+
+            // The main roof is the biggest one (a hall's, not a porch's or a tower's).
+            Ridge main = default;
+            foreach (Ridge ridge in ridges)
+            {
+                if (ridge.Area > main.Area)
+                {
+                    main = ridge;
+                }
+            }
+
+            if (main.Area > 0f)
+            {
+                Ridges[(id, variant)] = main;
+            }
         }
 
         return mesh;
@@ -288,6 +310,19 @@ public static class BuildingModels
 
     /// <summary>A window or a door: its middle and the way it faces, in the model's space.</summary>
     public readonly record struct Opening(Vector3 At, Vector3 Out);
+
+    /// <summary>
+    /// The ridge of a building's main roof, in the model's space: its two ends (at the ridge's
+    /// height), how far the roof reaches either side of it, and the height of its eaves.
+    /// </summary>
+    public readonly record struct Ridge(Vector3 From, Vector3 To, float HalfWidth, float EaveY)
+    {
+        public float Area => From.DistanceTo(To) * HalfWidth;
+    }
+
+    /// <summary>The ridge of a building's main roof (false for those without a roof: stockpiles, the market...).</summary>
+    public static bool RidgeOf(string id, int variant, out Ridge ridge) =>
+        Ridges.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out ridge);
 
     /// <summary>Windows and doors of a building (fire shows through them), in the model's space.</summary>
     public static Opening[] OpeningsOf(string id, int variant) =>
@@ -1502,6 +1537,7 @@ public static class BuildingModels
             float slope = rise / (zm - z0);
             float eaveY = wallTop - (eave * slope) + Lift + thickness;
             float ridgeY = wallTop + rise + Lift + thickness;
+            _ridges?.Add(new Ridge(b.Transform * new Vector3(x0 - gable, ridgeY, zm), b.Transform * new Vector3(x1 + gable, ridgeY, zm), zm - (z0 - eave), (b.Transform * new Vector3(0f, eaveY, 0f)).Y));
             b.Slab(new Vector3(x0 - gable, eaveY, z0 - eave), new Vector3(x1 + gable, eaveY, z0 - eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
             b.Slab(new Vector3(x0 - gable, eaveY, z1 + eave), new Vector3(x1 + gable, eaveY, z1 + eave), new Vector3(x1 + gable, ridgeY, zm), new Vector3(x0 - gable, ridgeY, zm), thickness, surface, tint);
             b.Beam(new Vector3(x0 - gable - 0.02f, ridgeY + 0.02f, zm), new Vector3(x1 + gable + 0.02f, ridgeY + 0.02f, zm), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);
@@ -1517,6 +1553,7 @@ public static class BuildingModels
             float slope = rise / (xm - x0);
             float eaveY = wallTop - (eave * slope) + Lift + thickness;
             float ridgeY = wallTop + rise + Lift + thickness;
+            _ridges?.Add(new Ridge(b.Transform * new Vector3(xm, ridgeY, z0 - gable), b.Transform * new Vector3(xm, ridgeY, z1 + gable), xm - (x0 - eave), (b.Transform * new Vector3(0f, eaveY, 0f)).Y));
             b.Slab(new Vector3(x0 - eave, eaveY, z0 - gable), new Vector3(x0 - eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
             b.Slab(new Vector3(x1 + eave, eaveY, z0 - gable), new Vector3(x1 + eave, eaveY, z1 + gable), new Vector3(xm, ridgeY, z1 + gable), new Vector3(xm, ridgeY, z0 - gable), thickness, surface, tint);
             b.Beam(new Vector3(xm, ridgeY + 0.02f, z0 - gable - 0.02f), new Vector3(xm, ridgeY + 0.02f, z1 + gable + 0.02f), 0.2f, 0.1f, surface == Surface.Timber ? Surface.Timber : surface, ridge);

@@ -271,17 +271,30 @@ public partial class FireView : Node3D
             box = new Aabb(Vector3.Zero, new Vector3(width, PlainRoofHeight, height));
         }
 
-        // The model's own frame: its long side, its middle, and how high it still stands.
-        bool alongX = box.Size.X >= box.Size.Z;
-        float length = alongX ? box.Size.X : box.Size.Z;
-        float across = alongX ? box.Size.Z : box.Size.X;
-        Vector3 centre = box.GetCenter();
-        float standing = MathF.Min(box.End.Y, BuildingView.FallenTo(box.End.Y, burn));
+        // The roof: its ridge when the model has one (a hall's: not a tower, a pier or a porch),
+        // otherwise the top of the model's box along its long side.
+        string id = buildings.DefOf(slot).Id;
+        Vector3 from, to;
+        float across;
+        if (Art.BuildingModels.RidgeOf(id, slot, out Art.BuildingModels.Ridge ridge))
+        {
+            (from, to, across) = (ridge.From, ridge.To, ridge.HalfWidth * 2f);
+        }
+        else
+        {
+            bool alongX = box.Size.X >= box.Size.Z;
+            Vector3 middle = box.GetCenter() with { Y = box.End.Y };
+            Vector3 half = alongX ? new Vector3(box.Size.X * 0.5f, 0f, 0f) : new Vector3(0f, 0f, box.Size.Z * 0.5f);
+            (from, to, across) = (middle - half, middle + half, alongX ? box.Size.Z : box.Size.X);
+        }
+
+        float length = from.DistanceTo(to);
         float fallen = Mathf.SmoothStep(0.7f, 1f, burn);
-        Vector3 lengthWorld = (place.Basis * (alongX ? Vector3.Right : Vector3.Back)).Normalized();
+        float standing = MathF.Min(from.Y, BuildingView.FallenTo(box.End.Y, from.Y, burn));
+        Vector3 lengthWorld = (place.Basis * (to - from)).Normalized();
         bool worldAlongX = MathF.Abs(lengthWorld.X) >= MathF.Abs(lengthWorld.Z);
 
-        // The roof: flames along it, lit one after another from where the fire started.
+        // Flames along the roof, lit one after another from where the fire started.
         int flames = Math.Clamp((int)MathF.Round(length * across / 6f) + 2, 3, RoofFlames);
         int start = (int)(Hash(slot, 1) * flames);
         float reach = (flames - 1) * Mathf.SmoothStep(0.02f, 0.55f, burn);
@@ -299,10 +312,7 @@ public partial class FireView : Node3D
             // Older flames (nearer the start) are bigger; every flame has its own size and pace.
             float age = Math.Clamp((reach - distance + 1f) / 2f, 0.35f, 1f);
             float own = 0.75f + (0.5f * Hash(slot, 10 + k));
-            float along = (alongX ? box.Position.X : box.Position.Z) + (segment * (k + 0.5f));
-            Vector3 local = alongX
-                ? new Vector3(along, standing * 0.9f, centre.Z)
-                : new Vector3(centre.X, standing * 0.9f, along);
+            Vector3 local = from.Lerp(to, (k + 0.5f) / flames) with { Y = standing * 0.92f };
             float size = (0.9f + (1.5f * burn)) * own * age * (1f + (0.2f * fallen));
             ParticleProcessMaterial process = _roofProcess[(i * RoofFlames) + k];
             var extents = new Vector3(segment * 0.45f, 0.3f + (0.2f * fallen), across * (0.32f + (0.12f * fallen)));
@@ -318,7 +328,7 @@ public partial class FireView : Node3D
         }
 
         // Out of the windows and the door, once the fire has taken hold inside.
-        Art.BuildingModels.Opening[] openings = Art.BuildingModels.OpeningsOf(buildings.DefOf(slot).Id, slot);
+        Art.BuildingModels.Opening[] openings = Art.BuildingModels.OpeningsOf(id, slot);
         for (int k = 0; k < WindowFlames; k++)
         {
             GpuParticles3D emitter = _windows[(i * WindowFlames) + k];
@@ -348,7 +358,8 @@ public partial class FireView : Node3D
         }
 
         // Sparks over the whole roof, most of all when it falls in.
-        Vector3 top = place * new Vector3(centre.X, standing, centre.Z);
+        Vector3 centre = from.Lerp(to, 0.5f);
+        Vector3 top = place * (centre with { Y = standing });
         var roofExtents = new Vector3(length * 0.4f, 0.3f, across * 0.4f);
         _sparkProcess[i].EmissionBoxExtents = worldAlongX ? roofExtents : new Vector3(roofExtents.Z, roofExtents.Y, roofExtents.X);
         _sparks[i].VisibilityAabb = new Aabb(new Vector3(-length - 2f, -1f, -length - 2f), new Vector3((length * 2f) + 4f, 14f, (length * 2f) + 4f));
@@ -365,7 +376,7 @@ public partial class FireView : Node3D
         _smoke[i].Emitting = true;
 
         // The glow on the ground: wider than the building, strongest at the fire's height.
-        Vector3 foot = place * new Vector3(centre.X, 0f, centre.Z);
+        Vector3 foot = place * (centre with { Y = 0f });
         float glowLength = (length * 1.7f) + 3f;
         float glowAcross = (across * 1.7f) + 3f;
         var spread = worldAlongX ? new Vector3(glowLength, 1f, glowAcross) : new Vector3(glowAcross, 1f, glowLength);

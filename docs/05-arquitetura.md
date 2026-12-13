@@ -980,10 +980,10 @@ Também: o Escape fecha a janela de comércio.
   - carboniza aos bocados, de cima e das aberturas para dentro, e a neve derrete;
   - brasas em fendas curtas e partidas, a tremer, e um calor vermelho baço sobre a madeira queimada;
   - as janelas e a porta (marcadas com UV2.y = 1 em `BuildingModels`) acendem-se por dentro;
-  - a partir de 70 % ardido o telhado cai: o `reveal_height` desce até menos de um terço da altura, com a borda irregular e em brasa.
+  - a partir de 70 % ardido o edifício cai de cima para baixo: o `reveal_height` desce do topo do modelo (primeiro a torre e as chaminés) até um terço da altura da cumeeira, com a borda irregular e em brasa. O cursor deixa de acertar no que já caiu.
   - Apagado o fogo, o edifício volta ao que era: a simulação não guarda estragos.
 - **Chamas à medida de cada edifício (27.2, `FireView`).**
-  - Assentam no telhado do modelo, à altura dele e com a sua rotação (`BuildingView.ModelOf`), em vez de a uma altura fixa.
+  - Assentam na cumeeira do telhado principal do modelo, à altura dela e com a rotação do edifício, em vez de a uma altura fixa. `BuildingModels.RidgeOf` guarda a cumeeira do maior telhado de cada modelo, quando é construído (como as janelas e as chaminés). Com a caixa do modelo, as chamas da capela e da câmara subiam à altura da torre, e as do posto de comércio e do cais saíam para cima da água (a caixa inclui o pontão). Os edifícios sem telhado (o mercado) usam a caixa.
   - De 3 a 6 chamas, consoante o tamanho do edifício. Começam num sítio (o mesmo para cada edifício) e alastram ao longo do telhado até meio do incêndio; as mais antigas são maiores.
   - A partir de 15 % ardido, saem labaredas pelas janelas e pela porta (até três). `BuildingModels.OpeningsOf` diz onde estão, como as chaminés dizem de onde sai o fumo.
   - Quando o telhado cai, as chamas descem com ele e alargam.
@@ -994,7 +994,7 @@ Também: o Escape fecha a janela de comércio.
   - Turbulência ligeira; cor, tamanho e ritmo próprios em cada chama.
   - O pé da chama desvanece onde toca no telhado (proximity fade), em vez de o cortar a direito.
 - **Árvores:** as chamas sobem para a copa (copa redonda, cone das coníferas, arbusto baixo), com tamanho próprio por árvore. As árvores não carbonizam: para isso seria preciso refazer pedaços do mapa de árvores a cada mudança. Fica por fazer.
-- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), e `arte-fogo-verao`.
+- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), `arte-fogo-verao`, e um fogo em cada um destes: capela, posto de comércio, cais de pesca, cabana de recolector e celeiro (`arte-fogo-capela`… com `DevScenarios.StartFireIn`). A câmara municipal não foi vista a arder: a aldeia de arte não a tem; a sua torre segue a regra da capela.
 - **Custo** (`tools/bench-render.sh 2560x1440 --disasters=on`, antes → depois): 75, 100, 90, 76 e 74 FPS → 75, 101, 90, 75 e 74; chamadas de desenho iguais (350 → 348 perto).
 - Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
 - **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.

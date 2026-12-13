@@ -685,6 +685,25 @@ public static class DevScenarios
     }
 
     /// <summary>
+    /// The first complete building of a kind set alight, without its trees (task 27.2: photographs of
+    /// how each kind of building burns). Returns its slot, or -1 when there is none or it cannot burn.
+    /// </summary>
+    public static int StartFireIn(Simulation simulation, string buildingId)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingStore buildings = simulation.Buildings;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).Id == buildingId)
+            {
+                return simulation.Fire.IsBurning(slot) || simulation.Fire.Ignite(slot, simulation.Clock.Tick, simulation.Events) ? slot : -1;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     /// A house set alight, with the trees around it set alight too (task 13.4; photographs and the tour).
     /// Works whether or not disasters are on. Returns the house's slot, or -1 when the village has no house.
     /// </summary>

@@ -246,6 +246,7 @@ public partial class BuildingView : Node3D
         {
             Top = model is MeshInstance3D { Mesh: { } shape } ? shape.GetAabb().End.Y : 0f,
         };
+        entry.RidgeY = Art.BuildingModels.RidgeOf(def.Id, slot, out Art.BuildingModels.Ridge ridge) ? ridge.From.Y : entry.Top;
         CollectParts(root, entry.Parts);
         UpdateGoods(slot, entry);
         return entry;
@@ -309,15 +310,18 @@ public partial class BuildingView : Node3D
 
         if (entry.State == BuildState.Complete && entry.Model is MeshInstance3D model)
         {
-            model.SetInstanceShaderParameter(RevealHeight, FallenTo(entry.Top, burn));
+            model.SetInstanceShaderParameter(RevealHeight, FallenTo(entry.Top, entry.RidgeY, burn));
         }
     }
 
-    /// <summary>How high a burning building still stands (model space): past 70 % burnt the roof falls in, down to under a third.</summary>
-    public static float FallenTo(float top, float burn)
+    /// <summary>
+    /// How high a burning building still stands (model space): past 70 % burnt it falls in from
+    /// the top of the model (a tower, a chimney go first) down to under a third of its main ridge.
+    /// </summary>
+    public static float FallenTo(float top, float ridge, float burn)
     {
         float fall = Mathf.SmoothStep(0.7f, 1f, burn);
-        return fall > 0f ? top * (1f - (0.7f * fall)) : WholeHeight;
+        return fall > 0f ? Mathf.Lerp(top + 0.5f, ridge * 0.3f, fall) : WholeHeight;
     }
 
     /// <summary>
@@ -501,8 +505,10 @@ public partial class BuildingView : Node3D
     {
         float nearest = float.PositiveInfinity;
 
-        // A site counts up to where it has risen; its scaffolding counts whole.
-        float top = entry.State == BuildState.Building ? RevealAt(_simulation.Buildings.Progress(slot)) : float.PositiveInfinity;
+        // A site counts up to where it has risen, a burning building down to where it has fallen; scaffolding counts whole.
+        float top = entry.State == BuildState.Building ? RevealAt(_simulation.Buildings.Progress(slot))
+            : entry.Burn > 0f ? FallenTo(entry.Top, entry.RidgeY, entry.Burn)
+            : float.PositiveInfinity;
         foreach (GeometryInstance3D part in entry.Parts)
         {
             if (part is MeshInstance3D { Mesh: { } mesh } instance)
@@ -545,6 +551,9 @@ public partial class BuildingView : Node3D
 
         /// <summary>Top of the model, in its own space.</summary>
         public float Top { get; init; }
+
+        /// <summary>Height of its main roof's ridge, in its own space (the top when it has none).</summary>
+        public float RidgeY { get; set; }
 
         /// <summary>Cells with goods on them.</summary>
         public int Stacks { get; set; }
