@@ -911,6 +911,17 @@ Também: o Escape fecha a janela de comércio.
 - **Letras:** Segoe UI e Georgia onde as do macOS não existem.
 - **Renderizador, som e teclas:** sem alterações. Os valores por omissão do Godot em Windows são Vulkan e WASAPI, e nenhum atalho usa Cmd ou Ctrl.
 
+### D66 — Dizer o que está parado, e ninguém preso com carga (Fase 24)
+
+- **Pedido do utilizador** (doc 11): saber no mapa o que não está a trabalhar, como no original.
+- **Carga sem destino (P1).** Só se recolhe o que algum armazém ou obra aceite (`HasDestination`, uma pergunta por recurso e por tick): vale para a recolha marcada, as bagas, o abate do florestador e as ervas. Limpar o terreno de uma obra é a exceção, senão o chão da primeira pilha nunca se limpava. Quem mesmo assim fica sem onde pôr o que leva larga-o (`SetDownLoad`): no próprio local de trabalho, se couber; senão perde-se, como quando alguém morre. **Decisão nossa, para o utilizador confirmar.** Sem estado novo nem mudança da gravação (versão 37).
+- **Porque está parado** (`VillagerSystem.StopOf`): consulta só de leitura, com o motivo mais básico primeiro. Não planeia, não tira números aleatórios nem enche caches das regras; um teste compara o hash de um jogo perguntado com o de outro igual.
+- **Ícones** (`NeedIconView`, `StatusIconAtlas`): por cima de obras e locais de trabalho quando há algo que o jogador pode resolver; neve, falta de arbustos ou de veados explicam-se só no painel. Nas pessoas, um só ícone: fome, frio, doença, falta de ferramenta (só quando não há nenhuma em armazém). Tamanho ou esconder nas opções (`GameSettings`, não vai na gravação).
+- **Avisos** (uma vez por mês): edifícios sem ninguém e sem trabalhadores livres; pilhas ou celeiros sem lugar para mais uma carga (100 de peso).
+- **Limite conhecido:** um local de trabalho acabado de construir mostra "?" até à manhã seguinte, quando se atribuem as pessoas.
+- **Desempenho** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): FPS e chamadas de desenho iguais (83, 87, 80 e 68 FPS); tick médio com 300 aldeões no `Sim.Bench` 58 a 59 → 59 a 61 µs.
+- **Efeito no equilíbrio** (240 aldeias de 8 anos, jogadores perito e médio, três níveis, com e sem celeiro): população final 17 281 → 17 353, colapsos 13 → 14. A aldeia que muda de sorte (Difícil, perito, semente 109) só diverge porque o ervanário deixa de ficar preso com ervas quando o celeiro enche.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -955,6 +966,8 @@ Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembr
 | Fogo numa casa com 60 aldeões perto (até 50 a combatê-lo): tick médio | 13 µs | 300 µs |
 | Fogo na floresta (90×90 árvores): pior tick | 0,1 ms | 2 ms |
 | Tornado na aldeia: tick médio | 13 µs | 300 µs |
+| Ícones: estado de todos os edifícios (300 aldeões, 58 edifícios; 4 vezes por segundo) | 3,4 µs | 2 ms |
+| Ícones: memória por varredura | 0 B | 0 B |
 
 No fim da Fase 4, com 300 aldeões, casas, celeiros e veados (`tools/bench-render.sh 2560x1440 --crowd`): 110 a 120 FPS, 7 a 15 KB/s alocados; o tick dentro do jogo custa 0,2 a 1,3 ms (cache fria entre fotogramas; a otimizar na tarefa 7.11). Com 300 aldeões a trabalhar no ecrã: 112 a 120 FPS no fim da Fase 2; 115 a 207 FPS no fim da Fase 3 (nesta execução a janela já não estava limitada a 120 Hz, por isso os números acima de 120 dependem do ecrã onde a janela abre). 4 a 9 KB/s de memória alocada. Dentro do jogo o tick custa 128 µs quando corre seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria).
 
@@ -1083,3 +1096,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-08 | Fase 23: o jogo passa a exportar também para Windows (D65). Substitui o "só para Mac" de D41 e D54. |
 | 2026-12-10 | O jogo passa a chamar-se Emberfold; novo ícone (D62). |
 | 2026-12-12 | Tarefas 22.1 a 22.4: botão direito como Esc, seleção de objetos inteiros (D63), barras da pessoa e visão geral da aldeia (D64). |
+| 2026-12-13 | Fase 24 (D66): quem não tem onde pôr a carga deixa de ficar preso, motivo de paragem, ícones de estado e opção de tamanho, avisos; orçamento novo para a varredura dos ícones. Sem mudança da gravação. |

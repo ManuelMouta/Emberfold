@@ -1,6 +1,6 @@
 # 11 — Findings: edifícios e aldeões parados, e o que o jogo diz sobre isso
 
-Data: 13 de dezembro de 2026. Pedido do utilizador: ver o que acontece quando um edifício ou os aldeões não estão a fazer nada, ou não há ninguém alocado, validar no original e dar algum tipo de indicação na nossa versão. Este documento só regista; o código do jogo não foi alterado.
+Data: 13 de dezembro de 2026. Pedido do utilizador: ver o que acontece quando um edifício ou os aldeões não estão a fazer nada, ou não há ninguém alocado, validar no original e dar algum tipo de indicação na nossa versão. As secções 1 a 4 descrevem o jogo **antes** das correções; o que foi feito está na secção 7.
 
 ## Resumo
 
@@ -105,7 +105,7 @@ No original há relatos de que as vagas não se preenchem sozinhas [J]; não est
 
 `ProfessionPanel.Shown` não inclui `Profession.Forester`. A cabana tem 4 vagas, mas o jogador só as muda no painel do edifício. Não há decisão registada no doc 05 que o justifique.
 
-## 5. Proposta (Fase 24 do plano, por decidir)
+## 5. Proposta (Fase 24 do plano, aprovada por inteiro)
 
 | # | O quê | Muda o comportamento? |
 |---|---|---|
@@ -128,3 +128,15 @@ Ficam fora da proposta duas diferenças de comportamento, para decidir noutra al
 - O que o original faz a quem já tem carga quando os armazéns enchem.
 
 Quem tiver o jogo em Windows pode fechar estes três pontos em poucos minutos.
+
+## 7. O que foi feito (13 de dezembro de 2026)
+
+As cinco tarefas, a pedido do utilizador (decisões no doc 05, D66):
+
+- **P1:** já não se recolhe o que nada aceite, e quem fica sem onde pôr a carga larga-a (no seu local de trabalho; senão perde-se).
+- **P2 e tabela da secção 3:** ícones sobre obras e locais de trabalho parados e sobre pessoas doentes ou sem ferramenta; o painel do edifício diz porquê; avisos para edifícios sem ninguém e armazéns cheios.
+- **P3:** quem está livre aparece como "Livre, à espera de tarefa"; os outros, "Sem nada para fazer agora".
+- **P4:** o florestador está na janela de profissões.
+- **Opções:** ícones grandes, normais, pequenos ou escondidos.
+
+Ficaram por fazer as duas diferenças de comportamento fora da proposta (passear no tempo livre; empregos pela distância a casa).
