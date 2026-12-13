@@ -80,6 +80,7 @@ public abstract record SimCommand
             CommandType.BuySkill => BuySkillCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
+    /// <summary>All command types are handled: ClearFeatures through BuySkill.</summary>
     }
 }
 
