@@ -972,6 +972,33 @@ Também: o Escape fecha a janela de comércio.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): nenhum. FPS 83, 87, 80, 68 e 68 → 84, 87, 79, 67 e 67 (dentro do ruído entre corridas); as mesmas chamadas de desenho (364 perto, 1052 no máximo) e a mesma memória alocada. As cores e as texturas continuam a ser geradas no arranque; as malhas só ganham as almofadas das portas e a metade de cima dos vidros.
 - Substitui, na D20, a telha de madeira, a pedra irregular e o sol quente de tarde.
 
+### D69 — Fogo próprio de cada coisa (Fase 27)
+
+- **Pedido do utilizador:** o fogo estava simples, com o mesmo padrão, tamanho e forma em todo o lado; num edifício devia ver-se de outra maneira.
+- **O que havia (D30, D32):** três emissores iguais, a 2,4 de altura, sobre qualquer edifício; as mesmas línguas de fogo nas árvores, à altura dos pés; o edifício por baixo intacto, com neve no telhado e portadas pintadas; o fumo quase não se via.
+- **O edifício arde (27.1, `model.gdshader`, `BuildingView`).** Parâmetro de instância `burn` (0 a 1), ligado ao progresso do fogo:
+  - carboniza aos bocados, de cima e das aberturas para dentro, e a neve derrete;
+  - brasas em fendas curtas e partidas, a tremer, e um calor vermelho baço sobre a madeira queimada;
+  - as janelas e a porta (marcadas com UV2.y = 1 em `BuildingModels`) acendem-se por dentro;
+  - a partir de 70 % ardido o telhado cai: o `reveal_height` desce até menos de um terço da altura, com a borda irregular e em brasa.
+  - Apagado o fogo, o edifício volta ao que era: a simulação não guarda estragos.
+- **Chamas à medida de cada edifício (27.2, `FireView`).**
+  - Assentam no telhado do modelo, à altura dele e com a sua rotação (`BuildingView.ModelOf`), em vez de a uma altura fixa.
+  - De 3 a 6 chamas, consoante o tamanho do edifício. Começam num sítio (o mesmo para cada edifício) e alastram ao longo do telhado até meio do incêndio; as mais antigas são maiores.
+  - A partir de 15 % ardido, saem labaredas pelas janelas e pela porta (até três). `BuildingModels.OpeningsOf` diz onde estão, como as chaminés dizem de onde sai o fumo.
+  - Quando o telhado cai, as chamas descem com ele e alargam.
+  - Faíscas que sobem às voltas; fumo negro e espesso, à medida do edifício (o de antes, cinzento e transparente, quase não se via com a luz da D68).
+  - Clarão quente no chão à volta, a tremer (`firelight.gdshader`, que soma luz). Foram experimentadas luzes verdadeiras (`OmniLight3D`), mas custavam cerca de 1,4 ms por fotograma de perto (75 → 68 FPS com desastres): ficou o clarão pintado.
+- **Variedade (27.3, `Art/Fire`).**
+  - Duas formas. Línguas altas que oscilam ao subir, com o bordo recortado e, em metade dos quadros, uma língua menor ao lado. Labaredas largas com três ou quatro pontas de alturas diferentes.
+  - Turbulência ligeira; cor, tamanho e ritmo próprios em cada chama.
+  - O pé da chama desvanece onde toca no telhado (proximity fade), em vez de o cortar a direito.
+- **Árvores:** as chamas sobem para a copa (copa redonda, cone das coníferas, arbusto baixo), com tamanho próprio por árvore. As árvores não carbonizam: para isso seria preciso refazer pedaços do mapa de árvores a cada mudança. Fica por fazer.
+- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), e `arte-fogo-verao`.
+- **Custo** (`tools/bench-render.sh 2560x1440 --disasters=on`, antes → depois): 75, 100, 90, 76 e 74 FPS → 75, 101, 90, 75 e 74; chamadas de desenho iguais (350 → 348 perto).
+- Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
+- **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1149,3 +1176,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-13 | Fase 24 (D66): quem não tem onde pôr a carga deixa de ficar preso, motivo de paragem, ícones de estado e opção de tamanho, avisos; orçamento novo para a varredura dos ícones. Sem mudança da gravação. |
 | 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |
 | 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |
+| 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |

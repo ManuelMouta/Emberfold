@@ -535,6 +535,16 @@ Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha
 | 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe · **feito** |
 | 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual · **feito** |
 
+### Fase 27 — Fogo próprio de cada coisa (pedido do utilizador)
+
+Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo padrão, tamanho e forma em todo o lado.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 27.1 | **J** O edifício arde: carvão, brasas, janelas acesas por dentro, telhado a cair | Fotografias do mesmo fogo em três fases · **feito** (D69) |
+| 27.2 | **J** Chamas à medida de cada edifício, a alastrar a partir de um sítio, pelas janelas, com faíscas, fumo e clarão no chão | Fotografias; custo com desastres medido · **feito** |
+| 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
