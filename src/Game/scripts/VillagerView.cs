@@ -128,11 +128,6 @@ public partial class VillagerView : Node3D
             return ShowcasePhase >= 0f ? -2f - (int)shown - (ShowcasePhase * 0.999f) : Working(shown, slot, now);
         }
 
-        if (_runner.Paused)
-        {
-            return -1f;
-        }
-
         if (moving)
         {
             // A hunter going after a deer carries the bow.
@@ -141,7 +136,8 @@ public partial class VillagerView : Node3D
                 tool = HeldTool.Bow;
             }
 
-            return (slot % 7) / 7f;
+            // Paused, walkers stand (their walk runs on the shader's clock); workers hold their pose.
+            return _runner.Paused ? -1f : (slot % 7) / 7f;
         }
 
         (WorkMotion motion, tool) = WorkMotions.Read(_simulation, slot);
@@ -245,7 +241,12 @@ public partial class VillagerView : Node3D
         VillagerStore store = _simulation.Villagers.Store;
         EnsureCapacity(store.Slots.Capacity);
         float alpha = _runner.Alpha;
-        float now = (float)(Time.GetTicksMsec() / 1000.0);
+        if (!_runner.Paused)
+        {
+            Audio.WorkRhythm.Now += (float)delta;
+        }
+
+        float now = Audio.WorkRhythm.Now;
         Array.Clear(_carryCounts);
         Array.Clear(_bodyCounts);
         Array.Clear(_toolCounts);

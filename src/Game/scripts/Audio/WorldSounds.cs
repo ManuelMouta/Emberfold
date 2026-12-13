@@ -174,7 +174,7 @@ public partial class WorldSounds : Node3D
         }
 
         Vector3 ear = _camera.TargetFocus;
-        float now = (float)(Time.GetTicksMsec() / 1000.0);
+        float now = WorkRhythm.Now;
         float reach = HearingDistance * HearingDistance;
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
@@ -256,6 +256,13 @@ public static class WorkRhythm
         WorkMotion.Handwork => 1.4f,
         _ => 1.6f,
     };
+
+    /// <summary>
+    /// Seconds of work so far: real time that stops while the game is paused,
+    /// so a paused worker holds the pose. Advanced by <see cref="VillagerView"/>,
+    /// read by the strokes' sounds.
+    /// </summary>
+    public static float Now { get; set; }
 
     /// <summary>Per-person offset so a crowd does not work in step.</summary>
     public static float Offset(int slot) => (slot * 0.618034f) % 1f * 3f;

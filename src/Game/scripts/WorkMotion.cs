@@ -116,10 +116,19 @@ public static class WorkMotions
                 return (WorkMotion.None, HeldTool.None);
         }
 
-        // A plain "work on the spot": what for is the next action.
-        if (store.NextKind(slot) != ActionType.Harvest)
+        // A plain "work on the spot": what for is the next action (the time is spent here, the next one is instant).
+        switch (store.NextKind(slot))
         {
-            return (WorkMotion.Hammer, HeldTool.Hammer);
+            case ActionType.Harvest:
+                break;
+            case ActionType.Forage:
+                return (WorkMotion.Gather, HeldTool.Basket);
+            case ActionType.Fell:
+                return (WorkMotion.Chop, HeldTool.Axe);
+            case ActionType.Plant:
+                return (WorkMotion.Gather, HeldTool.None);
+            default:
+                return (WorkMotion.Hammer, HeldTool.Hammer);
         }
 
         int next = (slot * VillagerStore.MaxActions) + ((store.ActionHead[slot] + 1) % VillagerStore.MaxActions);
