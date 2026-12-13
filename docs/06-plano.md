@@ -544,6 +544,7 @@ Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo p
 | 27.1 | **J** O edifício arde: carvão, brasas, janelas acesas por dentro, telhado a cair | Fotografias do mesmo fogo em três fases · **feito** (D69) |
 | 27.2 | **J** Chamas à medida de cada edifício, a alastrar a partir de um sítio, pelas janelas, com faíscas, fumo e clarão no chão | Fotografias; custo com desastres medido · **feito** |
 | 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
+| 27.4 | **J** Toda a chama nasce de um objeto: telhado, abertura ou copa, nunca no ar (pedido do utilizador) | Fotografias de perto e de lado; passeio nas duas línguas · **feito** |
 
 ---
 
