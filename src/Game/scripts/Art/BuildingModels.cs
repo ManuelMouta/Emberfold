@@ -20,6 +20,10 @@ public static class BuildingModels
 
     private static readonly Dictionary<(string Id, int Width, int Height, int Variant), ArrayMesh?> Cache = [];
     private static readonly Dictionary<(string Id, int Variant), Vector3[]> Chimneys = [];
+    private static readonly Dictionary<(string Id, int Variant), Opening[]> Openings = [];
+
+    /// <summary>Collects the windows and doors of the model being built (null otherwise).</summary>
+    private static List<Opening>? _openings;
 
     private static readonly Color DarkStain = new(0.72f, 0.66f, 0.6f);
     private static readonly Color Iron = new(0.20f, 0.20f, 0.22f);
@@ -76,10 +80,14 @@ public static class BuildingModels
         {
             var b = new ModelBuilder();
             var smoke = new List<Vector3>();
+            var openings = new List<Opening>();
+            _openings = openings;
             bool known = Build(b, id, width, height, variant, smoke);
+            _openings = null;
             mesh = known ? b.ToMesh() : null;
             Cache[(id, width, height, variant)] = mesh;
             Chimneys[(id, variant)] = [.. smoke];
+            Openings[(id, variant)] = [.. openings];
         }
 
         return mesh;
@@ -278,6 +286,13 @@ public static class BuildingModels
         return b.ToMesh();
     }
 
+    /// <summary>A window or a door: its middle and the way it faces, in the model's space.</summary>
+    public readonly record struct Opening(Vector3 At, Vector3 Out);
+
+    /// <summary>Windows and doors of a building (fire shows through them), in the model's space.</summary>
+    public static Opening[] OpeningsOf(string id, int variant) =>
+        Openings.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Opening[]? openings) ? openings : [];
+
     /// <summary>Where smoke rises from (chimney tops), in the model's space.</summary>
     public static Vector3[] SmokePoints(string id, int variant) =>
         Chimneys.TryGetValue((id, ((variant % Variants) + Variants) % Variants), out Vector3[]? points) ? points : [];
@@ -421,7 +436,9 @@ public static class BuildingModels
         float mid = (x0 + x1) * 0.5f;
         b.At(new Vector3(mid, 0.25f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.8f, 0.06f));
             b.Box(new Vector3(-0.85f, 0f, 0f), new Vector3(0.85f, 1.6f, 0.05f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             Frame(b, 1.7f, 1.6f, 0.1f);
         });
         b.At(new Vector3(x0 + 0.8f, 1.2f, z1), () => Window(b, 0.5f, 0.5f, shutters: true));
@@ -890,7 +907,9 @@ public static class BuildingModels
         float mid = w * 0.5f;
         b.At(new Vector3(mid, 0.28f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.875f, 0.06f));
             b.Box(new Vector3(-0.95f, 0f, 0f), new Vector3(0.95f, 1.75f, 0.05f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             foreach (float side in (ReadOnlySpan<float>)[-0.48f, 0.48f])
             {
                 b.Beam(new Vector3(side - 0.42f, 0.1f, 0.07f), new Vector3(side + 0.42f, 1.65f, 0.07f), 0.09f, 0.04f, Surface.Timber);
@@ -902,7 +921,9 @@ public static class BuildingModels
         });
         b.At(new Vector3(mid, 2.75f, z1), () =>
         {
+            BeginOpening(b, new Vector3(0f, 0.35f, 0.06f));
             b.Box(new Vector3(-0.35f, 0f, 0f), new Vector3(0.35f, 0.7f, 0.04f), Surface.Planks, DarkStain);
+            b.Tag = 0f;
             Frame(b, 0.7f, 0.7f, 0.08f);
         });
         b.Beam(new Vector3(mid, 3.95f, z1 + 0.05f), new Vector3(mid, 3.95f, z1 + 0.7f), 0.1f, 0.1f, Surface.Timber); // hoist beam
@@ -1522,13 +1543,25 @@ public static class BuildingModels
     private static void Door(ModelBuilder b, float width, float height)
     {
         float hw = width * 0.5f;
+        BeginOpening(b, new Vector3(0f, height * 0.5f, 0.06f));
         b.Box(new Vector3(-hw, 0f, 0f), new Vector3(hw, height, 0.045f), Surface.Plain, _accent);
 
         // Two panels, a shade darker, so the door does not read as a flat board.
         b.Box(new Vector3(-hw + 0.08f, height * 0.12f, 0.045f), new Vector3(-0.03f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
         b.Box(new Vector3(0.03f, height * 0.12f, 0.045f), new Vector3(hw - 0.08f, height * 0.88f, 0.055f), Surface.Plain, _accent * 0.86f);
+        b.Tag = 0f;
         b.Box(new Vector3(hw - 0.15f, height * 0.47f, 0.055f), new Vector3(hw - 0.09f, (height * 0.47f) + 0.07f, 0.09f), Surface.Plain, Iron);
         Frame(b, width, height, 0.1f);
+    }
+
+    /// <summary>
+    /// Marks the faces that follow as an opening (UV2.y = 1: fire shows through
+    /// them, model shader) and records where it is; the caller sets the tag back to 0.
+    /// </summary>
+    private static void BeginOpening(ModelBuilder b, Vector3 middle)
+    {
+        _openings?.Add(new Opening(b.Transform * middle, (b.Transform.Basis * Vector3.Back).Normalized()));
+        b.Tag = 1f;
     }
 
     /// <summary>A painted surround for an opening whose bottom centre is the origin.</summary>
@@ -1544,10 +1577,12 @@ public static class BuildingModels
     private static void Window(ModelBuilder b, float width, float height, bool shutters)
     {
         float hw = width * 0.5f, hh = height * 0.5f;
+        BeginOpening(b, new Vector3(0f, 0f, 0.06f));
         b.Box(new Vector3(-hw, -hh, 0f), new Vector3(hw, hh, 0.02f), Surface.Plain, Glass);
 
         // The upper panes catch more of the sky.
         b.Box(new Vector3(-hw, 0f, 0.02f), new Vector3(hw, hh, 0.022f), Surface.Plain, Glass * 1.25f);
+        b.Tag = 0f;
         const float S = 0.06f;
         b.Beam(new Vector3(-hw - (S * 0.5f), -hh - S, 0.03f), new Vector3(-hw - (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);
         b.Beam(new Vector3(hw + (S * 0.5f), -hh - S, 0.03f), new Vector3(hw + (S * 0.5f), hh + S, 0.03f), S, 0.07f, Surface.Plain, Trim);

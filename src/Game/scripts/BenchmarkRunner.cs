@@ -31,6 +31,9 @@ public partial class BenchmarkRunner : Node
     /// <summary>Frames before a fire is photographed: the smoke plume is five seconds long and takes that long to fill.</summary>
     private const int FireSettleFrames = 900;
 
+    /// <summary>Frames for the flames to take a new stage of the same fire (the smoke is already up).</summary>
+    private const int FireStageFrames = 240;
+
     private readonly List<Step> _steps = [];
     private readonly List<double> _frameMs = [];
 
@@ -192,11 +195,15 @@ public partial class BenchmarkRunner : Node
 
             // Disasters (task 13.4), last: they burn and break the village, so the photographs above come first.
             Sim.Simulation sim = session.Simulation;
-            _steps.Add(Step.Photo("arte-fogo", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () =>
+            // A burning house as the fire takes hold, at its height and as the roof falls in (task 27.2:
+            // FireView.ShowcaseBurn holds each stage), then a summer fire after the other disasters.
+            _steps.Add(Step.Photo("arte-fogo-inicio", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () =>
             {
-                Sim.DevScenarios.StartFire(sim);
+                AimAtFire(session, Sim.DevScenarios.StartFire(sim));
                 sim.Run(150); // a few seconds: the village puts it out after a while
             }, settleFrames: FireSettleFrames));
+            _steps.Add(Step.Photo("arte-fogo", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, sim.Fire.Count > 0 ? sim.Fire.SlotAt(0) : -1), settleFrames: FireStageFrames));
+            _steps.Add(Step.Photo("arte-fogo-fim", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, sim.Fire.Count > 0 ? sim.Fire.SlotAt(0) : -1), settleFrames: FireStageFrames));
             _steps.Add(Step.Photo("arte-tornado", artX - 22, artZ - 62, 42f, toMonth: 0, OverlayMode.None, () =>
             {
                 Sim.DevScenarios.StartTornado(sim);
@@ -215,6 +222,11 @@ public partial class BenchmarkRunner : Node
                 session.Camera.JumpTo(tornadoX, tornadoZ, 95f, 20f);
             }));
             _steps.Add(Step.Photo("arte-praga", artX - 8, artZ + 11, 16f, toMonth: 0, OverlayMode.None, () => Sim.DevScenarios.StartBlight(sim)));
+            _steps.Add(Step.Photo("arte-fogo-verao", artX - 8, artZ - 9, 18f, toMonth: 16.5f * month, OverlayMode.None, () =>
+            {
+                AimAtFire(session, Sim.DevScenarios.StartFire(sim));
+                sim.Run(150);
+            }, settleFrames: FireSettleFrames));
             NextStep();
             return;
         }
@@ -332,6 +344,13 @@ public partial class BenchmarkRunner : Node
             _session.SetOverlay(step.Overlay);
             VillagerView.ShowcaseWork = step.Name is "arte-trabalho" or "arte-golpe" or "arte-golpe-lado";
             VillagerView.ShowcasePhase = step.Name.StartsWith("arte-golpe", StringComparison.Ordinal) ? 0.995f : -1f;
+            FireView.ShowcaseBurn = step.Name switch
+            {
+                "arte-fogo-inicio" => 0.12f,
+                "arte-fogo" or "arte-fogo-verao" => 0.5f,
+                "arte-fogo-fim" => 0.88f,
+                _ => -1f,
+            };
         }
         else
         {
@@ -455,6 +474,18 @@ public partial class BenchmarkRunner : Node
     }
 
     /// <summary>One view to measure or photograph. <c>Setup</c> (optional) changes the village just before it.</summary>
+    /// <summary>Points the camera at a burning building, from the north: the art village's barn stands south of it (no-op for -1).</summary>
+    private static void AimAtFire(GameSession session, int slot)
+    {
+        if (slot < 0 || !session.Simulation.Buildings.Slots.IsAlive(slot))
+        {
+            return;
+        }
+
+        (int x, int y, int width, int height) = session.Simulation.Buildings.RectOf(slot);
+        session.Camera.JumpTo(x + (width * 0.5f), y + (height * 0.5f), 16f, 200f);
+    }
+
     private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay, Action? Setup, int SettleFrames = PhotoSettleFrames)
     {
         public static Step Measure(string name, float x, float z, float distance, int speedIndex, Action? setup = null) =>

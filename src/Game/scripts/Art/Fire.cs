@@ -15,30 +15,36 @@ public static class Fire
     private const int FrameHeight = 96;
 
     private static QuadMesh? _puff;
-    private static QuadMesh? _flame;
+    private static QuadMesh? _tongue;
+    private static QuadMesh? _lick;
+    private static QuadMesh? _spark;
     private static BoxMesh? _chip;
 
     /// <summary>
-    /// Flames over a building or a tree: tongues of flame, yellow-white at the root, orange, then
-    /// red and dark at the tips, flickering through the frames of the sheet. Drawn with alpha
-    /// (not light), so they stay orange on bright snow.
+    /// Flames: yellow-white at the root, orange, then red and dark at the tips,
+    /// flickering through the frames of the sheet and swaying in a little
+    /// turbulence. Two shapes (task 27.3): <paramref name="wide"/> false gives tall,
+    /// narrow tongues (trees, the ridge of a roof), true low, broad licks with
+    /// several points (along a roof, out of a window). Drawn with alpha (not
+    /// light), so they stay orange on bright snow; their foot fades where it
+    /// meets the roof instead of cutting it.
     /// </summary>
-    public static GpuParticles3D Flames(float size = 1f)
+    public static GpuParticles3D Flames(float size = 1f, bool wide = false)
     {
-        _flame ??= CreateFlameQuad();
+        QuadMesh quad = wide ? _lick ??= CreateFlameQuad(wide: true) : _tongue ??= CreateFlameQuad(wide: false);
         var fade = new Gradient
         {
             Offsets = [0f, 0.55f, 1f],
             Colors = [new Color(1f, 1f, 1f, 1f), new Color(1f, 0.9f, 0.75f, 0.9f), new Color(0.6f, 0.3f, 0.2f, 0f)],
         };
         return Emitter(
-            26,
-            0.9,
-            _flame,
+            wide ? 20 : 26,
+            wide ? 0.75 : 0.9,
+            quad,
             new ParticleProcessMaterial
             {
                 Direction = new Vector3(0f, 1f, 0f),
-                Spread = 10f,
+                Spread = wide ? 16f : 10f,
                 InitialVelocityMin = 0.7f * size,
                 InitialVelocityMax = 1.3f * size,
                 Gravity = new Vector3(0f, 0.8f, 0f),
@@ -48,17 +54,62 @@ public static class Fire
                 ScaleMax = 1.2f,
                 ScaleCurve = SizeCurve(0.6f, 1f, 0.3f),
                 ColorRamp = new GradientTexture1D { Gradient = fade },
+                HueVariationMin = -0.025f,
+                HueVariationMax = 0.02f,
                 AnimSpeedMin = 2f,
                 AnimSpeedMax = 4f,
                 AnimOffsetMin = 0f,
                 AnimOffsetMax = 1f,
-                AngleMin = -12f,
-                AngleMax = 12f,
+                AngleMin = wide ? -8f : -12f,
+                AngleMax = wide ? 8f : 12f,
+                TurbulenceEnabled = true,
+                TurbulenceNoiseScale = 2.4f,
+                TurbulenceNoiseStrength = 1f,
+                TurbulenceNoiseSpeed = new Vector3(0f, 0.6f, 0f),
+                TurbulenceInfluenceMin = 0.03f,
+                TurbulenceInfluenceMax = 0.09f,
             });
     }
 
+    /// <summary>Sparks and embers thrown up by a burning building: small, bright, wandering upwards and dying out.</summary>
+    public static GpuParticles3D Sparks()
+    {
+        QuadMesh spark = _spark ??= CreateQuad(Colors.White, 0.09f, BaseMaterial3D.BlendModeEnum.Mix);
+        var fade = new Gradient
+        {
+            Offsets = [0f, 0.4f, 1f],
+            Colors = [new Color(1f, 0.92f, 0.55f, 1f), new Color(1f, 0.5f, 0.12f, 0.9f), new Color(0.55f, 0.12f, 0.04f, 0f)],
+        };
+        return Emitter(
+            40,
+            2.4,
+            spark,
+            new ParticleProcessMaterial
+            {
+                Direction = new Vector3(0f, 1f, 0f),
+                Spread = 30f,
+                InitialVelocityMin = 1.4f,
+                InitialVelocityMax = 3.4f,
+                Gravity = new Vector3(0f, 0.25f, 0f),
+                EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+                EmissionBoxExtents = new Vector3(1f, 0.3f, 1f),
+                ScaleMin = 0.6f,
+                ScaleMax = 1.5f,
+                ColorRamp = new GradientTexture1D { Gradient = fade },
+                TurbulenceEnabled = true,
+                TurbulenceNoiseScale = 1.6f,
+                TurbulenceNoiseStrength = 2f,
+                TurbulenceInfluenceMin = 0.15f,
+                TurbulenceInfluenceMax = 0.35f,
+            });
+    }
+
+    /// <summary>The flicker of firelight (0.6 to 1), from a running time and a seed per fire.</summary>
+    public static float Flicker(float time, float seed) =>
+        0.8f + (0.12f * MathF.Sin((time * 13.1f) + seed)) + (0.08f * MathF.Sin((time * 7.3f) + (seed * 2.7f)));
+
     /// <summary>Smoke rising from a fire: a dark, thick column of grey that climbs, spreads a little and fades.</summary>
-    public static GpuParticles3D Smoke() => Plume(new Color(0.11f, 0.10f, 0.10f), amount: 36, lifetime: 5f, size: 2.4f, velocity: 1.4f, spread: 6f);
+    public static GpuParticles3D Smoke() => Plume(new Color(0.022f, 0.02f, 0.018f), amount: 60, lifetime: 5.5f, size: 2.6f, velocity: 1.4f, spread: 7f, opacity: 0.95f);
 
     /// <summary>Dust thrown up around a tornado's foot: grey-brown, low and wide.</summary>
     public static GpuParticles3D Dust() => Plume(new Color(0.40f, 0.36f, 0.31f), amount: 40, lifetime: 2.2, size: 1.8f, velocity: 2.4f);
@@ -107,13 +158,13 @@ public static class Fire
         };
     }
 
-    private static GpuParticles3D Plume(Color tint, int amount, double lifetime, float size, float velocity, float spread = 14f)
+    private static GpuParticles3D Plume(Color tint, int amount, double lifetime, float size, float velocity, float spread = 14f, float opacity = 0.6f)
     {
         QuadMesh puff = _puff ??= CreateQuad(Colors.White, 1f, BaseMaterial3D.BlendModeEnum.Mix);
         var fade = new Gradient
         {
             Offsets = [0f, 0.15f, 0.6f, 1f],
-            Colors = [WithAlpha(tint, 0f), WithAlpha(tint, 0.6f), WithAlpha(tint, 0.4f), WithAlpha(tint, 0f)],
+            Colors = [WithAlpha(tint, 0f), WithAlpha(tint, opacity), WithAlpha(tint, opacity * 0.65f), WithAlpha(tint, 0f)],
         };
         return Emitter(
             amount,
@@ -173,8 +224,8 @@ public static class Fire
         return new QuadMesh { Size = new Vector2(size, size), Material = material };
     }
 
-    /// <summary>The flame sheet: <see cref="FlameFrames"/> tongues side by side, each one a little different.</summary>
-    private static QuadMesh CreateFlameQuad()
+    /// <summary>The flame sheet: <see cref="FlameFrames"/> flames side by side, each one a little different.</summary>
+    private static QuadMesh CreateFlameQuad(bool wide)
     {
         var image = Image.CreateEmpty(FrameWidth * FlameFrames, FrameHeight, false, Image.Format.Rgba8);
         for (int frame = 0; frame < FlameFrames; frame++)
@@ -183,7 +234,7 @@ public static class Fire
             {
                 for (int x = 0; x < FrameWidth; x++)
                 {
-                    image.SetPixel((frame * FrameWidth) + x, y, FlamePixel(frame, x, y));
+                    image.SetPixel((frame * FrameWidth) + x, y, wide ? LickPixel(frame, x, y) : FlamePixel(frame, x, y));
                 }
             }
         }
@@ -199,24 +250,80 @@ public static class Fire
             ParticlesAnimHFrames = FlameFrames,
             ParticlesAnimVFrames = 1,
             ParticlesAnimLoop = true,
+            ProximityFadeEnabled = true,
+            ProximityFadeDistance = 0.45f,
         };
-        return new QuadMesh { Size = new Vector2(0.8f, 1.3f), Material = material };
+        return new QuadMesh { Size = wide ? new Vector2(1.3f, 1.0f) : new Vector2(0.8f, 1.3f), Material = material };
     }
 
     /// <summary>
-    /// One pixel of a tongue of flame: a shape that is full at the root and narrows to a flickering tip,
-    /// yellow-white at the root, orange, then red and dark; the edges redden and fade.
+    /// One pixel of a broad lick of flame: three or four points of fire rising
+    /// from a wide root, of uneven heights that change from frame to frame.
+    /// </summary>
+    private static Color LickPixel(int frame, int x, int y)
+    {
+        float u = (x + 0.5f) / FrameWidth;        // 0 to 1 across
+        float v = 1f - ((y + 0.5f) / FrameHeight); // 0 at the root, 1 at the top
+
+        // Points of fire: a sum of narrow bumps whose heights differ per frame.
+        float crest = 0f;
+        for (int point = 0; point < 4; point++)
+        {
+            float centre = 0.14f + (point * 0.24f) + ((CellNoise(point, frame, 7) - 0.5f) * 0.1f);
+            float height = 0.45f + (0.55f * CellNoise(point, frame, 11));
+            float d = (u - centre) / 0.13f;
+            crest = MathF.Max(crest, height * MathF.Exp(-d * d));
+        }
+
+        // The body: wide at the root, rounded at the sides.
+        float side = 1f - MathF.Pow(MathF.Abs((u * 2f) - 1f), 3f);
+        float reach = MathF.Max(crest, 0.3f * side) * (0.9f + (0.2f * CellNoise(x / 6, y / 8, frame + 20)));
+        // The root is ragged and soft, not a straight cut.
+        float root = Math.Clamp((v - (0.12f * CellNoise(x / 3, 1, frame + 50))) / 0.2f, 0f, 1f);
+        float alpha = Math.Clamp((reach - v) / 0.12f, 0f, 1f) * root * Math.Clamp(side * 3f, 0f, 1f);
+        if (alpha <= 0f)
+        {
+            return new Color(1f, 1f, 1f, 0f);
+        }
+
+        float rise = Math.Clamp(v / Math.Max(reach, 0.05f), 0f, 1f);
+        Color hot = new(1f, 0.96f, 0.74f);
+        Color orange = new(1f, 0.48f, 0.08f);
+        Color tip = new(0.55f, 0.1f, 0.03f);
+        Color colour = rise < 0.4f ? hot.Lerp(orange, rise / 0.4f) : orange.Lerp(tip, (rise - 0.4f) / 0.6f);
+        return new Color(colour.R, colour.G, colour.B, alpha);
+    }
+
+    /// <summary>
+    /// One pixel of a tongue of flame: full at the root, swaying sideways as it
+    /// rises, with a notched edge and, in some frames, a smaller tongue breaking
+    /// off one side; yellow-white at the root, orange, then red and dark at the
+    /// tip and the rim. Every frame differs, so a flame never holds one outline.
     /// </summary>
     private static Color FlamePixel(int frame, int x, int y)
     {
         float u = ((x + 0.5f) / FrameWidth * 2f) - 1f; // -1 to 1 across the tongue
         float v = 1f - ((y + 0.5f) / FrameHeight);      // 0 at the root, 1 at the tip
 
-        // The half-width is round near the root and closes in a blunt, uneven tip; the wobble differs from frame to frame.
-        float wobble = (0.16f * MathF.Sin((v * 9f) + (frame * 1.9f) + (u * 2f))) + (0.3f * (CellNoise(x / 5, y / 10, frame) - 0.5f));
-        float half = Math.Clamp(0.8f * MathF.Pow(1f - v, 0.5f) * (1f + wobble), 0.02f, 1f);
-        float soft = Math.Clamp((half - MathF.Abs(u)) / 0.3f, 0f, 1f);
-        float alpha = soft * Math.Clamp(v / 0.08f, 0f, 1f) * (1f - Math.Clamp((v - 0.8f) / 0.2f, 0f, 1f) * 0.6f);
+        // The body leans and sways as it rises; its edge is notched and uneven.
+        float sway = 0.22f * v * MathF.Sin((v * 4.5f) + (frame * 1.7f));
+        float wobble = (0.14f * MathF.Sin((v * 13f) + (frame * 2.3f))) + (0.3f * (CellNoise(x / 5, y / 9, frame) - 0.5f));
+        float half = Math.Clamp(0.78f * MathF.Pow(1f - v, 0.6f) * (1f + wobble), 0.02f, 1f);
+        float body = Math.Clamp((half - MathF.Abs(u - sway)) / 0.28f, 0f, 1f);
+
+        // A side tongue in half the frames: lower, on the left or the right.
+        float side = 0f;
+        if (CellNoise(frame, 3, 31) > 0.45f)
+        {
+            float centre = CellNoise(frame, 5, 33) > 0.5f ? 0.45f : -0.45f;
+            float height = 0.35f + (0.25f * CellNoise(frame, 7, 35));
+            float sideHalf = 0.32f * MathF.Pow(Math.Clamp(1f - (v / height), 0f, 1f), 0.7f);
+            side = Math.Clamp((sideHalf - MathF.Abs(u - centre - (0.3f * v))) / 0.2f, 0f, 1f);
+        }
+
+        float shape = MathF.Max(body, side);
+        float root = Math.Clamp((v - (0.05f * CellNoise(x / 4, 0, frame + 40))) / 0.12f, 0f, 1f);
+        float alpha = shape * root * (1f - (Math.Clamp((v - 0.8f) / 0.2f, 0f, 1f) * 0.6f));
         if (alpha <= 0f)
         {
             return new Color(1f, 1f, 1f, 0f);
@@ -227,7 +334,7 @@ public static class Fire
         Color orange = new(1f, 0.5f, 0.1f);
         Color tip = new(0.5f, 0.1f, 0.04f);
         Color colour = v < 0.45f ? hot.Lerp(orange, v / 0.45f) : orange.Lerp(tip, Math.Clamp((v - 0.45f) / 0.55f, 0f, 1f));
-        float rim = Math.Clamp(MathF.Abs(u) / half, 0f, 1f);
+        float rim = Math.Clamp(MathF.Abs(u - sway) / half, 0f, 1f);
         colour = colour.Lerp(tip, rim * rim * 0.45f);
         float core = 1f - Math.Clamp(rim * 1.5f, 0f, 1f);
         colour = colour.Lerp(hot, core * (1f - v) * 0.6f);
