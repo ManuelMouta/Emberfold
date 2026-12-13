@@ -93,11 +93,12 @@ void fragment() {
 	if (mark > 1.5) {
 		color = mix(color, vec3(0.25), 0.6);
 	} else if (mark > 0.5) {
-		const vec3 planned = vec3(0.78, 0.42, 1.0);
+		// A warm violet, leaning to magenta: clear of the blue-green needles and blue shadows of D68.
+		const vec3 planned = vec3(0.92, 0.34, 1.0);
 		float pulse = 0.5 + 0.5 * sin(TIME * 2.4);
 		// Thin trunks are almost all outline and leaf cards face every way: keep the outline faint.
 		float rim = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0) * (part > 0.25 ? 0.4 : 0.7);
-		color = mix(color, planned * 0.5, 0.3);
+		color = mix(color, planned * 0.5, 0.38);
 		EMISSION = planned * (0.02 + 0.05 * pulse + rim * (0.06 + 0.08 * pulse));
 	}
 

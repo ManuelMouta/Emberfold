@@ -28,7 +28,7 @@ public partial class GameSession : Node3D
     private TerrainPicker _picker = null!;
     private CameraRig _camera = null!;
     private DirectionalLight3D _sun = null!;
-    private const float BaseExposure = 1.9f;
+    private const float BaseExposure = 1.8f;
 
     private WorldEnvironment _environment = null!;
     private int _featureDetail;
@@ -771,7 +771,7 @@ public partial class GameSession : Node3D
             TonemapMode = Godot.Environment.ToneMapper.Agx,
             TonemapExposure = BaseExposure,
             TonemapAgxWhite = 8f,
-            TonemapAgxContrast = 1.18f,
+            TonemapAgxContrast = 1.4f,
 
             // Contact shadows where walls meet the ground, under eaves and between trees.
             SsaoEnabled = true,
@@ -783,8 +783,11 @@ public partial class GameSession : Node3D
 
             // A little haze with distance.
             FogEnabled = true,
-            FogLightColor = new Color(0.72f, 0.82f, 0.95f),
-            FogDensity = 0.0009f,
+            // The fog light is scaled by the exposure like everything else: at
+            // 1.9 a full-energy fog washed the far view out, so it gets half.
+            FogLightColor = new Color(0.70f, 0.79f, 0.90f),
+            FogLightEnergy = 0.5f,
+            FogDensity = 0.0008f,
             FogSkyAffect = 0f,
             AdjustmentEnabled = true,
             AdjustmentContrast = 1.0f,

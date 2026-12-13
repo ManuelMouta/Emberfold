@@ -952,7 +952,9 @@ Também: o Escape fecha a janela de comércio.
 ### D68 — Identidade visual própria (Fase 26)
 
 - **Pedido do utilizador:** "Revê tudo", depois da Fase 25. Os edifícios, as árvores e o terreno tinham ficado como estavam por serem "do género"; o critério passa a ser parecer moderno e próprio, não só "não ser cópia". A comparação está no doc 12: a paleta de castanhos e cinzentos sob luz de fim de tarde fazia uma rua nossa ler-se como uma rua do original.
-- **Luz e cor (26.1, `GameSession`).** Manhã clara em vez de fim de tarde: sol quase branco, céu azul que enche as sombras (ambiente 0,62), curva AgX (branco 8, contraste 1,18) em vez de Filmic, saturação 1,12 e contraste neutro. A exposição passa de 1,05 para 1,9 porque o AgX não multiplica a luz por 2 como o Filmic. A neve continua a fechar a exposição.
+- **Luz e cor (26.1, `GameSession`).** Manhã clara em vez de fim de tarde: sol quase branco, céu azul que enche as sombras (ambiente 0,62), curva AgX (branco 8, contraste 1,4) em vez de Filmic, saturação 1,12 e contraste neutro. A exposição passa de 1,05 para 1,8 porque o AgX não multiplica a luz por 2 como o Filmic. A neve continua a fechar a exposição.
+  - O nevoeiro também é multiplicado pela exposição: com a força toda, a vista de longe ficava lavada. Passa a metade da energia (0,5) e a densidade desce de 0,0009 para 0,0008.
+  - Com contraste 1,18 a imagem ficava baça, sobretudo de longe; 1,4 devolve a nitidez sem escurecer as sombras azuladas.
 - **Materiais (26.2, `TextureLibrary`, `BuildingModels`).**
   - Telhados: as tabuinhas de madeira passam a telha de barro (`Surface.Tiles`), clara e quase neutra, pintada pela cor do telhado de cada edifício (`ModelBuilder.RoofColour`, que `BuildingModels.RoofOf` escolhe):
     - barro cor de brasa, tijolo ou barro claro (por variante) nas casas; barro cor de brasa na pensão e na taberna;
@@ -963,9 +965,11 @@ Também: o Escape fecha a janela de comércio.
   - Paredes: tábuas e troncos cor de mel, reboco caiado limpo, pedra aparelhada clara em fiadas (antes pedra irregular cinzenta), vigas castanho-médio. Menos relevo nas superfícies dos edifícios.
 - **Formas (26.3).** Portas e portadas pintadas numa cor de destaque que responde ao telhado: azul-petróleo nas casas, vermelho-sangue-de-boi sob ardósia e verde, salva nos abrigos de colmo. As portas têm almofadas. Caixilhos, molduras e beirados das empenas são pintados de claro, e os vidros mostram o céu em vez de um buraco preto. Mudou só nas peças comuns (`Door`, `Frame`, `Window`, `Roof`), por isso chegou aos 25 edifícios.
 - **Terreno e natureza (26.4).** Prado verde em manchas largas e suaves, do esmeralda ao verde-amarelo, com pouca textura fina (antes uma relva fotográfica escura e manchada); caminhos de areia clara; calçada clara; terra dos campos mais quente. Folhas e agulhas mais claras, e cada árvore de folha com o seu tom de verde.
-- **Interface (26.5).** Os ícones de estado e a marcação violeta continuam a ler-se no chão novo, no verão e na neve. As imagens do README foram refeitas.
+- **Interface (26.5).** Os ícones de estado leem-se no chão novo (passeio de interface, verão e inverno). A marcação de recolha (25.3) puxou um pouco para o magenta (0,92; 0,34; 1,0, e um pouco mais forte): com a luz ambiente mais azul e as agulhas mais azuis, o violeta de antes confundia-se, de longe, com as coníferas nevadas e com as árvores sem folha da primavera. Verificado em `bench-longe` e `bench-estacao-inverno-longe`. As imagens do README foram refeitas.
 - **O que ficou igual:** pessoas e animais, água, câmara (D11, de propósito), interface (D41 e Fase 25).
-- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): nenhum. FPS 83, 87, 80, 68 e 68 → 84, 87, 80, 68 e 67; as mesmas chamadas de desenho (364 perto, 1052 no máximo) e a mesma memória alocada. As cores e as texturas continuam a ser geradas no arranque; as malhas só ganham as almofadas das portas e a metade de cima dos vidros.
+- **Windows:** o jogo usa o Forward+ (Vulkan ou Direct3D 12), onde o AgX existe. Se o Godot recorrer ao OpenGL, a imagem pode ficar diferente; por confirmar, como o resto do doc 10.
+- **Decisões nossas, para o utilizador confirmar:** a cor do telhado por tipo de edifício e as cores de destaque das portas; o AgX com exposição 1,8 e contraste 1,4; a luz ambiente mais azul; o prado liso, com pouca textura; o violeta mais magenta da recolha.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, antes → depois): nenhum. FPS 83, 87, 80, 68 e 68 → 84, 87, 79, 67 e 67 (dentro do ruído entre corridas); as mesmas chamadas de desenho (364 perto, 1052 no máximo) e a mesma memória alocada. As cores e as texturas continuam a ser geradas no arranque; as malhas só ganham as almofadas das portas e a metade de cima dos vidros.
 - Substitui, na D20, a telha de madeira, a pedra irregular e o sol quente de tarde.
 
 ## 4. Orçamentos de desempenho
