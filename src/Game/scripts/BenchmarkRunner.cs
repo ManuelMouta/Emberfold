@@ -203,6 +203,16 @@ public partial class BenchmarkRunner : Node
                 sim.Run(150); // a few seconds: the village puts it out after a while
             }, settleFrames: FireSettleFrames));
             _steps.Add(Step.Photo("arte-fogo", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, sim.Fire.Count > 0 ? sim.Fire.SlotAt(0) : -1), settleFrames: FireStageFrames));
+            _steps.Add(Step.Photo("arte-fogo-lado", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, sim.Fire.Count > 0 ? sim.Fire.SlotAt(0) : -1, side: true), settleFrames: FireStageFrames));
+            _steps.Add(Step.Photo("arte-fogo-arvore", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () =>
+            {
+                // Close to a burning tree, low: the flames must start in its crown.
+                if (sim.Fire.BurningTrees > 0)
+                {
+                    int cell = sim.Fire.TreeCellAt(0);
+                    session.Camera.JumpTo((cell % sim.Grid.Width) + 0.5f, (cell / sim.Grid.Width) + 0.5f, CameraRig.MinDistance, 110f);
+                }
+            }, settleFrames: FireStageFrames));
             _steps.Add(Step.Photo("arte-fogo-fim", artX - 8, artZ - 9, 18f, toMonth: 0, OverlayMode.None, () => AimAtFire(session, sim.Fire.Count > 0 ? sim.Fire.SlotAt(0) : -1), settleFrames: FireStageFrames));
             _steps.Add(Step.Photo("arte-tornado", artX - 22, artZ - 62, 42f, toMonth: 0, OverlayMode.None, () =>
             {
@@ -355,7 +365,7 @@ public partial class BenchmarkRunner : Node
             FireView.ShowcaseBurn = step.Name switch
             {
                 "arte-fogo-inicio" => 0.12f,
-                "arte-fogo" or "arte-fogo-verao" => 0.5f,
+                "arte-fogo" or "arte-fogo-verao" or "arte-fogo-lado" or "arte-fogo-arvore" => 0.5f,
                 "arte-fogo-capela" or "arte-fogo-posto" or "arte-fogo-cais" or "arte-fogo-cabana" or "arte-fogo-celeiro" => 0.55f,
                 "arte-fogo-fim" => 0.88f,
                 _ => -1f,
@@ -484,15 +494,16 @@ public partial class BenchmarkRunner : Node
 
     /// <summary>One view to measure or photograph. <c>Setup</c> (optional) changes the village just before it.</summary>
     /// <summary>Points the camera at a burning building, from the north: the art village's barn stands south of it (no-op for -1).</summary>
-    private static void AimAtFire(GameSession session, int slot)
+    private static void AimAtFire(GameSession session, int slot, bool side = false)
     {
         if (slot < 0 || !session.Simulation.Buildings.Slots.IsAlive(slot))
         {
             return;
         }
 
+        // From the side and close the camera is low: it shows whether the flames stand on the roof.
         (int x, int y, int width, int height) = session.Simulation.Buildings.RectOf(slot);
-        session.Camera.JumpTo(x + (width * 0.5f), y + (height * 0.5f), 16f, 200f);
+        session.Camera.JumpTo(x + (width * 0.5f), y + (height * 0.5f), side ? CameraRig.MinDistance : 16f, side ? 110f : 200f);
     }
 
     private sealed record Step(string Name, float X, float Z, float Distance, int SpeedIndex, bool IsPhoto, float TargetTick, OverlayMode Overlay, Action? Setup, int SettleFrames = PhotoSettleFrames)

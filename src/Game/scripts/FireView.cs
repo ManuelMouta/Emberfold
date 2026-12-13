@@ -51,6 +51,8 @@ public partial class FireView : Node3D
     private Simulation _simulation = null!;
     private TerrainPicker _picker = null!;
     private BuildingView _buildings = null!;
+    private FeatureView _features = null!;
+    private SeasonController _seasons = null!;
     private GpuParticles3D[] _roof = [];
     private ParticleProcessMaterial[] _roofProcess = [];
     private GpuParticles3D[] _windows = [];
@@ -76,11 +78,13 @@ public partial class FireView : Node3D
     public static float BurnOf(FireSystem fire, int index) =>
         ShowcaseBurn >= 0f ? ShowcaseBurn : fire.ProgressPercent(index) / 100f;
 
-    public void Setup(Simulation simulation, TerrainPicker picker, BuildingView buildings)
+    public void Setup(Simulation simulation, TerrainPicker picker, BuildingView buildings, FeatureView features, SeasonController seasons)
     {
+        _seasons = seasons;
         _simulation = simulation;
         _picker = picker;
         _buildings = buildings;
+        _features = features;
 
         // Along the roof, broad licks and tall tongues in turn.
         _roof = new GpuParticles3D[MaxBuildingFires * RoofFlames];
@@ -275,26 +279,37 @@ public partial class FireView : Node3D
         // otherwise the top of the model's box along its long side.
         string id = buildings.DefOf(slot).Id;
         Vector3 from, to;
-        float across;
+        float halfWidth, eaveY;
         if (Art.BuildingModels.RidgeOf(id, slot, out Art.BuildingModels.Ridge ridge))
         {
-            (from, to, across) = (ridge.From, ridge.To, ridge.HalfWidth * 2f);
+            (from, to, halfWidth, eaveY) = (ridge.From, ridge.To, ridge.HalfWidth, ridge.EaveY);
         }
         else
         {
             bool alongX = box.Size.X >= box.Size.Z;
             Vector3 middle = box.GetCenter() with { Y = box.End.Y };
             Vector3 half = alongX ? new Vector3(box.Size.X * 0.5f, 0f, 0f) : new Vector3(0f, 0f, box.Size.Z * 0.5f);
-            (from, to, across) = (middle - half, middle + half, alongX ? box.Size.Z : box.Size.X);
+            (from, to) = (middle - half, middle + half);
+            halfWidth = (alongX ? box.Size.Z : box.Size.X) * 0.5f;
+            eaveY = box.End.Y;
         }
 
         float length = from.DistanceTo(to);
+        float across = halfWidth * 2f;
         float fallen = Mathf.SmoothStep(0.7f, 1f, burn);
         float standing = MathF.Min(from.Y, BuildingView.FallenTo(box.End.Y, from.Y, burn));
         Vector3 lengthWorld = (place.Basis * (to - from)).Normalized();
         bool worldAlongX = MathF.Abs(lengthWorld.X) >= MathF.Abs(lengthWorld.Z);
 
-        // Flames along the roof, lit one after another from where the fire started.
+        // The emitters are turned with the ridge, so their box lies along it.
+        var turn = new Vector3(0f, MathF.Atan2(-lengthWorld.Z, lengthWorld.X), 0f);
+        Vector3 along = (to - from).Normalized();
+        var side = new Vector3(-along.Z, 0f, along.X);
+        float slope = halfWidth > 0.01f ? (from.Y - eaveY) / halfWidth : 0f;
+
+        // Flames on the roof, lit one after another from where the fire started. Each one
+        // stands on the roof's surface: on one slope or the other, as high as the slope is
+        // there (or on the broken walls once the roof has fallen in), never above it.
         int flames = Math.Clamp((int)MathF.Round(length * across / 6f) + 2, 3, RoofFlames);
         int start = (int)(Hash(slot, 1) * flames);
         float reach = (flames - 1) * Mathf.SmoothStep(0.02f, 0.55f, burn);
@@ -312,17 +327,18 @@ public partial class FireView : Node3D
             // Older flames (nearer the start) are bigger; every flame has its own size and pace.
             float age = Math.Clamp((reach - distance + 1f) / 2f, 0.35f, 1f);
             float own = 0.75f + (0.5f * Hash(slot, 10 + k));
-            Vector3 local = from.Lerp(to, (k + 0.5f) / flames) with { Y = standing * 0.92f };
+            float offset = ((Hash(slot, 50 + k) * 2f) - 1f) * 0.65f * halfWidth * (1f - fallen);
+            float surface = from.Y - (slope * MathF.Abs(offset));
+            Vector3 local = from.Lerp(to, (k + 0.5f) / flames) + (side * offset);
+            local.Y = MathF.Min(surface, standing) - 0.04f;
             float size = (0.9f + (1.5f * burn)) * own * age * (1f + (0.2f * fallen));
             ParticleProcessMaterial process = _roofProcess[(i * RoofFlames) + k];
-            var extents = new Vector3(segment * 0.45f, 0.3f + (0.2f * fallen), across * (0.32f + (0.12f * fallen)));
-            process.EmissionBoxExtents = worldAlongX ? extents : new Vector3(extents.Z, extents.Y, extents.X);
+            process.EmissionBoxExtents = new Vector3(segment * 0.42f, 0.03f, 0.1f + (halfWidth * 0.5f * fallen));
             process.ScaleMin = size * 0.55f;
             process.ScaleMax = size * 1.5f;
-            process.InitialVelocityMin = 0.5f * own;
-            process.InitialVelocityMax = 1.9f * own;
             emitter.SpeedScale = 0.85f + (0.3f * Hash(slot, 20 + k));
             emitter.Position = place * local;
+            emitter.Rotation = turn;
             emitter.AmountRatio = 0.35f + (0.25f * age);
             emitter.Emitting = true;
         }
@@ -348,11 +364,13 @@ public partial class FireView : Node3D
             Vector3 outward = (place.Basis * opening.Out).Normalized();
             ParticleProcessMaterial process = _windowProcess[(i * WindowFlames) + k];
             process.Direction = ((outward * 0.7f) + (Vector3.Up * 0.75f)).Normalized();
-            process.EmissionBoxExtents = new Vector3(0.18f, 0.12f, 0.18f);
+
+            // Thin across the wall, so every flame starts in the opening itself.
+            process.EmissionBoxExtents = MathF.Abs(outward.X) > MathF.Abs(outward.Z) ? new Vector3(0.03f, 0.1f, 0.18f) : new Vector3(0.18f, 0.1f, 0.03f);
             float size = (0.45f + (0.45f * burn)) * (0.8f + (0.4f * Hash(slot, 40 + k)));
             process.ScaleMin = size * 0.7f;
             process.ScaleMax = size * 1.3f;
-            emitter.Position = (place * opening.At) + (outward * 0.12f);
+            emitter.Position = (place * opening.At) + (outward * 0.03f);
             emitter.AmountRatio = 0.7f + (0.3f * burn);
             emitter.Emitting = true;
         }
@@ -401,23 +419,27 @@ public partial class FireView : Node3D
             }
 
             int cell = fire.TreeCellAt(index);
-            float x = (cell % grid.Width) + 0.5f;
-            float z = (cell / grid.Width) + 0.5f;
+            (Vector3 foot, float scale) = _features.PlacementOf(cell);
 
-            // Where the crown is: a round one high up, a tall cone, or a low bush.
-            (float height, Vector3 extents) = (FeatureKind)grid.Feature[cell] switch
+            // Inside the crown of this very tree (its size grows with it): round and high on a
+            // broadleaf in leaf, close round the fork of its bare boughs in winter; a tall cone
+            // round a conifer's trunk; low on a bush.
+            float leaves = _seasons.Current.Leaves;
+            (float height, Vector3 extents, float bulk) = (FeatureKind)grid.Feature[cell] switch
             {
-                FeatureKind.Conifer => (2.5f, new Vector3(0.45f, 1.1f, 0.45f)),
-                FeatureKind.BerryBush => (0.35f, new Vector3(0.35f, 0.12f, 0.35f)),
-                _ => (2.9f, new Vector3(0.8f, 0.55f, 0.8f)),
+                FeatureKind.Conifer => (2.3f, new Vector3(0.45f, 1.0f, 0.45f), 1f),
+                FeatureKind.BerryBush => (0.3f, new Vector3(0.3f, 0.1f, 0.3f), 1f),
+                _ => (Mathf.Lerp(2.6f, 3.0f, leaves), new Vector3(0.3f, 0.35f, 0.3f).Lerp(new Vector3(0.8f, 0.45f, 0.8f), leaves), Mathf.Lerp(0.7f, 1f, leaves)),
             };
+            height *= scale;
+            extents *= scale;
             float own = 0.7f + (0.6f * Hash(cell, 3));
             ParticleProcessMaterial process = _treeProcess[i];
             process.EmissionBoxExtents = extents;
-            process.ScaleMin = 0.55f * own;
-            process.ScaleMax = 1.1f * own;
+            process.ScaleMin = 0.55f * own * bulk * MathF.Max(0.3f, scale);
+            process.ScaleMax = 1.1f * own * bulk * MathF.Max(0.3f, scale);
             _treeFlames[i].SpeedScale = 0.8f + (0.4f * Hash(cell, 5));
-            _treeFlames[i].Position = new Vector3(x, _picker.HeightAt(x, z) + height, z);
+            _treeFlames[i].Position = foot + new Vector3(0f, height - (extents.Y * 0.5f), 0f);
             _treeFlames[i].AmountRatio = 0.35f + (0.3f * own);
             _treeFlames[i].Emitting = true;
         }

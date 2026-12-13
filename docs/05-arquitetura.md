@@ -987,6 +987,12 @@ Também: o Escape fecha a janela de comércio.
   - De 3 a 6 chamas, consoante o tamanho do edifício. Começam num sítio (o mesmo para cada edifício) e alastram ao longo do telhado até meio do incêndio; as mais antigas são maiores.
   - A partir de 15 % ardido, saem labaredas pelas janelas e pela porta (até três). `BuildingModels.OpeningsOf` diz onde estão, como as chaminés dizem de onde sai o fumo.
   - Quando o telhado cai, as chamas descem com ele e alargam.
+- **Toda a chama nasce de um objeto** (pedido do utilizador, depois de ver chamas a começar no ar):
+  - As chamas subiam (até duas unidades durante a vida) e o desenho estava centrado na partícula: a base ficava no ar. Agora a raiz do desenho é o ponto da partícula (`CenterOffset` do quadrado) e a chama quase não sobe: cresce e encolhe a partir da raiz.
+  - No telhado, cada chama assenta na superfície: numa água ou na outra, à altura que a água tem nesse ponto (a cumeeira guarda a meia-largura e a altura do beiral), e não à altura da cumeeira por cima da água. Os emissores rodam com a cumeeira, para a caixa ficar ao longo dela e rente ao telhado. Com o telhado caído, assentam nas paredes partidas.
+  - Pelas janelas e pela porta, a caixa é fina na espessura da parede: a chama começa na própria abertura.
+  - Nas árvores, as chamas nascem dentro da copa daquela árvore: no sítio e com o tamanho com que é desenhada (`FeatureView.PlacementOf`), por isso uma árvore nova tem chamas baixas e pequenas. As árvores de folha caduca sem folhas ardem junto à forquilha dos ramos, não na copa vazia.
+  - As faíscas e o fumo sobem soltos, como devem.
   - Faíscas que sobem às voltas; fumo negro e espesso, à medida do edifício (o de antes, cinzento e transparente, quase não se via com a luz da D68).
   - Clarão quente no chão à volta, a tremer (`firelight.gdshader`, que soma luz). Foram experimentadas luzes verdadeiras (`OmniLight3D`), mas custavam cerca de 1,4 ms por fotograma de perto (75 → 68 FPS com desastres): ficou o clarão pintado.
 - **Variedade (27.3, `Art/Fire`).**
@@ -994,7 +1000,7 @@ Também: o Escape fecha a janela de comércio.
   - Turbulência ligeira; cor, tamanho e ritmo próprios em cada chama.
   - O pé da chama desvanece onde toca no telhado (proximity fade), em vez de o cortar a direito.
 - **Árvores:** as chamas sobem para a copa (copa redonda, cone das coníferas, arbusto baixo), com tamanho próprio por árvore. As árvores não carbonizam: para isso seria preciso refazer pedaços do mapa de árvores a cada mudança. Fica por fazer.
-- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), `arte-fogo-verao`, e um fogo em cada um destes: capela, posto de comércio, cais de pesca, cabana de recolector e celeiro (`arte-fogo-capela`… com `DevScenarios.StartFireIn`). A câmara municipal não foi vista a arder: a aldeia de arte não a tem; a sua torre segue a regra da capela.
+- **Fotografias:** `arte-fogo-inicio`, `arte-fogo` e `arte-fogo-fim` (o mesmo fogo a 12 %, 50 % e 88 %, fixado por `FireView.ShowcaseBurn`), `arte-fogo-lado` e `arte-fogo-arvore` (de perto e baixo, para ver onde nascem as chamas), `arte-fogo-verao`, e um fogo em cada um destes: capela, posto de comércio, cais de pesca, cabana de recolector e celeiro (`arte-fogo-capela`… com `DevScenarios.StartFireIn`). A câmara municipal não foi vista a arder: a aldeia de arte não a tem; a sua torre segue a regra da capela.
 - **Custo** (`tools/bench-render.sh 2560x1440 --disasters=on`, antes → depois): 75, 100, 90, 76 e 74 FPS → 75, 101, 90, 75 e 74; chamadas de desenho iguais (350 → 348 perto).
 - Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
 - **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.

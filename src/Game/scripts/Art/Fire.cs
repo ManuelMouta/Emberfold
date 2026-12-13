@@ -43,11 +43,13 @@ public static class Fire
             quad,
             new ParticleProcessMaterial
             {
+                // A flame stays rooted where it burns: it barely drifts, and grows and
+                // shrinks from its root (the sheet's root is the particle's position).
                 Direction = new Vector3(0f, 1f, 0f),
                 Spread = wide ? 16f : 10f,
-                InitialVelocityMin = 0.7f * size,
-                InitialVelocityMax = 1.3f * size,
-                Gravity = new Vector3(0f, 0.8f, 0f),
+                InitialVelocityMin = 0.08f * size,
+                InitialVelocityMax = 0.25f * size,
+                Gravity = new Vector3(0f, 0.2f, 0f),
                 EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
                 EmissionBoxExtents = new Vector3(0.9f * size, 0.2f, 0.9f * size),
                 ScaleMin = 0.7f,
@@ -66,8 +68,8 @@ public static class Fire
                 TurbulenceNoiseScale = 2.4f,
                 TurbulenceNoiseStrength = 1f,
                 TurbulenceNoiseSpeed = new Vector3(0f, 0.6f, 0f),
-                TurbulenceInfluenceMin = 0.03f,
-                TurbulenceInfluenceMax = 0.09f,
+                TurbulenceInfluenceMin = 0.01f,
+                TurbulenceInfluenceMax = 0.03f,
             });
     }
 
@@ -253,7 +255,10 @@ public static class Fire
             ProximityFadeEnabled = true,
             ProximityFadeDistance = 0.45f,
         };
-        return new QuadMesh { Size = wide ? new Vector2(1.3f, 1.0f) : new Vector2(0.8f, 1.3f), Material = material };
+        // The quad stands on its particle: the flame's root is where the particle is, not its middle.
+        return wide
+            ? new QuadMesh { Size = new Vector2(1.3f, 1.0f), CenterOffset = new Vector3(0f, 0.45f, 0f), Material = material }
+            : new QuadMesh { Size = new Vector2(0.8f, 1.3f), CenterOffset = new Vector3(0f, 0.6f, 0f), Material = material };
     }
 
     /// <summary>

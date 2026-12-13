@@ -178,7 +178,7 @@ public partial class GameSession : Node3D
 
         _fire = new FireView { Name = "Fire" };
         AddChild(_fire);
-        _fire.Setup(simulation, _picker, buildings);
+        _fire.Setup(simulation, _picker, buildings, Features, Seasons);
 
         _tornado = new TornadoView { Name = "Tornado" };
         AddChild(_tornado);
