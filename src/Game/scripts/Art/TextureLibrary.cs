@@ -349,7 +349,7 @@ public static class TextureLibrary
         float leaf = present ? Smooth(0.0f, 0.012f, f2 - f1) : 0f;
         float tone = Hash(id, 5, 32);
         float light = Fbm(u, v, 6, 2, 33);
-        var green = Mix(new Color(0.11f, 0.22f, 0.07f), new Color(0.25f, 0.38f, 0.11f), tone);
+        var green = Mix(new Color(0.16f, 0.32f, 0.09f), new Color(0.34f, 0.52f, 0.14f), tone);
         Color c = green * (0.65f + (light * 0.5f)) * (0.75f + (Smooth(0.0f, 0.03f, f1) * 0.25f));
         c.A = leaf;
         return (c, leaf * (0.4f + (tone * 0.6f)));
@@ -383,7 +383,7 @@ public static class TextureLibrary
         float leaf = present && r < rim ? Smooth(0.0f, 0.02f, f2 - f1) : 0f;
         float tone = Hash(id, 5, 45);
         float light = Fbm(u, v, 5, 2, 46);
-        var green = Mix(new Color(0.15f, 0.30f, 0.08f), new Color(0.36f, 0.53f, 0.15f), tone);
+        var green = Mix(new Color(0.22f, 0.42f, 0.10f), new Color(0.48f, 0.68f, 0.18f), tone);
 
         // Each leaf is lighter at its middle (the vein side catches the light).
         Color c = green * (0.7f + (light * 0.45f)) * (1.08f - (Smooth(0.0f, 0.06f, f1) * 0.3f));
@@ -406,7 +406,7 @@ public static class TextureLibrary
         float alpha = side < reach ? 1f : 0f;
         float spray = MathF.Abs(MathF.Sin(along * MathF.PI * 6.5f));
         float tone = Fbm(u, v, 12, 2, 35);
-        var green = Mix(new Color(0.06f, 0.17f, 0.09f), new Color(0.15f, 0.32f, 0.16f), (tone * 0.6f) + (comb * 0.4f));
+        var green = Mix(new Color(0.08f, 0.24f, 0.15f), new Color(0.20f, 0.42f, 0.27f), (tone * 0.6f) + (comb * 0.4f));
         Color c = green * (0.6f + (spray * 0.45f)) * (1.1f - (side * 0.35f));
         c = Mix(new Color(0.22f, 0.16f, 0.10f), c, Smooth(0.02f, 0.07f, side));
         c.A = alpha;

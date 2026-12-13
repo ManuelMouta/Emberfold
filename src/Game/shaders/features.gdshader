@@ -68,6 +68,9 @@ void fragment() {
 	}
 
 	if (part > 0.75) {
+		// Each tree its own green (doc 12): from a warm yellow-green to a cool emerald.
+		color *= mix(vec3(1.10, 1.05, 0.62), vec3(0.78, 1.0, 0.92), variation);
+
 		// Autumn: from green to yellow, orange or red, depending on the tree.
 		vec3 autumn = mix(vec3(0.80, 0.50, 0.07), vec3(0.62, 0.15, 0.04), variation);
 		float turn = clamp(autumn_amount * 1.4 - variation * 0.4, 0.0, 1.0);
