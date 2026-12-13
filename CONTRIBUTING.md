@@ -2,6 +2,13 @@
 
 Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome, in English or Portuguese.
 
+## How to take part
+
+1. **Found a bug or have an idea?** [Open an issue](https://github.com/ManuelMouta/Emberfold/issues/new/choose).
+2. **Want to work on something?** Look for [`good first issue`](https://github.com/ManuelMouta/Emberfold/labels/good%20first%20issue) or [`help wanted`](https://github.com/ManuelMouta/Emberfold/labels/help%20wanted), and leave a comment so nobody does the same work twice. For large changes, talk about it in an issue before writing code.
+3. **Fork** the repository and create a branch from `main`.
+4. **Open a pull request.** GitHub builds it and runs the tests on Linux, Windows and macOS. It can be merged once those pass and it has been reviewed.
+
 ## Getting set up
 
 Follow [Play it](README.md#play-it) in the README. Then run every check:

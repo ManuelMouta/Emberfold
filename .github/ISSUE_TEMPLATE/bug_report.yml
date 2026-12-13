@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is broken or behaves strangely
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead? English or Portuguese.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: The map seed, climate, size and style help a lot.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.0.1, or the commit you built from"
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or saved game
+      description: Drag files here. A .b2save file must be zipped first.
