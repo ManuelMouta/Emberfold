@@ -223,7 +223,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - Luz: sol quente, cascatas de sombra adaptativas (4 perto, 2 longe), SSAO só perto, nevoeiro leve, FXAA. A exposição desce com a neve para o branco não estourar.
 - `tools/art-shots.sh` fotografa a aldeia de teste (`DevScenarios.AddArtVillage`) para `out/bench-arte-*.png`: é a forma de rever a arte.
 - Custo: com 300 aldeões a 2560×1440, 61 a 84 FPS (antes 110 a 120), acima dos 60 FPS pedidos em todas as vistas; recuperar mais margem fica na tarefa 7.11.
-- Pessoas e veados: são a exceção, modelados no Blender por script (`tools/art/figures.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (avental ou lenço; cabeça descoberta ou chapéu e barba), cerca de 1700 a 1900 triângulos cada. O veado (1500 triângulos) usa o mesmo shader das pessoas, com as pernas a trotar em pares diagonais.
+- Pessoas e veados: são a exceção, modelados no Blender por script (`tools/art/figures.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (coifa e avental, ou véu e touca; capuz com cabeção, ou chapéu de palha e barba: D71), cerca de 2000 a 2500 triângulos cada. O veado (1500 triângulos) tem o seu shader (`animal.gdshader`, D70), com as pernas a trotar em pares diagonais.
 - Árvores de folha em três níveis de detalhe, trocados pela distância da câmara (até 70, até 125, mais longe): copa completa, três tufos com ramos maiores, e uma só massa.
 - Terreno: a relva e a terra batida usam camadas do mesmo `Texture2DArray` (prado e terra) a duas escalas; a neve tem ondulação de vento, mais azul nas covas.
 
@@ -1021,6 +1021,38 @@ Também: o Escape fecha a janela de comércio.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,1 a 0,2 ms a mais por fotograma (1 a 2 %): 12,0 → 12,2 ms de perto e 14,8 → 14,9 ms no zoom máximo; percentil 99 igual dentro da variação, salvo cerca de 0,8 ms a mais na vista afastada. O desenho dos aldeões leva 0,2 a 0,4 ms de CPU e não aloca memória por fotograma. 6,1 → 6,4 milhões de triângulos; chamadas de desenho e memória alocada iguais.
 - **Limites:** as mãos não seguem o cabo das ferramentas ao milímetro; a corda do arco não dobra ao puxar; os nómadas à porta da câmara continuam imóveis.
 
+### D71 — Aspeto medieval (Fase 29)
+
+- **Pedido do utilizador:** "tornar o aspeto dos edifícios e pessoas mais Idade Média".
+- **Direção (decisão nossa, para o utilizador confirmar):** o ar medieval vem das formas e da construção, não de voltar à paleta do original. Ficam a luz clara de manhã, a curva AgX, as cores vivas, o prado e o código de cor dos telhados de barro e de ardósia da D68 (doc 12). Substitui partes da D68 e do doc 12: os caixilhos e beirados brancos, os vidros com o céu, as portas e portadas pintadas, o telhado verde-musgo e a pedra aparelhada em todo o lado.
+- **Peças comuns (29.1, `BuildingModels`, `TextureLibrary`).** Mudam os 25 edifícios de uma vez:
+  - janelas pequenas e sem vidro, escuras por dentro (castanho quente, não preto), com moldura, lintel, peitoril e mainel de carvalho velho, e portadas de tábuas abertas, com ferragens;
+  - portas de tábuas ao alto, com dobradiças de ferro e argola, numa moldura de madeira;
+  - nas paredes de pedra (capela, câmara, casa de pedra, hospital, ferreiro), portas e janelas de volta perfeita, com aduelas e peitoril de pedra aparelhada;
+  - a capela tem vitrais: vidro azul, rubi, ouro e verde em chumbo;
+  - beirados das empenas, molduras e enxaimel em carvalho escuro, em vez de branco;
+  - pedra tosca (`Surface.Rubble`, nova camada no fim da lista): pedras arredondadas de tamanhos diferentes, em cinzentos e ocres quentes, com argamassa de cal mais clara. Nos socos, nas chaminés, nos muros e nas paredes de pedra comuns; a pedra aparelhada fica nos cunhais, nos arcos e na câmara;
+  - chaminés de pedra tosca, mais largas em baixo, com uma laje sobre duas pedras;
+  - enxaimel denso nos edifícios de reboco com vigas: prumos a cada 0,42, travessa a meia altura, escoras nos painéis dos cantos, cruz de Santo André nas paredes compridas e prumos pela empena acima. É desenhado no fim, quando já se sabe onde estão as portas e janelas, e nenhuma viga as atravessa.
+- **Edifícios (29.2).**
+  - Casas de madeira: duas das três variantes com colmo, mais inclinado; a terceira, de enxaimel sob telha de barro. Em vez do alpendre com postes, uma pala sobre mãos-francesas.
+  - Celeiro de dízimo: tábuas sobre um soco alto de pedra tosca, colmo íngreme, portas de tábuas com travessas e escora (antes um celeiro à americana, com molduras brancas, portas em X e telhado verde).
+  - Capela românica: nave de pedra tosca com contrafortes, janelas de volta perfeita com vitrais, torre com cordões de pedra, frestas no campanário e porta em arco.
+  - Câmara: sem as colunas e o frontão (neoclássicos); a porta passa para a torre, em arco, com degraus, e a torre ganha cordões e janelas.
+  - Taberna e pensão: rés-do-chão de pedra tosca e andar de enxaimel saliente sobre a rua (0,26), com vigas à vista e escoras curvas nos cantos. Mesa de cavaletes em vez da mesa de piquenique.
+  - Escola de enxaimel; hospital, ferreiro e casa de pedra em pedra tosca; posto de comércio de enxaimel; muro do cemitério de pedra tosca.
+  - Telhados: o verde-musgo sai (celeiro de colmo, posto de comércio de tijolo, alfaiate de barro claro); a ardósia fica um pouco menos azul.
+  - As fotografias de arte passam a ter a câmara e a escola (`arte-camara`, `arte-escola`), postas só no fim, para não mudar as outras.
+- **Pessoas (29.3, `tools/art/figures.py`, `person.gdshader`, `PersonLook`).**
+  - Homens: túnica até acima do joelho, meias-calças na cor da segunda peça, sapatos baixos de cano virado, bolsa ao cinto. Um aspeto com capuz com cauda e cabeção; o outro com chapéu de palha e barba.
+  - O capuz tem uma tinta própria (parte 0,85 no alfa da cor): a cor de outra família, desbotada nos idosos. É o costume da época, e dá mais cor à multidão.
+  - Mulheres: coifa de linho sobre o carrapito, com o cabelo à vista à frente e dos lados (com avental); ou véu até aos ombros e touca à volta do pescoço e do queixo, sem cabelo à vista. Cinto de couro.
+  - Cores das roupas: tintas da época e lã crua (garança, pastel-dos-tintureiros, lírio-dos-tintureiros, castanho-avermelhado, cinzento e pardo). Oito famílias, que se distinguem.
+  - As articulações da D70 não mudaram: as alturas da anca, do joelho, do ombro, do cotovelo e do pulso, as marcas dos membros e as mãos (as ferramentas continuam na mão).
+- **O fogo** continua a nascer nos telhados e nas aberturas: os telhados registam as cumeeiras como antes, e cada porta e janela continua marcada como abertura.
+- **Imagens do README** refeitas. As fotografias de arte desta passagem saíram a 2560×1018 (a janela não ficou com a altura pedida); as do README e as comparações foram cortadas à proporção de antes.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,15 a 0,2 ms a mais por fotograma (cerca de 1,5 %): 11,7 → 11,9 ms de perto, 13,4 → 13,55 ms de longe e 15,4 → 15,55 ms no zoom máximo; percentil 99 igual dentro da variação. Mais 5 % de triângulos de perto (6,55 → 6,86 milhões: enxaimel, aduelas, portadas e capuzes); as mesmas chamadas de desenho e a mesma memória alocada. As malhas continuam a ser feitas uma vez, no arranque.
+- **Limites:** o capuz e a touca rodam com a cabeça e o cabeção com o tronco, por isso o pescoço dobra um pouco quando olham para o lado; as janelas escuras não têm profundidade de verdade; as pessoas dos nómadas à porta da câmara também mudaram de roupa, mas continuam paradas.
 
 ## 4. Orçamentos de desempenho
 
@@ -1201,3 +1233,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |
 | 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |
 | 2026-12-14 | Fase 28 (D70): aldeões com joelhos, cotovelos e pulsos; andar ligado ao chão percorrido, cargas nas mãos, parados que respiram, transições; gestos de trabalho refeitos. Sem mudança da gravação. |
+| 2026-12-14 | Fase 29 (D71): aspeto medieval. Janelas sem vidro com portadas de tábua, portas de tábuas, arcos de pedra, carvalho em vez de branco, pedra tosca, enxaimel denso, celeiro de dízimo, capela românica com vitrais, câmara sem colunas, andares salientes; capuz, coifa, véu e touca, túnica, meias-calças e cores de tintas da época. Sem mudança da gravação. |

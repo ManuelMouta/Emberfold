@@ -33,6 +33,15 @@ O Banished tem uma luz de fim de tarde, cor pouco saturada e uma paleta de casta
 - Portas e portadas numa cor de destaque que responde ao telhado: azul-petróleo sob o barro, vermelho-sangue-de-boi sob a ardósia e o verde, salva sob o colmo.
 - Nada de preto puro nem de castanho-escuro em superfícies grandes: as sombras dão a profundidade. Os vidros mostram o céu.
 
+## Fase 29: aspeto medieval (D71)
+
+Pedido do utilizador (14 de dezembro de 2026): edifícios e pessoas com mais ar de Idade Média. O ar medieval vem das formas e da construção; a luz, a cor viva e o prado deste documento ficam. Mudam estas regras:
+
+- Os telhados continuam a dizer o que o edifício é, mas o colmo dourado passa também para as casas de madeira e para o celeiro, e o verde-musgo sai: casas de barro (enxaimel e pedra), trabalho e celeiro de colmo, públicos e ofícios de ardósia, comércio de barro.
+- Sem tinta de destaque nas portas e portadas: são de carvalho, com ferragens. Sem caixilhos nem beirados brancos: a madeira é carvalho escuro.
+- As janelas não têm vidro: são pequenas e escuras por dentro, num castanho quente (nunca preto puro). Só a capela tem vidro, em vitral.
+- Volta a haver pedra irregular, mas quente e com argamassa de cal clara: nada da pedra cinzenta escura do original.
+
 ## Resultado (Fase 26)
 
 Feito como está na tabela, em cinco tarefas (D68). Fotografias antes e depois com `tools/art-shots.sh`; as imagens do README foram refeitas com o aspeto novo.

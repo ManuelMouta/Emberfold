@@ -563,9 +563,9 @@ Objetivo: edifícios e pessoas com ar de Idade Média, pelas formas e pela const
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 29.1 | **J** Peças comuns dos edifícios: janelas pequenas sem vidro com portadas de tábua, portas de tábuas com ferragens, arcos nos de pedra, madeira em vez de branco, pedra tosca, chaminés rústicas, enxaimel denso | Fotografias de arte antes e depois |
-| 29.2 | **J** Os edifícios que mais lembravam outra época: celeiro, câmara, capela, taberna e pensão com andar saliente, escola, hospital; telhados em materiais da época | Fotografias de perto; o fogo continua a nascer nos telhados e nas aberturas |
-| 29.3 | **J** Pessoas: capuz, coifa e véu, túnica mais comprida, meias-calças e sapatos baixos, bolsa ao cinto; cores de tintas vegetais e de lã crua | Folhas de poses e filme; ferramentas na mão |
+| 29.1 | **J** Peças comuns dos edifícios: janelas pequenas sem vidro com portadas de tábua, portas de tábuas com ferragens, arcos nos de pedra, madeira em vez de branco, pedra tosca, chaminés rústicas, enxaimel denso | Fotografias de arte antes e depois · **feito** |
+| 29.2 | **J** Os edifícios que mais lembravam outra época: celeiro, câmara, capela, taberna e pensão com andar saliente, escola, hospital; telhados em materiais da época | Fotografias de perto; o fogo continua a nascer nos telhados e nas aberturas · **feito** |
+| 29.3 | **J** Pessoas: capuz, coifa e véu, túnica mais comprida, meias-calças e sapatos baixos, bolsa ao cinto; cores de tintas vegetais e de lã crua | Folhas de poses e filme; ferramentas na mão · **feito** (D71) |
 
 ---
 
