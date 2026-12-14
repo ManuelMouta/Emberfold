@@ -50,6 +50,8 @@ public partial class BenchmarkRunner : Node
     private long _rebuildsAtStart;
     private long _measureStart;
 
+    private int _schoolForPhoto = -1;
+
     /// <summary>--film: the villager the camera stays with; -1 for the ordinary benchmark.</summary>
     private int _followed = -1;
 
@@ -206,6 +208,16 @@ public partial class BenchmarkRunner : Node
             _steps.Add(Step.Photo("arte-floresta", startX + 30, startZ - 30, 30f, toMonth: 4.5f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-outono", artX, artZ, 42f, toMonth: 8.2f * month, OverlayMode.None));
             _steps.Add(Step.Photo("arte-inverno", artX, artZ, 42f, toMonth: 10.8f * month, OverlayMode.None));
+
+            // The town hall and the school (task 29.2), which the art village does not have: placed only now,
+            // so the photographs above keep their village.
+            _steps.Add(Step.Photo("arte-camara", artX, artZ, 20f, toMonth: 0, OverlayMode.None, () =>
+            {
+                (int school, int hall) = Sim.DevScenarios.AddSchoolAndTownHall(session.Simulation, pupils: 0);
+                _schoolForPhoto = school;
+                FocusOn(session, hall, 20f);
+            }));
+            _steps.Add(Step.Photo("arte-escola", artX, artZ, 18f, toMonth: 0, OverlayMode.None, () => FocusOn(session, _schoolForPhoto, 18f)));
 
             // Disasters (task 13.4), last: they burn and break the village, so the photographs above come first.
             Sim.Simulation sim = session.Simulation;
