@@ -546,6 +546,17 @@ Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo p
 | 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
 | 27.4 | **J** Toda a chama nasce de um objeto: telhado, abertura ou copa, nunca no ar (pedido do utilizador) | Fotografias de perto e de lado; passeio nas duas línguas · **feito** |
 
+### Fase 28 — Aldeões que se mexem como pessoas (pedido do utilizador)
+
+Objetivo: tirar o ar robótico. Os membros ganham articulações e cada movimento passa a ter peso, preparação e recuperação. É só desenho: a simulação não muda.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 28.1 | **J** Palco de animação: cada movimento filmado e fotografado em sequência, para comparar antes e depois | `tools/anim-shots.sh` produz folhas de poses e um filme |
+| 28.2 | **J** Joelhos e cotovelos nos modelos e no desenho; ferramentas presas à mão | Folhas de poses sem buracos nas articulações |
+| 28.3 | **J** Andar com peso e passada ligada à distância, parados a respirar, cargas seguras com os braços, transições suaves | Filme; custo com 300 aldeões medido |
+| 28.4 | **J** Gestos de trabalho com preparação, impacto e recuperação, com o corpo todo | Folhas e filme de cada gesto; o som continua no golpe |
+
 ---
 
 ## Trabalho transversal (em todas as fases)
