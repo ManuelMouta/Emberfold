@@ -30,6 +30,12 @@ public enum Surface
 
     /// <summary>Fieldstone laid in lime mortar: rounded stones of uneven size (task 29.1).</summary>
     Rubble = 16,
+
+    /// <summary>Stone slates: thick, rough-edged slabs with lichen (task 29.4); the roof colour tints them.</summary>
+    StoneSlates = 17,
+
+    /// <summary>Split oak shingles, weathered silver-brown (task 29.4).</summary>
+    Shingles = 18,
 }
 
 /// <summary>
@@ -146,6 +152,8 @@ public static class TextureLibrary
                     Surface.Leaves => Leaves(u, v),
                     Surface.Grass => Grass(u, v),
                     Surface.Rubble => Rubble(u, v),
+                    Surface.StoneSlates => StoneSlates(u, v),
+                    Surface.Shingles => Shingles(u, v),
                     _ => Plain(u, v),
                 };
                 colour[(y * Size) + x] = c;
@@ -161,8 +169,8 @@ public static class TextureLibrary
             Surface.Plaster or Surface.Canvas => 0.7f,
             Surface.Rock => 3.2f,
             Surface.Stone or Surface.Logs or Surface.Tiles => 2.4f,
-            Surface.Rubble => 2.8f,
-            Surface.Planks or Surface.Timber or Surface.Thatch => 1.8f,
+            Surface.Rubble or Surface.StoneSlates => 2.8f,
+            Surface.Planks or Surface.Timber or Surface.Thatch or Surface.Shingles => 1.8f,
             _ => 2.4f,
         };
     }
@@ -227,46 +235,123 @@ public static class TextureLibrary
         return (c, (round * 0.9f) + (grain * 0.1f));
     }
 
-    /// <summary>Golden straw, trimmed into neat, even courses.</summary>
+    /// <summary>
+    /// Long-straw thatch, weathered (task 29.4): straw combed down the slope in
+    /// uneven layers with ragged edges, honey-brown going grey in broad patches.
+    /// </summary>
     private static (Color, float) Thatch(float u, float v)
     {
-        const int Courses = 4;
-        float cv = (v * Courses) + (Fbm(u, 0.5f, 12, 2, 40) * 0.12f);
-        int course = (int)cv;
-        float down = cv - course;
-        float strand = Fbm(u + (course * 0.31f), v, 128, 2, 6, stretchY: 0.03f);
-        float clump = Fbm(u, v, 16, 2, 7, stretchY: 0.25f);
-        float edge = Smooth(0.0f, 0.22f, down);
-        var straw = new Color(0.92f, 0.70f, 0.34f);
-        var shadow = new Color(0.56f, 0.38f, 0.16f);
-        Color c = Mix(shadow, straw, 0.3f + (strand * 0.55f) + (clump * 0.2f));
-        c = Mix(shadow * 0.85f, c, 0.55f + (edge * 0.45f));
-        return (c, (strand * 0.4f) + (edge * 0.6f));
+        const int Layers = 3;
+        float cv = (v * Layers) + (Fbm(u, 0.5f, 16, 3, 40) * 0.45f);
+        float down = cv - MathF.Floor(cv);
+        float strand = Fbm(u, v, 128, 2, 6, stretchY: 0.03f);
+        float bunch = Fbm(u, v, 40, 2, 41, stretchY: 0.08f);
+        float weather = Fbm(u, v, 6, 3, 7);
+        float edge = Smooth(0.0f, 0.4f, down);
+        var straw = new Color(0.86f, 0.69f, 0.42f);
+        var aged = new Color(0.72f, 0.61f, 0.45f);
+        var shadow = new Color(0.40f, 0.29f, 0.17f);
+        Color c = Mix(straw, aged, Smooth(0.3f, 0.8f, weather) * 0.7f);
+        c = Mix(shadow, c, 0.22f + (strand * 0.5f) + (bunch * 0.38f));
+        c = Mix(shadow * 0.8f, c, 0.8f + (edge * 0.2f));
+        return (c, (strand * 0.4f) + (bunch * 0.3f) + (edge * 0.3f));
     }
 
     /// <summary>
-    /// Clay pantiles in staggered rows: rounded across each tile, with a soft
-    /// shadow under every row. Light and nearly neutral, so that the roof
-    /// colour of each building (the vertex tint) gives the final colour.
+    /// Handmade clay peg tiles (task 29.4): small flat tiles in staggered
+    /// courses, each its own shade and a few fired darker, their lower edges
+    /// uneven, with a deep shadow under every course. Nearly neutral, so the
+    /// roof colour of each building (the vertex tint) gives the hue.
     /// </summary>
     private static (Color, float) Tiles(float u, float v)
     {
-        const int Rows = 4;
+        const int Rows = 6;
+        const int PerRow = 6;
+        float rv = v * Rows;
+        int row = (int)rv;
+        float down = rv - row;
+        float su = (u * PerRow) + (row % 2 * 0.5f) + (Hash(row, 0, 70) * 0.2f);
+        int tile = (int)MathF.Floor(su);
+        float across = su - tile;
+        int id = (row * PerRow) + Mod(tile, PerRow);
+
+        // The course above hangs unevenly over this one: a shadow band of its own depth under every tile.
+        float hang = 0.04f + (Hash(id, 1, 71) * 0.12f) + ((Fbm(u, 0.5f, 24, 2, 72) - 0.5f) * 0.08f);
+        float shade = Smooth(hang, hang + 0.3f, down);
+        float joint = Smooth(0.0f, 0.05f, across) * Smooth(0.0f, 0.05f, 1f - across);
+        float tone = 0.8f + (Hash(id, 2, 73) * 0.24f);
+        if (Hash(id, 3, 74) > 0.86f)
+        {
+            tone *= 0.72f;
+        }
+
+        float warm = Hash(id, 4, 75) - 0.5f;
+        float fine = Fbm(u, v, 64, 2, 8);
+        Color c = new Color(0.93f + (warm * 0.1f), 0.91f, 0.89f - (warm * 0.1f)) * tone * (0.95f + (fine * 0.08f));
+        c = Mix(c * 0.4f, c, joint);
+        c = Mix(c * 0.42f, c, shade);
+        return (c, (down * 0.45f) + (joint * 0.25f) + (shade * 0.2f) + (fine * 0.1f));
+    }
+
+    /// <summary>
+    /// Stone slates (task 29.4): thick slabs of grey-brown sandstone with rough
+    /// edges, in staggered courses, each its own shade, spotted with yellow and
+    /// pale grey lichen. The roof colour tints them a little.
+    /// </summary>
+    private static (Color, float) StoneSlates(float u, float v)
+    {
+        const int Rows = 6;
         const int PerRow = 5;
         float rv = v * Rows;
         int row = (int)rv;
         float down = rv - row;
-        float su = (u * PerRow) + (row % 2 * 0.5f);
-        int tile = (int)MathF.Floor(su);
-        float across = su - tile;
-        int id = ((tile % PerRow) + PerRow) % PerRow;
-        float barrel = MathF.Sin(across * MathF.PI);
-        float lip = Smooth(0.0f, 0.2f, down);
-        float tone = 0.92f + (Hash(id, row, 14) * 0.1f);
-        float fine = Fbm(u, v, 64, 2, 8);
-        Color c = new Color(0.94f, 0.92f, 0.90f) * tone * (0.8f + (barrel * 0.2f)) * (0.97f + (fine * 0.04f));
-        c = Mix(c * 0.62f, c, 0.3f + (lip * 0.7f));
-        return (c, (barrel * 0.55f) + (lip * 0.45f));
+        float su = (u * PerRow) + (row % 2 * 0.5f) + (Hash(row, 0, 90) * 0.3f);
+        int slab = (int)MathF.Floor(su);
+        float across = su - slab;
+        int id = (row * PerRow) + Mod(slab, PerRow);
+
+        float wander = Fbm(u, v, 24, 2, 91) - 0.5f;
+        float joint = Smooth(0.0f, 0.05f, across + (wander * 0.08f)) * Smooth(0.0f, 0.05f, 1f - across + (wander * 0.08f));
+        float hang = 0.05f + (Hash(id, 1, 92) * 0.12f) + (wander * 0.14f);
+        float shade = Smooth(hang, hang + 0.3f, down);
+        float tone = Hash(id, 2, 93);
+        float speck = Fbm(u, v, 64, 3, 94);
+        Color stone = Mix(new Color(0.55f, 0.50f, 0.44f), new Color(0.74f, 0.67f, 0.56f), tone) * (0.88f + (speck * 0.18f));
+        float yellow = Smooth(0.64f, 0.72f, Fbm(u, v, 20, 3, 95));
+        float pale = Smooth(0.66f, 0.74f, Fbm(u, v, 28, 2, 96));
+        stone = Mix(stone, new Color(0.80f, 0.70f, 0.38f), yellow * 0.75f);
+        stone = Mix(stone, new Color(0.84f, 0.84f, 0.78f), pale * 0.5f);
+        Color c = Mix(stone * 0.4f, stone, shade);
+        c = Mix(new Color(0.17f, 0.16f, 0.15f), c, joint);
+        return (c, (down * 0.5f) + (joint * 0.25f) + (shade * 0.1f) + (speck * 0.15f));
+    }
+
+    /// <summary>
+    /// Split oak shingles (task 29.4): narrow, in staggered courses, weathered
+    /// from brown to silver grey shingle by shingle, the grain down the slope.
+    /// </summary>
+    private static (Color, float) Shingles(float u, float v)
+    {
+        const int Rows = 6;
+        const int PerRow = 9;
+        float rv = v * Rows;
+        int row = (int)rv;
+        float down = rv - row;
+        float su = (u * PerRow) + (Hash(row, 0, 80) * PerRow);
+        int shingle = (int)MathF.Floor(su);
+        float across = su - shingle;
+        int id = (row * PerRow) + Mod(shingle, PerRow);
+
+        float grain = Fbm(u, v, 96, 3, 81, stretchY: 0.04f);
+        float hang = 0.03f + (Hash(id, 1, 82) * 0.1f);
+        float shade = Smooth(hang, hang + 0.3f, down);
+        float joint = Smooth(0.0f, 0.07f, across) * Smooth(0.0f, 0.07f, 1f - across);
+        float tone = 0.82f + (Hash(id, 2, 83) * 0.26f);
+        Color wood = Mix(new Color(0.56f, 0.45f, 0.34f), new Color(0.68f, 0.66f, 0.62f), Hash(id, 3, 84) * 0.8f);
+        Color c = Mix(new Color(0.30f, 0.25f, 0.20f), wood, 0.55f + (grain * 0.45f)) * tone;
+        c = Mix(new Color(0.16f, 0.13f, 0.10f), c, joint);
+        c = Mix(c * 0.42f, c, shade);
+        return (c, (down * 0.45f) + (joint * 0.3f) + (grain * 0.25f));
     }
 
     /// <summary>Dressed stone in even courses: pale, warm blocks with bevelled edges.</summary>

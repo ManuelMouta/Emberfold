@@ -1024,7 +1024,7 @@ Também: o Escape fecha a janela de comércio.
 ### D71 — Aspeto medieval (Fase 29)
 
 - **Pedido do utilizador:** "tornar o aspeto dos edifícios e pessoas mais Idade Média".
-- **Direção (decisão nossa, para o utilizador confirmar):** o ar medieval vem das formas e da construção, não de voltar à paleta do original. Ficam a luz clara de manhã, a curva AgX, as cores vivas, o prado e o código de cor dos telhados de barro e de ardósia da D68 (doc 12). Substitui partes da D68 e do doc 12: os caixilhos e beirados brancos, os vidros com o céu, as portas e portadas pintadas, o telhado verde-musgo e a pedra aparelhada em todo o lado.
+- **Direção (decisão nossa, para o utilizador confirmar):** o ar medieval vem das formas e da construção, não de voltar à paleta do original. Ficam a luz clara de manhã, a curva AgX, as cores vivas, o prado e o código de cor dos telhados de barro e de ardósia da D68 (doc 12; os telhados mudaram depois, na D72). Substitui partes da D68 e do doc 12: os caixilhos e beirados brancos, os vidros com o céu, as portas e portadas pintadas, o telhado verde-musgo e a pedra aparelhada em todo o lado.
 - **Peças comuns (29.1, `BuildingModels`, `TextureLibrary`).** Mudam os 25 edifícios de uma vez:
   - janelas pequenas e sem vidro, escuras por dentro (castanho quente, não preto), com moldura, lintel, peitoril e mainel de carvalho velho, e portadas de tábuas abertas, com ferragens;
   - portas de tábuas ao alto, com dobradiças de ferro e argola, numa moldura de madeira;
@@ -1053,6 +1053,26 @@ Também: o Escape fecha a janela de comércio.
 - **Imagens do README** refeitas. As fotografias de arte desta passagem saíram a 2560×1018 (a janela não ficou com a altura pedida); as do README e as comparações foram cortadas à proporção de antes.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,15 a 0,2 ms a mais por fotograma (cerca de 1,5 %): 11,7 → 11,9 ms de perto, 13,4 → 13,55 ms de longe e 15,4 → 15,55 ms no zoom máximo; percentil 99 igual dentro da variação. Mais 5 % de triângulos de perto (6,55 → 6,86 milhões: enxaimel, aduelas, portadas e capuzes); as mesmas chamadas de desenho e a mesma memória alocada. As malhas continuam a ser feitas uma vez, no arranque.
 - **Limites:** o capuz e a touca rodam com a cabeça e o cabeção com o tronco, por isso o pescoço dobra um pouco quando olham para o lado; as janelas escuras não têm profundidade de verdade; as pessoas dos nómadas à porta da câmara também mudaram de roupa, mas continuam paradas.
+
+### D72 — Telhados medievais (tarefa 29.4)
+
+- **Pedido do utilizador**, depois da D71: "os telhados atuais não são medievais. Melhora". A D71 tinha guardado de propósito o código de cor dos telhados da D68 (telha de canudo cor de brasa e ardósia azul); é essa parte que muda. A telha de canudo é mediterrânica e mais tardia, e com aquelas cores parecia um bairro de hoje.
+- **O material diz o que o edifício é, em vez da cor** (doc 12): colmo velho nas casas de madeira, no celeiro e nos abrigos de trabalho; telha de barro feita à mão nas casas de enxaimel e de pedra e no comércio; lajes de pedra nos edifícios públicos e nos ofícios; tabuinhas de carvalho nas cabanas da floresta, nas torres e no poço. Os quatro distinguem-se de longe pela textura e pela forma.
+- **Texturas (`TextureLibrary`).** Duas camadas novas no fim da lista, `StoneSlates` e `Shingles`, e duas refeitas:
+  - telha (`Tiles`): pequena e lisa, em fiadas desencontradas, cada uma no seu tom e no seu calor, uma em sete mais queimada, com a borda de baixo irregular e uma sombra funda debaixo de cada fiada. Continua quase neutra, e a cor do edifício dá-lhe o tom: três vermelhos gastos (ferrugem, tijolo, barro claro) em vez de cor de brasa, tijolo vivo e barro alaranjado;
+  - lajes de pedra: grandes, de bordos irregulares, em cinzento-acastanhado, com manchas de líquen amarelo e cinzento-claro;
+  - tabuinhas: estreitas, desencontradas ao acaso, cada uma entre o castanho e o cinzento-prata, com o veio a descer;
+  - colmo: palha comprida penteada pela encosta abaixo, cor de mel a ficar cinzenta por manchas, em camadas de bordo irregular e pouco marcado (antes: dourado vivo, aparado em quatro fiadas certas).
+- **Musgo e sujidade (`model.gdshader`).** Nas camadas de telhado (colmo, telha, lajes, tabuinhas), acima de 1,2 de altura e nas faces viradas para cima, manchas largas mais escuras e esverdeadas, pela posição no mundo: cada telhado é diferente e a textura deixa de se ver a repetir nos telhados grandes. Um ruído a mais por pixel, só nessas faces.
+- **Forma do colmo (`Roof`, `ThatchEdges`, `ModelBuilder.Plate`).**
+  - Mais grosso (0,32 em vez de 0,2), com rolos de palha nos beirados, nas empenas e nas arestas da meia-água, em vez de arestas a direito e de tábuas de empena.
+  - Meia-água: o cimo de cada empena (42 % da altura do telhado) é recolhido num pequeno telhado inclinado. A parede da empena acaba onde a meia-água lhe passa por cima; a janela da empena das casas de madeira e a porta do palheiro do celeiro ficam abaixo. A trave da roldana do celeiro desceu para 3,62.
+  - Cumeeira recortada: uma faixa de palha levantada sobre o cimo dos dois lados, com a borda de baixo cortada em bicos, e um rolo ao longo do cume.
+  - O enxaimel das empenas acaba onde acaba a parede (não há hoje nenhum edifício de colmo com enxaimel, mas fica certo se houver).
+- **Telha:** telhas de cumeeira de meia-cana em vez da viga direita.
+- **O fogo** continua a nascer no telhado: a cumeeira registada para as chamas é a que se desenha, já encurtada pela meia-água, por isso nenhuma chama fica no ar sobre as empenas. A altura da cumeeira e a do beirado não mudaram de fórmula.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,37 ms a mais por fotograma de perto (11,3 → 11,65 ms, cerca de 3 %: o musgo é um ruído a mais em cada pixel de telhado, e de perto os telhados enchem o ecrã), 0,2 ms a meia distância (10,8 → 11,0), 0,1 ms de longe (13,05 → 13,2) e no zoom máximo (15,0 → 15,1); percentil 99 igual dentro da variação. Mais 0,9 % de triângulos de perto (6,86 → 6,91 milhões: rolos e cumeeiras do colmo), uma chamada de desenho a mais (387 → 388) e a mesma memória alocada. O arranque demora mais 0,1 s a gerar as duas texturas novas.
+- **Limites:** o colmo não tem trapeiras nem acompanha as chaminés (a chaminé atravessa-o); a meia-água só existe no colmo; as telhas, as lajes e as tabuinhas continuam a ser só textura (sem relevo na silhueta), a não ser a cumeeira.
 
 ## 4. Orçamentos de desempenho
 
@@ -1234,3 +1254,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |
 | 2026-12-14 | Fase 28 (D70): aldeões com joelhos, cotovelos e pulsos; andar ligado ao chão percorrido, cargas nas mãos, parados que respiram, transições; gestos de trabalho refeitos. Sem mudança da gravação. |
 | 2026-12-14 | Fase 29 (D71): aspeto medieval. Janelas sem vidro com portadas de tábua, portas de tábuas, arcos de pedra, carvalho em vez de branco, pedra tosca, enxaimel denso, celeiro de dízimo, capela românica com vitrais, câmara sem colunas, andares salientes; capuz, coifa, véu e touca, túnica, meias-calças e cores de tintas da época. Sem mudança da gravação. |
+| 2026-12-14 | Tarefa 29.4 (D72): telhados medievais. Telha de barro feita à mão, lajes de pedra com líquenes, tabuinhas de carvalho e colmo velho em vez da telha de canudo cor de brasa e da ardósia azul; colmo grosso com beirados arredondados, meia-água e cumeeira recortada; musgo e sujidade por manchas. Sem mudança da gravação. |

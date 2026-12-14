@@ -50,6 +50,14 @@ void fragment() {
 	vec3 uvw = vec3(UV, floor(layer + 0.5));
 	vec3 color = texture(albedo_array, uvw).rgb * srgb_to_linear(COLOR.rgb);
 
+	// Old roofs (task 29.4): broad patches of grime and moss over the thatch,
+	// tiles, stone slates and shingles, so a big roof never shows its texture repeating.
+	if ((uvw.z == 3.0 || uvw.z == 4.0 || uvw.z == 17.0 || uvw.z == 18.0) && model_y > 1.2) {
+		float age = fbm2(world_position.xz * 0.75 + world_position.y * 0.4 + 23.0);
+		float moss = smoothstep(0.42, 0.8, age) * smoothstep(0.2, 0.6, world_normal.y);
+		color = mix(color, color * vec3(0.74, 0.8, 0.56), moss * 0.6);
+	}
+
 	// Snow on upward faces, patchy at first; a fire melts it.
 	float patch = fbm2(world_position.xz * 1.3 + world_position.y);
 	float up = smoothstep(0.25, 0.75, world_normal.y);

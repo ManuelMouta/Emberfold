@@ -42,6 +42,17 @@ Pedido do utilizador (14 de dezembro de 2026): edifícios e pessoas com mais ar 
 - As janelas não têm vidro: são pequenas e escuras por dentro, num castanho quente (nunca preto puro). Só a capela tem vidro, em vitral.
 - Volta a haver pedra irregular, mas quente e com argamassa de cal clara: nada da pedra cinzenta escura do original.
 
+### Telhados (tarefa 29.4, D72)
+
+O utilizador achou que os telhados ainda não eram medievais: a telha de canudo cor de brasa e a ardósia azul lembravam casas de hoje. Os telhados deixam de dizer o tipo de edifício pela cor e passam a dizê-lo pelo material, que se distingue de longe pela forma e pela textura:
+
+- **colmo velho** (palha cor de mel a ficar cinzenta, grossa, com beirados arredondados, meia-água nas empenas e cumeeira recortada em bicos): casas de madeira, celeiro, recolector, ervanário, lenhador e pesca;
+- **telha de barro feita à mão** (pequena, lisa, cada uma no seu tom, algumas mais queimadas, com telhas de cumeeira de meia-cana), em três vermelhos gastos: casas de enxaimel e de pedra, pensão, taberna, posto de comércio e alfaiate;
+- **lajes de pedra** (arenito cinzento-acastanhado, de bordos irregulares, com líquenes amarelos e cinzentos): edifícios públicos e ofícios (capela, câmara, escola, hospital, ferreiro, portão do cemitério);
+- **tabuinhas de carvalho** (estreitas, do castanho ao cinzento-prata): cabanas da floresta (caçador e florestador), as torres da capela, da câmara e da escola, e o poço.
+
+Todos os telhados têm manchas largas de musgo e sujidade, que mudam de sítio para sítio, para nenhum parecer acabado de fazer e para a textura não se ver a repetir nos telhados grandes.
+
 ## Resultado (Fase 26)
 
 Feito como está na tabela, em cinco tarefas (D68). Fotografias antes e depois com `tools/art-shots.sh`; as imagens do README foram refeitas com o aspeto novo.
