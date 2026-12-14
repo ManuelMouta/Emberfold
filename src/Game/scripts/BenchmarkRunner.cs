@@ -50,6 +50,9 @@ public partial class BenchmarkRunner : Node
     private long _rebuildsAtStart;
     private long _measureStart;
 
+    /// <summary>--film: the villager the camera stays with; -1 for the ordinary benchmark.</summary>
+    private int _followed = -1;
+
     public void Setup(GameSession session, IReadOnlyDictionary<string, string> options)
     {
         _session = session;
@@ -104,6 +107,17 @@ public partial class BenchmarkRunner : Node
             GD.Print(string.Create(
                 CultureInfo.InvariantCulture,
                 $"BENCH|crowd|villagers={session.Simulation.Villagers.Store.Slots.Count}|stockpiles={piles}|tasks={session.Simulation.Tasks.Slots.Count}|back_to_back_us_per_tick={warmUs:F1}"));
+        }
+
+        // --film[=slot]: the camera stays close to one villager while the game runs at 1x, for
+        // --write-movie (tools/anim-shots.sh): how people move in the game itself.
+        if (options.TryGetValue("film", out string? followed))
+        {
+            _followed = followed.Length > 0 ? int.Parse(followed, CultureInfo.InvariantCulture) : FirstAtWork(session.Simulation);
+            session.SetHudVisible(false);
+            GameSettings.Current.Icons = IconSize.Hidden;
+            session.Runner.SetSpeedIndex(1);
+            return;
         }
 
         float startX = session.Simulation.StartX;
@@ -290,8 +304,29 @@ public partial class BenchmarkRunner : Node
         NextStep();
     }
 
+    private static int FirstAtWork(Sim.Simulation simulation)
+    {
+        Sim.Villagers.VillagerStore store = simulation.Villagers.Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot) && WorkMotions.Of(simulation, slot) != WorkMotion.None)
+            {
+                return slot;
+            }
+        }
+
+        return 0;
+    }
+
     public override void _Process(double delta)
     {
+        if (_followed >= 0)
+        {
+            Vector3 at = _session.VillagerView.PositionOf(_followed);
+            _session.Camera.JumpTo(at.X, at.Z, CameraRig.MinDistance, 20f);
+            return;
+        }
+
         if (_stepIndex < 0 || _stepIndex >= _steps.Count)
         {
             return;

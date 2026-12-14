@@ -8,7 +8,7 @@ namespace Emberfold.Game;
 /// <summary>
 /// Draws the animals of every pasture (task 8.4). The simulation only counts
 /// them; here each one wanders its pasture on its own path: it grazes a while,
-/// then walks to another spot, legs swinging (villager shader, as the deer).
+/// then walks to another spot, legs swinging (animal shader, as the deer).
 /// The paths come from a hash of the pasture and the animal, so they need no state.
 /// </summary>
 public partial class PastureView : Node3D
@@ -73,7 +73,7 @@ public partial class PastureView : Node3D
                 "sheep" => (0.45f, 1f),
                 _ => (0.12f, 1f),
             };
-            var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+            var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/animal.gdshader") };
             material.SetShaderParameter("hip_y", hip * scale);
             material.SetShaderParameter("leg_swing", 0.4f);
             _buffers[kind] = [];

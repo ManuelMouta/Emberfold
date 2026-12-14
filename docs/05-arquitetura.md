@@ -231,7 +231,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 - **Histórico da aldeia na simulação.** As estatísticas (`Statistics/VillageStatistics`) guardam uma amostra por mês (população, comida, lenha, ferramentas), num anel de 100 anos. Ficam na simulação e não na interface para sobreviverem a gravar e carregar; entram no hash e na gravação v8.
 - **Som gerado em código** (`scripts/Audio/`), como a arte: ambiente por estação (vento, vento frio, aves, grilos) em ciclos sem costura, sons de trabalho posicionais e sons de interface. Quatro grupos (`Master`, `Ambience`, `Effects`, `Interface`) com volume nas opções. Os sons de trabalho usam 10 vozes 3D reutilizadas; nada é alocado por fotograma.
-- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar). `VillagerView` envia o movimento e a fase do golpe em `INSTANCE_CUSTOM.a`; o som usa o mesmo relógio e o mesmo desfasamento, por isso o golpe soa quando o braço desce.
+- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar, pescar, caçar, trabalho de bancada). `VillagerView` escolhe o movimento e a fase do golpe; o som usa o mesmo relógio, ritmo e desfasamento, por isso o golpe soa quando o braço desce. Como o corpo se mexe está na D70.
 - **Opções do jogador** em `user://settings.cfg` (`GameSettings`), fora das gravações: qualidade gráfica (Baixa, Média, Alta: sombras de contacto, cascatas de sombra e escala do 3D), ecrã inteiro, sincronização vertical, volumes e teclas. As corridas automáticas (`--bench`, `--ui-tour`) não leem nem escrevem este ficheiro.
 - **Ajuda (F1)** com as teclas lidas do `InputMap` (acompanha a troca de teclas) e uma lista de primeiros passos que se marca sozinha pelo estado da aldeia; abre no início de cada jogo novo.
 - **Duração do ano:** 30 minutos a 1× (20 ticks por segundo). Muda só o ritmo do relógio; todas as taxas são por tick, por isso o equilíbrio não muda.
@@ -1007,6 +1007,21 @@ Também: o Escape fecha a janela de comércio.
 - Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
 - **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.
 
+### D70 — Aldeões com articulações (Fase 28)
+
+- **Pedido do utilizador:** os movimentos e as ações estavam muito robóticos.
+- **O que havia:** cada perna rodava na anca e cada braço no ombro como um pau; o andar corria no relógio do shader, com a mesma cadência a qualquer velocidade; parados ficavam imóveis; as mudanças eram saltos; as cargas não estavam nas mãos.
+- **Esqueleto (28.2, `Art/PersonRig`).** Anca, joelho, ombro, cotovelo, pulso, tronco, pescoço. Os modelos (`tools/art/figures.py`) são feitos de peças rígidas que partilham uma bola na articulação: dobrar não rasga nem estica. A marca UV2.y diz o membro e a peça (perna, abaixo do joelho, sapato sob a saia, mão, saia, o que vai no tronco, o que está no chão). O formato `.mdl` não mudou.
+- **Movimentos num só sítio (`Art/PoseLibrary`).** 19 ciclos escritos como fotogramas-chave por articulação (curva sem ultrapassagens, ou golpe que acelera e recuo que assenta), amostrados para uma textura de 245×19. A anca desce ou sobe para o pé mais baixo ficar no chão, calculado ao amostrar. O shader (`person.gdshader`) lê a textura, mistura o movimento anterior com o atual e faz a cinemática; a CPU faz a mesma conta só para as cargas e para modelar as ferramentas, que assim ficam presas à mão no instante do golpe.
+- **Por instância:** roupa (índice numa paleta; +8 para idosos, que se curvam), movimento atual, movimento anterior e a mistura, cada movimento como ciclo + fase num só número. Continua a haver um `MultiMesh` por corpo e nenhuma alocação por fotograma.
+- **Andar (28.3):** a passada avança com o chão percorrido no ecrã (0,95 células por ciclo num adulto, menos nas crianças), por isso os pés acompanham a velocidade, a neve e a pausa; acima de 3,2 ciclos por segundo (velocidades altas) deixam de acompanhar. Cada um começa no seu pé. Quem carrega segura a carga: pedra e ferro ao peito, troncos e sacos ao ombro, balde na mão. Parados respiram, passam o peso de perna e olham em volta. A rotação deixou de ser instantânea.
+- **Gestos (28.4):** preparação, golpe e recuperação com o corpo todo; semear e ordenhar passaram a ter gesto próprio (o saco de sementes vai à anca, o balde fica à frente).
+- **Os animais** ficam com o desenho antigo, agora em `animal.gdshader`.
+- **Como rever:** `tools/anim-shots.sh` fotografa cada movimento em oito instantes, filma-os todos e filma dez segundos de uma aldeia a trabalhar (`--stage=sheet|film`, `--bench --film`), em `out/anim/`.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões, antes → depois): 12,3 → 12,5 ms por fotograma de perto, 15,1 → 15,2 ms no zoom máximo; 6,1 → 6,4 milhões de triângulos; chamadas de desenho iguais.
+- **Limites:** as mãos não seguem o cabo das ferramentas ao milímetro; a corda do arco não dobra ao puxar; os nómadas à porta da câmara continuam imóveis.
+
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1185,3 +1200,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |
 | 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |
 | 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |
+| 2026-12-14 | Fase 28 (D70): aldeões com joelhos, cotovelos e pulsos; andar ligado ao chão percorrido, cargas nas mãos, parados que respiram, transições; gestos de trabalho refeitos. Sem mudança da gravação. |

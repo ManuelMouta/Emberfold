@@ -22,7 +22,7 @@ public static class PeopleModels
     /// <summary>A stag, about 1.3 long and 0.75 at the shoulder, facing +Z.</summary>
     public static ArrayMesh Deer() => ModelFile.Load("res://models/deer.mdl");
 
-    /// <summary>Two logs carried on the shoulder.</summary>
+    /// <summary>Two logs carried on the shoulder. Carried goods are modelled for a person at rest (PersonRig).</summary>
     public static ArrayMesh CarriedLogs()
     {
         var b = new ModelBuilder();
@@ -36,15 +36,18 @@ public static class PeopleModels
     public static ArrayMesh CarriedRock(Color tint)
     {
         var b = new ModelBuilder { Scale = 1.5f };
-        b.Blob(new Vector3(0f, 0.6f, 0.2f), new Vector3(0.14f, 0.11f, 0.12f), 3, 6, Surface.Rock, tint, 77, 0.2f);
+        b.Blob(new Vector3(0f, 0.66f, 0.21f), new Vector3(0.14f, 0.11f, 0.12f), 3, 6, Surface.Rock, tint, 77, 0.2f);
         return b.ToMesh();
     }
 
-    /// <summary>A wooden bucket held at the hip, carried by those who fight a fire.</summary>
+    /// <summary>A wooden bucket hanging from the right hand, carried by those who fight a fire.</summary>
     public static ArrayMesh CarriedBucket()
     {
         var b = new ModelBuilder();
-        b.Cylinder(new Vector3(0.2f, 0.62f, 0.12f), new Vector3(0.2f, 0.84f, 0.12f), 0.075f, 0.095f, 8, Surface.Planks, capTint: new Color(0.55f, 0.42f, 0.28f));
+        var hand = new Vector3(0.194f, 0.49f, 0.04f);
+        b.Cylinder(new Vector3(0.194f, 0.24f, 0.04f), new Vector3(0.194f, 0.41f, 0.04f), 0.07f, 0.088f, 8, Surface.Planks, capTint: new Color(0.55f, 0.42f, 0.28f));
+        b.Cylinder(new Vector3(0.194f, 0.405f, -0.045f), hand, 0.008f, 0.008f, 4, Surface.Planks);
+        b.Cylinder(new Vector3(0.194f, 0.405f, 0.125f), hand, 0.008f, 0.008f, 4, Surface.Planks);
         return b.ToMesh();
     }
 
@@ -52,7 +55,7 @@ public static class PeopleModels
     public static ArrayMesh CarriedSack()
     {
         var b = new ModelBuilder();
-        b.Blob(new Vector3(0.14f, 0.9f, -0.08f), new Vector3(0.14f, 0.17f, 0.14f), 4, 7, Surface.Canvas, new Color(0.82f, 0.72f, 0.55f), 3, 0.08f);
+        b.Blob(new Vector3(0.15f, 0.92f, -0.03f), new Vector3(0.14f, 0.17f, 0.14f), 4, 7, Surface.Canvas, new Color(0.82f, 0.72f, 0.55f), 3, 0.08f);
         return b.ToMesh();
     }
 }

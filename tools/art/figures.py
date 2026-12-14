@@ -6,9 +6,13 @@ Each figure is a list of pieces. A piece is a handful of simple solids that are
 fused into one skin (voxel remesh), smoothed and reduced to a triangle budget.
 Ambient occlusion is then baked into the vertex colours.
 
-For villager.gdshader the colour alpha names the part (1 main clothing,
-0.75 second garment, 0.5 hair, 0 own colour) and the tag names the limb that
-swings when walking (1, 2 legs about the hip; 3, 4 arms about the shoulder).
+For person.gdshader the colour alpha names the part (1 main clothing,
+0.75 second garment, 0.5 hair, 0 own colour) and the tag names the limb (1, 2
+legs; 3, 4 arms), plus LOWER below the knee or elbow, SHOE for a shoe under a
+skirt and HAND for the hands; a long skirt (with no limb) is tagged SKIRT.
+A limb is made of rigid pieces that share a ball at the joint, so bending it
+neither tears nor stretches. The joints are those of Art/PersonRig.cs.
+animal.gdshader reads only the tags 1 and 2.
 Blender axes: Z up, the figure faces -Y. An adult is about 1.05 tall.
 """
 import math
@@ -27,6 +31,7 @@ LEATHER = (0.21, 0.14, 0.09)
 CREAM = (0.88, 0.84, 0.74)
 DARK = (0.07, 0.05, 0.045)
 WHITE = (1.0, 1.0, 1.0)
+LOWER, SHOE, HAND, SKIRT = 0.5, 0.6, 0.75, 0.25
 
 
 # --- Solids -------------------------------------------------------------------
@@ -251,11 +256,15 @@ def man(variant):
             limb(bm, (side * 0.07, 0, 0.035), 0.043, (side * 0.07, 0, 0.25), 0.05)
             limb(bm, (side * 0.07, 0, 0.235), 0.057, (side * 0.07, 0, 0.262), 0.057)
 
-        def trouser(bm, side=side):
-            limb(bm, (side * 0.07, 0, 0.24), 0.052, (side * 0.075, 0, 0.56), 0.072)
+        def shin(bm, side=side):
+            limb(bm, (side * 0.07, 0, 0.24), 0.052, (side * 0.071, 0, 0.29), 0.056)
 
-        pieces.append(Piece("boot", OWN, tag, LEATHER, boot, 110))
-        pieces.append(Piece("trouser", SECOND, tag, WHITE, trouser, 60))
+        def thigh(bm, side=side):
+            limb(bm, (side * 0.071, 0, 0.29), 0.056, (side * 0.075, 0, 0.56), 0.072)
+
+        pieces.append(Piece("boot", OWN, tag + LOWER, LEATHER, boot, 110))
+        pieces.append(Piece("shin", SECOND, tag + LOWER, WHITE, shin, 70))
+        pieces.append(Piece("thigh", SECOND, tag, WHITE, thigh, 90))
 
     tunic_profile = [(0.385, 0.156, 0.116), (0.40, 0.158, 0.118), (0.45, 0.146, 0.108), (0.50, 0.128, 0.098), (0.535, 0.128, 0.098),
                      (0.62, 0.145, 0.105), (0.72, 0.158, 0.108), (0.80, 0.150, 0.096), (0.85, 0.128, 0.083), (0.885, 0.07, 0.06), (0.90, 0.05, 0.05)]
@@ -278,10 +287,13 @@ def man(variant):
     for side, tag in ((-1, 3), (1, 4)):
         def sleeve(bm, side=side):
             limb(bm, (side * 0.16, 0, 0.83), 0.048, (side * 0.186, -0.004, 0.67), 0.043)
+
+        def forearm(bm, side=side):
             limb(bm, (side * 0.186, -0.004, 0.67), 0.043, (side * 0.192, -0.03, 0.545), 0.038)
 
-        pieces.append(Piece("sleeve", MAIN, tag, WHITE, sleeve, 90))
-        pieces.append(Piece("hand", OWN, tag, SKIN,
+        pieces.append(Piece("sleeve", MAIN, tag, WHITE, sleeve, 80))
+        pieces.append(Piece("forearm", MAIN, tag + LOWER, WHITE, forearm, 80))
+        pieces.append(Piece("hand", OWN, tag + HAND, SKIN,
                             lambda bm, side=side: ball(bm, (side * 0.194, -0.038, 0.497), (0.025, 0.031, 0.044), 10, 7), 40, fuse=False))
 
     pieces.extend(head_pieces(0.985, 1.0, (0.55, 0.32, 0.28)))
@@ -311,14 +323,14 @@ def woman(variant):
             ball(bm, (side * 0.06, -0.045, 0.03), (0.04, 0.085, 0.03))
             limb(bm, (side * 0.06, 0, 0.03), 0.035, (side * 0.06, 0, 0.13), 0.035)
 
-        pieces.append(Piece("shoe", OWN, tag, LEATHER, shoe, 60))
+        pieces.append(Piece("shoe", OWN, tag + SHOE, LEATHER, shoe, 60))
 
     skirt_profile = [(0.045, 0.200, 0.190), (0.07, 0.208, 0.198), (0.20, 0.188, 0.172), (0.36, 0.152, 0.136), (0.48, 0.118, 0.098), (0.548, 0.10, 0.082)]
 
     def fold(z, angle):
         return 0.075 * math.sin(angle * 9.0) * max(0.0, min(1.0, (0.46 - z) / 0.4))
 
-    pieces.append(Piece("skirt", MAIN, 0, WHITE, lambda bm: lathe(bm, skirt_profile, segments=54, fold=fold), 420, voxel=0.006, smooth=3))
+    pieces.append(Piece("skirt", MAIN, SKIRT, WHITE, lambda bm: lathe(bm, skirt_profile, segments=54, fold=fold), 420, voxel=0.006, smooth=3))
 
     def bodice(bm):
         lathe(bm, [(0.535, 0.102, 0.084), (0.60, 0.112, 0.09), (0.70, 0.128, 0.098), (0.79, 0.134, 0.09), (0.84, 0.118, 0.078), (0.875, 0.06, 0.055), (0.89, 0.045, 0.045)])
@@ -328,7 +340,7 @@ def woman(variant):
 
     pieces.append(Piece("bodice", SECOND, 0, WHITE, bodice, 280))
     if variant == 0:
-        pieces.append(Piece("apron", OWN, 0, CREAM, lambda bm: front_panel(bm, skirt_profile, 0.13, 0.545, 0.5, 1.10), 128, fuse=False, recalc=False))
+        pieces.append(Piece("apron", OWN, SKIRT, CREAM, lambda bm: front_panel(bm, skirt_profile, 0.13, 0.545, 0.5, 1.14), 128, fuse=False, recalc=False))
     pieces.append(Piece("waistband", OWN, 0, CREAM,
                         lambda bm: lathe(bm, [(0.532, 0.108, 0.090), (0.540, 0.111, 0.093), (0.556, 0.111, 0.093), (0.562, 0.107, 0.089)], segments=16), 96, fuse=False))
 
@@ -336,10 +348,13 @@ def woman(variant):
         def sleeve(bm, side=side):
             ball(bm, (side * 0.14, 0, 0.80), (0.044, 0.046, 0.052))
             limb(bm, (side * 0.14, 0, 0.82), 0.04, (side * 0.164, -0.005, 0.66), 0.037)
+
+        def forearm(bm, side=side):
             limb(bm, (side * 0.164, -0.005, 0.66), 0.037, (side * 0.17, -0.034, 0.548), 0.032)
 
-        pieces.append(Piece("sleeve", OWN, tag, CREAM, sleeve, 100))
-        pieces.append(Piece("hand", OWN, tag, SKIN,
+        pieces.append(Piece("sleeve", OWN, tag, CREAM, sleeve, 90))
+        pieces.append(Piece("forearm", OWN, tag + LOWER, CREAM, forearm, 80))
+        pieces.append(Piece("hand", OWN, tag + HAND, SKIN,
                             lambda bm, side=side: ball(bm, (side * 0.172, -0.043, 0.507), (0.022, 0.028, 0.04), 10, 7), 40, fuse=False))
 
     pieces.extend(head_pieces(0.968, 0.93, (0.68, 0.30, 0.30)))

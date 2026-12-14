@@ -1,3 +1,5 @@
+using Emberfold.Game.Art;
+using Emberfold.Game.Audio;
 using Godot;
 
 namespace Emberfold.Game;
@@ -7,7 +9,9 @@ namespace Emberfold.Game;
 /// <c>--stage=sheet</c> or <c>--stage=film</c> by <c>tools/anim-shots.sh</c>;
 /// no game is loaded. The sheet shows one movement per row, frozen at eight
 /// points of its cycle from left to right. The film plays them all, the
-/// walkers crossing the stage at the game's own walking speed.
+/// walkers crossing the stage at the game's own walking speed, and one figure
+/// that keeps changing its mind, to show the fades. It draws with the game's
+/// own material and movements, so what it shows is what the game shows.
 /// </summary>
 public partial class AnimationStage : Node3D
 {
@@ -18,10 +22,12 @@ public partial class AnimationStage : Node3D
     /// <summary>Cells per second at 1x (config.jsonc: ticksPerSecond / ticksPerCell).</summary>
     private const float WalkSpeed = 2f;
 
-    private const int SheetSettleFrames = 12;
+    /// <summary>Frames before a sheet is photographed; the first also waits for the shaders.</summary>
+    private const int SheetSettleFrames = 20;
+    private const int FirstSettleFrames = 120;
 
     /// <summary>What one figure on the stage is doing.</summary>
-    private readonly record struct Act(bool Walking, WorkMotion Motion, HeldTool Tool, int Carry, bool Female = false, float Size = 1f);
+    private readonly record struct Act(bool Walking, WorkMotion Motion, HeldTool Tool, int Carry, bool Female = false, float Size = 1f, bool Changing = false);
 
     // Carried loads: none, logs, stone, sack, bucket.
     private const int NoLoad = -1;
@@ -49,6 +55,8 @@ public partial class AnimationStage : Node3D
         new(false, WorkMotion.Handwork, HeldTool.None, NoLoad, Female: true),
     ];
 
+    private const float FadeSeconds = 0.25f;
+
     private sealed class Figure
     {
         public Act Act;
@@ -57,6 +65,11 @@ public partial class AnimationStage : Node3D
         public MultiMeshInstance3D? Load;
         public Vector3 Home;
         public float Phase;
+        public PoseClip Clip;
+        public PoseClip Previous;
+        public float PreviousPhase;
+        public float LastPhase;
+        public float Fade = 1f;
     }
 
     private readonly List<Figure> _figures = [];
@@ -77,7 +90,7 @@ public partial class AnimationStage : Node3D
         Vector2I size = _film ? new Vector2I(1600, 760) : new Vector2I(2400, 1240);
         DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
         DisplayServer.WindowSetSize(size);
-        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+        _material = PersonLook.Material();
         BuildSurroundings();
         if (_film)
         {
@@ -95,10 +108,10 @@ public partial class AnimationStage : Node3D
         _frames++;
         foreach (Figure figure in _figures)
         {
-            Pose(figure);
+            Move(figure, (float)delta);
         }
 
-        if (!_film && _frames == SheetSettleFrames)
+        if (!_film && _frames == (_page == 0 ? FirstSettleFrames : SheetSettleFrames))
         {
             GetViewport().GetTexture().GetImage().SavePng($"{_output}/sheet-{_page + 1}.png");
             _page++;
@@ -140,15 +153,16 @@ public partial class AnimationStage : Node3D
 
     private void BuildFilm()
     {
-        const int Columns = 6;
-        const float Wide = 1.9f;
-        int rows = (Movements.Length + Columns - 1) / Columns;
-        for (int i = 0; i < Movements.Length; i++)
+        const int Columns = 7;
+        const float Wide = 1.7f;
+        Act[] acts = [.. Movements, new Act(true, WorkMotion.Chop, HeldTool.Axe, NoLoad, Changing: true)];
+        int rows = (acts.Length + Columns - 1) / Columns;
+        for (int i = 0; i < acts.Length; i++)
         {
             int column = i % Columns;
             int row = i / Columns;
             var home = new Vector3((column - ((Columns - 1) * 0.5f)) * Wide, ((rows - 1) - row) * RowHeight, 0f);
-            Add(Movements[i], home, 0f);
+            Add(acts[i], home, 0f);
         }
 
         for (int row = 0; row < rows; row++)
@@ -166,64 +180,123 @@ public partial class AnimationStage : Node3D
             Act = act,
             Home = home,
             Phase = phase,
-            Body = Single(act.Female ? Art.PeopleModels.Woman(0) : Art.PeopleModels.Man(0), _material, true),
+            Body = Single(act.Female ? PeopleModels.Woman(0) : PeopleModels.Man(0), _material, true),
         };
         if (act.Tool != HeldTool.None)
         {
-            figure.Tool = Single(Art.ToolModels.Build(act.Tool), _material, true);
+            figure.Tool = Single(ToolModels.Build(act.Tool), _material, true);
         }
 
         if (act.Carry != NoLoad)
         {
             ArrayMesh load = act.Carry switch
             {
-                0 => Art.PeopleModels.CarriedLogs(),
-                1 => Art.PeopleModels.CarriedRock(new Color(0.6f, 0.59f, 0.56f)),
-                2 => Art.PeopleModels.CarriedSack(),
-                _ => Art.PeopleModels.CarriedBucket(),
+                0 => PeopleModels.CarriedLogs(),
+                1 => PeopleModels.CarriedRock(new Color(0.6f, 0.59f, 0.56f)),
+                2 => PeopleModels.CarriedSack(),
+                _ => PeopleModels.CarriedBucket(),
             };
-            figure.Load = Single(load, Art.ArtMaterials.Model, false);
+            figure.Load = Single(load, ArtMaterials.Model, false);
         }
 
         _figures.Add(figure);
     }
 
-    private void Pose(Figure figure)
+    private static Load LoadOf(int carry) => carry switch
+    {
+        NoLoad => Load.None,
+        1 or 2 => carry == 2 ? Load.Shoulder : Load.Chest,
+        3 => Load.Bucket,
+        _ => Load.Shoulder,
+    };
+
+    private void Move(Figure figure, float delta)
     {
         Act act = figure.Act;
         Vector3 position = figure.Home;
+        Load load = LoadOf(act.Carry);
 
         // Profile, turned a little towards the camera.
         float yaw = Mathf.DegToRad(65f);
-        float pose = -1f;
-        if (act.Walking)
+        bool walking = act.Walking;
+        WorkMotion motion = act.Motion;
+        HeldTool tool = act.Tool;
+        if (act.Changing)
         {
-            // The walk runs on the shader's clock: the sheet's columns are offsets along the cycle.
-            pose = figure.Phase;
+            // Walks, stops to chop, stands about: every change should be a smooth one.
+            int turn = (int)(_time / 1.2f) % 3;
+            walking = turn == 0;
+            motion = turn == 1 ? act.Motion : WorkMotion.None;
+            tool = turn == 1 ? act.Tool : HeldTool.None;
+        }
+
+        PoseClip clip;
+        float phase;
+        if (walking)
+        {
+            clip = PoseLibrary.Walking(load);
+            float cycle = figure.Phase;
             if (_film)
             {
-                position.X += Mathf.PosMod((_time * WalkSpeed) + 0.8f, 1.6f) - 0.8f;
+                cycle = _time * WalkSpeed / (VillagerView.Stride * act.Size);
+                if (!act.Changing)
+                {
+                    position.X += Mathf.PosMod((_time * WalkSpeed) + 0.8f, 1.6f) - 0.8f;
+                }
             }
+
+            phase = cycle - MathF.Floor(cycle);
         }
-        else if (act.Motion != WorkMotion.None)
+        else if (motion != WorkMotion.None)
         {
-            float phase = _film ? (_time / Audio.WorkRhythm.Period(act.Motion)) % 1f : figure.Phase;
-            pose = -2f - (int)act.Motion - (phase * 0.999f);
+            clip = PoseLibrary.ClipOf(motion, tool);
+            phase = _film ? WorkRhythm.Phase(motion, 0, _time) : figure.Phase;
         }
+        else
+        {
+            clip = PoseLibrary.Standing(load);
+            float breath = _film ? _time / VillagerView.IdlePeriod : figure.Phase;
+            phase = breath - MathF.Floor(breath);
+        }
+
+        if (!_film)
+        {
+            (figure.Clip, figure.Previous, figure.Fade, figure.PreviousPhase) = (clip, clip, 1f, phase);
+        }
+        else if (_frames == 1)
+        {
+            (figure.Clip, figure.Previous, figure.Fade) = (clip, clip, 1f);
+        }
+        else if (clip != figure.Clip)
+        {
+            (figure.Previous, figure.PreviousPhase, figure.Fade, figure.Clip) = (figure.Clip, figure.LastPhase, 0f, clip);
+        }
+
+        figure.LastPhase = phase;
+        figure.Fade = Math.Min(1f, figure.Fade + (delta / FadeSeconds));
+        float fade = figure.Fade * figure.Fade * (3f - (2f * figure.Fade));
 
         float cos = Mathf.Cos(yaw) * act.Size;
         float sin = Mathf.Sin(yaw) * act.Size;
         var transform = new Transform3D(new Vector3(cos, 0f, -sin), new Vector3(0f, act.Size, 0f), new Vector3(sin, 0f, cos), position);
-        var custom = new Color(0.55f, 0.27f, 0.20f, pose);
+        var custom = new Color(0f, PersonLook.Pack(clip, phase), PersonLook.Pack(figure.Previous, figure.PreviousPhase), fade);
         Place(figure.Body, transform, custom);
         if (figure.Tool is not null)
         {
             Place(figure.Tool, transform, custom);
+            figure.Tool.Visible = tool != HeldTool.None;
         }
 
         if (figure.Load is not null)
         {
-            figure.Load.Multimesh.SetInstanceTransform(0, transform);
+            Pose pose = PoseLibrary.Sample(clip, phase);
+            if (fade < 1f)
+            {
+                pose = PoseLibrary.Blend(PoseLibrary.Sample(figure.Previous, figure.PreviousPhase), pose, fade);
+            }
+
+            Transform3D ride = act.Carry == 3 ? PersonRig.HandOf(pose, right: true) : PersonRig.Torso(pose);
+            figure.Load.Multimesh.SetInstanceTransform(0, transform * ride);
         }
     }
 
