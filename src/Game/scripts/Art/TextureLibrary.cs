@@ -27,6 +27,9 @@ public enum Surface
 
     /// <summary>Meadow seen from above: tufts of blades, in neutral tones (the terrain shader colours it).</summary>
     Grass = 15,
+
+    /// <summary>Fieldstone laid in lime mortar: rounded stones of uneven size (task 29.1).</summary>
+    Rubble = 16,
 }
 
 /// <summary>
@@ -142,6 +145,7 @@ public static class TextureLibrary
                     Surface.Rock => Rock(u, v),
                     Surface.Leaves => Leaves(u, v),
                     Surface.Grass => Grass(u, v),
+                    Surface.Rubble => Rubble(u, v),
                     _ => Plain(u, v),
                 };
                 colour[(y * Size) + x] = c;
@@ -157,6 +161,7 @@ public static class TextureLibrary
             Surface.Plaster or Surface.Canvas => 0.7f,
             Surface.Rock => 3.2f,
             Surface.Stone or Surface.Logs or Surface.Tiles => 2.4f,
+            Surface.Rubble => 2.8f,
             Surface.Planks or Surface.Timber or Surface.Thatch => 1.8f,
             _ => 2.4f,
         };
@@ -287,6 +292,28 @@ public static class TextureLibrary
         stone *= 0.9f + (bevel * 0.1f);
         Color c = Mix(new Color(0.60f, 0.56f, 0.50f), stone, joint);
         return (c, (joint * 0.5f) + (bevel * 0.45f) + (speck * 0.05f));
+    }
+
+    /// <summary>
+    /// Fieldstone in lime mortar: rounded stones of uneven size, a little longer
+    /// than tall, in warm greys and ochres, with the mortar pressed back between them.
+    /// </summary>
+    private static (Color, float) Rubble(float u, float v)
+    {
+        float wobble = Fbm(u, v, 8, 2, 60);
+        (float f1, float f2, int id) = Voronoi(u + (wobble * 0.05f), v + (wobble * 0.03f), 7, 61);
+        float gap = f2 - f1;
+        float joint = Smooth(0.004f, 0.016f, gap);
+        float dome = Smooth(0.0f, 0.06f, gap);
+        float tone = Hash(id, 3, 62);
+        float warm = Hash(id, 5, 63);
+        float speck = Fbm(u, v, 64, 3, 64);
+        Color stone = Mix(new Color(0.58f, 0.55f, 0.50f), new Color(0.80f, 0.74f, 0.63f), tone);
+        stone = Mix(stone, new Color(0.80f, 0.64f, 0.44f), warm * 0.4f) * (0.9f + (speck * 0.12f)) * (0.84f + (dome * 0.16f));
+
+        // Lime mortar, lighter than the stones, pressed back into the joints.
+        Color c = Mix(new Color(0.86f, 0.83f, 0.76f) * 0.92f, stone, joint);
+        return (c, (dome * 0.75f) + (speck * 0.1f) - ((1f - joint) * 0.2f));
     }
 
     /// <summary>Fresh limewash: clean and nearly white, with just a little unevenness.</summary>

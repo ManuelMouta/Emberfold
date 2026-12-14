@@ -99,6 +99,7 @@ public sealed class ModelBuilder
     {
         Surface.Tiles => 1.8f,
         Surface.Stone => 1.7f,
+        Surface.Rubble => 1.2f,
         Surface.Logs => 1.7f,
         Surface.Planks => 1.35f,
         Surface.Thatch => 1.3f,
