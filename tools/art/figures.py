@@ -323,7 +323,8 @@ def man(variant):
             limb(bm, (0, 0.13, 0.9), 0.016, (0, 0.135, 0.8), 0.011, 8)
 
         def cape(bm):
-            lathe(bm, [(0.752, 0.204, 0.148), (0.78, 0.209, 0.151), (0.83, 0.204, 0.14), (0.858, 0.172, 0.116), (0.884, 0.104, 0.087), (0.905, 0.074, 0.07)],
+            # Wide enough at the shoulders that the swinging sleeves stay under it.
+            lathe(bm, [(0.752, 0.23, 0.152), (0.78, 0.238, 0.157), (0.83, 0.236, 0.15), (0.858, 0.218, 0.134), (0.876, 0.184, 0.114), (0.892, 0.11, 0.09), (0.906, 0.074, 0.07)],
                   segments=30, fold=lambda z, a: 0.03 * math.sin(a * 9.0) * max(0.0, (0.8 - z) / 0.05))
 
         pieces.append(Piece("hood", HOOD, 0, WHITE, hood, 260, voxel=0.004, smooth=3))
