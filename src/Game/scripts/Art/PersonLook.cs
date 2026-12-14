@@ -8,11 +8,15 @@ namespace Emberfold.Game.Art;
 /// </summary>
 public static class PersonLook
 {
-    /// <summary>Clothing colours; a family wears one. Elders wear it faded (index + <see cref="Elder"/>).</summary>
+    /// <summary>
+    /// Clothing colours; a family wears one. Elders wear it faded (index + <see cref="Elder"/>).
+    /// The dyes of the time (task 29.3): madder red, woad blue, weld and woad green, weld
+    /// yellow, murrey, russet, and undyed grey and fawn wool.
+    /// </summary>
     public static readonly Color[] Clothing =
     [
-        new(0.55f, 0.27f, 0.20f), new(0.30f, 0.40f, 0.55f), new(0.45f, 0.50f, 0.30f), new(0.62f, 0.52f, 0.33f),
-        new(0.40f, 0.30f, 0.45f), new(0.25f, 0.45f, 0.42f), new(0.65f, 0.40f, 0.22f), new(0.50f, 0.48f, 0.45f),
+        new(0.60f, 0.25f, 0.19f), new(0.29f, 0.38f, 0.55f), new(0.40f, 0.49f, 0.28f), new(0.70f, 0.58f, 0.30f),
+        new(0.48f, 0.25f, 0.31f), new(0.55f, 0.36f, 0.22f), new(0.55f, 0.53f, 0.48f), new(0.70f, 0.62f, 0.48f),
     ];
 
     public const int Elder = 8;

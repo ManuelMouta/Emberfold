@@ -6,8 +6,8 @@ Each figure is a list of pieces. A piece is a handful of simple solids that are
 fused into one skin (voxel remesh), smoothed and reduced to a triangle budget.
 Ambient occlusion is then baked into the vertex colours.
 
-For person.gdshader the colour alpha names the part (1 main clothing,
-0.75 second garment, 0.5 hair, 0 own colour) and the tag names the limb (1, 2
+For person.gdshader the colour alpha names the part (1 main clothing, 0.85 a
+hood in a dye of its own, 0.75 second garment, 0.5 hair, 0 own colour) and the tag names the limb (1, 2
 legs; 3, 4 arms), plus LOWER below the knee or elbow, SHOE for a shoe under a
 skirt and HAND for the hands; a long skirt (with no limb) is tagged SKIRT.
 A limb is made of rigid pieces that share a ball at the joint, so bending it
@@ -25,12 +25,13 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
-MAIN, SECOND, HAIR, OWN = 1.0, 0.75, 0.5, 0.0
+MAIN, HOOD, SECOND, HAIR, OWN = 1.0, 0.85, 0.75, 0.5, 0.0
 SKIN = (0.86, 0.66, 0.52)
 LEATHER = (0.21, 0.14, 0.09)
 CREAM = (0.88, 0.84, 0.74)
 DARK = (0.07, 0.05, 0.045)
 WHITE = (1.0, 1.0, 1.0)
+LINEN = (0.93, 0.91, 0.85)
 LOWER, SHOE, HAND, SKIRT = 0.5, 0.6, 0.75, 0.25
 
 
@@ -251,26 +252,28 @@ def head_pieces(z, scale, lips):
 def man(variant):
     pieces = []
     for side, tag in ((-1, 1), (1, 2)):
-        def boot(bm, side=side):
-            ball(bm, (side * 0.07, -0.038, 0.036), (0.045, 0.095, 0.036))
-            limb(bm, (side * 0.07, 0, 0.035), 0.043, (side * 0.07, 0, 0.25), 0.05)
-            limb(bm, (side * 0.07, 0, 0.235), 0.057, (side * 0.07, 0, 0.262), 0.057)
+        # Low turnshoes with the top turned down, and close-fitting hose.
+        def shoe(bm, side=side):
+            ball(bm, (side * 0.07, -0.04, 0.034), (0.044, 0.093, 0.034))
+            limb(bm, (side * 0.07, 0, 0.035), 0.043, (side * 0.07, 0, 0.1), 0.045)
+            limb(bm, (side * 0.07, 0, 0.088), 0.05, (side * 0.07, 0, 0.112), 0.049)
 
         def shin(bm, side=side):
-            limb(bm, (side * 0.07, 0, 0.24), 0.052, (side * 0.071, 0, 0.29), 0.056)
+            limb(bm, (side * 0.07, 0, 0.09), 0.041, (side * 0.071, 0, 0.29), 0.05)
 
         def thigh(bm, side=side):
-            limb(bm, (side * 0.071, 0, 0.29), 0.056, (side * 0.075, 0, 0.56), 0.072)
+            limb(bm, (side * 0.071, 0, 0.29), 0.05, (side * 0.075, 0, 0.56), 0.066)
 
-        pieces.append(Piece("boot", OWN, tag + LOWER, LEATHER, boot, 110))
+        pieces.append(Piece("shoe", OWN, tag + LOWER, LEATHER, shoe, 90))
         pieces.append(Piece("shin", SECOND, tag + LOWER, WHITE, shin, 70))
         pieces.append(Piece("thigh", SECOND, tag, WHITE, thigh, 90))
 
-    tunic_profile = [(0.385, 0.156, 0.116), (0.40, 0.158, 0.118), (0.45, 0.146, 0.108), (0.50, 0.128, 0.098), (0.535, 0.128, 0.098),
+    # The tunic reaches to just above the knee and flares a little.
+    tunic_profile = [(0.322, 0.176, 0.134), (0.34, 0.176, 0.134), (0.40, 0.16, 0.12), (0.45, 0.146, 0.108), (0.50, 0.128, 0.098), (0.535, 0.128, 0.098),
                      (0.62, 0.145, 0.105), (0.72, 0.158, 0.108), (0.80, 0.150, 0.096), (0.85, 0.128, 0.083), (0.885, 0.07, 0.06), (0.90, 0.05, 0.05)]
 
     def tunic(bm):
-        lathe(bm, tunic_profile, fold=lambda z, a: 0.05 * math.sin(a * 7.0) * max(0.0, (0.5 - z) / 0.115))
+        lathe(bm, tunic_profile, fold=lambda z, a: 0.045 * math.sin(a * 7.0) * min(1.0, max(0.0, (0.5 - z) / 0.16)))
         ball(bm, (0, -0.02, 0.72), (0.13, 0.10, 0.10))
         for side in (-1, 1):
             ball(bm, (side * 0.148, 0, 0.828), (0.052, 0.056, 0.05))
@@ -281,6 +284,12 @@ def man(variant):
                         96, fuse=False))
     pieces.append(Piece("buckle", OWN, 0, (0.74, 0.60, 0.26),
                         lambda bm: ball(bm, (0, -0.108, 0.5175), (0.018, 0.007, 0.018), 8, 6), 24, fuse=False))
+
+    def pouch(bm):
+        ball(bm, (0.118, -0.062, 0.468), (0.034, 0.02, 0.042))
+        ball(bm, (0.118, -0.074, 0.49), (0.034, 0.012, 0.018))
+
+    pieces.append(Piece("pouch", OWN, 0, LEATHER, pouch, 60, voxel=0.004, smooth=2))
     pieces.append(Piece("collar", SECOND, 0, WHITE,
                         lambda bm: lathe(bm, [(0.872, 0.074, 0.064), (0.888, 0.066, 0.058), (0.905, 0.052, 0.05)], segments=14), 60, fuse=False))
 
@@ -304,6 +313,21 @@ def man(variant):
         ball(bm, (0, -0.04, 1.03), (0.062, 0.046, 0.03))
 
     pieces.append(Piece("hair", HAIR, 0, WHITE, hair, 170, voxel=0.005, smooth=3))
+    if variant == 0:
+        # A hood over the head, open at the face, with a long tail down the back,
+        # joined to a short cape over the shoulders.
+        def hood(bm):
+            ball(bm, (0, 0.024, 0.995), (0.088, 0.08, 0.104), 20, 14)
+            ball(bm, (0, 0.03, 0.905), (0.078, 0.07, 0.045))
+            limb(bm, (0, 0.085, 1.04), 0.03, (0, 0.13, 0.9), 0.016, 8)
+            limb(bm, (0, 0.13, 0.9), 0.016, (0, 0.135, 0.8), 0.011, 8)
+
+        def cape(bm):
+            lathe(bm, [(0.752, 0.204, 0.148), (0.78, 0.209, 0.151), (0.83, 0.204, 0.14), (0.858, 0.172, 0.116), (0.884, 0.104, 0.087), (0.905, 0.074, 0.07)],
+                  segments=30, fold=lambda z, a: 0.03 * math.sin(a * 9.0) * max(0.0, (0.8 - z) / 0.05))
+
+        pieces.append(Piece("hood", HOOD, 0, WHITE, hood, 260, voxel=0.004, smooth=3))
+        pieces.append(Piece("cape", HOOD, 0, WHITE, cape, 260, voxel=0.005, smooth=3))
     if variant == 1:
         # A bearded man in a straw hat.
         def hat(bm):
@@ -341,7 +365,7 @@ def woman(variant):
     pieces.append(Piece("bodice", SECOND, 0, WHITE, bodice, 280))
     if variant == 0:
         pieces.append(Piece("apron", OWN, SKIRT, CREAM, lambda bm: front_panel(bm, skirt_profile, 0.13, 0.545, 0.5, 1.14), 128, fuse=False, recalc=False))
-    pieces.append(Piece("waistband", OWN, 0, CREAM,
+    pieces.append(Piece("waistband", OWN, 0, LEATHER,
                         lambda bm: lathe(bm, [(0.532, 0.108, 0.090), (0.540, 0.111, 0.093), (0.556, 0.111, 0.093), (0.562, 0.107, 0.089)], segments=16), 96, fuse=False))
 
     for side, tag in ((-1, 3), (1, 4)):
@@ -366,16 +390,30 @@ def woman(variant):
         for side in (-1, 1):
             ball(bm, (side * 0.05, 0.012, 0.95), (0.025, 0.045, 0.06))
         if variant == 0:
-            ball(bm, (0, 0.098, 0.978), (0.04, 0.04, 0.042))
+            ball(bm, (0, 0.08, 0.972), (0.04, 0.036, 0.04))
 
-    pieces.append(Piece("hair", HAIR, 0, WHITE, hair, 200, voxel=0.005, smooth=3))
-    if variant == 1:
-        # A headscarf tied at the nape, over a plain skirt.
-        def scarf(bm):
-            ball(bm, (0, 0.016, 0.994), (0.074, 0.08, 0.066))
-            ball(bm, (0, 0.058, 0.935), (0.058, 0.045, 0.075))
+    if variant == 0:
+        # A linen coif over the crown and the bun, the hair showing at the front and sides.
+        def coif(bm):
+            ball(bm, (0, 0.024, 0.988), (0.071, 0.072, 0.072), 18, 12)
+            ball(bm, (0, 0.08, 0.972), (0.046, 0.042, 0.046))
 
-        pieces.append(Piece("scarf", OWN, 0, CREAM, scarf, 170, voxel=0.005, smooth=3))
+        pieces.append(Piece("hair", HAIR, 0, WHITE, hair, 200, voxel=0.005, smooth=3))
+        pieces.append(Piece("coif", OWN, 0, LINEN, coif, 170, voxel=0.004, smooth=3))
+    else:
+        # A veil over the head falling to the shoulders, and a wimple round the
+        # neck and chin, over a plain skirt: no hair shows.
+        def veil(bm):
+            ball(bm, (0, 0.024, 0.985), (0.079, 0.076, 0.09), 20, 14)
+            ball(bm, (0, 0.06, 0.885), (0.09, 0.048, 0.1))
+            for side in (-1, 1):
+                ball(bm, (side * 0.06, 0.03, 0.9), (0.03, 0.045, 0.08))
+
+        def wimple(bm):
+            lathe(bm, [(0.845, 0.092, 0.08), (0.875, 0.078, 0.074), (0.9, 0.07, 0.072), (0.922, 0.066, 0.07)], segments=20, y_shift=-0.004)
+
+        pieces.append(Piece("veil", OWN, 0, LINEN, veil, 240, voxel=0.004, smooth=3))
+        pieces.append(Piece("wimple", OWN, 0, LINEN, wimple, 120, voxel=0.004, smooth=2))
     return pieces
 
 

@@ -7,9 +7,9 @@
 // The movements are keyframed in PoseLibrary.cs and sampled into the texture
 // "poses", a row per clip; the joints are those of PersonRig.cs, which does the
 // same work on the CPU. Keep the three alike.
-// The vertex colour alpha names the part: 1 main clothing, 0.75 second garment,
-// 0.5 hair, 0 its own colour; on the first three the colour rgb is the baked
-// shading. UV2.y names the limb (1, 2 legs; 3, 4 arms; .5 below the knee or
+// The vertex colour alpha names the part: 1 main clothing, 0.85 a hood in a
+// dye of its own, 0.75 second garment, 0.5 hair, 0 its own colour; on the
+// first four the colour rgb is the baked shading. UV2.y names the limb (1, 2 legs; 3, 4 arms; .5 below the knee or
 // elbow; .6 a shoe under a skirt; .75 the hand and what it holds), .25 a long
 // skirt, 8 what rides on the trunk, 9 what stands on the ground, 0 the rest.
 shader_type spatial;
@@ -37,6 +37,7 @@ const float ankle_level = 0.65;
 const float stoop_lean = 0.16;
 
 varying vec3 tint;
+varying vec3 hood;
 varying float part;
 
 // Turns about the sideways axis: a positive angle tips what is above the pivot forwards.
@@ -76,7 +77,10 @@ vec4 blended(vec4 custom, float group) {
 
 void vertex() {
 	part = COLOR.a;
-	tint = cloth_palette[int(INSTANCE_CUSTOM.r + 0.5)];
+	int cloth = int(INSTANCE_CUSTOM.r + 0.5);
+	tint = cloth_palette[cloth];
+	// The hood is dyed differently from the tunic: another family's colour, faded with it.
+	hood = cloth_palette[(cloth & 8) + ((cloth + 3) & 7)];
 	float stoop = INSTANCE_CUSTOM.r > 7.5 ? stoop_lean : 0.0;
 	float tag = UV2.y;
 	if (tag < 8.5) {
@@ -174,8 +178,10 @@ void vertex() {
 void fragment() {
 	vec3 cloth = srgb_to_linear(tint);
 	vec3 color = srgb_to_linear(COLOR.rgb);
-	if (part > 0.9) {
+	if (part > 0.92) {
 		color = cloth * COLOR.rgb;
+	} else if (part > 0.8) {
+		color = srgb_to_linear(hood) * COLOR.rgb;
 	} else if (part > 0.6) {
 		// The second garment: a darker, earthier relative of the first.
 		color = mix(cloth * 0.45, vec3(0.10, 0.07, 0.045), 0.45) * COLOR.rgb;
