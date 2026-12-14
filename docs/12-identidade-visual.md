@@ -37,7 +37,7 @@ O Banished tem uma luz de fim de tarde, cor pouco saturada e uma paleta de casta
 
 Pedido do utilizador (14 de dezembro de 2026): edifícios e pessoas com mais ar de Idade Média. O ar medieval vem das formas e da construção; a luz, a cor viva e o prado deste documento ficam. Mudam estas regras:
 
-- Os telhados continuam a dizer o que o edifício é, mas o colmo dourado passa também para as casas de madeira e para o celeiro, e o verde-musgo sai: casas de barro (enxaimel e pedra), trabalho e celeiro de colmo, públicos e ofícios de ardósia, comércio de barro.
+- Os telhados continuam a dizer o que o edifício é, mas o colmo dourado passa também para as casas de madeira e para o celeiro, e o verde-musgo sai: casas de barro (enxaimel e pedra), trabalho e celeiro de colmo, públicos e ofícios de ardósia, comércio de barro. (Substituído na tarefa 29.4, abaixo.)
 - Sem tinta de destaque nas portas e portadas: são de carvalho, com ferragens. Sem caixilhos nem beirados brancos: a madeira é carvalho escuro.
 - As janelas não têm vidro: são pequenas e escuras por dentro, num castanho quente (nunca preto puro). Só a capela tem vidro, em vitral.
 - Volta a haver pedra irregular, mas quente e com argamassa de cal clara: nada da pedra cinzenta escura do original.
