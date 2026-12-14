@@ -148,18 +148,18 @@ public partial class VillagerView : Node3D
     }
 
     /// <summary>
-    /// The movement a villager is making and how far through it (0..1), with
-    /// the tool that goes with it. Work runs on the same clock as the work sounds.
+    /// The movement a villager is making and how far through it (0..1), with the
+    /// work and the tool that go with it. Work runs on the same clock as the work sounds.
     /// </summary>
-    private (PoseClip Clip, float Phase) Movement(int slot, bool moving, Load load, float now, out HeldTool tool)
+    private (PoseClip Clip, float Phase) Movement(int slot, bool moving, Load load, float now, out WorkMotion motion, out HeldTool tool)
     {
+        motion = WorkMotion.None;
         tool = HeldTool.None;
         if (ShowcaseWork && !moving)
         {
-            var shown = (WorkMotion)((_showcaseNext++ % (WorkMotions.MotionCount - 1)) + 1);
-            tool = WorkMotions.ShowcaseTool(shown);
-            PoseClip posed = PoseLibrary.ClipOf(shown, tool);
-            return (posed, ShowcasePhase >= 0f ? ShowcasePhase : WorkRhythm.Phase(shown, slot, now));
+            motion = (WorkMotion)((_showcaseNext++ % (WorkMotions.MotionCount - 1)) + 1);
+            tool = WorkMotions.ShowcaseTool(motion);
+            return (PoseLibrary.ClipOf(motion, tool), ShowcasePhase >= 0f ? ShowcasePhase : WorkRhythm.Phase(motion, slot, now));
         }
 
         if (moving)
@@ -175,7 +175,7 @@ public partial class VillagerView : Node3D
             return (PoseLibrary.Walking(load), cycle - MathF.Floor(cycle));
         }
 
-        (WorkMotion motion, tool) = WorkMotions.Read(_simulation, slot);
+        (motion, tool) = WorkMotions.Read(_simulation, slot);
         if (motion == WorkMotion.None)
         {
             tool = HeldTool.None;
@@ -360,7 +360,7 @@ public partial class VillagerView : Node3D
             }
 
             Load load = LoadOf(slot, out int carried);
-            (PoseClip clip, float phase) = Movement(slot, moving, load, now, out HeldTool tool);
+            (PoseClip clip, float phase) = Movement(slot, moving, load, now, out WorkMotion motion, out HeldTool tool);
 
             // Turn towards where they go, or towards the deer they stalk, rather than snapping there.
             float facing = moving ? Mathf.Atan2(dx, dz) : tool == HeldTool.Bow ? FacingDeer(slot, wx, wz) : float.NaN;
@@ -412,7 +412,6 @@ public partial class VillagerView : Node3D
                 WriteTransform(toolBuffer, t, cos, sin, held, size);
                 WriteCustom(toolBuffer, t, custom);
 
-                WorkMotion motion = ShowcaseWork ? WorkMotion.None : moving ? WorkMotion.None : WorkMotions.Of(_simulation, slot);
                 Color chips = WorkMotions.ChipsOf(motion, tool);
                 if (chips.A > 0f && fade >= 1f)
                 {
