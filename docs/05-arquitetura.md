@@ -1018,7 +1018,7 @@ Também: o Escape fecha a janela de comércio.
 - **Gestos (28.4):** preparação, golpe e recuperação com o corpo todo; semear e ordenhar passaram a ter gesto próprio (o saco de sementes vai à anca, o balde fica à frente).
 - **Os animais** ficam com o desenho antigo, agora em `animal.gdshader`.
 - **Como rever:** `tools/anim-shots.sh` fotografa cada movimento em oito instantes, filma-os todos e filma dez segundos de uma aldeia a trabalhar (`--stage=sheet|film`, `--bench --film`), em `out/anim/`.
-- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões, antes → depois): 12,3 → 12,5 ms por fotograma de perto, 15,1 → 15,2 ms no zoom máximo; 6,1 → 6,4 milhões de triângulos; chamadas de desenho iguais.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,1 a 0,2 ms a mais por fotograma (1 a 2 %): 12,0 → 12,2 ms de perto e 14,8 → 14,9 ms no zoom máximo; percentil 99 igual dentro da variação, salvo cerca de 0,8 ms a mais na vista afastada. O desenho dos aldeões leva 0,2 a 0,4 ms de CPU e não aloca memória por fotograma. 6,1 → 6,4 milhões de triângulos; chamadas de desenho e memória alocada iguais.
 - **Limites:** as mãos não seguem o cabo das ferramentas ao milímetro; a corda do arco não dobra ao puxar; os nómadas à porta da câmara continuam imóveis.
 
 
