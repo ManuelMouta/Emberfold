@@ -51,11 +51,17 @@ public static class PeopleModels
         return b.ToMesh();
     }
 
-    /// <summary>A sack over the shoulder (food, firewood, tools and everything else).</summary>
+    /// <summary>A sack slung down the back (food, firewood, tools and everything else).</summary>
     public static ArrayMesh CarriedSack()
     {
         var b = new ModelBuilder();
-        b.Blob(new Vector3(0.15f, 0.92f, -0.03f), new Vector3(0.14f, 0.17f, 0.14f), 4, 7, Surface.Canvas, new Color(0.82f, 0.72f, 0.55f), 3, 0.08f);
+        var cloth = new Color(0.82f, 0.72f, 0.55f);
+        b.Blob(new Vector3(0.14f, 0.76f, -0.18f), new Vector3(0.13f, 0.17f, 0.12f), 4, 7, Surface.Canvas, cloth, 3, 0.08f);
+
+        // The neck of the sack, over the shoulder into the hand.
+        var shoulder = new Vector3(0.16f, 0.88f, -0.02f);
+        b.Cylinder(new Vector3(0.15f, 0.89f, -0.15f), shoulder, 0.045f, 0.028f, 5, Surface.Canvas, cloth);
+        b.Cylinder(shoulder, new Vector3(0.17f, 0.8f, 0.145f), 0.028f, 0.018f, 5, Surface.Canvas, cloth);
         return b.ToMesh();
     }
 }

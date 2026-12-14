@@ -200,7 +200,7 @@ public partial class VillagerView : Node3D
         {
             int resource = store.CarryResource[slot];
             carried = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : 3;
-            return carried is 1 or 2 ? Load.Chest : Load.Shoulder;
+            return carried switch { 0 => Load.Shoulder, 1 or 2 => Load.Chest, _ => Load.Sack };
         }
 
         if (_simulation.Villagers.ActivityOf(slot) == Sim.Villagers.Activity.FightingFire)

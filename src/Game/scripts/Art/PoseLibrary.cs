@@ -25,6 +25,8 @@ public enum PoseClip
     Cast,
     Aim,
     Handwork,
+    WalkSack,
+    StandSack,
 }
 
 /// <summary>How a load is carried, which decides what the arms do.</summary>
@@ -35,11 +37,14 @@ public enum Load
     /// <summary>Held against the chest with both hands: stone, iron.</summary>
     Chest,
 
-    /// <summary>On the right shoulder, steadied by that hand: logs, sacks.</summary>
+    /// <summary>On the right shoulder, steadied by that hand: logs.</summary>
     Shoulder,
 
     /// <summary>Hanging from the right hand: a bucket.</summary>
     Bucket,
+
+    /// <summary>Slung down the back, its neck held over the right shoulder.</summary>
+    Sack,
 }
 
 /// <summary>
@@ -95,7 +100,7 @@ public static class PoseLibrary
     private const int Texels = Channels / 4;
     private const int Columns = Texels * (Samples + 1);
 
-    public static readonly int ClipCount = (int)PoseClip.Handwork + 1;
+    public static readonly int ClipCount = (int)PoseClip.StandSack + 1;
 
     private static float[]? _baked;
     private static ImageTexture? _texture;
@@ -123,6 +128,7 @@ public static class PoseLibrary
         Load.Chest => PoseClip.WalkChest,
         Load.Shoulder => PoseClip.WalkShoulder,
         Load.Bucket => PoseClip.WalkBucket,
+        Load.Sack => PoseClip.WalkSack,
         _ => PoseClip.Walk,
     };
 
@@ -131,6 +137,7 @@ public static class PoseLibrary
         Load.Chest => PoseClip.StandChest,
         Load.Shoulder => PoseClip.StandShoulder,
         Load.Bucket => PoseClip.StandBucket,
+        Load.Sack => PoseClip.StandSack,
         _ => PoseClip.Stand,
     };
 
@@ -354,6 +361,8 @@ public static class PoseLibrary
         PoseClip.StandChest => AgainstChest(Stand()).Hold(Joint.Lean, -5f),
         PoseClip.StandShoulder => OnShoulder(Stand()),
         PoseClip.StandBucket => WithBucket(Stand()),
+        PoseClip.WalkSack => WithSack(Walk()).Set(Joint.Lean, (0f, 15f), (0.25f, 12.5f), (0.5f, 15f), (0.75f, 12.5f)),
+        PoseClip.StandSack => WithSack(Stand()).Hold(Joint.Lean, 10f),
         PoseClip.Chop => Chop(),
         PoseClip.Pick => PickSwing(),
         PoseClip.Hammer => HammerStrokes(),
@@ -414,6 +423,14 @@ public static class PoseLibrary
         .Hold(Joint.Sway, -3.5f)
         .Hold(Joint.HeadYaw, -7f)
         .Hold(Joint.HeadPitch, 4f);
+
+    // Bent forward under it, the fist at the chest.
+    private static Clip WithSack(Clip below) => below.Copy()
+        .Set(Joint.ShoulderR, (0f, 15f), (0.25f, 18f), (0.5f, 15f), (0.75f, 18f))
+        .Hold(Joint.ElbowR, 120f)
+        .Hold(Joint.InR, 5f)
+        .Hold(Joint.Sway, -2f)
+        .Hold(Joint.HeadPitch, -6f);
 
     private static Clip WithBucket(Clip below) => below.Copy()
         .Hold(Joint.ShoulderR, 3f)

@@ -205,9 +205,10 @@ public partial class AnimationStage : Node3D
     private static Load LoadOf(int carry) => carry switch
     {
         NoLoad => Load.None,
-        1 or 2 => carry == 2 ? Load.Shoulder : Load.Chest,
-        3 => Load.Bucket,
-        _ => Load.Shoulder,
+        0 => Load.Shoulder,
+        1 => Load.Chest,
+        2 => Load.Sack,
+        _ => Load.Bucket,
     };
 
     private void Move(Figure figure, float delta)
