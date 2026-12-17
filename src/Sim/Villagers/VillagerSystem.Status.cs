@@ -21,6 +21,7 @@ public enum StopReason : byte
     DepositSpent,
     NoInputs,
     NoRoom,
+    OutOfReach,
 
     // Part of the year's or the land's ordinary run: explained in the panel, never flagged on the map.
     Snow,
@@ -85,7 +86,7 @@ public sealed partial class VillagerSystem
 
         if (workers == 0)
         {
-            return new BuildingStop(StopReason.NoWorkers);
+            return new BuildingStop(NobodyCanReach(building) ? StopReason.OutOfReach : StopReason.NoWorkers);
         }
 
         if (StoppedByLimit(building))
@@ -117,6 +118,34 @@ public sealed partial class VillagerSystem
         }
 
         return ordinary ? OrdinaryStop(building, def) : default;
+    }
+
+    /// <summary>Whether there are people of working age and not one of them can walk to the building (task 30.5).</summary>
+    private bool NobodyCanReach(int building)
+    {
+        bool anyone = false;
+        for (int slot = 0; slot < Store.Slots.HighWater; slot++)
+        {
+            if (!Store.Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            int age = AgeOf(slot);
+            if (age < Population.AdultAge || age >= Population.RetireAge)
+            {
+                continue;
+            }
+
+            if (_buildings.AccessCell(building, Store.FromCell[slot]) >= 0)
+            {
+                return false;
+            }
+
+            anyone = true;
+        }
+
+        return anyone;
     }
 
     private BuildingStop SiteStop(int site)

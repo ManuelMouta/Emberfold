@@ -132,7 +132,7 @@ public sealed partial class VillagerSystem
             }
 
             int workplace = WorkplaceOf(slot);
-            if (workplace < 0 || !IsWorkingAdult(slot))
+            if (workplace < 0 || !IsWorkingAdult(slot) || _buildings.AccessCell(workplace, store.FromCell[slot]) < 0)
             {
                 LeaveWorkplace(slot);
             }
@@ -166,10 +166,10 @@ public sealed partial class VillagerSystem
             int generation = _buildings.Slots.IdOf(building).Generation;
             while (_assigned[building] < _buildings.WorkerLimit(building))
             {
-                int worker = MostSkilledLaborer(profession);
+                int worker = MostSkilledLaborer(profession, building);
                 if (worker < 0)
                 {
-                    return; // nobody left to assign
+                    break; // nobody left who can get here; the next workplace may be on their side
                 }
 
                 store.Profession[worker] = profession;

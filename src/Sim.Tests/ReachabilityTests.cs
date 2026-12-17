@@ -320,6 +320,75 @@ public class ReachabilityTests
         Assert.Equal(8, simulation.Tasks.Slots.Count);
     }
 
+    // --- Workplaces out of reach (F-037, task 30.5) -------------------------------
+
+    [Fact]
+    public void AFieldAcrossTheRiverTakesNobodyAndSaysWhy()
+    {
+        Simulation simulation = TwoBanks();
+        Barn(simulation, 2, 28);
+        Add(simulation, "stockpile", 2, 40, 8, 8);
+        int field = Add(simulation, "crop_field", 40, 24, 8, 7);
+        int villager = Scenario.Villager(simulation, 18, 28);
+        Scenario.NoBuilders(simulation);
+        simulation.Run(1000);
+
+        Assert.Equal(Profession.Laborer, simulation.Villagers.Store.Profession[villager]);
+        Assert.Equal(StopReason.OutOfReach, simulation.Villagers.StopOf(field, 0).Reason);
+
+        for (int i = 0; i < 8; i++)
+        {
+            Scenario.Tree(simulation, 22, 24 + i);
+        }
+
+        simulation.Commands.Enqueue(new MarkGatherCommand(20, 20, 25, 36, GatherFilter.Trees));
+        simulation.Run(6000);
+        Assert.Equal(0, simulation.Tasks.Slots.Count);
+    }
+
+    [Fact]
+    public void AWorkplaceInReachIsStaffedPastOneThatIsNot()
+    {
+        Simulation simulation = TwoBanks();
+        Barn(simulation, 2, 28);
+        int across = Add(simulation, "crop_field", 40, 24, 8, 7);
+        int here = Add(simulation, "crop_field", 16, 44, 8, 7);
+        Scenario.Villager(simulation, 18, 28);
+        Scenario.NoBuilders(simulation);
+        simulation.Run(300);
+
+        Assert.Equal(0, simulation.Villagers.WorkersAt(across));
+        Assert.Equal(1, simulation.Villagers.WorkersAt(here));
+    }
+
+    [Fact]
+    public void AWorkerCutOffFromTheirWorkplaceIsLetGo()
+    {
+        var grid = new WorldGrid(64, 64);
+        Array.Fill(grid.Fertility, (byte)50);
+        Simulation simulation = Simulation.CreateEmpty(TestWorld.Data, grid, "mild");
+        Barn(simulation, 2, 28);
+        int field = Add(simulation, "crop_field", 48, 24, 8, 7);
+        int villager = Scenario.Villager(simulation, 14, 28);
+        Scenario.NoBuilders(simulation);
+        simulation.Run(300);
+        Assert.Equal(field, simulation.Villagers.Store.Workplace[villager]);
+
+        for (int y = 0; y < 64; y++)
+        {
+            grid.SetTerrain(40, y, TerrainType.Water);
+        }
+
+        simulation.Navigation.InvalidateRegions();
+        VillagerStore store = simulation.Villagers.Store;
+        store.ClearPlan(villager);
+        store.FromCell[villager] = store.ToCell[villager] = grid.Index(14, 28);
+        store.Progress[villager] = 0;
+        simulation.Run(200);
+
+        Assert.Equal(-1, store.Workplace[villager]);
+    }
+
     // --- No plan thrown away every tick (the trap of D42) -------------------------
 
     [Theory]

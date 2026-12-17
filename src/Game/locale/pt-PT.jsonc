@@ -575,6 +575,7 @@
   "stop.noInputs": "Parado: sem {0} em armazém.",
   "stop.noRoom": "Parado: não há onde guardar {0}.",
   "stop.snow": "A neve cobre as bagas: não há o que apanhar.",
+  "stop.outOfReach": "Ninguém consegue chegar aqui a pé: falta uma ponte ou uma passagem.",
   "stop.noBerries": "Não há arbustos com bagas no raio.",
   "stop.noDeer": "Não há veados no raio.",
   "panel.storageUse": "Ocupado: {0} de {1} ({2}%)",

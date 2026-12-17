@@ -689,7 +689,8 @@ public partial class GameUi : CanvasLayer
         int empty = 0;
         for (int building = 0; building < buildings.Slots.HighWater; building++)
         {
-            empty += buildings.Slots.IsAlive(building) && buildings.IsWorkplace(building) && buildings.WorkerLimit(building) > 0 && _staff[building] == 0 ? 1 : 0;
+            empty += buildings.Slots.IsAlive(building) && buildings.IsWorkplace(building) && buildings.WorkerLimit(building) > 0 && _staff[building] == 0
+                && sim.Villagers.StopOf(building, 0).Reason != Sim.Villagers.StopReason.OutOfReach ? 1 : 0;
         }
 
         return empty;
