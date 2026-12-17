@@ -26,6 +26,11 @@ public sealed partial class VillagerSystem
                 continue;
             }
 
+            if (_buildings.AccessCell(b, cell) < 0)
+            {
+                continue; // across the water, however close it looks
+            }
+
             (int bx, int by, int w, int h) = _buildings.RectOf(b);
             int dx = x - (bx + (w / 2));
             int dy = y - (by + (h / 2));
@@ -91,6 +96,11 @@ public sealed partial class VillagerSystem
         }
 
         int storage = FindStock(cell, best);
+        if (storage < 0)
+        {
+            return false; // what the market is short of is out of reach
+        }
+
         int weight = _data.Resources[best].Weight;
         int amount = Math.Min(
             Math.Min(bestShort / weight, CarryOf(slot) / weight),
@@ -185,6 +195,11 @@ public sealed partial class VillagerSystem
         }
 
         int source = FindStock(cell, best);
+        if (source < 0)
+        {
+            return false; // what the post is short of is out of reach
+        }
+
         int weight = _data.Resources[best].Weight;
         int load = Math.Min(
             Math.Min(bestShort / weight, CarryOf(slot) / weight),

@@ -24,7 +24,7 @@ public sealed partial class VillagerSystem
     {
         int tree = ClosestInCircle(slot, cell, lodge, ActionType.Fell, plant: false);
         if (tree < 0 || Enough(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex)
-            || !HasDestination(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex, _now))
+            || !HasDestination(_data.Feature((FeatureKind)_grid.Feature[tree])!.ResourceIndex, cell, _now))
         {
             return false;
         }

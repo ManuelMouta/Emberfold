@@ -523,7 +523,7 @@ public sealed partial class VillagerSystem
     {
         FeatureDef? bush = _data.Feature(FeatureKind.BerryBush);
         if (bush is null || bush.GatherTicksPerUnit <= 0 || _snowPercent >= _config.SnowStopsForagingPercent || Enough(bush.ResourceIndex)
-            || !HasDestination(bush.ResourceIndex, _now))
+            || !HasDestination(bush.ResourceIndex, cell, _now))
         {
             return false;
         }

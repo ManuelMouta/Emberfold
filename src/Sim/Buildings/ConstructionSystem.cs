@@ -92,6 +92,13 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
         BuildingDef def = buildings.DefOf(slot);
         (int x, int y, _, _) = buildings.RectOf(slot);
         int near = grid.Index(x, y);
+        if (def.LeavesPit)
+        {
+            // Its own ground is about to disappear: hand the goods out from beside it.
+            int beside = buildings.NearestFreeCell(slot, near);
+            near = beside >= 0 ? beside : near;
+        }
+
         int cells = buildings.CellsOf(slot);
         bool complete = buildings.IsComplete(slot);
         int refundPercent = data.Config.Construction.DemolishRefundPercent;
@@ -220,7 +227,7 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
                 continue;
             }
 
-            int exit = buildings.AccessCell(building, villagers.FromCell[slot]);
+            int exit = buildings.NearestFreeCell(building, villagers.FromCell[slot]);
             if (exit < 0)
             {
                 continue;
