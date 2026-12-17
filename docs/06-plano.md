@@ -578,7 +578,7 @@ Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13
 | 30.2 | **J** Gravar e carregar não muda o jogo: caches por tick esquecidas antes das ordens (F-038) | Teste de determinismo que falha antes; `tools/campaign.sh saves` · **feito** (D73) |
 | 30.3 | **J** Ninguém fica emparedado quando um edifício fica pronto (F-031) | Cenários das duas formas, que falham antes · **feito** (D73) |
 | 30.4 | **J** O passeio de interface volta a terminar com `TOUR ok` (F-039) | `tools/ui-tour.sh` em pt e en · **feito** |
-| 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; ícone e texto nas duas línguas; passeio · **feito** (D73) |
+| 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; texto no painel nas duas línguas (no mapa, o ícone de "falta quem trabalhe"); passeio · **feito** (D73) |
 
 ---
 

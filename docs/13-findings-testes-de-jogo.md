@@ -2,7 +2,7 @@
 
 Data: 16 de dezembro de 2026, commit `e4513b6`. Pedido do utilizador: correr testes que reproduzam de várias formas como um jogador joga e ver se há comportamento anormal dos aldeões ou de outra parte do jogo.
 
-Os testes foram uma passagem de descoberta, sem alterar `src/`. As correções vieram depois, na Fase 30 do plano (17 de dezembro), e cada finding diz em que tarefa ficou; os cenários de cada um estão agora em `ReachabilityTests`, `CacheDeterminismTests` e `WalledInTests`. Os testes correram numa cópia do projeto. O código de apoio (cenários, jogador "humano", verificações novas) não foi acrescentado ao repositório; só o F-038 e o F-039 se reproduzem com o que já cá está.
+Os testes foram uma passagem de descoberta, sem alterar `src/`. As correções vieram depois, na Fase 30 do plano (17 de dezembro), e cada finding diz em que tarefa ficou; os cenários dos findings corrigidos estão em `ReachabilityTests`, `CacheDeterminismTests` e `WalledInTests`. O jogador "humano", as verificações de comportamento e as medições do F-036 foram feitos à parte e não estão no repositório. Os testes correram numa cópia do projeto.
 
 ## 1. O que foi corrido
 
@@ -32,6 +32,7 @@ Os testes foram uma passagem de descoberta, sem alterar `src/`. As correções v
 | F-037 | Um campo do outro lado do rio prende o agricultor e não há aviso | Média | Cenário com dois controlos |
 | F-038 | Gravar e carregar pode pôr alunos da escola a trabalhar, e o jogo deixa de ser o mesmo | Média | Reproduz sempre; causa provada |
 | F-039 | O passeio de interface já não termina com `TOUR ok` | Baixa | pt e en |
+| F-040 | O jogo crasha com um mercado ou posto de comércio, se o bem que procuram só existir fora de alcance (encontrado durante as correções) | Alta | Cenário, nos dois |
 
 F-030 e F-032 a F-035 têm a mesma raiz: **há sítios onde o jogo escolhe um destino pela distância em linha reta e só depois (ou nunca) pergunta se se chega lá a pé.** A recolha de tarefas (`FindTask`) já filtra por `Reachable` antes de escolher; a porta dos edifícios, os armazéns e as devoluções não.
 
@@ -228,12 +229,7 @@ Encontrado ao corrigir o F-032. Um vendedor ou um comerciante que procurasse um 
 - **Alertas não explicados**, um ou dois casos cada em centenas de aldeias, sem causa confirmada: um vendedor com a mesma ação à vista em 10 verificações diárias seguidas, e comida um ano num edifício sem trabalhadores. O alerta igual de uma recoletora foi visto tick a tick depois das correções: é uma apanha de bagas demorada, não um bloqueio.
 - **Não coberto:** som, Windows, desempenho gráfico, e rato ou trackpad verdadeiros. As capturas do passeio de interface não foram revistas uma a uma. O equilíbrio da dificuldade não foi reavaliado.
 
-## 5. Ordem sugerida
+## 5. O que falta
 
-1. F-030, F-032, F-033, F-034 e F-035 juntos: é a mesma correção ("só destinos a que se chega") em cinco sítios.
-2. F-038: correção pequena, mais a escolha de sementes para dois testes do bot.
-3. F-031.
-4. F-039, para o passeio voltar a valer.
-5. F-037 e F-036, que têm uma parte de desenho (avisos, o que é "demasiado longe").
-
-As correções 1 e 3 mudam o comportamento dos aldeões: convém repetir `DifficultyBalanceTests` e confirmar as sementes fixas dos testes.
+- **F-036**: decidir entre os aldeões recusarem trabalho demasiado longe e o jogo só avisar quando se marca.
+- Um ícone próprio para "não se chega lá" (hoje usa o de "falta quem trabalhe").
