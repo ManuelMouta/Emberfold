@@ -2,7 +2,7 @@
 
 Data: 16 de dezembro de 2026, commit `e4513b6`. Pedido do utilizador: correr testes que reproduzam de várias formas como um jogador joga e ver se há comportamento anormal dos aldeões ou de outra parte do jogo.
 
-É uma passagem de descoberta: **nada em `src/`, nos dados ou nas ferramentas foi alterado**. Os testes correram numa cópia do projeto. O código de apoio (cenários, jogador "humano", verificações novas) não foi acrescentado ao repositório; só o F-038 e o F-039 se reproduzem com o que já cá está.
+Os testes foram uma passagem de descoberta, sem alterar `src/`. As correções vieram depois, na Fase 30 do plano (17 de dezembro), e cada finding diz em que tarefa ficou; os cenários de cada um estão agora em `ReachabilityTests`, `CacheDeterminismTests` e `WalledInTests`. Os testes correram numa cópia do projeto. O código de apoio (cenários, jogador "humano", verificações novas) não foi acrescentado ao repositório; só o F-038 e o F-039 se reproduzem com o que já cá está.
 
 ## 1. O que foi corrido
 
@@ -52,6 +52,8 @@ F-030 e F-032 a F-035 têm a mesma raiz: **há sítios onde o jogo escolhe um de
 
 **Correção proposta.** `AccessCell` só considerar células na mesma região de `fromCell`. É uma alteração num sítio e serve todos os edifícios.
 
+**Corrigido na tarefa 30.1** (doc 05, D73).
+
 ### F-031 · alta · Ficar emparedado quando um edifício fica pronto
 
 Duas formas:
@@ -64,6 +66,8 @@ Duas formas:
 **Causa.** `ConstructionSystem.Complete` e `EvictVillagers` (`src/Sim/Buildings/ConstructionSystem.cs:160`): nada verifica se as pessoas continuam ligadas ao resto da aldeia.
 
 **Correção proposta.** Ao concluir um edifício sólido, mover quem tiver ficado fora da região da aldeia para uma célula dessa região junto ao edifício. A correção do F-030 não chega para nenhuma das duas formas: na 1 a pessoa está numa célula que acabou de ficar sólida, e na 2 já está do lado errado.
+
+**Corrigido na tarefa 30.3** (doc 05, D73).
 
 ### F-032 · alta · Celeiros inalcançáveis escondem o celeiro bom
 
@@ -83,6 +87,8 @@ O mesmo defeito afeta guardar bens: com 4 pilhas vazias na outra margem, 12 de 1
 
 **Correção proposta.** Saltar em `AddBuildingCandidate` os edifícios sem caminho a partir de `cell`.
 
+**Corrigido na tarefa 30.1**, também na escolha do mercado onde se come.
+
 ### F-033 · alta · Material inalcançável trava a obra
 
 **Como acontece.** Uma casa em obra precisa de toros e pedra. Na margem da aldeia há 200 de pedra e nenhum toro. Há 5 toros numa pilha do outro lado do rio.
@@ -98,6 +104,8 @@ O mesmo defeito afeta guardar bens: com 4 pilhas vazias na outra margem, 12 de 1
 
 **Correção proposta.** Só contar stock alcançável e, se um material falhar, tentar o seguinte.
 
+**Corrigido na tarefa 30.1.**
+
 ### F-034 · média · Demolir manda os materiais para a outra margem
 
 **Como acontece.** O jogo deixa colocar uma pilha do outro lado do rio; como não custa nada, fica pronta sozinha. Mais tarde demolimos uma pilha nossa, perto do rio, com toros.
@@ -107,6 +115,8 @@ O mesmo defeito afeta guardar bens: com 4 pilhas vazias na outra margem, 12 de 1
 **Causa.** `BuildingStore.DistributeToStorage` (`src/Sim/Buildings/BuildingStore.cs:528`) escolhe por distância em linha reta. É a mesma função das devoluções de obras canceladas.
 
 **Correção proposta.** Só armazéns na mesma região do edifício demolido. Junto com o F-033, a situação atual é pior do que parece: uma demolição pode acabar por travar obras.
+
+**Corrigido na tarefa 30.1.**
 
 ### F-035 · média · Toros que se evaporam
 
@@ -122,6 +132,8 @@ O mesmo defeito afeta guardar bens: com 4 pilhas vazias na outra margem, 12 de 1
 **Causa.** `HasDestination` (`src/Sim/Villagers/VillagerSystem.Storage.cs:35`) pergunta se *algum* armazém tem espaço, alcançável ou não. Cortam, não conseguem guardar, e `SetDownLoad` apaga a carga.
 
 **Correção proposta.** A pergunta ser feita por região.
+
+**Corrigido na tarefa 30.1.**
 
 ### F-036 · média · Árvores marcadas longe
 
@@ -152,6 +164,8 @@ Chegar a zero por momentos é normal. Ficar em risco é cerca de 50 vezes mais p
 
 **Correção proposta.** Não aceitar uma tarefa cuja ida, trabalho e volta não caibam na saciedade máxima, e mostrá-la ao jogador como "demasiado longe" (como já se mostram a cinzento as inalcançáveis). É em parte uma decisão de desenho.
 
+**Por decidir**: recusar o trabalho longe ou só avisar. Não foi alterado.
+
 ### F-037 · média · Campo do outro lado do rio
 
 **Como acontece.** Um campo não custa nada, por isso fica pronto do outro lado do rio. O jogo atribui-lhe um agricultor.
@@ -167,6 +181,8 @@ Chegar a zero por momentos é normal. Ficar em risco é cerca de 50 vezes mais p
 **Causa.** `PlanFarm` (`src/Sim/Villagers/VillagerSystem.Farming.cs:34`) planeia semear sem ver se se chega ao campo. O aldeão não chega a andar: o plano cai logo e ele fica parado muito mais tempo, em vez de ir cortar as árvores. `StopOf` não tem um motivo "não se chega lá", por isso nem o ícone nem o painel dizem nada.
 
 **Correção proposta.** Não atribuir trabalhadores a um local inalcançável e juntar o motivo "Não se chega lá" aos avisos da Fase 24.
+
+**Corrigido na tarefa 30.5** (doc 05, D73).
 
 ### F-038 · média · Gravar e carregar muda o jogo
 
@@ -184,6 +200,8 @@ B2_THREADS=1 B2_STRATEGY=competent B2_DIFF=easy B2_SEEDS=301 B2_YEARS=12 tools/c
 
 **Correção proposta, já experimentada.** Invalidar as duas caches no início de `Simulation.Tick` e de `Simulation.ApplyCommands`. Numa cópia com essa alteração: 48 aldeias, 463 gravações a meio, **0 falhas**. A alteração também muda ligeiramente o rumo de jogos sem gravações, e com ela falham 2 dos 474 testes, ambos do bot com semente fixa: `TheBotBuildsATownHallAndTakesInNomads` (Difícil, semente 4) e `TheBotBuysSeedsAtItsTradingPost`. É preciso escolher as sementes de novo e acrescentar o caso aos testes de determinismo.
 
+**Corrigido na tarefa 30.2** (doc 05, D73): repetido o mesmo teste nas 48 aldeias, 459 gravações a meio e nenhuma diverge.
+
 ### F-039 · baixa · O passeio de interface falha
 
 **Reproduzir**: `tools/ui-tour.sh --lang=pt` (ou `en`).
@@ -196,10 +214,18 @@ TOUR  mouse  FAIL  the number of builders changes while paused (2 of 0)
 
 **Correção proposta.** Fazer a verificação do rato numa aldeia com gente (antes do ano e meio, ou com aldeões acrescentados).
 
+**Corrigido na tarefa 30.4**: as verificações com o rato fazem-se na aldeia recarregada da gravação. `TOUR ok` em pt e en.
+
+### F-040 · alta · O jogo crasha com um mercado ou um posto de comércio
+
+Encontrado ao corrigir o F-032. Um vendedor ou um comerciante que procurasse um bem existente só num armazém fora de alcance recebia -1 da procura de armazém e usava-o como índice: `IndexOutOfRangeException` em `PlanVend` e em `PlanTrade`. Reproduzido nos dois casos antes da correção.
+
+**Corrigido na tarefa 30.1.** Testes em `ReachabilityTests`.
+
 ## 4. Notas
 
 - **Quando morre toda a gente, o jogo não diz nada.** A aldeia fica a 0 aldeões, continuam a chegar mercadores e nómadas e o aviso é "12 edifícios sem ninguém: não há trabalhadores livres". Não é um bug, mas um ecrã ou aviso de fim de aldeia fazia sentido.
-- **Alertas não explicados**, um ou dois casos cada em centenas de aldeias, sem causa confirmada: uma recoletora e um vendedor com a mesma ação à vista em 10 verificações diárias seguidas (pode ser um ciclo que dura exatamente um dia), um florestador 8 dias sem plano com carga na mão, e 30 de comida um ano num cais sem trabalhadores.
+- **Alertas não explicados**, um ou dois casos cada em centenas de aldeias, sem causa confirmada: um vendedor com a mesma ação à vista em 10 verificações diárias seguidas, e comida um ano num edifício sem trabalhadores. O alerta igual de uma recoletora foi visto tick a tick depois das correções: é uma apanha de bagas demorada, não um bloqueio.
 - **Não coberto:** som, Windows, desempenho gráfico, e rato ou trackpad verdadeiros. As capturas do passeio de interface não foram revistas uma a uma. O equilíbrio da dificuldade não foi reavaliado.
 
 ## 5. Ordem sugerida
