@@ -35,6 +35,7 @@ public sealed class NavMap
     private readonly int[] _region;
     private readonly int[] _queue;
     private readonly byte[] _blocked;
+    private int[] _regionSize = new int[1024];
     private bool _regionsDirty = true;
 
     public NavMap(WorldGrid grid)
@@ -109,6 +110,17 @@ public sealed class NavMap
         }
 
         return _region[index];
+    }
+
+    /// <summary>How many cells a region has; 0 for region 0.</summary>
+    public int RegionSize(int region)
+    {
+        if (_regionsDirty)
+        {
+            RebuildRegions();
+        }
+
+        return region <= 0 ? 0 : _regionSize[region];
     }
 
     public bool Reachable(int from, int to)
@@ -186,6 +198,13 @@ public sealed class NavMap
                     Visit(index + width);
                 }
             }
+
+            if (next >= _regionSize.Length)
+            {
+                Array.Resize(ref _regionSize, _regionSize.Length * 2);
+            }
+
+            _regionSize[next] = tail;
 
             void Visit(int neighbour)
             {

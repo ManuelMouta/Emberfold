@@ -1099,6 +1099,9 @@ public sealed class BuildingStore
     /// </summary>
     public int NearestFreeCell(int slot, int nearCell) => ClosestCell(slot, nearCell, 0);
 
+    /// <summary>The cell of the building in a given region of the map that is closest to <paramref name="nearCell"/>; -1 if it has none there.</summary>
+    internal int CellInRegion(int slot, int nearCell, int region) => ClosestCell(slot, nearCell, region);
+
     /// <param name="region">Only cells of this region count; 0: any cell that is not blocked.</param>
     private int ClosestCell(int slot, int fromCell, int region)
     {
