@@ -303,6 +303,7 @@ public sealed class Simulation
         long tickStart = SimTimings.Now();
 
         long start = tickStart;
+        Villagers.ForgetTickCaches();
         Commands.ApplyAll(this);
         Timings.Record(SimSystem.Commands, start);
 

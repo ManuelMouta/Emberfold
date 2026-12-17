@@ -293,6 +293,24 @@ public sealed partial class VillagerSystem
         }
     }
 
+    /// <summary>
+    /// Forgets every answer worked out "once a tick". They are not saved, so a loaded
+    /// game works them out again; unless the live game does too before anything acts on
+    /// them outside the villagers' tick (orders, the day's systems), the two games
+    /// diverge (task 30.2). Called at the start of a tick and around every order.
+    /// </summary>
+    internal void ForgetTickCaches()
+    {
+        _pupilsTick = -1;
+        _staffedTick = -1;
+        _demandsTick = -1;
+        Array.Fill(_stockedTick, -1);
+        _foodCheckTick = -1;
+        _busyTick = -1;
+        _roomTick = -1;
+        Limits?.BeginTick();
+    }
+
     public void Tick(long tick, bool startOfDay, float temperatureC)
     {
         _now = tick;
