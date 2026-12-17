@@ -231,5 +231,5 @@ Encontrado ao corrigir o F-032. Um vendedor ou um comerciante que procurasse um 
 
 ## 5. O que falta
 
-- **F-036**: decidir entre os aldeões recusarem trabalho demasiado longe e o jogo só avisar quando se marca.
+- **F-036**: fica como está, por decisão de 17 de dezembro. Os aldeões continuam a aceitar trabalho longe e o jogo não avisa.
 - Um ícone próprio para "não se chega lá" (hoje usa o de "falta quem trabalhe").

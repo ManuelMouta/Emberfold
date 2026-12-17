@@ -570,7 +570,7 @@ Objetivo: edifícios e pessoas com ar de Idade Média, pelas formas e pela const
 
 ### Fase 30 — Correções dos testes de jogo
 
-Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13). O F-036 (árvores marcadas longe) fica de fora até o utilizador decidir entre recusar o trabalho longe e só avisar.
+Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13). O F-036 (árvores marcadas longe) fica como está, por decisão do utilizador.
 
 | # | Tarefa | Verificação |
 |---|---|---|
