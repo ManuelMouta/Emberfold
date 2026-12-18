@@ -1,0 +1,62 @@
+name: Windows test report
+description: Playing the Windows build on a real PC and reporting what you find (issue #1)
+title: "Windows test: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Emberfold on Windows. English or Portuguese is fine.
+
+        Playing the exported build needs nothing installed. If you cloned the
+        repository instead, `tools/check-windows.ps1` writes most of the report
+        below to `windows-check.txt`: paste its contents into the last box.
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2 (build 26100), 64-bit"
+    validations:
+      required: true
+  - type: input
+    id: graphics
+    attributes:
+      label: Graphics card and driver
+      placeholder: "Intel Iris Xe, driver 32.0.101.7085"
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build tested
+      placeholder: "Release 1.0.0 download, or the commit you built from source"
+  - type: dropdown
+    id: scale
+    attributes:
+      label: Display scaling used
+      options:
+        - 100%
+        - 125%
+        - 150%
+        - I did not change it
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      description: Tick what you actually checked. A box left unticked just means "not checked", not "broken".
+      options:
+        - label: The game starts and looks right (terrain, water, seasons)
+        - label: There is sound
+        - label: No text is cut off and symbols show correctly
+        - label: Mouse, keyboard and trackpad work
+        - label: Full screen and display scaling (125%, 150%) work
+        - label: Saving, quitting and loading again work
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What went wrong, if anything
+      description: What you did, what you expected, what happened. Screenshots and a saved game help a lot (zip a .b2save first).
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of tools/check-windows.ps1 (optional)
+      description: Paste the contents of windows-check.txt here if you ran it. The fingerprint lines must match the ones in docs/10-windows.md; only the first line may differ.

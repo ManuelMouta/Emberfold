@@ -94,19 +94,20 @@ public sealed class SaveStore
 
             // A game saved before names had to suit Windows keeps its file.
             string old = number == 1 ? before : $"{before}-{number}";
-            if (old != name && File.Exists(System.IO.Path.Combine(Directory, old + Extension)) && Holds(old, game))
+            string? oldPath = ExistingFile(old);
+            if (old != name && oldPath is not null && Holds(oldPath, game))
             {
-                return old;
+                return System.IO.Path.GetFileNameWithoutExtension(oldPath);
             }
 
-            string? taken = ExistingName(name);
-            if (taken is null)
+            string? existing = ExistingFile(name);
+            if (existing is null)
             {
                 free ??= name;
             }
-            else if (Holds(taken, game))
+            else if (Holds(existing, game))
             {
-                return taken;
+                return System.IO.Path.GetFileNameWithoutExtension(existing);
             }
         }
 
@@ -114,10 +115,12 @@ public sealed class SaveStore
     }
 
     /// <summary>
-    /// The save already using this name in any casing, or null. Linux would keep
-    /// "Vila" and "vila" apart, but the two could not be copied to Windows or a Mac.
+    /// The file that a name refers to, comparing names without regard to case:
+    /// whether "Vila" and "vila" are the same file depends on the computer
+    /// (Windows and a default Mac say yes, Linux says no), but a save copied
+    /// between computers must never collide with another game's file.
     /// </summary>
-    private string? ExistingName(string name)
+    private string? ExistingFile(string name)
     {
         if (!System.IO.Directory.Exists(Directory))
         {
@@ -126,21 +129,20 @@ public sealed class SaveStore
 
         foreach (string path in System.IO.Directory.EnumerateFiles(Directory, "*" + Extension))
         {
-            string existing = System.IO.Path.GetFileNameWithoutExtension(path);
-            if (string.Equals(existing, name, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(System.IO.Path.GetFileNameWithoutExtension(path), name, StringComparison.OrdinalIgnoreCase))
             {
-                return existing;
+                return path;
             }
         }
 
         return null;
     }
 
-    private bool Holds(string name, NewGameParams game)
+    private bool Holds(string path, NewGameParams game)
     {
         try
         {
-            using var stream = File.OpenRead(PathFor(name));
+            using var stream = File.OpenRead(path);
             SaveSummary summary = SaveGame.ReadSummary(stream);
             return summary.VillageName == game.VillageName && summary.Seed == game.Map.Seed
                 && summary.ClimateId == game.ClimateId && summary.DifficultyId == game.DifficultyId;
