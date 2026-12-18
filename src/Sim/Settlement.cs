@@ -31,7 +31,7 @@ internal static class Settlement
             simulation.Buildings.Deposit(cart, data.Resource(resourceId).Index, amount);
         }
 
-        int anchor = simulation.Buildings.AccessCell(cart, grid.Index(simulation.StartX, simulation.StartY));
+        int anchor = simulation.Buildings.NearestFreeCell(cart, grid.Index(simulation.StartX, simulation.StartY));
         if (anchor < 0)
         {
             anchor = grid.Index(simulation.StartX, simulation.StartY);

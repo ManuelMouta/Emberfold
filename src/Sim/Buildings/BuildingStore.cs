@@ -482,6 +482,37 @@ public sealed class BuildingStore
     }
 
     /// <summary>Whether an unpaused, unfinished site still misses the resource.</summary>
+    /// <summary>As <see cref="HasRoomFor(int)"/>, counting only storage that can be walked to from <paramref name="fromCell"/>.</summary>
+    public bool HasRoomFor(int resource, int fromCell)
+    {
+        int weight = _data.Resources[resource].Weight;
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (Slots.IsAlive(slot) && _state[slot] == BuildState.Complete && DefOf(slot) is { IsStorage: true, IsMarket: false }
+                && Accepts(slot, resource) && FreeWeight(slot) >= weight && AccessCell(slot, fromCell) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>As <see cref="AnySiteMissing(int)"/>, counting only sites that can be walked to from <paramref name="fromCell"/>.</summary>
+    public bool AnySiteMissing(int resource, int fromCell)
+    {
+        for (int slot = 0; slot < Slots.HighWater; slot++)
+        {
+            if (Slots.IsAlive(slot) && _state[slot] != BuildState.Complete && !_paused[slot] && MissingAmount(slot, resource) > 0
+                && AccessCell(slot, fromCell) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool AnySiteMissing(int resource)
     {
         for (int slot = 0; slot < Slots.HighWater; slot++)
@@ -527,23 +558,38 @@ public sealed class BuildingStore
     /// </summary>
     internal int DistributeToStorage(int resource, int amount, int nearCell)
     {
+        // Storage on this side of the water first, then the settlers' cart if it is on
+        // this side. Only with neither do the goods go where nobody can fetch them yet,
+        // which is still better than losing them (task 30.1).
+        int region = _nav.RegionOf(nearCell);
+        if (region != 0)
+        {
+            amount = DistributeTo(resource, amount, nearCell, reachable: true, receiving: true);
+            amount = DistributeTo(resource, amount, nearCell, reachable: true, receiving: false);
+        }
+
+        return DistributeTo(resource, amount, nearCell, reachable: false, receiving: true);
+    }
+
+    private int DistributeTo(int resource, int amount, int nearCell, bool reachable, bool receiving)
+    {
         int nearX = nearCell % _grid.Width;
         int nearY = nearCell / _grid.Width;
+        int weight = _data.Resources[resource].Weight;
         while (amount > 0)
         {
             int best = -1;
             int bestDistance = int.MaxValue;
-            int weight = _data.Resources[resource].Weight;
             for (int slot = 0; slot < Slots.HighWater; slot++)
             {
-                if (!Slots.IsAlive(slot) || _state[slot] != BuildState.Complete || !DefOf(slot).IsStorage
-                    || !DefOf(slot).ReceivesDeliveries || !Accepts(slot, resource) || FreeWeight(slot) < weight)
+                if (!Slots.IsAlive(slot) || _state[slot] != BuildState.Complete || !DefOf(slot).IsStorage || DefOf(slot).IsMarket
+                    || DefOf(slot).ReceivesDeliveries != receiving || !Accepts(slot, resource) || FreeWeight(slot) < weight)
                 {
                     continue;
                 }
 
                 int distance = CoarseGraph.Octile(nearX, nearY, _x[slot], _y[slot]);
-                if (distance < bestDistance)
+                if (distance < bestDistance && (!reachable || AccessCell(slot, nearCell) >= 0))
                 {
                     bestDistance = distance;
                     best = slot;
@@ -1038,11 +1084,26 @@ public sealed class BuildingStore
     }
 
     /// <summary>
-    /// Cell a villager should walk to in order to use the building: the closest
-    /// cell inside it when it can be walked on, otherwise the closest passable
-    /// cell around it. Returns -1 when there is none.
+    /// The cell a villager standing on <paramref name="fromCell"/> uses to reach
+    /// the building: the closest one it can walk to, inside a walkable building
+    /// or on the ring around it. -1 when it can walk to none, so "is there a door"
+    /// and "can I get there" are the same question (task 30.1). From a cell that is
+    /// itself impassable there is nothing to compare with, and the closest free
+    /// cell is returned.
     /// </summary>
-    public int AccessCell(int slot, int fromCell)
+    public int AccessCell(int slot, int fromCell) => ClosestCell(slot, fromCell, _nav.RegionOf(fromCell));
+
+    /// <summary>
+    /// The free cell of the building closest to <paramref name="nearCell"/>, whoever
+    /// can get there or not: for placing things by a building, never for walking to it.
+    /// </summary>
+    public int NearestFreeCell(int slot, int nearCell) => ClosestCell(slot, nearCell, 0);
+
+    /// <summary>The cell of the building in a given region of the map that is closest to <paramref name="nearCell"/>; -1 if it has none there.</summary>
+    internal int CellInRegion(int slot, int nearCell, int region) => ClosestCell(slot, nearCell, region);
+
+    /// <param name="region">Only cells of this region count; 0: any cell that is not blocked.</param>
+    private int ClosestCell(int slot, int fromCell, int region)
     {
         int fromX = fromCell % _grid.Width;
         int fromY = fromCell / _grid.Width;
@@ -1054,7 +1115,7 @@ public sealed class BuildingStore
         if (DefOf(slot).Walkable)
         {
             int inside = _grid.Index(Math.Clamp(fromX, x0, x1), Math.Clamp(fromY, y0, y1));
-            if (_nav.CostAt(inside) != NavMap.Blocked)
+            if (Usable(inside, region))
             {
                 return inside;
             }
@@ -1073,7 +1134,7 @@ public sealed class BuildingStore
                 }
 
                 int index = _grid.Index(x, y);
-                if (_nav.CostAt(index) == NavMap.Blocked)
+                if (!Usable(index, region))
                 {
                     continue;
                 }
@@ -1089,6 +1150,9 @@ public sealed class BuildingStore
 
         return best;
     }
+
+    private bool Usable(int cell, int region) =>
+        region == 0 ? _nav.CostAt(cell) != NavMap.Blocked : _nav.RegionOf(cell) == region;
 
     // --- Saving -------------------------------------------------------------------------
 

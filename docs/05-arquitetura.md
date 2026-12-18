@@ -1074,6 +1074,18 @@ Também: o Escape fecha a janela de comércio.
 - **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,37 ms a mais por fotograma de perto (11,3 → 11,65 ms, cerca de 3 %: o musgo é um ruído a mais em cada pixel de telhado, e de perto os telhados enchem o ecrã), 0,2 ms a meia distância (10,8 → 11,0), 0,1 ms de longe (13,05 → 13,2) e no zoom máximo (15,0 → 15,1); percentil 99 igual dentro da variação. Mais 0,9 % de triângulos de perto (6,86 → 6,91 milhões: rolos e cumeeiras do colmo), uma chamada de desenho a mais (387 → 388) e a mesma memória alocada. O arranque demora mais 0,1 s a gerar as duas texturas novas.
 - **Limites:** o colmo não tem trapeiras nem acompanha as chaminés (a chaminé atravessa-o); a meia-água só existe no colmo; as telhas, as lajes e as tabuinhas continuam a ser só textura (sem relevo na silhueta), a não ser a cumeeira.
 
+### D73 — Destinos a que se chega (Fase 30)
+
+- **Problemas:** os dos testes de jogo de 16 de dezembro (doc 13). A maior parte tinha a mesma raiz: um destino era escolhido pela distância em linha reta e só depois, ou nunca, se perguntava se havia caminho.
+- **A porta é uma célula a que se chega** (`BuildingStore.AccessCell`): só conta uma célula da mesma região de quem pergunta, e -1 quer dizer "não se chega lá". Para pôr uma coisa junto de um edifício, sem ir a pé, usa-se `NearestFreeCell`.
+- **Regra para o futuro:** qualquer procura de um edifício para onde alguém vá andar filtra por `AccessCell(edifício, célula) >= 0` **antes** de ficar com os mais próximos. O resultado de `FindStock`, `FindStorage` e `FindStockOfCategory` pode ser -1 mesmo havendo stock na aldeia.
+- **Devoluções** (demolições, obras canceladas, carga de quem morre): primeiro um armazém deste lado, depois a carroça se estiver deste lado, e só sem nenhum dos dois um armazém fora de alcance, para os bens não se perderem.
+- **Emparedados:** quando um edifício sólido fica pronto, quem está no terreno sai para a maior região à volta, e quem estava ligado a ele e ficou num bolso com menos de 256 células sai também. Um edifício que corta o mapa em duas partes grandes não move ninguém. Os ids de região mudam a cada reconstrução: nunca se guardam.
+- **Locais de trabalho fora de alcance** não recebem trabalhadores e perdem os que tinham. O motivo `StopReason.OutOfReach` calcula-se ao perguntar, sem estado; o painel diz porquê e o mapa mostra o ícone de "falta quem trabalhe" (um ícone próprio fica por fazer).
+- **Caches por tick e ordens:** o que é calculado "uma vez por tick" não vai na gravação. Se sobrevivesse até às ordens aplicadas depois do tick, o jogo vivo decidia com um valor antigo e o carregado com um novo. `VillagerSystem.ForgetTickCaches` esquece-as todas no início de cada tick e antes e depois de cada ordem. **Uma cache nova por tick entra nessa função.**
+- **Sem estado novo** nem mudança do formato da gravação (versão 37). Os orçamentos ficam iguais (300 aldeões: 63 µs por tick).
+- **Sementes:** só o teste do posto de comércio do bot mudou de semente (2 → 28), com os mesmos critérios.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1255,3 +1267,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-14 | Fase 28 (D70): aldeões com joelhos, cotovelos e pulsos; andar ligado ao chão percorrido, cargas nas mãos, parados que respiram, transições; gestos de trabalho refeitos. Sem mudança da gravação. |
 | 2026-12-14 | Fase 29 (D71): aspeto medieval. Janelas sem vidro com portadas de tábua, portas de tábuas, arcos de pedra, carvalho em vez de branco, pedra tosca, enxaimel denso, celeiro de dízimo, capela românica com vitrais, câmara sem colunas, andares salientes; capuz, coifa, véu e touca, túnica, meias-calças e cores de tintas da época. Sem mudança da gravação. |
 | 2026-12-14 | Tarefa 29.4 (D72): telhados medievais. Telha de barro feita à mão, lajes de pedra com líquenes, tabuinhas de carvalho e colmo velho em vez da telha de canudo cor de brasa e da ardósia azul; colmo grosso com beirados arredondados, meia-água e cumeeira recortada; musgo e sujidade por manchas. Sem mudança da gravação. |
+| 2026-12-17 | Fase 30 (D73): correções dos testes de jogo. Só destinos a que se chega a pé, ninguém emparedado por uma obra, locais de trabalho fora de alcance sem trabalhadores, caches por tick esquecidas antes das ordens. Sem mudança da gravação. |

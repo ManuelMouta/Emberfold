@@ -568,6 +568,18 @@ Objetivo: edifícios e pessoas com ar de Idade Média, pelas formas e pela const
 | 29.3 | **J** Pessoas: capuz, coifa e véu, túnica mais comprida, meias-calças e sapatos baixos, bolsa ao cinto; cores de tintas vegetais e de lã crua | Folhas de poses e filme; ferramentas na mão · **feito** (D71) |
 | 29.4 | **J** Telhados medievais (o utilizador: "os telhados atuais não são medievais"): telha de barro feita à mão, lajes de pedra, tabuinhas de carvalho e colmo velho em vez da telha de canudo laranja e da ardósia azul; colmo grosso com beirados arredondados, cumeeira recortada e meia-água; musgo e sujidade por manchas | Fotografias antes e depois; o fogo continua a nascer nos telhados; neve; custo medido · **feito** (D72) |
 
+### Fase 30 — Correções dos testes de jogo
+
+Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13). O F-036 (árvores marcadas longe) fica como está, por decisão do utilizador.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 30.1 | **J** Só destinos a que se chega a pé: porta dos edifícios, armazéns, mercado, materiais das obras, devoluções e recolha (F-030, F-032 a F-035) | Um teste por finding, que falha antes; sem ciclos de replaneamento; orçamentos · **feito** (D73) |
+| 30.2 | **J** Gravar e carregar não muda o jogo: caches por tick esquecidas antes das ordens (F-038) | Teste de determinismo que falha antes; `tools/campaign.sh saves` · **feito** (D73) |
+| 30.3 | **J** Ninguém fica emparedado quando um edifício fica pronto (F-031) | Cenários das duas formas, que falham antes · **feito** (D73) |
+| 30.4 | **J** O passeio de interface volta a terminar com `TOUR ok` (F-039) | `tools/ui-tour.sh` em pt e en · **feito** |
+| 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; texto no painel nas duas línguas (no mapa, o ícone de "falta quem trabalhe"); passeio · **feito** (D73) |
+
 ---
 
 ## Trabalho transversal (em todas as fases)

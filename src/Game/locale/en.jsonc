@@ -575,6 +575,7 @@
   "stop.noInputs": "Stopped: no {0} in storage.",
   "stop.noRoom": "Stopped: nowhere to store {0}.",
   "stop.snow": "Snow covers the berries: nothing to pick.",
+  "stop.outOfReach": "Nobody can walk here: it needs a bridge or a way through.",
   "stop.noBerries": "No bushes with berries in range.",
   "stop.noDeer": "No deer in range.",
   "panel.storageUse": "In use: {0} of {1} ({2}%)",
