@@ -1,635 +1,635 @@
-# 06 — Plano detalhado de desenvolvimento
+# 06: Detailed development plan
 
-> Estado: **em vigor**, 6 de dezembro de 2026.
-> Âmbito do MVP: [04-ambito-mvp.md](04-ambito-mvp.md). Arquitetura e regras: [05-arquitetura.md](05-arquitetura.md).
+> Status: **in force**, 6 December 2026.
+> MVP scope: [04-ambito-mvp.md](04-ambito-mvp.md). Architecture and rules: [05-arquitetura.md](05-arquitetura.md).
 
-## Como ler este plano
+## How to read this plan
 
-- O trabalho divide-se em **fases**. Cada fase termina com algo que se pode ver e jogar.
-- Cada tarefa tem um identificador (por exemplo `2.4`), o que deve ser feito e como se verifica.
-- **S** indica trabalho na simulação, **J** no projeto Godot, **D** em dados ou documentação.
-- Toda a tarefa segue a "definição de feito" do doc 05 (testes, orçamentos, gravação, documentação).
-- As fases 1 a 7 são o MVP. As fases 8 em diante são as versões seguintes.
+- The work is divided into **phases**. Each phase ends with something you can see and play.
+- Each task has an identifier (for example `2.4`), what must be done, and how it is verified.
+- **S** marks work in the simulation, **J** in the Godot project, **D** in data or documentation.
+- Every task follows the "definition of done" in doc 05 (tests, budgets, saving, documentation).
+- Phases 1 to 7 are the MVP. Phase 8 onwards are the later versions.
 
-| Fase | Resultado | Estado |
+| Phase | Outcome | Status |
 |---|---|---|
-| 0 | Fundações | **Concluída** |
-| 1 | Mundo interativo | **Concluída** (exportação real feita em 7.12) |
-| 2 | Primeiro aldeão | **Concluída** |
-| 3 | Construção | **Concluída** |
-| 4 | Necessidades e sobrevivência | **Concluída** |
-| 5 | Estações, agricultura e solo | **Concluída** |
-| 6 | População e competências | **Concluída** |
-| 7 | MVP completo | **Concluída** (exportação 7.12 feita na Fase 21) |
-| 8 | Variedade alimentar | **Concluída** |
-| 9 | Roupa, pedra e minério | **Concluída** |
-| 10 | Saúde e felicidade | **Concluída** |
-| 11 | Línguas, comércio e mercados | **Concluída** |
-| 12 | Educação, nómadas e câmara | **Em curso** |
-| 13 e 14 | Versões seguintes | |
+| 0 | Foundations | **Completed** |
+| 1 | Interactive world | **Completed** (real export done in 7.12) |
+| 2 | First villager | **Completed** |
+| 3 | Construction | **Completed** |
+| 4 | Needs and survival | **Completed** |
+| 5 | Seasons, farming and soil | **Completed** |
+| 6 | Population and skills | **Completed** |
+| 7 | Complete MVP | **Completed** (export 7.12 done in Phase 21) |
+| 8 | Food variety | **Completed** |
+| 9 | Clothing, stone and ore | **Completed** |
+| 10 | Health and happiness | **Completed** |
+| 11 | Languages, trade and markets | **Completed** |
+| 12 | Education, nomads and town hall | **In progress** |
+| 13 and 14 | Later versions | |
 
 ---
 
-## Fase 0 — Fundações (concluída)
+## Phase 0: Foundations (completed)
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 0.1 | Instalar Godot 4.7.2 .NET; confirmar .NET 10 | `Godot --version` |
-| 0.2 | Repositório git, solução, regras de compilação, `.editorconfig` | `tools/test.sh` |
-| 0.3 | **S** Gerador aleatório determinístico por sistema, hashing, ruído | Testes `RngTests` |
-| 0.4 | **S** `WorldGrid` em camadas, com chunks e versões | Testes `MapGeneratorTests` |
-| 0.5 | **S** Gerador de mapa: relevo, rio, montanhas, fertilidade, floresta, pedra, ferro, bagas, local de início | 4 seeds validadas a 512×512 |
-| 0.6 | **S** Calendário (12 meses, 4 estações) | `SimClockTests` |
-| 0.7 | **S** Clima: personalidade do ano, temperatura diária, neve | `ClimateTests` |
-| 0.8 | **S** Ecossistema: crescimento, sementes e morte de árvores; arbustos | `EcologyTests` |
-| 0.9 | **S** Dados em JSON com validação (8 recursos, 10 edifícios, 3 climas, 3 dificuldades) | `GameDataTests` |
-| 0.10 | **S** Ciclo de simulação, comandos, eventos, hash do estado | `DeterminismTests` |
-| 0.11 | **S** Gravar e carregar com verificação | `SaveGameTests` |
-| 0.12 | **S** Conectividade e A* | `NavigationTests` |
-| 0.13 | **S** Medições com orçamentos | `Sim.Bench --check` |
-| 0.14 | **J** Terreno por chunks, água, luz e sombras | Captura de ecrã |
-| 0.15 | **J** Árvores e pedras por `MultiMesh`, com modelos simplificados à distância | 120 FPS a 2560×1440 |
-| 0.16 | **J** Câmara, HUD, controlo de velocidade | Jogar com `tools/run.sh` |
-| 0.17 | **J** Benchmark automático de renderização | `tools/bench-render.sh` |
-| 0.18 | **D** Documentos de arquitetura e plano | Este ficheiro |
+| 0.1 | Install Godot 4.7.2 .NET; confirm .NET 10 | `Godot --version` |
+| 0.2 | Git repository, solution, build rules, `.editorconfig` | `tools/test.sh` |
+| 0.3 | **S** Deterministic random generator per system, hashing, noise | `RngTests` tests |
+| 0.4 | **S** Layered `WorldGrid`, with chunks and versions | `MapGeneratorTests` tests |
+| 0.5 | **S** Map generator: relief, river, mountains, fertility, forest, stone, iron, berries, starting location | 4 seeds validated at 512×512 |
+| 0.6 | **S** Calendar (12 months, 4 seasons) | `SimClockTests` |
+| 0.7 | **S** Climate: personality of the year, daily temperature, snow | `ClimateTests` |
+| 0.8 | **S** Ecosystem: growth, seeds and death of trees; bushes | `EcologyTests` |
+| 0.9 | **S** Data in JSON with validation (8 resources, 10 buildings, 3 climates, 3 difficulties) | `GameDataTests` |
+| 0.10 | **S** Simulation cycle, commands, events, state hash | `DeterminismTests` |
+| 0.11 | **S** Save and load with verification | `SaveGameTests` |
+| 0.12 | **S** Connectivity and A* | `NavigationTests` |
+| 0.13 | **S** Measurements with budgets | `Sim.Bench --check` |
+| 0.14 | **J** Terrain by chunks, water, light and shadows | Screenshot |
+| 0.15 | **J** Trees and stones through `MultiMesh`, with simplified models at a distance | 120 FPS at 2560×1440 |
+| 0.16 | **J** Camera, HUD, speed control | Play with `tools/run.sh` |
+| 0.17 | **J** Automatic rendering benchmark | `tools/bench-render.sh` |
+| 0.18 | **D** Architecture and plan documents | This file |
 
 ---
 
-## Fase 1 — Mundo interativo
+## Phase 1: Interactive world
 
-**Objetivo:** o jogador explora o mapa, vê as estações passar, percebe o terreno e começa, grava e carrega jogos.
+**Goal:** the player explores the map, watches the seasons go by, understands the terrain, and starts, saves and loads games.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 1.1 | **J** Converter a posição do rato em célula do mapa (raio contra o relevo) e mostrar um cursor de célula | O cursor segue o rato em qualquer zoom e rotação |
-| 1.2 | **J** Painel de informação da célula: terreno, fertilidade, elemento natural e respetivo estado | Clicar numa árvore mostra espécie e idade |
-| 1.3 | **J** Sistema de sobreposições: textura de dados 512×512 lida por um shader do terreno. Primeiras sobreposições: grelha, fertilidade, transitável | Tecla para alternar; custo abaixo de 0,2 ms |
-| 1.4 | **J** Shaders próprios para terreno e árvores, com parâmetros globais de estação e neve | Substituem os materiais padrão sem perder FPS |
-| 1.5 | **J** Estações visíveis: tons de outono, folhosas sem folhas no inverno, neve no chão e nas copas conforme `SnowDepth` | Correr um ano a 10× e ver as quatro estações |
-| 1.6 | **J** Água com ondulação animada e margem suavizada | Captura de ecrã |
-| 1.7 | **J** Câmara: zoom centrado no cursor, arrastar o mapa com o rato, limites nas margens | Teste manual |
-| 1.8 | **J** Base da interface: tema (tipo de letra, painéis, cores), escala automática por resolução | Legível a 1440p e num ecrã Retina |
-| 1.9 | **J** Menu principal e ecrã de novo jogo: nome, seed, terreno, clima, dificuldade | Criar jogos com opções diferentes |
-| 1.10 | **J** Empacotar `data/` no jogo e lê-los através do Godot quando exportado | Uma `.app` exportada arranca sem o repositório |
-| 1.11 | **J** Gravar, carregar e gravação automática, em `~/Library/Application Support/Emberfold` | Gravar, sair, carregar e continuar |
-| 1.12 | **S** Registo de comandos na gravação, para repetir um jogo desde o início | Teste: repetir os comandos dá o mesmo hash |
-| 1.13 | **J** Painel de depuração (tecla F3): tempos por sistema, chunks reconstruídos, memória | Visível em jogo |
+| 1.1 | **J** Convert the mouse position into a map cell (ray against the relief) and show a cell cursor | The cursor follows the mouse at any zoom and rotation |
+| 1.2 | **J** Cell information panel: terrain, fertility, natural element and its state | Clicking a tree shows species and age |
+| 1.3 | **J** Overlay system: a 512×512 data texture read by a terrain shader. First overlays: grid, fertility, walkable | Key to toggle; cost below 0.2 ms |
+| 1.4 | **J** Own shaders for terrain and trees, with global season and snow parameters | They replace the default materials without losing FPS |
+| 1.5 | **J** Visible seasons: autumn tones, broadleaf trees bare in winter, snow on the ground and on the canopies according to `SnowDepth` | Run a year at 10× and see the four seasons |
+| 1.6 | **J** Water with animated ripples and a smoothed shoreline | Screenshot |
+| 1.7 | **J** Camera: zoom centred on the cursor, drag the map with the mouse, limits at the edges | Manual test |
+| 1.8 | **J** Interface base: theme (font, panels, colours), automatic scaling by resolution | Legible at 1440p and on a Retina screen |
+| 1.9 | **J** Main menu and new game screen: name, seed, terrain, climate, difficulty | Create games with different options |
+| 1.10 | **J** Package `data/` in the game and read it through Godot when exported | An exported `.app` starts without the repository |
+| 1.11 | **J** Save, load and autosave, in `~/Library/Application Support/Emberfold` | Save, quit, load and continue |
+| 1.12 | **S** Command log in the save, to replay a game from the start | Test: replaying the commands gives the same hash |
+| 1.13 | **J** Debug panel (F3 key): times per system, rebuilt chunks, memory | Visible in game |
 
-**Pronto quando:** se começa um jogo pelo menu, se percorre o mapa durante um ano de jogo com as estações a mudar, e se grava e carrega sem diferenças.
-**Desempenho:** 120 FPS a 1440p em todas as vistas, com os shaders novos.
+**Done when:** you start a game from the menu, travel around the map for a game year with the seasons changing, and save and load without differences.
+**Performance:** 120 FPS at 1440p in all views, with the new shaders.
 
-**Resultado (6 de dezembro de 2026):**
-- Todas as tarefas feitas e verificadas por `tools/test.sh` (42 testes), `tools/bench-render.sh` (fotografias das quatro estações e das sobreposições) e `tools/ui-tour.sh` (menus, controlos da câmara, gravar, carregar).
-- **Por confirmar pelo utilizador:** os gestos reais do trackpad (dois dedos e pinça). Os testes enviam os eventos que o macOS deveria gerar, mas só o hardware confirma.
-- **Desvios:**
-  - 1.10: os dados vão dentro do projeto e são lidos por `res://`. A exportação de uma `.app` real ficou para 7.12, porque exige os modelos de exportação do Godot.
-  - Desempenho: 113 FPS no zoom máximo (meta 120). O GPU tem margem (ver doc 05); fica para 7.11.
-- **Extra:** teste automático da interface (`tools/ui-tour.sh`), medição de alocações no benchmark e modo de stress do GPU (`--render-scale=2`).
+**Result (6 December 2026):**
+- All tasks done and verified by `tools/test.sh` (42 tests), `tools/bench-render.sh` (photographs of the four seasons and of the overlays) and `tools/ui-tour.sh` (menus, camera controls, save, load).
+- **To be confirmed by the user:** the real trackpad gestures (two fingers and pinch). The tests send the events macOS should generate, but only the hardware can confirm.
+- **Deviations:**
+  - 1.10: the data goes inside the project and is read through `res://`. Exporting a real `.app` was left for 7.12, because it requires the Godot export templates.
+  - Performance: 113 FPS at maximum zoom (target 120). The GPU has headroom (see doc 05); left for 7.11.
+- **Extra:** automatic interface test (`tools/ui-tour.sh`), allocation measurement in the benchmark and GPU stress mode (`--render-scale=2`).
 
 ---
 
-## Fase 2 — Primeiro aldeão
+## Phase 2: First villager
 
-**Objetivo:** um aldeão anda pelo mapa, abate as árvores marcadas pelo jogador e leva os toros para uma pilha.
-Esta fase define a arquitetura dos agentes. É a mais importante depois das fundações.
+**Goal:** a villager walks around the map, fells the trees marked by the player and carries the logs to a pile.
+This phase defines the architecture of the agents. It is the most important one after the foundations.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 2.1 | **S** Armazém de entidades para aldeões: arrays por campo, identificadores estáveis com geração, criação e remoção adiadas para o fim do tick | Testes de criação, remoção e reutilização de identificadores |
-| 2.2 | **S** Inventários: quantidades por recurso, com limite por peso | Testes de adicionar, retirar e exceder |
-| 2.3 | **S** Camada de ocupação no mapa (que edifício ocupa cada célula) e invalidação da conectividade | Colocar uma pilha bloqueia o caminho e atualiza as regiões |
-| 2.4 | **S** Movimento ao longo de um caminho: posição em célula mais progresso em inteiros; velocidade conforme o custo do terreno | Teste: percorre 100 células no número de ticks esperado |
-| 2.5 | **S** Serviço de caminhos: fila de pedidos com orçamento por tick; resposta sempre no mesmo tick relativo, para manter o determinismo | Teste com 300 pedidos simultâneos |
-| 2.6 | **S** Grafo grosseiro por chunks para estimar distâncias a pé, atualizado localmente | Erro médio abaixo de 15% face ao A* |
-| 2.7 | **S** Quadro de tarefas: tarefas com local, tipo e idade; reserva por um aldeão; limite de distância que cresce com a idade da tarefa (lição do original) | Teste: a tarefa mais próxima é escolhida primeiro |
-| 2.8 | **S** Fila de ações por aldeão: ir para, trabalhar durante N ticks, apanhar, largar | Teste de sequência completa |
-| 2.9 | **S** Comando "marcar recolha" (árvores, pedra, ferro numa área) e comando "colocar pilha". **Atenção:** hoje a gravação não inclui comandos ainda na fila; gravar logo a seguir a uma ordem perdê-la-ia. Gravar também a fila pendente (ou aplicá-la antes de gravar) | Teste de cenário, incluindo gravar com um comando pendente |
-| 2.10 | **S** Comportamento de trabalhador: escolher tarefa, ir, abater (2 toros por árvore adulta), levar à pilha mais próxima | **Cenário:** 1 aldeão, 10 árvores marcadas, a pilha fica com 20 toros |
-| 2.11 | **J** Desenhar aldeões com `MultiMesh`, interpolando entre ticks | Movimento suave a 120 FPS e a qualquer velocidade |
-| 2.12 | **J** Selecionar um aldeão, seguir com a câmara, painel com nome e "o que está a fazer" | Teste manual |
-| 2.13 | **J** Ferramenta de recolha: arrastar um retângulo; árvores marcadas ficam assinaladas | Teste manual |
-| 2.14 | **J** Sobreposições de depuração: caminho do aldeão selecionado, tarefas pendentes | Tecla de depuração |
-| 2.15 | **S** Medição com 300 aldeões a executar tarefas aleatórias | Tick médio abaixo de 0,3 ms; zero alocações |
+| 2.1 | **S** Entity store for villagers: arrays per field, stable identifiers with generation, creation and removal deferred to the end of the tick | Tests for creation, removal and reuse of identifiers |
+| 2.2 | **S** Inventories: quantities per resource, with a weight limit | Tests for adding, removing and exceeding |
+| 2.3 | **S** Occupancy layer on the map (which building occupies each cell) and connectivity invalidation | Placing a pile blocks the path and updates the regions |
+| 2.4 | **S** Movement along a path: position in cell plus progress in integers; speed according to the terrain cost | Test: covers 100 cells in the expected number of ticks |
+| 2.5 | **S** Path service: request queue with a budget per tick; the response always arrives on the same relative tick, to preserve determinism | Test with 300 simultaneous requests |
+| 2.6 | **S** Coarse graph by chunks to estimate walking distances, updated locally | Mean error below 15% against A* |
+| 2.7 | **S** Task board: tasks with location, type and age; reservation by a villager; distance limit that grows with the age of the task (lesson from the original) | Test: the nearest task is chosen first |
+| 2.8 | **S** Action queue per villager: go to, work for N ticks, pick up, drop | Full sequence test |
+| 2.9 | **S** "Mark gathering" command (trees, stone, iron in an area) and "place pile" command. **Warning:** today the save does not include commands still in the queue; saving right after an order would lose it. Also save the pending queue (or apply it before saving) | Scenario test, including saving with a pending command |
+| 2.10 | **S** Worker behaviour: choose a task, go, fell (2 logs per adult tree), carry to the nearest pile | **Scenario:** 1 villager, 10 marked trees, the pile ends up with 20 logs |
+| 2.11 | **J** Draw villagers with `MultiMesh`, interpolating between ticks | Smooth movement at 120 FPS and at any speed |
+| 2.12 | **J** Select a villager, follow with the camera, panel with name and "what they are doing" | Manual test |
+| 2.13 | **J** Gathering tool: drag a rectangle; marked trees are highlighted | Manual test |
+| 2.14 | **J** Debug overlays: path of the selected villager, pending tasks | Debug key |
+| 2.15 | **S** Measurement with 300 villagers executing random tasks | Mean tick below 0.3 ms; zero allocations |
 
-**Pronto quando:** o cenário 2.10 passa nos testes e se vê a acontecer no jogo.
+**Done when:** scenario 2.10 passes in the tests and can be seen happening in the game.
 
-**Resultado (6 de dezembro de 2026):**
-- Todas as tarefas feitas. 65 testes, incluindo 1 aldeão + 10 árvores = 20 toros, gravar a meio do trabalho com um comando pendente e continuar igual, e repetição com aldeões.
-- `tools/ui-tour.sh` faz o circuito completo pela interface: coloca uma pilha e marca árvores com o rato, deixa os aldeões trabalhar e confirma que os toros chegam ao armazém; seleciona um aldeão clicando nele.
-- 300 aldeões a trabalhar: 79 µs por tick em média (meta 300 µs); **zero memória alocada no segundo ano de jogo** (o primeiro ano aloca 332 KB enquanto os buffers crescem até ao tamanho de trabalho).
-- Renderização com 300 aldeões a trabalhar (`tools/bench-render.sh 2560x1440 --crowd`): 112 a 120 FPS.
-- Dentro do jogo um tick com 300 aldeões custa 128 µs seguido e 0,2 a 0,8 ms quando corre isolado entre fotogramas (cache fria). No pior caso a 10× são cerca de 0,4 ms por fotograma; fica para 7.11 (por exemplo, um índice de tarefas por chunk em vez de percorrer todas).
-- **Diferenças face ao plano:**
-  - todos os colonos são trabalhadores adultos; crianças e famílias completas vêm na Fase 6;
-  - os bens iniciais ficam numa carroça dos colonos (não construível) que só dá bens: os aldeões nunca entregam nela, por isso as pilhas são necessárias desde o início;
-  - a falha de 2.9 (comandos pendentes não gravados) ficou resolvida.
-- **Para a Fase 3:** os edifícios das dificuldades Fácil e Médio (casas, celeiro) ainda não são colocados no início (tarefa 6.4).
-**Riscos:** o custo do A* com muitos pedidos (mitigado por 2.5 e 2.6); o determinismo se algum dia os caminhos forem calculados noutra thread (por isso 2.5 fixa o tick de resposta).
+**Result (6 December 2026):**
+- All tasks done. 65 tests, including 1 villager + 10 trees = 20 logs, saving in the middle of work with a pending command and continuing identically, and replay with villagers.
+- `tools/ui-tour.sh` runs the full circuit through the interface: places a pile and marks trees with the mouse, lets the villagers work and confirms that the logs reach the store; selects a villager by clicking on them.
+- 300 villagers working: 79 µs per tick on average (target 300 µs); **zero memory allocated in the second game year** (the first year allocates 332 KB while the buffers grow to working size).
+- Rendering with 300 villagers working (`tools/bench-render.sh 2560x1440 --crowd`): 112 to 120 FPS.
+- Inside the game a tick with 300 villagers costs 128 µs when run back to back and 0.2 to 0.8 ms when run alone between frames (cold cache). In the worst case at 10× that is about 0.4 ms per frame; left for 7.11 (for example, a task index per chunk instead of walking through all of them).
+- **Differences from the plan:**
+  - all settlers are adult workers; children and complete families come in Phase 6;
+  - the starting goods stay in a settlers' cart (not buildable) that only gives out goods: villagers never deliver to it, so piles are needed from the start;
+  - the flaw in 2.9 (pending commands not saved) was resolved.
+- **For Phase 3:** the buildings of the Easy and Medium difficulties (houses, barn) are not yet placed at the start (task 6.4).
+**Risks:** the cost of A* with many requests (mitigated by 2.5 and 2.6); determinism if paths are ever computed on another thread (which is why 2.5 fixes the response tick).
 
 ---
 
-## Fase 3 — Construção
+## Phase 3: Construction
 
-**Objetivo:** o jogador coloca edifícios; os trabalhadores levam os materiais e os construtores erguem-nos.
+**Goal:** the player places buildings; the workers bring the materials and the builders put them up.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 3.1 | **S** Armazém de entidades para edifícios: tipo, posição, rotação, estado (planeado, em obra, concluído) | Testes |
-| 3.2 | **S** Regras de colocação: terreno, declive, ocupação, distância às margens; edifícios redimensionáveis. **Atenção:** (a) um edifício que bloqueia não pode prender aldeões que estejam nas células (empurrá-los para fora ou recusar); (b) quando a topologia muda, incrementar a versão dos chunks afetados, para o tom cinzento de "inalcançável" das árvores marcadas se atualizar | Testes com casos válidos e inválidos, incluindo aldeão dentro da área |
-| 3.3 | **S** Obras: lista de materiais em falta, tarefas de entrega, trabalho de construção depois de tudo entregue | **Cenário:** casa de madeira construída com 16 toros e 8 pedras |
-| 3.4 | **S** Profissão de construtor (a primeira profissão além de trabalhador) | Só construtores fazem o trabalho de obra |
-| 3.5 | **S** Pausar e cancelar obras; demolir com devolução parcial de materiais | Testes |
-| 3.6 | **S** Armazenamento: pilha (materiais) e celeiro (comida e bens), com capacidade e tipos aceites | Testes de capacidade |
-| 3.7 | **S** Estrada de terra: camada própria no mapa, reduz o custo de movimento (+17% de velocidade) | O A* prefere a estrada |
-| 3.8 | **S** Limpeza automática do terreno da obra (árvores e pedras no local) | Cenário |
-| 3.9 | **J** Menu de construção por categorias, com atalhos de teclado | Teste manual |
-| 3.10 | **J** Pré-visualização de colocação: verde ou vermelho, custo, rotação com R | Teste manual |
-| 3.11 | **J** Modelos provisórios para os 10 edifícios do MVP, gerados em código, com estados de obra | Captura de ecrã |
-| 3.12 | **J** Painel do edifício: estado da obra, materiais entregues, botões de pausar e demolir | Teste manual |
-| 3.13 | **J** Desenhar estradas no terreno (pela textura de dados de 1.3) | Captura de ecrã |
+| 3.1 | **S** Entity store for buildings: type, position, rotation, state (planned, under construction, completed) | Tests |
+| 3.2 | **S** Placement rules: terrain, slope, occupancy, distance from the edges; resizable buildings. **Warning:** (a) a building that blocks must not trap villagers standing on its cells (push them out or refuse); (b) when the topology changes, increment the version of the affected chunks, so that the grey "unreachable" tint of marked trees is updated | Tests with valid and invalid cases, including a villager inside the area |
+| 3.3 | **S** Building sites: list of missing materials, delivery tasks, construction work after everything is delivered | **Scenario:** wooden house built with 16 logs and 8 stones |
+| 3.4 | **S** Builder profession (the first profession besides worker) | Only builders do construction work |
+| 3.5 | **S** Pause and cancel building sites; demolish with partial return of materials | Tests |
+| 3.6 | **S** Storage: pile (materials) and barn (food and goods), with capacity and accepted types | Capacity tests |
+| 3.7 | **S** Dirt road: own layer on the map, reduces the movement cost (+17% speed) | A* prefers the road |
+| 3.8 | **S** Automatic clearing of the building site terrain (trees and stones on the spot) | Scenario |
+| 3.9 | **J** Build menu by categories, with keyboard shortcuts | Manual test |
+| 3.10 | **J** Placement preview: green or red, cost, rotation with R | Manual test |
+| 3.11 | **J** Provisional models for the 10 MVP buildings, generated in code, with construction states | Screenshot |
+| 3.12 | **J** Building panel: construction state, materials delivered, pause and demolish buttons | Manual test |
+| 3.13 | **J** Draw roads on the terrain (through the data texture from 1.3) | Screenshot |
 
-**Pronto quando:** se constrói uma casa, um celeiro e uma estrada a ligá-los, e a aldeia fica gravada e carregada corretamente.
+**Done when:** you build a house, a barn and a road connecting them, and the village is saved and loaded correctly.
 
-**Resultado (6 de dezembro de 2026):**
-- Todas as tarefas feitas. 82 testes, incluindo: casa construída com exatamente 16 toros e 8 pedras; terreno limpo antes de construir; pausar e retomar; cancelar devolve tudo; demolir devolve metade; aldeão dentro do edifício não fica preso; estrada 17,6% mais rápida; ponte liga as margens; árvores não nascem em estradas; grafo grosseiro reconstruído igual ao vivo depois de construir; gravar a meio de obras e continuar igual.
-- **Critério cumprido no jogo real:** `tools/ui-tour.sh` (jogo Médio) coloca uma casa e uma estrada com as ferramentas, junta um celeiro, deixa a aldeia trabalhar até casa e celeiro ficarem concluídos e ligados pela estrada (dia 36), abre o painel do edifício e confirma que gravar e carregar dá o mesmo estado.
-- `tools/bench-render.sh` fotografa todos os edifícios do MVP concluídos (`out/bench-edificios.png`).
-- O celeiro ainda não tem função: nada produz comida ou ferramentas, e os bens não saem da carroça. Está marcado "função na próxima fase".
-- **Decisões do utilizador:** ponte de madeira já nesta fase (Q1); todos os edifícios no menu, os que ainda não fazem nada marcados "função na próxima fase" (Q5).
-- **Diferenças face ao plano:**
-  - estradas e pontes são feitas pelos construtores (no original, os construtores fazem as pontes; quem faz as estradas não está documentado);
-  - as devoluções de demolições vão diretas para o armazém, sem transporte;
-  - o modo Difícil não traz pedra: a primeira casa espera pela recolha de pedras (como no original).
-- Desempenho mantido: 300 aldeões a 80 µs por tick; 115 FPS no zoom máximo.
+**Result (6 December 2026):**
+- All tasks done. 82 tests, including: house built with exactly 16 logs and 8 stones; terrain cleared before building; pause and resume; cancelling returns everything; demolishing returns half; a villager inside the building does not get trapped; road 17.6% faster; bridge connects the banks; trees do not sprout on roads; coarse graph rebuilt identical to the live one after building; saving in the middle of construction and continuing identically.
+- **Criterion met in the real game:** `tools/ui-tour.sh` (Medium game) places a house and a road with the tools, adds a barn, lets the village work until house and barn are completed and connected by the road (day 36), opens the building panel and confirms that saving and loading gives the same state.
+- `tools/bench-render.sh` photographs all the completed MVP buildings (`out/bench-edificios.png`).
+- The barn has no function yet: nothing produces food or tools, and the goods do not leave the cart. It is marked "function in the next phase".
+- **User decisions:** wooden bridge already in this phase (Q1); all buildings in the menu, those that do nothing yet marked "function in the next phase" (Q5).
+- **Differences from the plan:**
+  - roads and bridges are built by the builders (in the original, builders make the bridges; who makes the roads is not documented);
+  - refunds from demolitions go straight to the store, without transport;
+  - Hard mode comes without stone: the first house waits for stones to be gathered (as in the original).
+- Performance maintained: 300 villagers at 80 µs per tick; 115 FPS at maximum zoom.
 
 ---
 
-## Fase 4 — Necessidades e sobrevivência
+## Phase 4: Needs and survival
 
-**Objetivo:** os aldeões precisam de comer e de se aquecer, e morrem se a aldeia falhar. É aqui que nasce o jogo.
+**Goal:** villagers need to eat and keep warm, and they die if the village fails. This is where the game is born.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 4.1 | **S** Necessidades por aldeão: fome, calor, saúde; constantes em `config.jsonc` | Testes |
-| 4.2 | **S** Casas: atribuição de moradores, inventário da casa (comida e lenha) | Testes |
-| 4.3 | **S** Decisão por prioridades com limiares: comer, aquecer-se, abastecer a casa, ir buscar ferramenta, trabalhar ("descansar" fica para a felicidade, fora desta fase) | Teste: um aldeão com fome interrompe o trabalho |
-| 4.4 | **S** Comer: da casa; se vazia, do celeiro mais próximo; refeição de emergência em caminhadas longas | Cenário |
-| 4.5 | **S** Aquecimento: a casa consome lenha conforme a temperatura; hipotermia abaixo de 7 °C sem abrigo aquecido | **Cenário:** sem lenha no inverno, os aldeões morrem de frio |
-| 4.6 | **S** Morte por fome e por frio; remoção da entidade; evento | Cenário |
-| 4.7 | **S** Cortador de lenha: 1 toro dá 3 de lenha | Cenário |
-| 4.8 | **S** Recolector: bagas dos arbustos no raio de trabalho; os arbustos esgotam-se e regeneram | Cenário |
-| 4.9 | **S** Veados como entidades: manadas que se deslocam em floresta tranquila | Teste de população |
-| 4.10 | **S** Caçador: caça veados no raio de trabalho | Cenário |
-| 4.11 | **S** Ferramentas: desgaste com o uso; produtividade reduzida sem ferramenta | Teste |
-| 4.12 | **S** Ferreiro: 1 ferro mais 1 toro dão 1 ferramenta | Cenário |
-| 4.13 | **S** Profissões dos edifícios de produção e atribuição de trabalhadores a edifícios | Testes |
-| 4.14 | **J** Ícones sobre aldeões e casas (fome, frio), como no original | Teste manual |
-| 4.15 | **J** Registo de acontecimentos e notificações (falta lenha, morreu de fome…) | Teste manual |
-| 4.16 | **J** Painel de recursos com totais | Teste manual |
-| 4.17 | **J** Painel de profissões (mais e menos por profissão) | Teste manual |
-| 4.18 | **S** "Bot" de teste: uma ordem de construção fixa que joga sozinha | **Cenário:** 4 famílias sobrevivem ao primeiro inverno com o plano de referência |
+| 4.1 | **S** Needs per villager: hunger, warmth, health; constants in `config.jsonc` | Tests |
+| 4.2 | **S** Houses: assignment of residents, house inventory (food and firewood) | Tests |
+| 4.3 | **S** Decision by priorities with thresholds: eat, keep warm, supply the house, fetch a tool, work ("rest" is left for happiness, outside this phase) | Test: a hungry villager interrupts work |
+| 4.4 | **S** Eating: from the house; if empty, from the nearest barn; emergency meal on long walks | Scenario |
+| 4.5 | **S** Heating: the house consumes firewood according to the temperature; hypothermia below 7 °C without a heated shelter | **Scenario:** without firewood in winter, the villagers die of cold |
+| 4.6 | **S** Death by hunger and by cold; removal of the entity; event | Scenario |
+| 4.7 | **S** Woodcutter: 1 log gives 3 firewood | Scenario |
+| 4.8 | **S** Gatherer: berries from the bushes within the work radius; the bushes get depleted and regenerate | Scenario |
+| 4.9 | **S** Deer as entities: herds that move around in quiet forest | Population test |
+| 4.10 | **S** Hunter: hunts deer within the work radius | Scenario |
+| 4.11 | **S** Tools: wear with use; reduced productivity without a tool | Test |
+| 4.12 | **S** Blacksmith: 1 iron plus 1 log gives 1 tool | Scenario |
+| 4.13 | **S** Professions of the production buildings and assignment of workers to buildings | Tests |
+| 4.14 | **J** Icons over villagers and houses (hunger, cold), as in the original | Manual test |
+| 4.15 | **J** Event log and notifications (out of firewood, starved to death…) | Manual test |
+| 4.16 | **J** Resource panel with totals | Manual test |
+| 4.17 | **J** Professions panel (more and fewer per profession) | Manual test |
+| 4.18 | **S** Test "bot": a fixed build order that plays on its own | **Scenario:** 4 families survive the first winter with the reference plan |
 
-**Pronto quando:** o cenário 4.18 passa e, sem lenha ou comida, a aldeia morre.
-**Desempenho:** tick médio abaixo de 0,3 ms com 100 aldeões.
+**Done when:** scenario 4.18 passes and, without firewood or food, the village dies.
+**Performance:** mean tick below 0.3 ms with 100 villagers.
 
 ---
 
-## Fase 5 — Estações, agricultura e solo
+## Phase 5: Seasons, farming and soil
 
-**Objetivo:** o ciclo anual completo, com as melhorias de clima, solo e ecossistema.
+**Goal:** the complete yearly cycle, with the improvements to climate, soil and ecosystem.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 5.1 | **S** Campos agrícolas: semear na primavera, crescer, colher no outono; 1 agricultor por 56 células | **Cenário:** um campo dá cerca de 600 de comida por agricultor |
-| 5.2 | **S** Geada: mata culturas por colher; geada tardia mata sementeiras | Teste com clima rigoroso |
-| 5.3 | **S** Solo: cada colheita gasta fertilidade; o pousio recupera-a; rendimento proporcional à fertilidade | Teste ao longo de 5 anos |
-| 5.4 | **S** Comando para alternar um campo entre cultura e pousio | Teste |
-| 5.5 | **S** Efeitos do clima: verão seco e chuvoso alteram o rendimento | Teste |
-| 5.6 | **S** Neve no chão abranda o movimento e impede a recolha de bagas | Teste |
-| 5.7 | **S** Florestador: planta e abate árvores no raio de trabalho | Cenário de floresta sustentável |
-| 5.8 | **S** Veados: reprodução na primavera, mortes em invernos rigorosos, migração, esgotamento por caça | Teste de população a 10 anos |
-| 5.9 | **S** Afinar a ecologia das florestas com lenhadores ativos (equilíbrio a 20 anos) | Teste |
-| 5.10 | **J** Campos visíveis: fases de crescimento, cor da cultura, pousio | Captura de ecrã |
-| 5.11 | **J** Sobreposição de fertilidade ao colocar um campo; painel do campo | Teste manual |
-| 5.12 | **J** Indicador do carácter do ano (inverno e verão) no HUD | Teste manual |
+| 5.1 | **S** Crop fields: sow in spring, grow, harvest in autumn; 1 farmer per 56 cells | **Scenario:** one field gives about 600 food per farmer |
+| 5.2 | **S** Frost: kills crops not yet harvested; late frost kills seedlings | Test with harsh climate |
+| 5.3 | **S** Soil: each harvest uses up fertility; fallow recovers it; yield proportional to fertility | Test over 5 years |
+| 5.4 | **S** Command to switch a field between crop and fallow | Test |
+| 5.5 | **S** Climate effects: dry and rainy summers change the yield | Test |
+| 5.6 | **S** Snow on the ground slows movement and prevents berry gathering | Test |
+| 5.7 | **S** Forester: plants and fells trees within the work radius | Sustainable forest scenario |
+| 5.8 | **S** Deer: breeding in spring, deaths in harsh winters, migration, depletion by hunting | 10-year population test |
+| 5.9 | **S** Tune the ecology of the forests with active woodcutters (20-year balance) | Test |
+| 5.10 | **J** Visible fields: growth stages, crop colour, fallow | Screenshot |
+| 5.11 | **J** Fertility overlay when placing a field; field panel | Manual test |
+| 5.12 | **J** Indicator of the character of the year (winter and summer) in the HUD | Manual test |
 
-**Pronto quando:** uma aldeia com campos, recolectores e caçadores atravessa três anos, incluindo um inverno rigoroso.
+**Done when:** a village with fields, gatherers and hunters gets through three years, including a harsh winter.
 
 ---
 
-## Fase 6 — População e competências
+## Phase 6: Population and skills
 
-**Objetivo:** a aldeia cresce sozinha, com famílias, gerações e as melhorias de competências e idades.
+**Goal:** the village grows by itself, with families, generations and the improvements to skills and ages.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 6.1 | **S** Idades: 5 anos de idade por ano de jogo; criança, adulto, idoso; morte por velhice | Teste |
-| 6.2 | **S** Famílias: um casal só se forma havendo uma casa vazia | Teste: sem casas livres, a população estagna |
-| 6.3 | **S** Nascimentos: gravidez, espaço na casa, comida suficiente | Teste |
-| 6.4 | **S** Condições iniciais por dificuldade: famílias, recursos, edifícios já construídos | Três cenários de arranque |
-| 6.5 | **S** Competências: nível de 0 a 100 por profissão, sobe com a prática, desce sem ela; produtividade de 60% a 130% | Teste |
-| 6.6 | **S** Atribuição de profissões prefere quem tem mais competência; mudar de profissão perde experiência | Teste |
-| 6.7 | **S** Os filhos herdam um pequeno bónus na profissão dos pais | Teste |
-| 6.8 | **S** Crianças a partir dos 6 anos: tarefas leves perto de casa, carga reduzida | Teste |
-| 6.9 | **S** Idosos: mais lentos, menos carga, mantêm competência, podem reformar-se | Teste |
-| 6.10 | **S** Requisitos por tarefa (força, distância máxima a casa, idade mínima) | Teste |
-| 6.11 | **J** Painel do aldeão: idade, família, casa, competências | Teste manual |
-| 6.12 | **J** Painel de profissões mostra a competência média e quem é melhor em quê | Teste manual |
-| 6.13 | **J** Modelos provisórios distintos para crianças, adultos e idosos | Captura de ecrã |
-| 6.14 | **S** "Bot" de teste a 5 anos | **Cenário:** de 4 famílias a cerca de 40 habitantes no ano 5 |
+| 6.1 | **S** Ages: 5 years of age per game year; child, adult, elder; death by old age | Test |
+| 6.2 | **S** Families: a couple only forms if there is an empty house | Test: with no free houses, the population stagnates |
+| 6.3 | **S** Births: pregnancy, space in the house, enough food | Test |
+| 6.4 | **S** Starting conditions per difficulty: families, resources, buildings already built | Three start scenarios |
+| 6.5 | **S** Skills: level from 0 to 100 per profession, rises with practice, falls without it; productivity from 60% to 130% | Test |
+| 6.6 | **S** Profession assignment prefers whoever has the most skill; changing profession loses experience | Test |
+| 6.7 | **S** Children inherit a small bonus in their parents' profession | Test |
+| 6.8 | **S** Children from age 6: light tasks near home, reduced load | Test |
+| 6.9 | **S** Elders: slower, carry less, keep their skill, may retire | Test |
+| 6.10 | **S** Requirements per task (strength, maximum distance from home, minimum age) | Test |
+| 6.11 | **J** Villager panel: age, family, house, skills | Manual test |
+| 6.12 | **J** Professions panel shows the average skill and who is best at what | Manual test |
+| 6.13 | **J** Distinct provisional models for children, adults and elders | Screenshot |
+| 6.14 | **S** Test "bot" over 5 years | **Scenario:** from 4 families to about 40 inhabitants in year 5 |
 
-**Pronto quando:** o cenário 6.14 passa nas três dificuldades.
-**Desempenho:** tick médio abaixo de 0,5 ms com 300 aldeões.
+**Done when:** scenario 6.14 passes on the three difficulties.
+**Performance:** mean tick below 0.5 ms with 300 villagers.
 
 ---
 
-## Fase 7 — MVP completo (concluída)
+## Phase 7: Complete MVP (completed)
 
-**Objetivo:** um jogo que se joga do início ao fim, equilibrado e apresentável.
+**Goal:** a game that can be played from start to finish, balanced and presentable.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 7.1 | **J** Painel de estatísticas com gráficos: população, comida, lenha | Teste manual · **feito** (K; histórico na gravação v8) |
-| 7.2 | **J** Painéis de todos os edifícios: trabalhadores, produção, inventário | Teste manual · **feito** |
-| 7.3 | **J** Sobreposição dos raios de trabalho ao colocar e ao selecionar edifícios | Teste manual · **feito** |
-| 7.4 | **J** Ecrã de opções: qualidade gráfica, volume, teclas | Teste manual · **feito** |
-| 7.5 | **J** Ajuda no jogo: lista de controlos e dicas dos primeiros passos | Teste manual · **feito** (F1) |
-| 7.6 | **J** Primeira passagem de arte: modelos gerados para edifícios, aldeões, árvores e animais, no estilo do original | Capturas de ecrã · **feita** antes da fase (doc 05, D20) |
-| 7.7 | **J** Animações simples: andar, trabalhar, transportar | Teste manual · **feito** (sem ferramentas nas mãos) |
-| 7.8 | **J** Som: ambiente por estação, sons de trabalho, interface | Teste manual · **feito** (gerado em código) |
-| 7.9 | **S** Equilíbrio: ajustar os dados até os "bots" de referência sobreviverem em Hard e prosperarem em Easy | Cenários automáticos nas três dificuldades: o bot chega ao ano 5 sem mortes (Difícil 32 a 48 habitantes, Médio 40 a 60, Fácil 48 a 72) e uma aldeia abandonada morre (`LosingTests`) · **feito** |
-| 7.10 | **S** Decidir a duração do ano (era 60 minutos a 1×) com base em jogo real | **Decidido:** 30 minutos a 1× (3 a 10×), 20 ticks por segundo; o equilíbrio não muda |
-| 7.11 | **S+J** Passagem de desempenho com 300 aldeões e aldeia grande; perfil e correções | Metas do doc 05 cumpridas · **feito**: 61 a 84 FPS, três níveis de detalhe das árvores. **Adiado:** o custo do tick isolado entre fotogramas (cache fria, 0,5 a 1,2 ms; menos de 2 ms por fotograma a 10×); correr a simulação noutro fio fica para depois |
-| 7.12 | **J** Exportar a `.app` para macOS, com ícone; assinatura local para uso pessoal. Instalar os modelos de exportação do Godot 4.7.2 (.NET) e acrescentar `data/*.jsonc` ao filtro de inclusão da exportação (o Godot não exporta extensões que não conhece) | A app abre com duplo clique, fora do repositório, e carrega os dados · Adiada por decisão do utilizador; **feita na Fase 21** (`tools/export.sh`, doc 05, D54) |
-| 7.13 | **S** Compatibilidade de gravações: teste que carrega uma gravação de referência de cada versão | Teste (`CompatibilityTests`, ficheiros em `src/Sim.Tests/saves/`) · **feito** (v7 e v8) |
-| 7.14 | **D** Atualizar toda a documentação e escrever as notas da versão | Revisão · **feito** ([07-notas-da-versao.md](07-notas-da-versao.md)) |
+| 7.1 | **J** Statistics panel with charts: population, food, firewood | Manual test · **done** (K; history in save v8) |
+| 7.2 | **J** Panels for all buildings: workers, production, inventory | Manual test · **done** |
+| 7.3 | **J** Overlay of the work radii when placing and when selecting buildings | Manual test · **done** |
+| 7.4 | **J** Options screen: graphics quality, volume, keys | Manual test · **done** |
+| 7.5 | **J** In-game help: list of controls and tips for the first steps | Manual test · **done** (F1) |
+| 7.6 | **J** First art pass: generated models for buildings, villagers, trees and animals, in the style of the original | Screenshots · **done** before the phase (doc 05, D20) |
+| 7.7 | **J** Simple animations: walk, work, carry | Manual test · **done** (no tools in hands) |
+| 7.8 | **J** Sound: ambience per season, work sounds, interface | Manual test · **done** (generated in code) |
+| 7.9 | **S** Balance: adjust the data until the reference "bots" survive on Hard and thrive on Easy | Automatic scenarios on the three difficulties: the bot reaches year 5 with no deaths (Hard 32 to 48 inhabitants, Medium 40 to 60, Easy 48 to 72) and an abandoned village dies (`LosingTests`) · **done** |
+| 7.10 | **S** Decide the length of the year (was 60 minutes at 1×) based on real play | **Decided:** 30 minutes at 1× (3 to 10×), 20 ticks per second; the balance does not change |
+| 7.11 | **S+J** Performance pass with 300 villagers and a large village; profiling and fixes | Doc 05 targets met · **done**: 61 to 84 FPS, three levels of tree detail. **Postponed:** the cost of the tick run alone between frames (cold cache, 0.5 to 1.2 ms; under 2 ms per frame at 10×); running the simulation on another thread is left for later |
+| 7.12 | **J** Export the `.app` for macOS, with icon; local signing for personal use. Install the Godot 4.7.2 (.NET) export templates and add `data/*.jsonc` to the export inclusion filter (Godot does not export extensions it does not know) | The app opens with a double click, outside the repository, and loads the data · Postponed by user decision; **done in Phase 21** (`tools/export.sh`, doc 05, D54) |
+| 7.13 | **S** Save compatibility: a test that loads a reference save of each version | Test (`CompatibilityTests`, files in `src/Sim.Tests/saves/`) · **done** (v7 and v8) |
+| 7.14 | **D** Update all the documentation and write the release notes | Review · **done** ([07-notas-da-versao.md](07-notas-da-versao.md)) |
 
-**Pronto quando:** se cumpre o critério do doc 04: começar com 4 famílias, chegar ao ano 5 com cerca de 40 habitantes, e ser possível perder.
+**Done when:** the criterion in doc 04 is met: start with 4 families, reach year 5 with about 40 inhabitants, and be possible to lose.
 
 ---
 
-## Versões seguintes
+## Later versions
 
-Cada fase acrescenta um sistema do original que ficou fora do MVP. A ordem pode mudar.
+Each phase adds a system from the original that was left out of the MVP. The order may change.
 
-### Fase 8 — Variedade alimentar (concluída)
+### Phase 8: Food variety (completed)
 
-**Objetivo:** comer de vários grupos de alimentos (cereais, vegetais, fruta, proteína) com culturas, pomares, pesca e gado, e uma dieta variada a contar para a saúde.
+**Goal:** eat from several food groups (cereals, vegetables, fruit, protein) with crops, orchards, fishing and livestock, and a varied diet that counts towards health.
 
-**Decisão (utilizador, dezembro de 2026):** além do que cada dificuldade traz (Fácil: tudo; Médio: parte; Difícil: só trigo), os recolectores encontram de vez em quando sementes selvagens e rebentos de fruteira, e os caçadores podem trazer um animal perdido. Na Fase 11 o comércio passa a ser outra fonte.
+**Decision (user, December 2026):** besides what each difficulty brings (Easy: everything; Medium: some; Hard: only wheat), gatherers occasionally find wild seeds and fruit-tree shoots, and hunters may bring back a stray animal. In Phase 11 trade becomes another source.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 8.3 | **S** Pesca: cais de pesca na margem, rendimento pela água no círculo, peixe que se esgota e recupera | Teste: mais água dá mais peixe; dois cais sobrepostos esgotam o peixe; o peixe recupera · **feito** |
-| 8.1 | **S** Mais culturas (feijão, couve, milho, batata, abóbora…) com graus-dia, resistência à geada e rendimento próprios; cultura escolhida por campo (comando novo); sementes por dificuldade e encontradas pelos recolectores | Testes: cada cultura amadurece no seu tempo; a abóbora aguenta a geada que mata o trigo; comando com teste de repetição · **feito** |
-| 8.6 | **S** Grupos de alimentos e dieta: cada aldeão come o grupo que comeu há mais tempo; a falta de grupos baixa a saúde máxima | Teste: com quatro grupos a saúde chega ao máximo, com um só fica abaixo; bots sem mortes · **feito** |
-| 8.2 | **S** Pomares: árvores de fruto que levam anos a dar fruta, envelhecem e são replantadas; lenhadores e silvicultores nunca as cortam | Testes: sem fruta nos primeiros anos, fruta depois; o silvicultor não toca no pomar · **feito** |
-| 8.4 | **S** Gado: pastos com vacas, ovelhas ou galinhas (contagem por pasto), reprodução até à capacidade, abate do excedente; carne, ovos, lã e couro | Testes: o rebanho cresce até ao limite do pasto; o pastor abate e recolhe os produtos · **feito** |
-| 8.5 | **S** Estrume: os campos perto de um pasto recuperam fertilidade todos os anos | Teste: campo junto a um pasto mantém a fertilidade; longe, perde-a · **feito** |
-| 8.7 | **J** Modelos (culturas, fruteiras, cais, animais no Blender), painéis e sobreposições correspondentes, entregues com cada tarefa | Capturas `--art` e percurso de UI · **feito** |
+| 8.3 | **S** Fishing: fishing dock on the shore, yield by the water in the circle, fish that get depleted and recover | Test: more water gives more fish; two overlapping docks deplete the fish; the fish recover · **done** |
+| 8.1 | **S** More crops (beans, cabbage, corn, potatoes, squash…) with their own degree-days, frost resistance and yield; crop chosen per field (new command); seeds per difficulty and found by gatherers | Tests: each crop ripens in its own time; the squash withstands the frost that kills wheat; command with replay test · **done** |
+| 8.6 | **S** Food groups and diet: each villager eats the group they ate longest ago; missing groups lower the maximum health | Test: with four groups health reaches the maximum, with only one it stays below; bots with no deaths · **done** |
+| 8.2 | **S** Orchards: fruit trees that take years to bear fruit, age and are replanted; woodcutters and foresters never fell them | Tests: no fruit in the first years, fruit afterwards; the forester does not touch the orchard · **done** |
+| 8.4 | **S** Livestock: pastures with cows, sheep or chickens (count per pasture), breeding up to capacity, slaughter of the surplus; meat, eggs, wool and leather | Tests: the herd grows up to the pasture limit; the herder slaughters and collects the products · **done** |
+| 8.5 | **S** Manure: fields near a pasture recover fertility every year | Test: a field next to a pasture keeps its fertility; far away, it loses it · **done** |
+| 8.7 | **J** Models (crops, fruit trees, dock, animals in Blender), corresponding panels and overlays, delivered with each task | `--art` captures and UI tour · **done** |
 
-**Pronto quando:** o bot de referência chega ao ano 5 sem mortes nas três dificuldades usando pelo menos duas culturas e uma segunda fonte de proteína; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** cada sistema novo tem medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
+**Done when:** the reference bot reaches year 5 with no deaths on the three difficulties using at least two crops and a second source of protein; the defeat tests keep passing; saves from earlier versions open.
+**Performance:** each new system has a measurement and budget in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms.
 
-### Fase 9 — Roupa, pedra e minério (concluída)
+### Phase 9: Clothing, stone and ore (completed)
 
-**Objetivo:** materiais e conforto do original: pedreira e mina (que se esgotam), carvão e ferramentas de aço, casacos que protegem do frio, casas de pedra e pensão, estradas de pedra e túneis.
+**Goal:** materials and comfort from the original: quarry and mine (which get depleted), coal and steel tools, coats that protect against the cold, stone houses and boarding house, stone roads and tunnels.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 9.3 | **S** Pedreira e mina: junto à montanha, jazigo que se esgota (ferro ou carvão na mina, à escolha), acidentes de trabalho raros; ao remover fica um buraco permanente | Testes: produção até esgotar; colocação só junto à montanha; o buraco não se pisa nem se constrói; acidentes raros e contados à parte |
-| 9.4 | **S** Carvão como combustível (as casas preferem lenha) e ferramentas de aço que duram o dobro; o ferreiro escolhe a receita | Testes: as casas só queimam carvão sem lenha; uma ferramenta de aço dura o dobro; comando de receita com teste de repetição |
-| 9.1 | **S** Casacos (couro, lã, quente): reduzem o frio perdido fora de casa, gastam-se no frio, vão-se buscar ao armazém como as ferramentas; alfaiate | Testes: com casaco aguenta-se mais tempo ao frio; o casaco gasta-se; o alfaiate faz casacos; os testes de derrota continuam a passar |
-| 9.2 | **S** Casa de pedra (gasta menos lenha) e pensão (várias famílias, não conta como casa vazia para casais novos) | Testes: a casa de pedra gasta menos lenha; a pensão aloja várias famílias; um casal não se forma só por haver lugar na pensão |
-| 9.5 | **S** Estrada de pedra (mais rápida, 1 pedra por célula, sobre a de terra) e túnel (atravessa montanha) | Testes: a estrada de pedra é mais rápida; um túnel liga os dois lados da montanha e antes não havia caminho |
-| 9.6 | **J** Modelos, painéis e sobreposições correspondentes, entregues com cada tarefa | Capturas `--art` e percurso de UI |
+| 9.3 | **S** Quarry and mine: next to the mountain, deposit that gets depleted (iron or coal in the mine, player's choice), rare work accidents; when removed a permanent hole is left | Tests: production until depleted; placement only next to the mountain; the hole cannot be walked on or built on; accidents rare and counted separately |
+| 9.4 | **S** Coal as fuel (houses prefer firewood) and steel tools that last twice as long; the blacksmith chooses the recipe | Tests: houses only burn coal without firewood; a steel tool lasts twice as long; recipe command with replay test |
+| 9.1 | **S** Coats (leather, wool, warm): reduce the cold lost outside the house, wear out in the cold, are fetched from the store like tools; tailor | Tests: with a coat one lasts longer in the cold; the coat wears out; the tailor makes coats; the defeat tests keep passing |
+| 9.2 | **S** Stone house (uses less firewood) and boarding house (several families, does not count as an empty house for new couples) | Tests: the stone house uses less firewood; the boarding house lodges several families; a couple does not form just because there is room in the boarding house |
+| 9.5 | **S** Stone road (faster, 1 stone per cell, over the dirt one) and tunnel (crosses a mountain) | Tests: the stone road is faster; a tunnel connects the two sides of the mountain and before there was no path |
+| 9.6 | **J** Models, corresponding panels and overlays, delivered with each task | `--art` captures and UI tour |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice e acidentes, estes limitados), construindo pedreira ou mina, alfaiate e casas de pedra; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** cada sistema novo com medição e orçamento no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
+**Done when:** the reference bot reaches year 5 on the three difficulties with no deaths (apart from old age and accidents, these limited), building a quarry or mine, tailor and stone houses; the defeat tests keep passing; saves from earlier versions open.
+**Performance:** each new system with a measurement and budget in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms.
 
-### Fase 10 — Saúde e felicidade (concluída)
+### Phase 10: Health and happiness (completed)
 
-**Objetivo:** o bem-estar do original: felicidade que faz trabalhar mais ou menos, ervas e dieta para a saúde, doenças que se espalham por proximidade, hospital, e os edifícios que alegram a aldeia.
+**Goal:** the well-being from the original: happiness that makes people work more or less, herbs and diet for health, diseases that spread by proximity, hospital, and the buildings that cheer up the village.
 
-Ordem de trabalho: 10.1, 10.4, 10.2, 10.3, 10.5 (os edifícios de felicidade antes das doenças; o hospital vai com as doenças).
+Work order: 10.1, 10.4, 10.2, 10.3, 10.5 (the happiness buildings before the diseases; the hospital goes with the diseases).
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 10.1 | **S** Felicidade (0 a 100) por aldeão, recalculada por casa ao longo do dia: fome, frio, luto (mais longo sem cemitério), casamento e nascimento, casaco, variedade de comida, pedreira ou mina perto de casa. Afeta o tempo parado e a produtividade (meia estrela custa menos de 10%). Aldeias pequenas começam contentes | Testes: cada fator sobe ou desce a felicidade; um aldeão infeliz produz menos e para mais; o frio e a fome continuam a passar à frente; o bot continua dentro dos intervalos de população |
-| 10.4 | **S** Poço (lugar de pausa e felicidade perto), capela (clérigo, até 200 pessoas), taberna (cervejeiro; 10 de cerveja de 100 trigo, 60 bagas ou 30 fruta; beber alegra), cemitério (1 trabalho e 1 pedra por célula, 7 a 20 de lado; campas decaem em 4 a 6 anos) | Testes: cada edifício alegra quem mora perto ou o usa; os mortos ocupam campas, que decaem; sem lugar no cemitério o luto dura mais; a cerveja é guardada e bebida |
-| 10.2 | **S** Ervanário (2 trabalhadores, diâmetro 62, ervas debaixo de árvores adultas); ervas contam como um grupo da dieta em falta e curam meio coração | Testes: a produção depende das árvores adultas; um aldeão com pouca saúde vai buscar ervas e melhora |
-| 10.3 | **S** Doenças (as 12 do original como dados): surtos espontâneos mais prováveis com pouca saúde, contágio por proximidade em intervalos, doente para de trabalhar e vai para casa ou para o hospital; hospital (médico, 30 doentes) põe de quarentena, cura mais e usa ervas | Testes: o contágio depende da distância e da saúde; o hospital reduz as mortes por doença; quarentena corta o contágio; morte por doença com causa própria |
-| 10.5 | **J** Indicadores: felicidade e saúde no painel do aldeão e nas estatísticas, sobreposição de felicidade, avisos de surto; modelos e painéis entregues com cada tarefa | Capturas `--art` e percurso de UI |
+| 10.1 | **S** Happiness (0 to 100) per villager, recalculated per house over the course of the day: hunger, cold, grief (longer without a cemetery), marriage and birth, coat, food variety, quarry or mine near the house. Affects idle time and productivity (half a star costs less than 10%). Small villages start content | Tests: each factor raises or lowers happiness; an unhappy villager produces less and idles more; cold and hunger still take precedence; the bot stays within the population ranges |
+| 10.4 | **S** Well (rest place and happiness nearby), chapel (priest, up to 200 people), tavern (brewer; 10 ale from 100 wheat, 60 berries or 30 fruit; drinking cheers people up), cemetery (1 job and 1 stone per cell, 7 to 20 per side; graves decay in 4 to 6 years) | Tests: each building cheers up whoever lives nearby or uses it; the dead occupy graves, which decay; without room in the cemetery grief lasts longer; the ale is stored and drunk |
+| 10.2 | **S** Herbalist (2 workers, diameter 62, herbs under adult trees); herbs count as a missing diet group and heal half a heart | Tests: production depends on the adult trees; a villager with low health goes to fetch herbs and improves |
+| 10.3 | **S** Diseases (the 12 from the original as data): spontaneous outbreaks more likely with low health, contagion by proximity at intervals, a sick villager stops working and goes home or to the hospital; hospital (doctor, 30 patients) quarantines, cures more and uses herbs | Tests: contagion depends on distance and health; the hospital reduces deaths from disease; quarantine cuts contagion; death from disease with its own cause |
+| 10.5 | **J** Indicators: happiness and health in the villager panel and in the statistics, happiness overlay, outbreak warnings; models and panels delivered with each task | `--art` captures and UI tour |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, estes limitados), construindo ervanário, capela ou taberna, e cemitério; a felicidade média nunca desce abaixo de 55 (declarado no teste); num teste o hospital reduz as mortes por doença; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** felicidade de 300 aldeões num dia e um surto entre 300 aldeões medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
+**Done when:** the reference bot reaches year 5 on the three difficulties with no deaths (apart from old age, accidents and diseases, these limited), building a herbalist, chapel or tavern, and cemetery; average happiness never falls below 55 (declared in the test); in a test the hospital reduces deaths from disease; the defeat tests keep passing; saves from earlier versions open.
+**Performance:** happiness of 300 villagers in a day and an outbreak among 300 villagers measured in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms.
 
-### Fase 11 — Línguas, comércio e mercados (concluída)
+### Phase 11: Languages, trade and markets (completed)
 
-**Objetivo:** o jogo em português de Portugal e em inglês (pedido do utilizador, dezembro de 2026); depois o mercado e o comércio do original: mercadores de barco com tipos, preços e encomendas, e as sementes e o gado que só se compram.
+**Goal:** the game in European Portuguese and in English (user request, December 2026); then the market and trade from the original: boat merchants with types, prices and orders, and the seeds and livestock that can only be bought.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 11.0 | **J** Línguas pt-PT e EN: textos da interface em ficheiros por língua (`src/Game/locale`), nomes dos dados nas duas línguas nos ficheiros de dados, números e datas à maneira de cada língua, língua nas Opções (por omissão a do sistema). A simulação e as gravações nunca guardam texto traduzido | Testes: as duas línguas têm as mesmas chaves e os mesmos marcadores, sem valores vazios; todos os recursos, edifícios, doenças, profissões, atividades, causas de morte e meses têm texto nas duas; nenhum texto escrito fora dos ficheiros de língua; percurso de UI nas duas línguas |
-| 11.1 | **S** Mercado (raio de 90 de diâmetro, 10 000 de capacidade, até 25 vendedores com carrinhos de 500): os vendedores trazem de tudo dos armazéns; as casas no raio abastecem-se lá primeiro. Do mercado só se tira para consumo (nunca volta para os armazéns) | Testes: o vendedor enche o mercado com vários grupos de comida; uma casa no raio abastece-se no mercado e come mais variado; os bens não andam para trás e para a frente |
-| 11.2 | **S** Posto de comércio na margem de um rio grande (água ligada à borda do mapa, com largura mínima); alvos de stock por bem (comando), trabalhadores levam bens até lá; mercadores de barco (cerca de uma visita por ano por posto, ficam uma estação), cinco tipos com o que vendem e compram; troca por valor (valores do original nos dados), comando de troca e de dispensar; os aldeões nunca se abastecem no posto; mercadores podem trazer doenças | Testes: colocação só junto a rio grande; o posto enche até ao alvo e não serve de armazém; um mercador chega, fica e parte; a troca só passa com valor equilibrado; comandos com teste de repetição |
-| 11.3 | **S** Comprar sementes (2500) e gado (400, 600 e 800; os animais vão para um pasto com espaço) e encomendas (+25%, trazidas na visita seguinte desse mercador) | Testes: comprar sementes ensina a cultura; o gado comprado aparece num pasto; uma encomenda chega na visita seguinte e custa mais 25% |
-| 11.4 | **J** Interface do posto (armazém, troca, encomendas), do mercado e avisos de chegada; modelos (mercado, posto, barco) entregues com cada tarefa | Capturas `--art` e percurso de UI nas duas línguas |
+| 11.0 | **J** Languages pt-PT and EN: interface texts in one file per language (`src/Game/locale`), names of the data in both languages in the data files, numbers and dates in the style of each language, language in Options (by default the system's). The simulation and the saves never store translated text | Tests: both languages have the same keys and the same placeholders, with no empty values; all resources, buildings, diseases, professions, activities, causes of death and months have text in both; no text written outside the language files; UI tour in both languages |
+| 11.1 | **S** Market (radius of 90 diameter, capacity 10,000, up to 25 vendors with carts of 500): the vendors bring everything from the stores; houses in the radius stock up there first. From the market things are only taken for consumption (never back to the stores) | Tests: the vendor fills the market with several food groups; a house in the radius stocks up at the market and eats more varied food; goods do not go back and forth |
+| 11.2 | **S** Trading post on the bank of a large river (water connected to the map edge, with a minimum width); stock targets per good (command), workers bring goods there; boat merchants (about one visit per year per post, they stay one season), five types with what they sell and buy; exchange by value (values from the original in the data), exchange and dismiss command; villagers never stock up at the post; merchants may bring diseases | Tests: placement only next to a large river; the post fills up to the target and does not serve as a store; a merchant arrives, stays and leaves; the exchange only goes through with balanced value; commands with replay test |
+| 11.3 | **S** Buy seeds (2500) and livestock (400, 600 and 800; the animals go to a pasture with room) and orders (+25%, brought on that merchant's next visit) | Tests: buying seeds teaches the crop; the bought livestock appears in a pasture; an order arrives on the next visit and costs 25% more |
+| 11.4 | **J** Interface for the post (store, exchange, orders), for the market, and arrival warnings; models (market, post, boat) delivered with each task | `--art` captures and UI tour in both languages |
 
-**Pronto quando:** o jogo inteiro funciona nas duas línguas; o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói um mercado; onde há rio grande ao alcance, constrói um posto de comércio onde compra sementes ou gado (com os preços do original, em Difícil isso só acontece por volta do ano 7: teste próprio de 10 anos); os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** vendedores e mercadores medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
+**Done when:** the whole game works in both languages; the reference bot reaches year 5 on the three difficulties with no deaths (apart from old age, accidents and diseases, limited) and builds a market; where there is a large river within reach, it builds a trading post where it buys seeds or livestock (with the original's prices, on Hard this only happens around year 7: dedicated 10-year test); the defeat tests keep passing; saves from earlier versions open.
+**Performance:** vendors and merchants measured in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms.
 
-### Fase 12 — Educação, nómadas e câmara (concluída)
+### Phase 12: Education, nomads and town hall (completed)
 
-**Objetivo:** a escola, a câmara municipal e os nómadas do original, com a melhoria escolhida pelo utilizador: a educação acelera a aprendizagem pela prática, em vez de ser um interruptor.
+**Goal:** the school, the town hall and the nomads from the original, with the improvement chosen by the user: education speeds up learning by practice, instead of being a switch.
 
-Ordem de trabalho: 12.1, 12.2, 12.3, 12.4.
+Work order: 12.1, 12.2, 12.3, 12.4.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 12.1 | **S** Escola (professor, 20 alunos): os jovens dos 10 aos 15 anos com lugar vão à escola em vez de trabalhar e juntam escolaridade dia a dia; a escolaridade aumenta para sempre o ritmo a que se aprende pela prática (até +50%) e dá um pouco de competência de partida. Sem professor, os alunos vão trabalhar e guardam o que aprenderam | Testes: um aluno passa o dia na escola e não trabalha; mais escolaridade, aprendizagem mais rápida, na proporção; sem professor não há aulas; os lugares chegam a 20 por escola |
-| 12.2 | **S** Câmara municipal (sem trabalhadores): o histórico mensal passa a guardar adultos, estudantes e crianças, e o stock de cada bem; a câmara desbloqueia os relatórios e os nómadas | Testes: as séries novas gravam-se e carregam-se; o inventário mensal bate com o que há na aldeia |
-| 12.3 | **S** Nómadas (só com câmara): de vez em quando chega um grupo de 10 a 30% da população e espera à porta da câmara; aceitar ou recusar por comando; chegam contentes, sem escolaridade, com poucas competências, sem ferramentas e muitas vezes doentes; depois de uma recusa o grupo seguinte é mais pequeno | Testes: sem câmara não há nómadas; um grupo chega, espera e vai-se embora se ninguém responder; aceitar junta-os à aldeia com o perfil certo; comandos com teste de repetição |
-| 12.4 | **J** Janela da câmara: gráficos por 1, 2, 5, 10, 25, 50 e 100 anos, inventário, famílias e casas, separador dos nómadas; painel da escola; modelos (escola, câmara, nómadas à espera) | Capturas `--art` e percurso de UI nas duas línguas |
+| 12.1 | **S** School (teacher, 20 students): young people aged 10 to 15 with a place go to school instead of working and accumulate schooling day by day; schooling permanently increases the pace at which one learns by practice (up to +50%) and gives a little starting skill. Without a teacher, the students go to work and keep what they learned | Tests: a student spends the day at school and does not work; more schooling, faster learning, in proportion; without a teacher there are no classes; places reach 20 per school |
+| 12.2 | **S** Town hall (no workers): the monthly history now records adults, students and children, and the stock of each good; the town hall unlocks the reports and the nomads | Tests: the new series are saved and loaded; the monthly inventory matches what is in the village |
+| 12.3 | **S** Nomads (only with a town hall): from time to time a group of 10 to 30% of the population arrives and waits at the town hall's door; accept or refuse by command; they arrive content, without schooling, with few skills, without tools and often sick; after a refusal the next group is smaller | Tests: without a town hall there are no nomads; a group arrives, waits and leaves if nobody answers; accepting adds them to the village with the right profile; commands with replay test |
+| 12.4 | **J** Town hall window: charts for 1, 2, 5, 10, 25, 50 and 100 years, inventory, families and houses, nomads tab; school panel; models (school, town hall, waiting nomads) | `--art` captures and UI tour in both languages |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades sem mortes (fora velhice, acidentes e doenças, limitados) e constrói uma escola; constrói a câmara e aceita pelo menos um grupo de nómadas, sem mortes de frio nem de fome (a câmara chega por volta dos anos 4 a 6, por isso teste próprio de 8 anos, em Difícil e Médio); a faixa de população dos 5 anos conta só o crescimento da aldeia, sem os nómadas aceites; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** escola e nómadas medidos no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms.
+**Done when:** the reference bot reaches year 5 on the three difficulties with no deaths (apart from old age, accidents and diseases, limited) and builds a school; it builds the town hall and accepts at least one group of nomads, with no deaths from cold or hunger (the town hall arrives around years 4 to 6, hence a dedicated 8-year test, on Hard and Medium); the 5-year population range counts only the village's own growth, without the accepted nomads; the defeat tests keep passing; saves from earlier versions open.
+**Performance:** school and nomads measured in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms.
 
-### Fase 13 — Desastres (concluída)
+### Phase 13: Disasters (completed)
 
-**Objetivo:** os desastres do original (fogo, tornado, pragas nas culturas e pomares, doença do gado), que se podem desligar ao começar o jogo.
+**Goal:** the disasters from the original (fire, tornado, pests on crops and orchards, livestock disease), which can be turned off when starting the game.
 
-Ordem de trabalho: 13.1, 13.2, 13.3, 13.4.
+Work order: 13.1, 13.2, 13.3, 13.4.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 13.1 | **S** Opção de desastres no jogo novo (gravada; os jogos antigos abrem sem desastres). Fogo: começa ao acaso em casas, armazéns, mercado, alfaiate e ferreiro; arde até destruir o edifício (a madeira mais depressa do que a pedra); salta para edifícios até 5 células e para a floresta, e de árvore em árvore, com limite. Combate: os adultos saudáveis num raio vão a correr (até 50 por fogo), tiram água de poços ou da margem perto do fogo e despejam-na; a água atrasa o fogo, reduz a propagação e acaba por apagá-lo | Testes: sem desastres não há fogos; um fogo sem água destrói o edifício e quem lá morava fica sem casa; com um poço perto os aldeões apagam-no; o fogo salta para um vizinho próximo e não para um distante; a floresta arde e o fogo acaba; gravar a meio de um fogo e repetir dá o mesmo jogo |
-| 13.2 | **S** Tornado: raro; atravessa o mapa num percurso e destrói árvores, edifícios, aldeões e animais no caminho | Testes: um tornado forçado destrói o que está no caminho e nada fora dele; acaba ao sair do mapa; gravar a meio e repetir dá o mesmo jogo |
-| 13.3 | **S** Pragas: um campo ou pomar infestado perde a colheita desse ano; passa para campos vizinhos com a mesma cultura; repetir a cultura no mesmo campo aumenta o risco. Doença do gado: um pasto doente perde animais durante uns dias e passa a pastos vizinhos com o mesmo animal | Testes: a praga destrói a colheita e passa ao vizinho igual, não ao diferente; repetir a cultura aumenta o risco; o pasto doente perde animais e a doença acaba |
-| 13.4 | **J** Fogo, fumo, ruínas e combate no ecrã; tornado; campos e pastos doentes; avisos; opção no jogo novo | Capturas `--art`, `tools/bench-render.sh` com fogo e tornado, percurso de UI nas duas línguas |
+| 13.1 | **S** Disasters option in the new game (saved; old games open without disasters). Fire: starts at random in houses, stores, market, tailor and blacksmith; burns until the building is destroyed (wood faster than stone); jumps to buildings up to 5 cells away and to the forest, and from tree to tree, with a limit. Fighting: healthy adults in a radius run to it (up to 50 per fire), draw water from wells or from the shore near the fire and pour it; the water slows the fire, reduces its spread and eventually puts it out | Tests: without disasters there are no fires; a fire without water destroys the building and whoever lived there is left homeless; with a well nearby the villagers put it out; the fire jumps to a near neighbour and not to a distant one; the forest burns and the fire ends; saving in the middle of a fire and replaying gives the same game |
+| 13.2 | **S** Tornado: rare; crosses the map along a path and destroys trees, buildings, villagers and animals in its way | Tests: a forced tornado destroys what is in its path and nothing outside it; it ends on leaving the map; saving in the middle and replaying gives the same game |
+| 13.3 | **S** Pests: an infested field or orchard loses that year's harvest; it spreads to neighbouring fields with the same crop; repeating the crop in the same field increases the risk. Livestock disease: a sick pasture loses animals for a few days and spreads to neighbouring pastures with the same animal | Tests: the pest destroys the harvest and spreads to the identical neighbour, not to the different one; repeating the crop increases the risk; the sick pasture loses animals and the disease ends |
+| 13.4 | **J** Fire, smoke, ruins and fighting on screen; tornado; sick fields and pastures; warnings; option in the new game | `--art` captures, `tools/bench-render.sh` with fire and tornado, UI tour in both languages |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades com os desastres ligados, sem mortes de frio nem de fome, dentro da faixa de população; as mortes por desastre contam à parte, com limite, como os acidentes; o bot reconstrói o que arde e faz poços perto das casas depois do primeiro fogo; o que a aldeia constrói até ao ano 5 verifica-se com os desastres desligados, e aí tudo fica como antes; as gravações das versões anteriores abrem.
-**Desempenho:** no `Sim.Bench`, um fogo num edifício com 50 a combatê-lo, o pior tick de um fogo na floresta e um tornado; tick médio com 300 aldeões abaixo de 0,3 ms e nenhum custo sem desastres ativos.
+**Done when:** the reference bot reaches year 5 on the three difficulties with disasters turned on, with no deaths from cold or hunger, within the population range; deaths by disaster are counted separately, with a limit, like accidents; the bot rebuilds what burns and builds wells near houses after the first fire; what the village builds up to year 5 is checked with disasters turned off, and there everything stays as before; saves from earlier versions open.
+**Performance:** in `Sim.Bench`, a fire in a building with 50 fighting it, the worst tick of a forest fire and a tornado; mean tick with 300 villagers below 0.3 ms and no cost without active disasters.
 
-### Fase 14 — Mundo e polimento (concluída)
+### Phase 14: World and polish (completed)
 
-**Objetivo:** mapas mais variados (três tamanhos, lagos e afluentes), a segunda passagem de arte e de som sobre o que ficou fraco, e as conquistas do original como objetivos opcionais. As conquistas estavam fora do MVP (doc 04); este plano substitui essa decisão.
+**Goal:** more varied maps (three sizes, lakes and tributaries), the second art and sound pass over what turned out weak, and the achievements from the original as optional goals. The achievements were outside the MVP (doc 04); this plan replaces that decision.
 
-Ordem de trabalho: 14.1, 14.2, 14.3, 14.4.
+Work order: 14.1, 14.2, 14.3, 14.4.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 14.1 | **S** Tamanhos de mapa no jogo novo: pequeno 256, médio 384 e grande 512 células (a lista e os nomes ficam nos dados; o grande é o mapa atual). Lagos: alguns por mapa, conforme a área, longe do rio principal e das bordas. Afluentes: rios estreitos que nascem numa borda e se juntam ao rio principal. O posto de comércio só aceita água larga ligada à borda; não aceita afluentes nem lagos. O ponto de partida fica numa zona de terra grande, nunca numa bolsa fechada por rios | Testes: cada tamanho gera um mapa jogável com lagos e afluentes; a mesma seed dá o mesmo mapa; o posto aceita o rio principal e recusa lagos e afluentes; o ponto de partida tem terra suficiente à volta; as gravações antigas abrem com o terreno que tinham |
-| 14.2 | **J** Segunda passagem de arte e de som: funil do tornado, chamas nos edifícios, pastos doentes, sons do fogo, do tornado e do sino de alarme, lagos e afluentes no ecrã | Capturas `--art` e `tools/bench-render.sh` revistas; percurso de UI nas duas línguas |
-| 14.3 | **S+J** Conquistas do original (só as que fazem sentido aqui) como objetivos opcionais, sem efeito no jogo. Os contadores que duram anos são estado do jogo (gravados, avaliados uma vez por mês); as conquistas já ganhas ficam no perfil do jogador, fora das gravações. Janela de conquistas e aviso quando se ganha uma | Testes: cada conquista ganha-se no cenário certo e não antes; os contadores gravam-se, carregam-se e repetem-se; percurso de UI nas duas línguas |
-| 14.4 | **S+J** Comida perecível (escolha do utilizador entre as ideias em reserva; ficam para depois o ciclo de dia e noite com rotinas, os laços familiares, as prioridades de construção e os alertas preditivos). Opção no jogo novo, gravada; os jogos antigos abrem sem ela. A comida estraga-se uma vez por mês, a um ritmo por alimento (carne, peixe e bagas mais depressa; cereais e frutos secos devagar); no celeiro dura o dobro; nos meses frios estraga-se a metade. Linha no painel dos edifícios com comida e no histórico | Testes: sem a opção nada se estraga; com ela, cada alimento perde ao seu ritmo, menos no celeiro e no frio; gravar e carregar dá o mesmo jogo; o bot chega ao ano 5 com a opção ligada, sem mortes de fome |
+| 14.1 | **S** Map sizes in the new game: small 256, medium 384 and large 512 cells (the list and the names are in the data; the large one is the current map). Lakes: a few per map, according to the area, far from the main river and from the edges. Tributaries: narrow rivers that start at an edge and join the main river. The trading post only accepts wide water connected to the edge; it does not accept tributaries or lakes. The starting point is in a large land area, never in a pocket closed off by rivers | Tests: each size generates a playable map with lakes and tributaries; the same seed gives the same map; the post accepts the main river and refuses lakes and tributaries; the starting point has enough land around it; old saves open with the terrain they had |
+| 14.2 | **J** Second art and sound pass: tornado funnel, flames on buildings, sick pastures, sounds of fire, of the tornado and of the alarm bell, lakes and tributaries on screen | `--art` captures and `tools/bench-render.sh` reviewed; UI tour in both languages |
+| 14.3 | **S+J** Achievements from the original (only those that make sense here) as optional goals, with no effect on the game. The counters that last for years are game state (saved, evaluated once a month); achievements already earned stay in the player's profile, outside the saves. Achievements window and a notice when one is earned | Tests: each achievement is earned in the right scenario and not before; the counters are saved, loaded and replayed; UI tour in both languages |
+| 14.4 | **S+J** Perishable food (user's choice among the ideas held in reserve; left for later are the day and night cycle with routines, family bonds, construction priorities and predictive alerts). Option in the new game, saved; old games open without it. Food spoils once a month, at a rate per food (meat, fish and berries faster; cereals and dried fruit slowly); in the barn it lasts twice as long; in cold months it spoils at half the rate. Line in the panel of buildings with food and in the history | Tests: without the option nothing spoils; with it, each food loses at its own rate, less in the barn and in the cold; saving and loading gives the same game; the bot reaches year 5 with the option on, with no deaths from hunger |
 
-**Pronto quando:** o bot de referência chega ao ano 5 nas três dificuldades nos mapas novos (as corridas principais no mapa pequeno, mais uma no médio e outra no grande), sem mortes de frio nem de fome, dentro da faixa de população, também com a comida perecível ligada; os testes de derrota continuam a passar; as gravações das versões anteriores abrem.
-**Desempenho:** gerar o mapa grande medido no `Sim.Bench`; tick médio com 300 aldeões abaixo de 0,3 ms; as conquistas sem custo por tick.
+**Done when:** the reference bot reaches year 5 on the three difficulties on the new maps (the main runs on the small map, plus one on the medium and one on the large), with no deaths from cold or hunger, within the population range, also with perishable food turned on; the defeat tests keep passing; saves from earlier versions open.
+**Performance:** generating the large map measured in `Sim.Bench`; mean tick with 300 villagers below 0.3 ms; the achievements with no cost per tick.
 
-### Fase 15 — Robustez do bot e doenças (concluída)
+### Phase 15: Bot robustness and diseases (completed)
 
-**Objetivo:** que o bot de referência (a rede de segurança dos testes de equilíbrio) aguente fora das seeds dos testes, e que os surtos deixem de matar 5 a 10 pessoas em cada 5 anos. Pedido do utilizador depois da Fase 14.
+**Goal:** that the reference bot (the safety net of the balance tests) holds up outside the test seeds, and that outbreaks stop killing 5 to 10 people every 5 years. User request after Phase 14.
 
-Ordem de trabalho: 15.1, 15.2, 15.3.
+Work order: 15.1, 15.2, 15.3.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 15.1 | **S** Bot robusto: varrição de 120 aldeias (3 dificuldades, seeds 1 a 40) durante 8 anos, causas dos colapsos e correções no bot e no jogo | Varrição `BotSweepTests` (variáveis `B2_BOT_SWEEP`, `B2_BOT_CONTRACT`): menos colapsos por frio e fome, contrato de 5 anos não pior que antes; `tools/test.sh` e percursos de UI |
-| 15.2 | **S** Doenças: medir o contágio por surto e afinar para que um surto não leve a aldeia inteira | Varrição com mortes por doença por corrida antes e depois; testes das doenças; o hospital e as ervas continuam a reduzir as mortes |
-| 15.3 | **S** Árvores mais perto do original: ficam adultas em cerca de 3 anos (eram 4,5; no original cerca de 2). Pedido do utilizador | Medição do crescimento (`B2_TREE_GROWTH=1`), varrição do bot e `tools/test.sh` |
+| 15.1 | **S** Robust bot: sweep of 120 villages (3 difficulties, seeds 1 to 40) over 8 years, causes of the collapses and fixes in the bot and in the game | `BotSweepTests` sweep (variables `B2_BOT_SWEEP`, `B2_BOT_CONTRACT`): fewer collapses from cold and hunger, 5-year contract no worse than before; `tools/test.sh` and UI tours |
+| 15.2 | **S** Diseases: measure contagion per outbreak and tune so that an outbreak does not take the whole village | Sweep with deaths from disease per run before and after; disease tests; the hospital and the herbs keep reducing deaths |
+| 15.3 | **S** Trees closer to the original: they become adult in about 3 years (were 4.5; in the original about 2). User request | Growth measurement (`B2_TREE_GROWTH=1`), bot sweep and `tools/test.sh` |
 
-**Pronto quando:** na varrição de 8 anos os colapsos por frio e fome descem de forma clara e o contrato de 5 anos não piora em nenhum critério; as mortes por doença descem para a ordem do original; os testes e os percursos de UI passam; as gravações das versões anteriores abrem.
+**Done when:** in the 8-year sweep the collapses from cold and hunger clearly drop and the 5-year contract does not worsen on any criterion; deaths from disease drop to the original's order of magnitude; the tests and the UI tours pass; saves from earlier versions open.
 
-### Fase 16 — Níveis de dificuldade
+### Phase 16: Difficulty levels
 
-**Objetivo:** que os três níveis se sintam diferentes. Pedido do utilizador: Fácil, relativamente fácil de manter sem colapsar; Médio, mais difícil, a exigir boas decisões e gestão; Difícil, ainda mais difícil. Até aqui a dificuldade só mudava as condições iniciais, e o bot de referência quase nunca colapsava em nenhuma.
+**Goal:** that the three levels feel different. User request: Easy, relatively easy to keep going without collapsing; Medium, harder, demanding good decisions and management; Hard, harder still. Until now the difficulty only changed the starting conditions, and the reference bot almost never collapsed on any of them.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 16.1 | **S** Dois jogadores de referência (perito e médio, `BotSkill`), regras de consumo de comida e de frequência dos surtos por nível, perícia do bot em prever a falta de comida, bandas de equilíbrio por nível | `DifficultyBalanceTests` (30 seeds por nível e jogador, 8 anos): cada nível mais difícil que o anterior e o perito melhor que o médio em todos; bandas de colapso por nível. Varrição de 80 seeds (`B2_BOT_SKILL`, `B2_BOT_FIRST`); `tools/test.sh`; percursos de UI |
-| 16.2 | **J** Descrição dos níveis no ecrã de jogo novo: texto de cada nível (nos dados, nas duas línguas), o arranque que dá (pessoas, provisões, edifícios, sementes, animais) e as regras que muda, lidos dos dados; painel ao lado do formulário | Captura `menu-novo-jogo` nas duas línguas; teste de que todos os níveis têm descrição nas duas línguas |
+| 16.1 | **S** Two reference players (expert and average, `BotSkill`), food consumption rules and outbreak frequency per level, the bot's skill at predicting food shortages, balance bands per level | `DifficultyBalanceTests` (30 seeds per level and player, 8 years): each level harder than the previous and the expert better than the average one on all of them; collapse bands per level. Sweep of 80 seeds (`B2_BOT_SKILL`, `B2_BOT_FIRST`); `tools/test.sh`; UI tours |
+| 16.2 | **J** Description of the levels on the new game screen: text for each level (in the data, in both languages), the start it gives (people, provisions, buildings, seeds, animals) and the rules it changes, read from the data; panel beside the form | `menu-novo-jogo` capture in both languages; test that all levels have a description in both languages |
 
 
-**Pronto quando:** o teste de dificuldade passa com margem (as bandas valem também noutras seeds e noutros tamanhos de mapa, com a ordem mantida com desastres ligados); os testes do bot que dependiam de seeds fixas passam em seeds escolhidas de novo; os jogos gravados abrem.
+**Done when:** the difficulty test passes with margin (the bands also hold on other seeds and other map sizes, with the order kept with disasters turned on); the bot tests that depended on fixed seeds pass on newly chosen seeds; saved games open.
 
-### Fase 17 — Desastres mais justos, ajuda e interface (concluída)
+### Phase 17: Fairer disasters, help and interface (completed)
 
-**Objetivo:** pedido do utilizador depois da Fase 16: sem desastres intensos nos primeiros anos; o que um desastre destrói deve ser reparado; depois, a ajuda (F1) em dia e uma interface e um tipo de letra mais modernos, no estilo do jogo.
+**Goal:** user request after Phase 16: no intense disasters in the first years; what a disaster destroys should be repaired; then, the help (F1) up to date and a more modern interface and typeface, in the style of the game.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 17.1 | **S** Anos de graça: nenhum fogo, tornado ou praga começa sozinho nos primeiros 3 anos | Testes: nada começa nos anos de graça e começa depois; medição com bot e desastres ligados |
-| 17.2 | **S** Reparação: os edifícios que um fogo ou tornado destrói deixam uma ruína, e a aldeia põe um estaleiro no mesmo sítio quando há os materiais (casas primeiro). Gravação v32 | Testes: reconstrói no mesmo sítio, espera pelos materiais, desiste ao fim de 120 dias, grava e carrega igual; gravação de referência v32 |
-| 17.3 | **J** Ajuda (F1) atualizada | Percurso de UI nas duas línguas |
-| 17.4 | **J** Interface e tipo de letra: tipo de letra moderno e tamanhos revistos, painéis mais atuais | Capturas do percurso de UI antes e depois, nas duas línguas |
+| 17.1 | **S** Grace years: no fire, tornado or pest starts on its own in the first 3 years | Tests: nothing starts in the grace years and it starts afterwards; measurement with bot and disasters turned on |
+| 17.2 | **S** Repair: the buildings that a fire or tornado destroys leave a ruin, and the village sets up a building site on the same spot when the materials are available (houses first). Save v32 | Tests: rebuilds on the same spot, waits for the materials, gives up after 120 days, saves and loads identically; reference save v32 |
+| 17.3 | **J** Help (F1) updated | UI tour in both languages |
+| 17.4 | **J** Interface and typeface: modern typeface and revised sizes, more current panels | Captures of the UI tour before and after, in both languages |
 
-### Fase 18 — Correções da campanha de testes
+### Phase 18: Fixes from the test campaign
 
-18.1 a 18.5 concluídas.
+18.1 to 18.5 completed.
 
-**Objetivo:** corrigir o que a campanha de testes da v1.0.0 encontrou (doc 09), pela ordem proposta lá e aceite pelo utilizador: primeiro os bugs; depois o solo (ajuda e aviso), o bot e o contrato de dificuldade; só então o equilíbrio.
+**Goal:** fix what the v1.0.0 test campaign found (doc 09), in the order proposed there and accepted by the user: first the bugs; then the soil (help and warning), the bot and the difficulty contract; only then the balance.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 18.1 | **S** Aldeões parados a replanear até morrer (F-001): uma necessidade só interrompe o plano quando a decisão seguinte consegue fazer outra coisa por ela | `NeedsReplanTests` (um cenário por variante); medição dos aldeões parados em 720 aldeias de 12 anos antes e depois; `tools/test.sh`; percursos de UI |
-| 18.2 | **J** Bugs pequenos: gravações danificadas (F-004, F-009), colisões de nomes (F-010), aluno como reformado (F-007), edifício fora do mapa (F-017), troca com listas desencontradas (F-018), marcas de recolha órfãs (F-019), carga perdida ao ir buscar lenha (F-026) | Um teste por bug; `tools/test.sh`; percursos de UI |
-| 18.3 | **J** Explicar o solo na ajuda e avisar quando um campo está gasto (F-002, pontos a e b) | `SoilWarningTests`; capturas da ajuda e de um campo gasto; `tools/test.sh`; percursos de UI |
-| 18.4 | **S** Bot com ferreiro e pousio; contrato de dificuldade a 12 anos (F-003) | `DifficultyBalanceTests` (30 aldeias por caso, 12 anos); varrição de 180 aldeias por caso; `tools/test.sh`; percursos de UI |
-| 18.5 | **J** Frequência dos desastres por nível; medir desastres e clima rigoroso para escolher valores | `DisasterFrequencyTests`; medições em D46; `tools/test.sh`; percursos de UI |
+| 18.1 | **S** Villagers standing idle replanning until they die (F-001): a need only interrupts the plan when the next decision can do something else for it | `NeedsReplanTests` (one scenario per variant); measurement of idle villagers in 720 villages of 12 years before and after; `tools/test.sh`; UI tours |
+| 18.2 | **J** Small bugs: corrupted saves (F-004, F-009), name collisions (F-010), student as retiree (F-007), building outside the map (F-017), exchange with mismatched lists (F-018), orphaned gathering marks (F-019), load lost when going to fetch firewood (F-026) | One test per bug; `tools/test.sh`; UI tours |
+| 18.3 | **J** Explain the soil in the help and warn when a field is worn out (F-002, points a and b) | `SoilWarningTests`; captures of the help and of a worn-out field; `tools/test.sh`; UI tours |
+| 18.4 | **S** Bot with blacksmith and fallow; difficulty contract at 12 years (F-003) | `DifficultyBalanceTests` (30 villages per case, 12 years); sweep of 180 villages per case; `tools/test.sh`; UI tours |
+| 18.5 | **J** Frequency of disasters per level; measure disasters and harsh climate to choose values | `DisasterFrequencyTests`; measurements in D46; `tools/test.sh`; UI tours |
 
-### Fase 19 — Restantes erros da campanha
+### Phase 19: Remaining errors from the campaign
 
-Pedido do utilizador: tratar dos erros identificados nos testes (a versão continua 1.0.0).
+User request: deal with the errors identified in the tests (the version stays 1.0.0).
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 19.1 | **J** Interface, textos e gravação rápida (F-010, F-011, F-016, F-022, F-024) | `CampaignBugTests`; capturas a 1600×900; `tools/test.sh`; percursos de UI |
-| 19.2 | **S** Mortes ao lado de comida ou lenha e bens presos (F-013, F-014, F-020) | Testes de cenário; medições antes e depois; contrato de dificuldade |
+| 19.1 | **J** Interface, texts and quick save (F-010, F-011, F-016, F-022, F-024) | `CampaignBugTests`; captures at 1600×900; `tools/test.sh`; UI tours |
+| 19.2 | **S** Deaths next to food or firewood and stuck goods (F-013, F-014, F-020) | Scenario tests; measurements before and after; difficulty contract |
 
-Fase 19 concluída. Por decidir: a conquista "Lavrador" (F-012), limites de produção (F-015), pousio automático e desgaste do solo (F-002).
+Phase 19 completed. To be decided: the "Lavrador" achievement (F-012), production limits (F-015), automatic fallow and soil wear (F-002).
 
-### Fase 20 — Decisões pendentes da campanha
+### Phase 20: Pending decisions from the campaign
 
-Pedido do utilizador: "Lavrador" mais exigente, pousio automático, melhorar a arte e resolver as gravações antigas.
+User request: "Lavrador" more demanding, automatic fallow, improve the art and resolve the old saves.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 20.1 | **S** Gravações antigas detetam danos (F-021) | `CampaignBugTests` com as referências v12 e v31; `CompatibilityTests` |
-| 20.2 | **S** "Lavrador": cultivar tudo ao mesmo tempo (F-012) | `AchievementTests` |
-| 20.3 | **S** Pousio automático por campo (F-002 c) | Testes de cenário, repetição do comando, determinismo e gravação v33 |
-| 20.4 | **J** Arte: relevo das montanhas e faixa clara das sombras (F-023) | Capturas de `tools/bench-render.sh` e `tools/art-shots.sh` |
+| 20.1 | **S** Old saves detect damage (F-021) | `CampaignBugTests` with the v12 and v31 references; `CompatibilityTests` |
+| 20.2 | **S** "Lavrador" (the `farmer` achievement, "Nothing Left Unsown" in the English game): grow everything at the same time (F-012) | `AchievementTests` |
+| 20.3 | **S** Automatic fallow per field (F-002 c) | Scenario tests, command replay, determinism and save v33 |
+| 20.4 | **J** Art: mountain relief and the light band of the shadows (F-023) | Captures from `tools/bench-render.sh` and `tools/art-shots.sh` |
 
-Fase 20 concluída. Por decidir: limites de produção (F-015) e o custo de fertilidade por colheita (F-002 d).
+Phase 20 completed. To be decided: production limits (F-015) and the fertility cost per harvest (F-002 d).
 
-### Fase 21 — Limites, aplicação e rato
+### Phase 21: Limits, application and mouse
 
-| # | Tarefa | Critério |
+| # | Task | Criterion |
 |---|---|---|
-| 21.1 | **S+J** Limites de produção por categoria (F-015), com janela própria; gravação v34 (D53) | `ProductionLimitTests`; passeio com o passo `limites` · **feito** |
-| 7.12 | **J** Exportar a `.app` (adiada desde a Fase 7) | A app abre fora do repositório e carrega dados, modelos e gravações · **feito** (D54) |
-| 21.2 | **J** Testar todas as ações com o rato e corrigir o que falhar (pedido do utilizador) | Passeio com cliques verdadeiros nos botões · **feito** (D55) |
-| 21.3 | **J** Janelas e menus mais densos e atuais (pedido do utilizador: espaços vazios e letra um pouco grande) | Capturas do passeio a 1280×720 e 1600×900, nas duas línguas · **feito** (D56) |
-| 21.4 | **S+J** Desbloqueio de edifícios pela população e por edifícios construídos, ajustado à dificuldade; cartão no menu de construção com materiais, o que há em armazém e o que falta; gravação v35 (D57) | `UnlockTests`; testes do jogador automático; passeio com o cartão · **feito** |
-| 21.5 | **J** Controlo de velocidade no ecrã: pausa e três níveis (1×, 3×, 10×) (D57) | Passeio clica nos botões · **feito** |
-| 21.6 | **S+J** Exigências que crescem com a população e menos nascimentos com descontentamento; janela "Exigências" (D58) | `DemandTests`; 60 aldeias antes e depois · **feito** |
-| 21.7 | **S** Afinar o Médio: jogador médio com 15 a 25% de colapsos, perito até 10% (D59) | 90 aldeias por jogador; `DifficultyBalanceTests` · **feito** |
-| 21.8 | **S+J** Árvore de competências: fichas pelo crescimento, dois ramos, 34 bónus, gravação v36 (D60) | `SkillTreeTests`; passeio com a árvore · **feito**; baralhada em cada jogo novo (v37) |
-| 21.9 | **S+J** Pares de competências com bónus extra; Médio com consumo a 125% (D61) | `SkillTreeTests`; 90 aldeias por jogador · **feito** |
+| 21.1 | **S+J** Production limits per category (F-015), with their own window; save v34 (D53) | `ProductionLimitTests`; tour with the `limites` step · **done** |
+| 7.12 | **J** Export the `.app` (postponed since Phase 7) | The app opens outside the repository and loads data, models and saves · **done** (D54) |
+| 21.2 | **J** Test every action with the mouse and fix whatever fails (user request) | Tour with real clicks on the buttons · **done** (D55) |
+| 21.3 | **J** Denser, more current windows and menus (user request: empty spaces and slightly large lettering) | Captures of the tour at 1280×720 and 1600×900, in both languages · **done** (D56) |
+| 21.4 | **S+J** Unlocking of buildings by population and by buildings constructed, adjusted to the difficulty; card in the build menu with materials, what is in store and what is missing; save v35 (D57) | `UnlockTests`; automatic player tests; tour with the card · **done** |
+| 21.5 | **J** On-screen speed control: pause and three levels (1×, 3×, 10×) (D57) | The tour clicks the buttons · **done** |
+| 21.6 | **S+J** Demands that grow with the population and fewer births with discontent; "Demands" window (D58) | `DemandTests`; 60 villages before and after · **done** |
+| 21.7 | **S** Tune Medium: average player with 15 to 25% collapses, expert up to 10% (D59) | 90 villages per player; `DifficultyBalanceTests` · **done** |
+| 21.8 | **S+J** Skill tree: tokens from growth, two branches, 34 bonuses, save v36 (D60) | `SkillTreeTests`; tour with the tree · **done**; shuffled in every new game (v37) |
+| 21.9 | **S+J** Skill pairs with an extra bonus; Medium with consumption at 125% (D61) | `SkillTreeTests`; 90 villages per player · **done** |
 
-### Fase 22 — Rato, seleção e parâmetros à vista (pedido do utilizador)
+### Phase 22: Mouse, selection and parameters in view (user request)
 
-| # | Tarefa | Critério |
+| # | Task | Criterion |
 |---|---|---|
-| 22.1 | **J** Clique direito sem arrastar faz o mesmo que Esc (sem abrir o menu de pausa) | Passeio com cliques verdadeiros · **feito** (D63) |
-| 22.2 | **J** Selecionar e realçar objetos inteiros (edifício, árvore, pedra, pessoa) em vez da célula por baixo | Passeio clica num telhado e numa copa; custo por fotograma medido · **feito** (D63) |
-| 22.3 | **J** Painel da pessoa com barras | Passeio compara a barra com o estado · **feito** (D64) |
-| 22.4 | **S+J** Visão geral da aldeia: médias no canto do ecrã e janela (V) | `VillageOverviewTests`; passeio · **feito** (D64) |
+| 22.1 | **J** Right click without dragging does the same as Esc (without opening the pause menu) | Tour with real clicks · **done** (D63) |
+| 22.2 | **J** Select and highlight whole objects (building, tree, stone, person) instead of the cell underneath | The tour clicks on a roof and on a canopy; cost per frame measured · **done** (D63) |
+| 22.3 | **J** Person panel with bars | The tour compares the bar with the state · **done** (D64) |
+| 22.4 | **S+J** Village overview: averages in the corner of the screen and a window (V) | `VillageOverviewTests`; tour · **done** (D64) |
 
-### Fase 23 — Windows
+### Phase 23: Windows
 
-Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação continua a fazer-se no Mac.
+Goal: play on Windows x86_64 without changing anything on macOS. The export continues to be done on the Mac.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 23.1 | Fins de linha fixos no repositório (`.gitattributes`) | `git ls-files --eol` sem alterações aos ficheiros atuais · **feito** |
-| 23.2 | **S** Nomes de gravações válidos nos dois sistemas | Testes de `SaveStore` · **feito** |
-| 23.3 | **J** Tipo de letra do texto em Windows (Segoe UI) | `LanguageTests`; no Mac nada muda · **feito**, por ver em Windows |
-| 23.4 | **S** Impressão digital da simulação, para comparar ARM64 e x64 (`Sim.Bench --fingerprint`) | Mesma saída em duas corridas; comparar com x64 · **feito** (x64 com Rosetta) |
-| 23.5 | **J** Preset de exportação Windows x86_64 e `tools/export-windows.sh` | `Emberfold.exe` com `.pck` e pasta de dados; a exportação macOS continua a funcionar · **feito** |
-| 23.6 | Documentação: como compilar e jogar em Windows (doc 10, D65) | Revisão · **feito** |
+| 23.1 | Fixed line endings in the repository (`.gitattributes`) | `git ls-files --eol` with no changes to the current files · **done** |
+| 23.2 | **S** Save names valid on both systems | `SaveStore` tests · **done** |
+| 23.3 | **J** Text typeface on Windows (Segoe UI) | `LanguageTests`; on the Mac nothing changes · **done**, still to be seen on Windows |
+| 23.4 | **S** Fingerprint of the simulation, to compare ARM64 and x64 (`Sim.Bench --fingerprint`) | Same output in two runs; compare with x64 · **done** (x64 with Rosetta) |
+| 23.5 | **J** Windows x86_64 export preset and `tools/export-windows.sh` | `Emberfold.exe` with `.pck` and data folder; the macOS export keeps working · **done** |
+| 23.6 | Documentation: how to build and play on Windows (doc 10, D65) | Review · **done** |
 
-Por confirmar numa máquina Windows: a lista no fim do doc 10.
+To be confirmed on a Windows machine: the list at the end of doc 10.
 
-### Fase 24 — Indicar o que está parado (pedido do utilizador)
+### Phase 24: Show what is idle (user request)
 
-Objetivo: o jogador ver no mapa o que não está a trabalhar e porquê. Base: doc 11.
+Goal: the player sees on the map what is not working and why. Basis: doc 11.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 24.1 | **S+J** Carga sem destino não imobiliza (doc 11, P1): não recolher sem onde guardar, soltar quem está preso, aviso de armazéns cheios | Testes de cenário; determinismo; medições do bot antes e depois · **feito** (D66) |
-| 24.2 | **J** Ícones de estado em edifícios e pessoas | Capturas; custo por fotograma medido · **feito** |
-| 24.3 | **S+J** Linha "Parado porque…" no painel do edifício (consulta só de leitura na simulação) | Testes da consulta; passeio · **feito** |
-| 24.4 | **J** Aviso de edifícios sem trabalhadores, florestador na janela de profissões, texto de quem está livre | Passeio nas duas línguas e `LanguageTests` · **feito** |
-| 24.5 | **J** Tamanho ou visibilidade dos ícones nas opções | Passeio nas opções · **feito** |
+| 24.1 | **S+J** A load with no destination does not immobilise (doc 11, P1): do not gather without somewhere to store, release those who are stuck, warning for full stores | Scenario tests; determinism; bot measurements before and after · **done** (D66) |
+| 24.2 | **J** Status icons on buildings and people | Captures; cost per frame measured · **done** |
+| 24.3 | **S+J** "Idle because…" line in the building panel (read-only query in the simulation) | Query tests; tour · **done** |
+| 24.4 | **J** Warning for buildings without workers, forester in the professions window, text for who is free | Tour in both languages and `LanguageTests` · **done** |
+| 24.5 | **J** Size or visibility of the icons in the options | Tour through the options · **done** |
 
-### Fase 25 — Uma versão mais moderna e os pequenos gestos (pedido do utilizador)
+### Phase 25: A more modern version and the small gestures (user request)
 
-Objetivo: tirar o que se parece demasiado com o original e acrescentar os pormenores que faltam ao trabalho das pessoas.
+Goal: remove what looks too much like the original and add the details missing from the people's work.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 25.1 | **J** Ícones de estado com forma, cores e desenhos próprios, sem a linguagem do original (círculo de cor, ponto de interrogação, stop, garfo e faca, floco, martelo); desenho liso e nítido a qualquer distância | Imagem dos ícones antes e depois; capturas do passeio · **feito** (D67) |
-| 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido · **feito** |
-| 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha) | Capturas antes e depois · **feito** |
+| 25.1 | **J** Status icons with their own shape, colours and drawings, without the original's language (colour circle, question mark, stop, fork and knife, snowflake, hammer); smooth, sharp drawing at any distance | Image of the icons before and after; captures from the tour · **done** (D67) |
+| 25.2 | **J** Tools in the hands of those who work (axe, pickaxe, hammer, sickle, rod, bow, basket…) and the right gestures for each trade | Close-up captures of each gesture; cost per frame measured · **done** |
+| 25.3 | **J** Other elements similar to the original or dated (gathering mark) | Captures before and after · **done** |
 
-### Fase 26 — Identidade visual própria (pedido do utilizador)
+### Phase 26: Own visual identity (user request)
 
-Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha do original. Base: doc 12.
+Goal: the whole game with a modern look of its own, far from the original's brown palette. Basis: doc 12.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois · **feito** (D68) |
-| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois · **feito** |
-| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto · **feito** |
-| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe · **feito** |
-| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual · **feito** |
+| 26.1 | **J** Light and colour: bright light, bluish shadows, AgX curve, livelier colour; snow reviewed | Photographs of the four seasons before and after · **done** (D68) |
+| 26.2 | **J** Materials: clay tile, slate and golden thatch with colour per building type; honey-coloured wood, whitewashed plaster, light stone | Art photographs before and after · **done** |
+| 26.3 | **J** Common building shapes: trims, eaves, windows, chimneys, plinths | Close-up photographs · **done** |
+| 26.4 | **J** Terrain, trees, fields and paths in the new palette | Photographs of the seasons and of the map from afar · **done** |
+| 26.5 | **J** Interface on the new ground: status icons, gathering mark, README captures | Tour in both languages; cost per frame the same · **done** |
 
-### Fase 27 — Fogo próprio de cada coisa (pedido do utilizador)
+### Phase 27: Each thing's own fire (user request)
 
-Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo padrão, tamanho e forma em todo o lado.
+Goal: a burning building should look like one, and the fire should stop having the same pattern, size and shape everywhere.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 27.1 | **J** O edifício arde: carvão, brasas, janelas acesas por dentro, telhado a cair | Fotografias do mesmo fogo em três fases · **feito** (D69) |
-| 27.2 | **J** Chamas à medida de cada edifício, a alastrar a partir de um sítio, pelas janelas, com faíscas, fumo e clarão no chão | Fotografias; custo com desastres medido · **feito** |
-| 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
-| 27.4 | **J** Toda a chama nasce de um objeto: telhado, abertura ou copa, nunca no ar (pedido do utilizador) | Fotografias de perto e de lado; passeio nas duas línguas · **feito** |
+| 27.1 | **J** The building burns: coal, embers, windows lit from inside, roof collapsing | Photographs of the same fire in three stages · **done** (D69) |
+| 27.2 | **J** Flames sized to each building, spreading from one spot, through the windows, with sparks, smoke and a glow on the ground | Photographs; cost with disasters measured · **done** |
+| 27.3 | **J** Varied flames (two shapes, own size and rhythm) and trees burning in the canopy | Winter and summer photographs; tour · **done** |
+| 27.4 | **J** Every flame is born from an object: roof, opening or canopy, never in mid-air (user request) | Close-up and side photographs; tour in both languages · **done** |
 
-### Fase 28 — Aldeões que se mexem como pessoas (pedido do utilizador)
+### Phase 28: Villagers who move like people (user request)
 
-Objetivo: tirar o ar robótico. Os membros ganham articulações e cada movimento passa a ter peso, preparação e recuperação. É só desenho: a simulação não muda.
+Goal: remove the robotic look. Limbs gain joints and each movement gets weight, preparation and recovery. It is drawing only: the simulation does not change.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 28.1 | **J** Palco de animação: cada movimento filmado e fotografado em sequência, para comparar antes e depois | `tools/anim-shots.sh` produz folhas de poses e um filme · **feito** |
-| 28.2 | **J** Joelhos e cotovelos nos modelos e no desenho; ferramentas presas à mão | Folhas de poses sem buracos nas articulações · **feito** |
-| 28.3 | **J** Andar com peso e passada ligada à distância, parados a respirar, cargas seguras com os braços, transições suaves | Filme; custo com 300 aldeões medido · **feito** |
-| 28.4 | **J** Gestos de trabalho com preparação, impacto e recuperação, com o corpo todo | Folhas e filme de cada gesto; o som continua no golpe · **feito** (D70) |
+| 28.1 | **J** Animation stage: each movement filmed and photographed in sequence, to compare before and after | `tools/anim-shots.sh` produces pose sheets and a film · **done** |
+| 28.2 | **J** Knees and elbows in the models and in the drawing; tools attached to the hand | Pose sheets with no holes at the joints · **done** |
+| 28.3 | **J** Walking with weight and stride tied to distance, standing still breathing, loads held firmly with the arms, smooth transitions | Film; cost with 300 villagers measured · **done** |
+| 28.4 | **J** Work gestures with preparation, impact and recovery, with the whole body | Sheets and film of each gesture; the sound stays on the stroke · **done** (D70) |
 
-### Fase 29 — Aspeto medieval (pedido do utilizador)
+### Phase 29: Medieval look (user request)
 
-Objetivo: edifícios e pessoas com ar de Idade Média, pelas formas e pela construção, sem perder a luz e a cor próprias da Fase 26 (doc 12).
+Goal: buildings and people with a Middle Ages air, through shapes and construction, without losing the light and colour of Phase 26's own (doc 12).
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 29.1 | **J** Peças comuns dos edifícios: janelas pequenas sem vidro com portadas de tábua, portas de tábuas com ferragens, arcos nos de pedra, madeira em vez de branco, pedra tosca, chaminés rústicas, enxaimel denso | Fotografias de arte antes e depois · **feito** |
-| 29.2 | **J** Os edifícios que mais lembravam outra época: celeiro, câmara, capela, taberna e pensão com andar saliente, escola, hospital; telhados em materiais da época | Fotografias de perto; o fogo continua a nascer nos telhados e nas aberturas · **feito** |
-| 29.3 | **J** Pessoas: capuz, coifa e véu, túnica mais comprida, meias-calças e sapatos baixos, bolsa ao cinto; cores de tintas vegetais e de lã crua | Folhas de poses e filme; ferramentas na mão · **feito** (D71) |
-| 29.4 | **J** Telhados medievais (o utilizador: "os telhados atuais não são medievais"): telha de barro feita à mão, lajes de pedra, tabuinhas de carvalho e colmo velho em vez da telha de canudo laranja e da ardósia azul; colmo grosso com beirados arredondados, cumeeira recortada e meia-água; musgo e sujidade por manchas | Fotografias antes e depois; o fogo continua a nascer nos telhados; neve; custo medido · **feito** (D72) |
+| 29.1 | **J** Common building parts: small unglazed windows with plank shutters, plank doors with ironwork, arches on the stone ones, wood instead of white, rough stone, rustic chimneys, dense half-timbering | Art photographs before and after · **done** |
+| 29.2 | **J** The buildings that most recalled another era: barn, town hall, chapel, tavern and boarding house with an overhanging upper floor, school, hospital; roofs in period materials | Close-up photographs; the fire still starts on the roofs and openings · **done** |
+| 29.3 | **J** People: hood, coif and veil, longer tunic, hose and low shoes, belt pouch; colours from plant dyes and raw wool | Pose sheets and film; tools in hand · **done** (D71) |
+| 29.4 | **J** Medieval roofs (the user: "the current roofs are not medieval"): handmade clay tile, stone slabs, oak shingles and old thatch instead of the orange barrel tile and the blue slate; thick thatch with rounded eaves, a notched ridge and a half-hip; moss and dirt in patches | Photographs before and after; the fire still starts on the roofs; snow; cost measured · **done** (D72) |
 
-### Fase 30 — Correções dos testes de jogo
+### Phase 30: Fixes from the game tests
 
-Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13). O F-036 (árvores marcadas longe) fica como está, por decisão do utilizador.
+Goal: fix what the game tests of 16 December found (doc 13). F-036 (marked trees far away) stays as it is, by decision of the user.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 30.1 | **J** Só destinos a que se chega a pé: porta dos edifícios, armazéns, mercado, materiais das obras, devoluções e recolha (F-030, F-032 a F-035) | Um teste por finding, que falha antes; sem ciclos de replaneamento; orçamentos · **feito** (D73) |
-| 30.2 | **J** Gravar e carregar não muda o jogo: caches por tick esquecidas antes das ordens (F-038) | Teste de determinismo que falha antes; `tools/campaign.sh saves` · **feito** (D73) |
-| 30.3 | **J** Ninguém fica emparedado quando um edifício fica pronto (F-031) | Cenários das duas formas, que falham antes · **feito** (D73) |
-| 30.4 | **J** O passeio de interface volta a terminar com `TOUR ok` (F-039) | `tools/ui-tour.sh` em pt e en · **feito** |
-| 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; texto no painel nas duas línguas (no mapa, o ícone de "falta quem trabalhe"); passeio · **feito** (D73) |
+| 30.1 | **J** Only destinations that can be reached on foot: building door, stores, market, building site materials, returns and gathering (F-030, F-032 to F-035) | One test per finding, which fails before; no replanning loops; budgets · **done** (D73) |
+| 30.2 | **J** Saving and loading does not change the game: per-tick caches forgotten before the orders (F-038) | Determinism test that fails before; `tools/campaign.sh saves` · **done** (D73) |
+| 30.3 | **J** Nobody ends up walled in when a building is finished (F-031) | Scenarios of both forms, which fail before · **done** (D73) |
+| 30.4 | **J** The interface tour ends with `TOUR ok` again (F-039) | `tools/ui-tour.sh` in pt and en · **done** |
+| 30.5 | **J** A workplace that cannot be reached does not get workers, and says why (F-037) | Test; text in the panel in both languages (on the map, the "nobody to work" icon); tour · **done** (D73) |
 
-### Fase 31 — Linux (issue #2)
+### Phase 31: Linux (issue #2)
 
-Objetivo: jogar em Linux x86_64 sem mudar nada no macOS nem no Windows.
+Goal: play on Linux x86_64 without changing anything on macOS or Windows.
 
-| # | Tarefa | Verificação |
+| # | Task | Verification |
 |---|---|---|
-| 31.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; exportado em Ubuntu 24.04 e Bluefin 45, jogado neste último · **feito** |
-| 31.2 | **J** Tipos de letra do texto e dos títulos em Linux (Noto, DejaVu) | No Mac e em Windows nada muda · **feito** |
-| 31.3 | Documentação: como compilar e jogar em Linux (README, doc 14, D74) | Revisão · **feito** |
+| 31.1 | **J** Linux x86_64 export preset and `tools/export-linux.sh`; `tools/` scripts running on Linux | Executable with `.pck` and data folder; exported on Ubuntu 24.04 and Bluefin 45, played on the latter · **done** |
+| 31.2 | **J** Typefaces for text and titles on Linux (Noto, DejaVu) | On the Mac and on Windows nothing changes · **done** |
+| 31.3 | Documentation: how to build and play on Linux (README, doc 14, D74) | Review · **done** |
 
-Por confirmar noutras máquinas Linux: a lista no fim do doc 14.
+To be confirmed on other Linux machines: the list at the end of doc 14.
 
 ---
 
-## Trabalho transversal (em todas as fases)
+## Cross-cutting work (in all phases)
 
-### Desempenho
-- Correr `tools/test.sh` antes de cada commit. Os orçamentos são um contrato: só sobem de propósito e com registo no doc 05.
-- Cada sistema novo acrescenta a sua medição ao `Sim.Bench`, com orçamento.
-- A partir da Fase 2, o `Sim.Bench` passa a incluir um cenário padrão com 300 aldeões.
-- Pontos a vigiar e solução prevista:
+### Performance
+- Run `tools/test.sh` before every commit. The budgets are a contract: they only go up on purpose and with a record in doc 05.
+- Each new system adds its measurement to `Sim.Bench`, with a budget.
+- From Phase 2, `Sim.Bench` includes a standard scenario with 300 villagers.
+- Points to watch and the planned solution:
 
-| Risco | Quando | Solução prevista |
+| Risk | When | Planned solution |
 |---|---|---|
-| Muitos pedidos de caminho no mesmo tick | Fase 2 | Orçamento por tick, cache de caminhos, grafo grosseiro |
-| Procurar "o armazém mais próximo com X" | Fases 3 e 4 | Índices por tipo de edifício e por chunk; distâncias pelo grafo grosseiro |
-| Aldeões a decidir todos no mesmo tick | Fase 4 | Escalonar as decisões: cada aldeão reavalia a cada N ticks, desfasado |
-| Lixo de memória ao reconstruir chunks | Fase 1 | Reutilizar os buffers de instâncias por tamanho |
-| Neve e estações a obrigar a reconstruir tudo | Fase 1 | Parâmetros globais de shader; nada é reconstruído |
-| Centenas de aldeões animados | Fases 2 e 7 | `MultiMesh` com animação no shader de vértices |
-| Gravação a crescer | Fase 6 | Medir no `Sim.Bench`; comprimir por blocos se passar dos 100 ms |
+| Many path requests in the same tick | Phase 2 | Budget per tick, path cache, coarse graph |
+| Searching for "the nearest store with X" | Phases 3 and 4 | Indices by building type and by chunk; distances through the coarse graph |
+| Villagers all deciding on the same tick | Phase 4 | Stagger the decisions: each villager re-evaluates every N ticks, offset |
+| Memory garbage when rebuilding chunks | Phase 1 | Reuse the instance buffers by size |
+| Snow and seasons forcing everything to be rebuilt | Phase 1 | Global shader parameters; nothing is rebuilt |
+| Hundreds of animated villagers | Phases 2 and 7 | `MultiMesh` with animation in the vertex shader |
+| Save growing | Phase 6 | Measure in `Sim.Bench`; compress by blocks if it exceeds 100 ms |
 
-### Qualidade
-- Testes de cenário ("bots") para cada mecânica: são a rede de segurança do equilíbrio.
-- Um teste de determinismo por cada novo tipo de estado.
-- Incrementar `SaveGame.Version` sempre que o formato mudar, com teste de migração.
-- Commits pequenos, um por tarefa do plano, com o identificador da tarefa na mensagem.
+### Quality
+- Scenario tests ("bots") for each mechanic: they are the safety net of the balance.
+- One determinism test for each new type of state.
+- Increment `SaveGame.Version` whenever the format changes, with a migration test.
+- Small commits, one per plan task, with the task identifier in the message.
 
-### Dados
-- Todo o valor de equilíbrio novo entra em `src/Game/data/` e não no código.
-- Valores vindos do original citam a secção do doc 01. Valores nossos são marcados como estimativa.
+### Data
+- Every new balance value goes in `src/Game/data/` and not in the code.
+- Values coming from the original cite the section of doc 01. Our own values are marked as estimates.
 
 ---
 
-## Questões em aberto
+## Open questions
 
-| # | Questão | Para decidir até |
+| # | Question | To decide by |
 |---|---|---|
-| Q1 | **O rio divide o mapa em dois e as pontes estão fora do MVP.** Opções: trazer a ponte de madeira para a Fase 3; garantir um vau (passagem a pé) no gerador; ou aceitar meio mapa no MVP | Fase 3 |
-| Q2 | ~~Duração do ano~~ **Fechada:** 30 minutos a 1× (3 a 10×) | Fase 7 (tarefa 7.10) |
-| Q3 | ~~Valores de partida de Easy e Medium~~ **Fechada:** os atuais, validados pelos testes de equilíbrio da tarefa 7.9 | Fase 7 (tarefa 7.9) |
-| Q4 | ~~Como gerar a arte~~ **Fechada:** modelos em código; pessoas e veados no Blender por script (doc 05, D20) | Fase 7 (tarefa 7.6) |
-| Q5 | A lista de edifícios do MVP está fechada? | Fase 3 |
+| Q1 | **The river splits the map in two and bridges are outside the MVP.** Options: bring the wooden bridge into Phase 3; guarantee a ford (a place to cross on foot) in the generator; or accept half a map in the MVP | Phase 3 |
+| Q2 | ~~Length of the year~~ **Closed:** 30 minutes at 1× (3 to 10×) | Phase 7 (task 7.10) |
+| Q3 | ~~Starting values of Easy and Medium~~ **Closed:** the current ones, validated by the balance tests of task 7.9 | Phase 7 (task 7.9) |
+| Q4 | ~~How to generate the art~~ **Closed:** models in code; people and deer in Blender by script (doc 05, D20) | Phase 7 (task 7.6) |
+| Q5 | Is the list of MVP buildings closed? | Phase 3 |
