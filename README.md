@@ -132,7 +132,7 @@ The next two commands assume Godot was extracted to `C:\Godot`; adjust the path 
 & "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe" --path src/Game
 ```
 
-The scripts in `tools/` are written for macOS. More details in [docs/10-windows.md](docs/10-windows.md) (Portuguese).
+The scripts in `tools/` are written for macOS. More details in [docs/10-windows.md](docs/10-windows.md).
 
 ### Option 4: build from source on Linux
 
@@ -150,7 +150,7 @@ export GODOT=~/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_li
 tools/run.sh
 ```
 
-To create the Linux package (`build/Emberfold-linux-x86_64.tar.gz`, on Linux or macOS), install the Godot 4.7.2 .NET Linux export templates and run `tools/export-linux.sh`. More details in [docs/14-linux.md](docs/14-linux.md) (Portuguese).
+To create the Linux package (`build/Emberfold-linux-x86_64.tar.gz`, on Linux or macOS), install the Godot 4.7.2 .NET Linux export templates and run `tools/export-linux.sh`. More details in [docs/14-linux.md](docs/14-linux.md).
 
 ### Saved games
 
@@ -203,7 +203,7 @@ The project is split in two halves that never mix:
 tools/test.sh
 ```
 
-The detailed [architecture](docs/05-arquitetura.md) is written in English; the [plan](docs/06-plano.md) and other [design documents](docs/README.md) are written in Portuguese. Code and comments are in English.
+The [architecture](docs/05-arquitetura.md), the [plan](docs/06-plano.md) and all other [design documents](docs/README.md) are written in English, like the code and comments.
 
 ## Contribute, or make your own version
 
