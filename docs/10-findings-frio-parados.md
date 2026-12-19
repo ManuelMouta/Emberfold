@@ -1,85 +1,85 @@
-# 10 — Findings: pessoas paradas na rua que morrem de frio
+# 10: Findings: people standing idle in the street who die of cold
 
-Data: 12 de dezembro de 2026. Pedido do utilizador: em Médio, "as pessoas do nada ficaram paradas na rua e morreram de frio". Nada em `src/Sim`, `src/Game` ou nos dados foi alterado; só se acrescentou a ferramenta `tools/campaign.sh savewatch` (`src/Sim.Tests/Campaign/SaveWatch.cs`).
+Date: 12 December 2026. User request: on Medium, "people suddenly stood still in the street and died of cold". Nothing in `src/Sim`, `src/Game` or the data was changed; the only addition was the tool `tools/campaign.sh savewatch` (`src/Sim.Tests/Campaign/SaveWatch.cs`).
 
-## Resumo
+## Summary
 
-1. **F-027 · bug de desenho · alta: quem não tem casa não faz nada contra o frio.** Sem casa, a decisão "aquecer-se" nunca existe (`CanPlanWarmUp` devolve falso quando `HomeOf < 0`). O aldeão fica parado, sem plano, até a saúde chegar a zero, **mesmo com lenha nos armazéns, casas meio vazias e comida de sobra**. É exatamente o que descreveste.
-2. **F-028 · regra · alta: uma família sem casa só pode ocupar uma casa totalmente vazia** (`AssignHomes`: `_residents == 0`). Casas com 4/8 ou 3/8 moradores não recebem a segunda família, por isso o jogador vê casas com espaço e gente na rua.
-3. **F-029 · bug · baixa: crianças de 3 e 4 anos presas a replanear `MoveTo>WarmUp`** (progresso 20/240 sem mudar), vistas em 2 de 60 aldeias de Médio. Não aparece em Fácil nem em Difícil. Falta reproduzir à mão e corrigir.
-4. O bot de referência quase nunca cai em F-027 porque constrói casas a tempo. Só um jogador com **menos casas do que famílias** (o normal a meio de um jogo) vê o problema.
+1. **F-027 · design bug · high: someone with no house does nothing about the cold.** Without a house, the "warm up" decision never exists (`CanPlanWarmUp` returns false when `HomeOf < 0`). The villager stands still, with no plan, until health reaches zero, **even with firewood in the stores, half-empty houses and plenty of food**. This is exactly what you described.
+2. **F-028 · rule · high: a family with no house can only occupy a completely empty house** (`AssignHomes`: `_residents == 0`). Houses with 4/8 or 3/8 residents do not take a second family, so the player sees houses with room and people in the street.
+3. **F-029 · bug · low: 3- and 4-year-old children stuck replanning `MoveTo>WarmUp`** (progress 20/240, never changing), seen in 2 of 60 Medium villages. It does not appear on Easy or Hard. Still to be reproduced by hand and fixed.
+4. The reference bot almost never hits F-027 because it builds houses in time. Only a player with **fewer houses than families** (normal in the middle of a game) sees the problem.
 
-## Testes feitos
+## Tests run
 
-### A. A tua gravação real (`autosave.b2save`, Médio, 27 002 ticks ≈ dia 9, 17 pessoas)
+### A. Your real save (`autosave.b2save`, Medium, 27,002 ticks ≈ day 9, 17 people)
 
-Avançada 90 dias sem jogador (`B2_SAVE=... B2_DAYS=90 tools/campaign.sh savewatch`):
+Advanced 90 days with no player (`B2_SAVE=... B2_DAYS=90 tools/campaign.sh savewatch`):
 
-- Ao início: 3 casas de madeira com 4, 4 e 3 moradores (capacidade 8), **6 pessoas sem casa** (3 agricultores/lenhador/recolector adultos e 2 crianças de 6 e 8 anos). Lenha nos armazéns: 225.
-- Dia 1 a 19: os sem-casa ficam com `front None, actions 0`, parados no mesmo sítio, o calor desce de 20 585 para 0.
-- **Dias 32 e 33: morrem os 6** de frio, todos com a barriga cheia (`full` 2000–2900) e a lenha por gastar.
-- Os 11 com casa sobrevivem sem problemas.
+- At the start: 3 wooden houses with 4, 4 and 3 residents (capacity 8), **6 people with no house** (3 adult farmers/woodcutter/gatherer and 2 children aged 6 and 8). Firewood in the stores: 225.
+- Days 1 to 19: the homeless have `front None, actions 0`, standing in the same spot, and their warmth falls from 20,585 to 0.
+- **Days 32 and 33: all 6 die** of cold, all with full stomachs (`full` 2000–2900) and the firewood unspent.
+- The 11 with a house survive without problems.
 
-### B. Matriz de estratégias de jogador, **todas as dificuldades**
+### B. Matrix of player strategies, **all difficulties**
 
-Fácil, Médio e Difícil × bot Expert e Average × clima ameno, normal e duro × 12 seeds × desastres ligados e desligados = 72 aldeias por linha, 8 anos. Estratégias: `ref`, `competent`, `nonewhouses`, `nohouses`, `nofirewood`, `openonly`, `nobarn`, `housesrush`. Dados em `out/campaign/medio-estrategias.csv` e `facil-dificil-estrategias.csv` (mais os `-deaths.txt`).
+Easy, Medium and Hard × Expert and Average bot × mild, fair and harsh climate × 12 seeds × disasters on and off = 72 villages per row, 8 years. Strategies: `ref`, `competent`, `nonewhouses`, `nohouses`, `nofirewood`, `openonly`, `nobarn`, `housesrush`. Data in `out/campaign/medio-estrategias.csv` and `facil-dificil-estrategias.csv` (plus the `-deaths.txt` files).
 
-Mortes de frio por aldeia (Expert), colapso no fim entre parênteses:
+Cold deaths per village (Expert), collapse at the end in brackets:
 
-| Estratégia | Fácil | Médio | Difícil |
+| Strategy | Easy | Medium | Hard |
 |---|---|---|---|
-| ref / competent | 0,5 (0%) | 5,5 (7%) | 6,0 (15%) |
-| housesrush | 10,3 (8%) | 8,7 (15%) | 10,1 (21%) |
-| nonewhouses | 0,0 (0%) | 0,5 (0%) | 0,7 (4%) |
-| nohouses | 0,8 (88%, fome) | **14,9 (100%)** | **11,8 (100%)** |
-| nofirewood | 43,8 (100%) | 33,0 (100%) | 23,4 (100%) |
-| openonly | 17,5 (36%) | 16,9 (47%) | 11,4 (44%) |
+| ref / competent | 0.5 (0%) | 5.5 (7%) | 6.0 (15%) |
+| housesrush | 10.3 (8%) | 8.7 (15%) | 10.1 (21%) |
+| nonewhouses | 0.0 (0%) | 0.5 (0%) | 0.7 (4%) |
+| nohouses | 0.8 (88%, hunger) | **14.9 (100%)** | **11.8 (100%)** |
+| nofirewood | 43.8 (100%) | 33.0 (100%) | 23.4 (100%) |
+| openonly | 17.5 (36%) | 16.9 (47%) | 11.4 (44%) |
 
-- **Médio e Difícil morrem de frio sem casas; Fácil morre de fome.** Em Fácil o frio é mais brando, por isso as pessoas aguentam até à fome.
-- Mortes de frio onde **havia lenha na aldeia** (`storeFuel > 50`) e a pessoa **não tinha casa**: dominam em `nohouses` (Médio: 2 140 mortes registadas; Difícil: 1 706) e aparecem até em `ref` e `competent` (Médio: 50; Fácil: 48), sempre de gente sem casa. Com casa, as mortes de frio dão-se quase sempre com a aldeia **sem lenha** (crise de lenha, outra causa, já conhecida: doc 09).
-- `housesrush` (casas depressa, sem o resto) é o pior caso com casa: 9–10 mortes de frio por aldeia em todas as dificuldades, por falta de lenha.
+- **Medium and Hard die of cold without houses; Easy dies of hunger.** On Easy the cold is milder, so people hold out until hunger gets them.
+- Cold deaths where **there was firewood in the village** (`storeFuel > 50`) and the person **had no house**: they dominate in `nohouses` (Medium: 2,140 recorded deaths; Hard: 1,706) and appear even in `ref` and `competent` (Medium: 50; Easy: 48), always of people with no house. With a house, cold deaths almost always happen with the village **out of firewood** (a firewood crisis, a different, already known cause: doc 09).
+- `housesrush` (houses quickly, without the rest) is the worst case with a house: 9–10 cold deaths per village on every difficulty, for lack of firewood.
 
-### C. Aldeões parados (`tools/campaign.sh stuck`, 20 seeds × 3 climas, 12 anos, desastres ligados)
+### C. Stuck villagers (`tools/campaign.sh stuck`, 20 seeds × 3 climates, 12 years, disasters on)
 
-| Dificuldade | Ciclos de replaneamento | Parados a andar |
+| Difficulty | Replanning cycles | Stuck while walking |
 |---|---|---|
-| Fácil | 0 | 0 |
-| Médio | 2 | 2 |
-| Difícil | 0 | 0 |
+| Easy | 0 | 0 |
+| Medium | 2 | 2 |
+| Hard | 0 | 0 |
 
-Os 4 casos de Médio são crianças de 3 e 4 anos em `MoveTo>WarmUp`, `path set`, progresso 20/240 constante, `nextDecision = tick + 1` (seeds 118 normal e 101 duro). O F-001 antigo (adultos) continua corrigido.
+The 4 Medium cases are 3- and 4-year-old children in `MoveTo>WarmUp`, `path set`, constant progress 20/240, `nextDecision = tick + 1` (seeds 118 fair and 101 harsh). The old F-001 (adults) remains fixed.
 
-### D. Bot de referência, Médio, 40 seeds, 6 anos
+### D. Reference bot, Medium, 40 seeds, 6 years
 
-Sem colapsos e uma única morte de fome/frio (seed 20, rapaz de 14 anos a 0 de saúde). O bot não reproduz o problema, o que confirma que é preciso um jogador a falhar casas.
+No collapses and a single death from hunger/cold (seed 20, a 14-year-old boy at 0 health). The bot does not reproduce the problem, which confirms that it takes a player who falls short on houses.
 
-## Causa
+## Cause
 
-- `src/Sim/Villagers/VillagerSystem.Needs.cs`, `CanPlanWarmUp`: devolve falso sem casa, e `Decide`/`MustDropPlanForNeeds` seguem a mesma regra (D42). O aldeão sem casa fica sem nenhuma ação contra o frio (nem lume comunitário, nem casa de outra família, nem ir buscar lenha).
-- `AssignHomes`: só entrega casas com `_residents == 0` (ou a casa da própria família), e as casas de madeira têm capacidade 8 mas recebem uma família. Os "pais com casa" ficam com espaço, os outros na rua.
+- `src/Sim/Villagers/VillagerSystem.Needs.cs`, `CanPlanWarmUp`: returns false with no house, and `Decide`/`MustDropPlanForNeeds` follow the same rule (D42). The villager with no house is left with no action at all against the cold (no communal fire, no other family's house, no fetching firewood).
+- `AssignHomes`: only hands out houses with `_residents == 0` (or the family's own house), and wooden houses have capacity 8 but receive one family. The "parents with a house" are left with room, the others in the street.
 
-## Correções propostas (por decidir contigo)
+## Proposed fixes (to be decided with you)
 
-1. **Sem casa, aquecer-se na casa mais próxima com lume e espaço** (ou num edifício de aquecimento) e, no mínimo, ir buscar lenha para uma fogueira. Resolve a morte mesmo quando faltam casas.
-2. **Deixar uma família sem casa ocupar o espaço livre de uma casa já habitada** (como as pensões, que já têm `Households`), antes de a deixar na rua.
-3. **Aviso ao jogador** quando há pessoas sem casa e a temperatura desce (existe `mood.Homeless`, mas não um alerta antes do inverno).
-4. F-029: reproduzir as crianças presas com o cenário das seeds 118/101 e acrescentar um cenário a `NeedsReplanTests`.
+1. **With no house, warm up in the nearest house with a fire and room** (or in a heating building) and, at the very least, go and fetch firewood for a bonfire. This solves the death even when houses run short.
+2. **Let a family with no house occupy the free room of an already inhabited house** (like the boarding houses, which already have `Households`), before leaving it in the street.
+3. **Warn the player** when there are people with no house and the temperature drops (`mood.Homeless` exists, but there is no alert before winter).
+4. F-029: reproduce the stuck children with the seed 118/101 scenario and add a scenario to `NeedsReplanTests`.
 
-Qualquer uma pede decisão de desenho, e a 2 pode mudar o formato da gravação (versão), por isso não mexi no código.
+Any of these calls for a design decision, and 2 may change the save format (version), so I did not touch the code.
 
-## Correções feitas (12 de dezembro de 2026)
+## Fixes made (12 December 2026)
 
-Decididas com o utilizador: 1, 3 e 4. **A 2 (famílias a partilhar casas já habitadas) ficou de fora**, por isso uma família sem casa continua a precisar de uma casa vazia e a gravação não mudou de versão.
+Decided with the user: 1, 3 and 4. **Number 2 (families sharing already inhabited houses) was left out**, so a family with no house still needs an empty house and the save did not change version.
 
-- **F-027 (proposta 1):** quem não tem casa vai aquecer-se à casa acabada mais próxima com lume aceso ou lenha (`FindShelter`, em `VillagerSystem.Needs.cs`), e larga o que está a fazer a tempo, como os que têm casa. Crianças pequenas sem casa também. Sem nenhuma casa com lume (ou sem lenha), continua a não haver o que fazer, sem ciclo de replaneamento.
-- **Aviso (proposta 3):** "N pessoas sem casa vão passar frio. Constrói mais casas." agora aparece como aviso no ecrã (antes só ficava no registo) e logo que há frio, não só a partir do outono. Texto em pt-PT e EN.
-- **F-029 (proposta 4):** uma criança pequena quase a morrer de fome, a caminho do lume, passa a comer primeiro no armazém mais perto (como os adultos). Antes o caminho era largado e refeito a cada tick.
-- Testes novos em `NeedsReplanTests`: criança a caminho do lume com um armazém mais perto; adulto e criança sem casa que se aquecem noutra casa; sem casa e sem lume, sem replaneamento.
-- `TheBotBuysSeedsAtItsTradingPost` passou da seed 13 para a 72: a mudança de comportamento alterou a aldeia caótica e só poucas seeds em 80 compram sementes. 443 testes passam e os orçamentos estão ok.
+- **F-027 (proposal 1):** whoever has no house goes to warm up at the nearest finished house with a lit fire or firewood (`FindShelter`, in `VillagerSystem.Needs.cs`), and drops what they are doing in time, like those who have a house. Small children with no house too. With no house with a fire (or with no firewood), there is still nothing to be done, with no replanning loop.
+- **Warning (proposal 3):** "{0} people have no house and will go cold. Build more houses." now appears as an on-screen warning (before, it only went to the log) and as soon as it is cold, not only from autumn. Text in pt-PT and EN.
+- **F-029 (proposal 4):** a small child close to starving, on the way to the fire, now eats first at the nearest store (like adults). Before, the path was dropped and redone every tick.
+- New tests in `NeedsReplanTests`: a child on the way to the fire with a nearer store; an adult and a child with no house who warm up in another house; no house and no fire, no replanning.
+- `TheBotBuysSeedsAtItsTradingPost` moved from seed 13 to 72: the behaviour change altered the chaotic village, and only a few seeds in 80 buy seeds. 443 tests pass and the budgets are fine.
 
-**Efeito medido**
+**Measured effect**
 
-- Gravação real do utilizador, 360 dias sem jogador: **0 mortes** (antes, 6 mortes de frio aos dias 32 e 33). Os 6 sem casa sobrevivem o ano inteiro.
-- Matriz (bot Expert, 3 dificuldades × 3 climas × 12 seeds × desastres 0/1, 8 anos, `out/campaign/depois-correcao.csv`): mortes de frio por aldeia em Médio `ref` 5,5 → 4,5 e Fácil `ref` 0,5 → 0,3; Difícil e `housesrush` variam dentro do ruído. As mortes de frio que restam são de gente **com casa e sem lenha** (crise de lenha, doc 09), que estas correções não tocam.
-- `nohouses` não muda (Médio 14,9, Difícil 11,8): o jogador não constrói nenhuma casa, logo não há lume nenhum onde se aquecer.
-- Limite conhecido: a casa de refúgio gasta a lenha da família que lá mora. Um grupo grande de sem-casa pode esvaziá-la.
+- The user's real save, 360 days with no player: **0 deaths** (before, 6 cold deaths on days 32 and 33). The 6 with no house survive the whole year.
+- Matrix (Expert bot, 3 difficulties × 3 climates × 12 seeds × disasters 0/1, 8 years, `out/campaign/depois-correcao.csv`): cold deaths per village on Medium `ref` 5.5 → 4.5 and Easy `ref` 0.5 → 0.3; Hard and `housesrush` vary within the noise. The cold deaths that remain are of people **with a house and no firewood** (a firewood crisis, doc 09), which these fixes do not touch.
+- `nohouses` does not change (Medium 14.9, Hard 11.8): the player builds no house at all, so there is no fire anywhere to warm up at.
+- Known limit: the shelter house spends the firewood of the family that lives there. A large group of homeless people can empty it.

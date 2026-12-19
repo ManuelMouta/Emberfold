@@ -1,235 +1,235 @@
-# 13 — Findings: testes de jogo à versão atual
+# 13: Findings: playtests of the current version
 
-Data: 16 de dezembro de 2026, commit `e4513b6`. Pedido do utilizador: correr testes que reproduzam de várias formas como um jogador joga e ver se há comportamento anormal dos aldeões ou de outra parte do jogo.
+Date: 16 December 2026, commit `e4513b6`. User request: run tests that reproduce in several ways how a player plays and see whether there is abnormal behaviour in the villagers or in any other part of the game.
 
-Os testes foram uma passagem de descoberta, sem alterar `src/`. As correções vieram depois, na Fase 30 do plano (17 de dezembro), e cada finding diz em que tarefa ficou; os cenários dos findings corrigidos estão em `ReachabilityTests`, `CacheDeterminismTests` e `WalledInTests`. O jogador "humano", as verificações de comportamento e as medições do F-036 foram feitos à parte e não estão no repositório. Os testes correram numa cópia do projeto.
+The tests were a discovery pass, with no change to `src/`. The fixes came afterwards, in Phase 30 of the plan (17 December), and each finding says in which task it was fixed; the scenarios of the fixed findings are in `ReachabilityTests`, `CacheDeterminismTests` and `WalledInTests`. The "human" player, the behaviour checks and the F-036 measurements were done separately and are not in the repository. The tests ran on a copy of the project.
 
-## 1. O que foi corrido
+## 1. What was run
 
-| Bloco | Volume | Resultado |
+| Block | Volume | Result |
 |---|---|---|
-| `tools/test.sh` | 474 testes e os orçamentos | Tudo passa |
-| Gravação real do jogador (cópia), 1 ano sem tocar | 17 → 21 pessoas | Sem mortes |
-| `campaign.sh stuck` | 90 aldeias de 12 anos, tick a tick | Nenhum ciclo de replaneamento, ninguém parado um dia a meio de uma caminhada |
-| `campaign.sh invariants` | 126 aldeias de 18 anos | Contas de armazéns, casas, reservas e tarefas certas |
-| `campaign.sh saves` | 48 aldeias, 461 gravações a meio do jogo, 31 gravações antigas | **1 gravação diverge** (F-038) |
-| Jogador "humano": o bot, mais uma ordem ao acaso de 9 em 9 dias (demolir casas habitadas, cancelar e pausar obras, mudar trabalhadores, limites, competências, culturas, marcar e desmarcar) | 90 aldeias de 15 anos; mais 24 aldeias e 201 gravações a meio | Apanhou o F-031 e o F-036; gravações todas certas |
-| Bot normal com verificações de comportamento novas | 120 aldeias de 15 anos; mais 42 de 10 anos a classificar a fome | Ninguém ficou emparedado. Fome com comida armazenada é frequente, quase sempre breve e grave sobretudo com a distância (ver F-036) |
-| Cenários dirigidos, com controlo | Mapas pequenos feitos à mão e 40 mapas gerados | F-030 a F-037 |
-| `tools/ui-tour.sh`, pt e en | As duas línguas | Falha na última parte, igual nas duas (F-039) |
+| `tools/test.sh` | 474 tests and the budgets | All pass |
+| The player's real save (copy), 1 year untouched | 17 → 21 people | No deaths |
+| `campaign.sh stuck` | 90 villages of 12 years, tick by tick | No replanning cycle, nobody stuck for a day in the middle of a walk |
+| `campaign.sh invariants` | 126 villages of 18 years | Accounts of stores, houses, reservations and tasks correct |
+| `campaign.sh saves` | 48 villages, 461 mid-game saves, 31 old saves | **1 save diverges** (F-038) |
+| "Human" player: the bot, plus a random order every 9 days (demolish inhabited houses, cancel and pause sites, change workers, limits, skills, crops, mark and unmark) | 90 villages of 15 years; plus 24 villages and 201 mid-game saves | Caught F-031 and F-036; saves all correct |
+| Normal bot with new behaviour checks | 120 villages of 15 years; plus 42 of 10 years to classify hunger | Nobody was walled in. Hunger with food in store is frequent, almost always brief, and serious mainly with distance (see F-036) |
+| Directed scenarios, with a control | Small hand-made maps and 40 generated maps | F-030 to F-037 |
+| `tools/ui-tour.sh`, pt and en | Both languages | Fails in the last part, the same in both (F-039) |
 
-## 2. Resumo
+## 2. Summary
 
-| Id | Problema | Gravidade | Como se confirmou |
+| Id | Problem | Severity | How it was confirmed |
 |---|---|---|---|
-| F-030 | Aldeão morre de fome à porta de um celeiro cheio, se uma célula ao lado do celeiro for um vão fechado | Alta | Cenário com controlo |
-| F-031 | Aldeão fica emparedado quando um edifício fica pronto, e morre lá dentro | Alta | Cenário com controlo e uma aldeia gerada |
-| F-032 | Aldeão morre de fome com um celeiro cheio ao alcance, se houver 4 celeiros mais perto do outro lado do rio | Alta | Cenário com 0, 3 e 4 celeiros |
-| F-033 | Uns toros do outro lado do rio param a entrega de materiais a uma obra | Alta | Cenário com controlo |
-| F-034 | Demolir manda os materiais para uma pilha do outro lado do rio | Média | Cenário e mapas gerados |
-| F-035 | Se o único espaço livre está do outro lado do rio, cortam as árvores e os toros desaparecem | Média | Cenário com controlo |
-| F-036 | Marcar árvores longe: passam o tempo a andar, não cortam e chegam a morrer de fome | Média | Cenário com 6 distâncias |
-| F-037 | Um campo do outro lado do rio prende o agricultor e não há aviso | Média | Cenário com dois controlos |
-| F-038 | Gravar e carregar pode pôr alunos da escola a trabalhar, e o jogo deixa de ser o mesmo | Média | Reproduz sempre; causa provada |
-| F-039 | O passeio de interface já não termina com `TOUR ok` | Baixa | pt e en |
-| F-040 | O jogo crasha com um mercado ou posto de comércio, se o bem que procuram só existir fora de alcance (encontrado durante as correções) | Alta | Cenário, nos dois |
+| F-030 | A villager starves at the door of a full barn, if a cell next to the barn is an enclosed gap | High | Scenario with a control |
+| F-031 | A villager gets walled in when a building is finished, and dies in there | High | Scenario with a control and a generated village |
+| F-032 | A villager starves with a full barn within reach, if there are 4 barns nearer on the other side of the river | High | Scenario with 0, 3 and 4 barns |
+| F-033 | A few logs on the other side of the river stop the delivery of materials to a site | High | Scenario with a control |
+| F-034 | Demolishing sends the materials to a pile on the other side of the river | Medium | Scenario and generated maps |
+| F-035 | If the only free space is on the other side of the river, the trees are cut and the logs vanish | Medium | Scenario with a control |
+| F-036 | Marking trees far away: they spend their time walking, do not cut, and even starve | Medium | Scenario with 6 distances |
+| F-037 | A field on the other side of the river traps the farmer and there is no warning | Medium | Scenario with two controls |
+| F-038 | Saving and loading can put school pupils to work, and the game stops being the same | Medium | Always reproduces; cause proven |
+| F-039 | The interface tour no longer ends with `TOUR ok` | Low | pt and en |
+| F-040 | The game crashes with a market or trading post, if the good they look for only exists out of reach (found during the fixes) | High | Scenario, in both |
 
-F-030 e F-032 a F-035 têm a mesma raiz: **há sítios onde o jogo escolhe um destino pela distância em linha reta e só depois (ou nunca) pergunta se se chega lá a pé.** A recolha de tarefas (`FindTask`) já filtra por `Reachable` antes de escolher; a porta dos edifícios, os armazéns e as devoluções não.
+F-030 and F-032 to F-035 have the same root: **there are places where the game chooses a destination by straight-line distance and only then (or never) asks whether it can be walked to.** The task search (`FindTask`) already filters by `Reachable` before choosing; the building door, the stores and the returns do not.
 
 ## 3. Findings
 
-### F-030 · alta · A "porta" de um edifício pode ser uma célula onde não se chega
+### F-030 · high · The "door" of a building can be a cell that cannot be reached
 
-**Como acontece.** Um celeiro (ou uma casa) tem à volta uma célula livre, mas fechada por todos os lados: um vão entre casas, ou entre uma casa e a água. Quem vem desse lado tem essa célula como a mais próxima.
+**How it happens.** A barn (or a house) has a free cell around it, but closed off on all sides: a gap between houses, or between a house and the water. Someone coming from that side has that cell as the nearest.
 
-**Medido.** Celeiro com 400 de comida, um aldeão com fome a 8 células.
+**Measured.** Barn with 400 food, a hungry villager 8 cells away.
 
-| | Células livres à volta a que se chega | Resultado |
+| | Free cells around that can be reached | Result |
 |---|---|---|
-| Terreno limpo | 26 de 26 | Come, vivo aos 60 dias |
-| Um vão fechado num canto | 23 de 24 | **Morre de fome ao dia 13**, com os 400 de comida intactos |
+| Clear terrain | 26 of 26 | Eats, alive at 60 days |
+| One enclosed gap in a corner | 23 of 24 | **Starves on day 13**, with the 400 food untouched |
 
-**Causa.** `BuildingStore.AccessCell` (`src/Sim/Buildings/BuildingStore.cs:1045`) devolve a célula não bloqueada mais próxima do aldeão, sem verificar `Reachable`. O caminho falha, o plano é largado e a decisão seguinte escolhe a mesma célula.
+**Cause.** `BuildingStore.AccessCell` (`src/Sim/Buildings/BuildingStore.cs:1045`) returns the nearest unblocked cell to the villager, without checking `Reachable`. The path fails, the plan is dropped and the next decision picks the same cell.
 
-**Correção proposta.** `AccessCell` só considerar células na mesma região de `fromCell`. É uma alteração num sítio e serve todos os edifícios.
+**Proposed fix.** `AccessCell` should only consider cells in the same region as `fromCell`. It is a change in one place and serves every building.
 
-**Corrigido na tarefa 30.1** (doc 05, D73).
+**Fixed in task 30.1** (doc 05, D73).
 
-### F-031 · alta · Ficar emparedado quando um edifício fica pronto
+### F-031 · high · Getting walled in when a building is finished
 
-Duas formas:
+Two forms:
 
-1. **Estava dentro do terreno da obra.** Uma obra não bloqueia; ao ficar pronta, quem está lá em cima é posto na célula livre mais próxima. Se essa célula for um vão fechado, fica preso. Cenário: aldeão no canto do terreno, vão de uma célula ao lado → posto no vão, **morre de fome ao dia 12**. O mesmo aldeão no canto oposto sai para o lado certo e vive.
-2. **Estava do lado de fora, e o edifício fechou a saída.** Visto numa aldeia gerada, sem nada montado: jogador humano, Fácil, clima rigoroso, montanhas, 384, desastres, semente 530, ano 14,14. Um construtor de 41 anos acaba a obra em 211,229; no tick em que ela fica pronta deixa de ter caminho até à aldeia. Fica parado, sem plano, e morre de fome com comida em casa.
+1. **Was inside the site's land.** A site does not block; when it is finished, whoever is on top of it is placed on the nearest free cell. If that cell is an enclosed gap, they are trapped. Scenario: villager in the corner of the land, a one-cell gap next to it → placed in the gap, **starves on day 12**. The same villager in the opposite corner exits on the right side and lives.
+2. **Was outside, and the building closed the exit.** Seen in a generated village, with nothing set up: human player, Easy, harsh climate, mountains, 384, disasters, seed 530, year 14,14. A 41-year-old builder finishes the site at 211,229; on the tick it is finished he no longer has a path to the village. He stands still, with no plan, and starves with food at home.
 
-**Frequência.** 1 em 90 aldeias com o jogador humano; 0 em 120 com o bot, que deixa espaço entre edifícios. Depende de construir apertado.
+**Frequency.** 1 in 90 villages with the human player; 0 in 120 with the bot, which leaves space between buildings. It depends on building tightly.
 
-**Causa.** `ConstructionSystem.Complete` e `EvictVillagers` (`src/Sim/Buildings/ConstructionSystem.cs:160`): nada verifica se as pessoas continuam ligadas ao resto da aldeia.
+**Cause.** `ConstructionSystem.Complete` and `EvictVillagers` (`src/Sim/Buildings/ConstructionSystem.cs:160`): nothing checks that people are still connected to the rest of the village.
 
-**Correção proposta.** Ao concluir um edifício sólido, mover quem tiver ficado fora da região da aldeia para uma célula dessa região junto ao edifício. A correção do F-030 não chega para nenhuma das duas formas: na 1 a pessoa está numa célula que acabou de ficar sólida, e na 2 já está do lado errado.
+**Proposed fix.** On completing a solid building, move anyone left outside the village's region to a cell of that region next to the building. The fix for F-030 is not enough for either form: in 1 the person is on a cell that has just become solid, and in 2 they are already on the wrong side.
 
-**Corrigido na tarefa 30.3** (doc 05, D73).
+**Fixed in task 30.3** (doc 05, D73).
 
-### F-032 · alta · Celeiros inalcançáveis escondem o celeiro bom
+### F-032 · high · Unreachable barns hide the good barn
 
-**Como acontece.** Rio sem ponte. Há 4 celeiros com comida na outra margem, mais perto em linha reta do que o celeiro da aldeia.
+**How it happens.** A river with no bridge. There are 4 barns with food on the other bank, nearer in a straight line than the village's barn.
 
-**Medido.** Um aldeão com fome, 400 de comida num celeiro na margem dele.
+**Measured.** One hungry villager, 400 food in a barn on their bank.
 
-| Celeiros do outro lado | Resultado |
+| Barns on the other side | Result |
 |---|---|
-| 0 | 4 refeições, vivo aos 60 dias |
-| 3 | 4 refeições, vivo aos 60 dias |
-| 4 | **0 refeições, morre de fome ao dia 13** |
+| 0 | 4 meals, alive at 60 days |
+| 3 | 4 meals, alive at 60 days |
+| 4 | **0 meals, starves on day 13** |
 
-**Causa.** `FindStockOfCategory`, `FindStock` e `FindStorage` guardam os 4 armazéns mais próximos em linha reta (`candidatesToRank: 4`) e só depois calculam o caminho. Se os 4 forem inalcançáveis, a resposta é "não há". `AddBuildingCandidate`, `src/Sim/Villagers/VillagerSystem.cs:897`.
+**Cause.** `FindStockOfCategory`, `FindStock` and `FindStorage` keep the 4 nearest stores in a straight line (`candidatesToRank: 4`) and only then compute the path. If all 4 are unreachable, the answer is "there is none". `AddBuildingCandidate`, `src/Sim/Villagers/VillagerSystem.cs:897`.
 
-O mesmo defeito afeta guardar bens: com 4 pilhas vazias na outra margem, 12 de 16 toros cortados foram parar à carroça, com a pilha da aldeia meio vazia (sem as pilhas, os 16 vão para a pilha).
+The same defect affects storing goods: with 4 empty piles on the other bank, 12 of 16 cut logs ended up in the wagon, with the village's pile half empty (without those piles, all 16 go to the pile).
 
-**Correção proposta.** Saltar em `AddBuildingCandidate` os edifícios sem caminho a partir de `cell`.
+**Proposed fix.** In `AddBuildingCandidate`, skip buildings with no path from `cell`.
 
-**Corrigido na tarefa 30.1**, também na escolha do mercado onde se come.
+**Fixed in task 30.1**, also in the choice of the market where people eat.
 
-### F-033 · alta · Material inalcançável trava a obra
+### F-033 · high · Unreachable material stalls the site
 
-**Como acontece.** Uma casa em obra precisa de toros e pedra. Na margem da aldeia há 200 de pedra e nenhum toro. Há 5 toros numa pilha do outro lado do rio.
+**How it happens.** A house under construction needs logs and stone. On the village's bank there are 200 stone and no logs. There are 5 logs in a pile on the other side of the river.
 
-**Medido**, 200 dias, um trabalhador livre:
+**Measured**, 200 days, one free worker:
 
-| | Pedra entregue à obra |
+| | Stone delivered to the site |
 |---|---|
-| Sem toros em lado nenhum | 8 de 8 |
-| Sem toros deste lado, 5 do outro | **0 de 8** |
+| No logs anywhere | 8 of 8 |
+| No logs on this side, 5 on the other | **0 of 8** |
 
-**Causa.** `MissingResourceInStock` (`src/Sim/Villagers/VillagerSystem.cs:693`) escolhe o primeiro material em falta que exista em *qualquer* armazém. Depois `FindStock` não o alcança e `PlanDelivery` devolve `false` (linha 667), sem tentar o material seguinte nem as outras obras. Se essa for a obra mais próxima, o trabalhador não leva nada a nenhuma.
+**Cause.** `MissingResourceInStock` (`src/Sim/Villagers/VillagerSystem.cs:693`) picks the first missing material that exists in *any* store. Then `FindStock` cannot reach it and `PlanDelivery` returns `false` (line 667), without trying the next material or the other sites. If this is the nearest site, the worker takes nothing to any of them.
 
-**Correção proposta.** Só contar stock alcançável e, se um material falhar, tentar o seguinte.
+**Proposed fix.** Only count reachable stock and, if one material fails, try the next.
 
-**Corrigido na tarefa 30.1.**
+**Fixed in task 30.1.**
 
-### F-034 · média · Demolir manda os materiais para a outra margem
+### F-034 · medium · Demolishing sends the materials to the other bank
 
-**Como acontece.** O jogo deixa colocar uma pilha do outro lado do rio; como não custa nada, fica pronta sozinha. Mais tarde demolimos uma pilha nossa, perto do rio, com toros.
+**How it happens.** The game lets you place a pile on the other side of the river; as it costs nothing, it finishes by itself. Later we demolish a pile of ours, near the river, with logs in it.
 
-**Medido.** Cenário: 300 toros → os 300 foram para a pilha do outro lado, apesar de haver uma pilha vazia na nossa margem. Em mapas gerados (Fácil, sementes 1 a 8; as duas pilhas colocadas e a demolição feita por ordens de jogador, a limpeza do terreno e os toros postos à mão): os 150 toros foram para a outra margem em 7 de 8. Nos 40 mapas experimentados há terreno construível a que não se chega.
+**Measured.** Scenario: 300 logs → all 300 went to the pile on the other side, even though there was an empty pile on our bank. On generated maps (Easy, seeds 1 to 8; both piles placed and the demolition done by player orders, the land cleared and the logs put in by hand): the 150 logs went to the other bank in 7 of 8. On the 40 maps tried there is buildable land that cannot be reached.
 
-**Causa.** `BuildingStore.DistributeToStorage` (`src/Sim/Buildings/BuildingStore.cs:528`) escolhe por distância em linha reta. É a mesma função das devoluções de obras canceladas.
+**Cause.** `BuildingStore.DistributeToStorage` (`src/Sim/Buildings/BuildingStore.cs:528`) chooses by straight-line distance. It is the same function as the returns from cancelled sites.
 
-**Correção proposta.** Só armazéns na mesma região do edifício demolido. Junto com o F-033, a situação atual é pior do que parece: uma demolição pode acabar por travar obras.
+**Proposed fix.** Only stores in the same region as the demolished building. Together with F-033, the current situation is worse than it looks: a demolition can end up stalling sites.
 
-**Corrigido na tarefa 30.1.**
+**Fixed in task 30.1.**
 
-### F-035 · média · Toros que se evaporam
+### F-035 · medium · Logs that evaporate
 
-**Como acontece.** Não há pilha com espaço na nossa margem, mas há uma pilha vazia na outra. Marcamos 8 árvores.
+**How it happens.** There is no pile with space on our bank, but there is an empty pile on the other. We mark 8 trees.
 
-**Medido**, 80 dias:
+**Measured**, 80 days:
 
-| | Árvores cortadas | Toros que existem no fim |
+| | Trees cut | Logs that exist at the end |
 |---|---|---|
-| Nenhuma pilha em lado nenhum | 0 de 8 (certo: não há onde guardar) | 0 |
-| Pilha vazia do outro lado | **8 de 8** | **0** |
+| No pile anywhere | 0 of 8 (correct: nowhere to store) | 0 |
+| Empty pile on the other side | **8 of 8** | **0** |
 
-**Causa.** `HasDestination` (`src/Sim/Villagers/VillagerSystem.Storage.cs:35`) pergunta se *algum* armazém tem espaço, alcançável ou não. Cortam, não conseguem guardar, e `SetDownLoad` apaga a carga.
+**Cause.** `HasDestination` (`src/Sim/Villagers/VillagerSystem.Storage.cs:35`) asks whether *any* store has space, reachable or not. They cut, cannot store, and `SetDownLoad` deletes the load.
 
-**Correção proposta.** A pergunta ser feita por região.
+**Proposed fix.** Ask the question per region.
 
-**Corrigido na tarefa 30.1.**
+**Fixed in task 30.1.**
 
-### F-036 · média · Árvores marcadas longe
+### F-036 · medium · Trees marked far away
 
-**Como acontece.** Marcamos um bosque longe da aldeia. As tarefas antigas aceitam trabalhadores de cada vez mais longe; a viagem passa a durar mais do que uma refeição (1800 ticks), e voltam para trás com fome antes de acabar.
+**How it happens.** We mark a grove far from the village. Older tasks accept workers from further and further away; the trip comes to last longer than a meal (1800 ticks), and they turn back hungry before finishing.
 
-**Medido.** 10 aldeões com casa, celeiro com 6000 de comida, lenha de sobra, clima normal, 2 anos, 240 árvores marcadas. Só muda a distância.
+**Measured.** 10 villagers with a house, barn with 6000 food, plenty of firewood, fair climate, 2 years, 240 trees marked. Only the distance changes.
 
-| Árvores marcadas a | Árvores cortadas | Saúde mais baixa | Mortes |
+| Trees marked at | Trees cut | Lowest health | Deaths |
 |---|---|---|---|
-| nada marcado | — | 500 | 0 |
-| 40 células | 240 | 500 | 0 |
-| 80 células | 130 | 500 | 0 |
-| 120 células | 50 | 500 | 0 |
-| 160 células | 5 | 263 | 0 |
-| 220 células | **0** | 1 | **1 de fome**, com 4515 de comida na aldeia |
+| nothing marked | — | 500 | 0 |
+| 40 cells | 240 | 500 | 0 |
+| 80 cells | 130 | 500 | 0 |
+| 120 cells | 50 | 500 | 0 |
+| 160 cells | 5 | 263 | 0 |
+| 220 cells | **0** | 1 | **1 from hunger**, with 4515 food in the village |
 
-**Também em jogo normal.** 42 aldeias do bot (10 anos, mapa 256, sem desastres), todas as vezes que alguém chegou a saciedade zero com 500 ou mais de comida armazenada:
+**Also in normal play.** 42 bot villages (10 years, map 256, no disasters), every time someone reached zero satiety with 500 or more food in store:
 
-| Comida mais próxima (linha reta) | Vezes | Saúde desceu abaixo de 30% | Morreu |
+| Nearest food (straight line) | Times | Health fell below 30% | Died |
 |---|---|---|---|
-| A menos de 40 células | 5697 | 5 (0,1%) | 1 |
-| Entre 40 e 79 células | 570 | 25 (4,4%) | 0 |
-| (à parte: já estava também a gelar) | 90 | 10 (11%) | 5 |
+| Less than 40 cells away | 5697 | 5 (0.1%) | 1 |
+| Between 40 and 79 cells | 570 | 25 (4.4%) | 0 |
+| (aside: also already freezing) | 90 | 10 (11%) | 5 |
 
-Chegar a zero por momentos é normal. Ficar em risco é cerca de 50 vezes mais provável quando a comida está a 40 células ou mais. O mesmo se viu com um agricultor a trabalhar a mais de 100 células do celeiro, por isso o problema não é só das árvores marcadas: vale para qualquer trabalho longe.
+Reaching zero for a moment is normal. Being at risk is about 50 times more likely when the food is 40 cells or more away. The same was seen with a farmer working more than 100 cells from the barn, so the problem is not only about marked trees: it holds for any work far away.
 
-**Causa.** `FindTask` (`src/Sim/Villagers/VillagerSystem.cs:757`): o raio cresce com a idade da tarefa sem limite, e não se compara a ida e volta com o tempo que a pessoa aguenta sem comer.
+**Cause.** `FindTask` (`src/Sim/Villagers/VillagerSystem.cs:757`): the radius grows with the task's age with no limit, and the round trip is not compared with how long the person can last without eating.
 
-**Correção proposta.** Não aceitar uma tarefa cuja ida, trabalho e volta não caibam na saciedade máxima, e mostrá-la ao jogador como "demasiado longe" (como já se mostram a cinzento as inalcançáveis). É em parte uma decisão de desenho.
+**Proposed fix.** Do not accept a task whose trip out, work and return do not fit in the maximum satiety, and show it to the player as "too far" (as unreachable ones are already shown in grey). It is partly a design decision.
 
-**Por decidir**: recusar o trabalho longe ou só avisar. Não foi alterado.
+**To be decided**: refuse far work or only warn. Not changed.
 
-### F-037 · média · Campo do outro lado do rio
+### F-037 · medium · Field on the other side of the river
 
-**Como acontece.** Um campo não custa nada, por isso fica pronto do outro lado do rio. O jogo atribui-lhe um agricultor.
+**How it happens.** A field costs nothing, so it is finished on the other side of the river. The game assigns it a farmer.
 
-**Medido.** O mesmo aldeão, 8 árvores marcadas ao lado dele, 60 dias na época da sementeira:
+**Measured.** The same villager, 8 trees marked next to them, 60 days in the sowing season:
 
-| | Árvores cortadas |
+| | Trees cut |
 |---|---|
-| Sem o campo | 8 de 8, ao dia 33 |
-| Com o campo do outro lado | **3 de 8** |
-| Com o campo, e o jogador põe-lhe 0 trabalhadores | 8 de 8, ao dia 33 |
+| Without the field | 8 of 8, by day 33 |
+| With the field on the other side | **3 of 8** |
+| With the field, and the player sets it to 0 workers | 8 of 8, by day 33 |
 
-**Causa.** `PlanFarm` (`src/Sim/Villagers/VillagerSystem.Farming.cs:34`) planeia semear sem ver se se chega ao campo. O aldeão não chega a andar: o plano cai logo e ele fica parado muito mais tempo, em vez de ir cortar as árvores. `StopOf` não tem um motivo "não se chega lá", por isso nem o ícone nem o painel dizem nada.
+**Cause.** `PlanFarm` (`src/Sim/Villagers/VillagerSystem.Farming.cs:34`) plans to sow without checking whether the field can be reached. The villager never gets to walk: the plan falls through at once and they stand still much longer, instead of going to cut the trees. `StopOf` has no "cannot be reached" reason, so neither the icon nor the panel says anything.
 
-**Correção proposta.** Não atribuir trabalhadores a um local inalcançável e juntar o motivo "Não se chega lá" aos avisos da Fase 24.
+**Proposed fix.** Do not assign workers to an unreachable workplace and add the reason "Cannot be reached" to the Phase 24 warnings.
 
-**Corrigido na tarefa 30.5** (doc 05, D73).
+**Fixed in task 30.5** (doc 05, D73).
 
-### F-038 · média · Gravar e carregar muda o jogo
+### F-038 · medium · Saving and loading changes the game
 
-**Reproduzir** (falha sempre, cerca de 1 minuto):
+**Reproduce** (always fails, about 1 minute):
 
 ```bash
 B2_THREADS=1 B2_STRATEGY=competent B2_DIFF=easy B2_SEEDS=301 B2_YEARS=12 tools/campaign.sh saves
 ```
 
-`out/campaign/saves.txt`: `turn of the year: ... differs a year after loading (saved at tick 108000)`. A repetição pelo registo de comandos dá igual; só diverge o jogo carregado.
+`out/campaign/saves.txt`: `turn of the year: ... differs a year after loading (saved at tick 108000)`. Replaying from the command log gives the same result; only the loaded game diverges.
 
-**Medido.** Logo após carregar, o hash bate e o ficheiro regravado é igual. No momento de gravar, o jogo vivo ainda tem em cache 6 alunos, calculados a meio do tick; o jogo carregado recalcula e dá 0. A ordem seguinte (mudar o número de trabalhadores de um edifício) faz o jogo carregado pôr a trabalhar, como lenhadores, pedreiros, mineiros e agricultores, miúdos de 10 a 12 anos que no jogo vivo continuam alunos.
+**Measured.** Right after loading, the hash matches and the re-saved file is identical. At the moment of saving, the live game still has 6 pupils in cache, computed mid-tick; the loaded game recalculates and gets 0. The next order (changing the number of workers of a building) makes the loaded game put to work, as woodcutters, stonecutters, miners and farmers, children of 10 to 12 who in the live game remain pupils.
 
-**Causa.** Duas caches por tick, `_staffed` (`VillagerSystem.Services.cs:67`) e `_pupilSchool` (`VillagerSystem.School.cs:94`), ficam com o valor calculado a meio do tick. O jogo vivo continua a usá-lo nas ordens aplicadas antes do tick seguinte; o carregado recalcula. O comentário em `School.cs` diz que o resultado não depende de quando se pergunta, mas depende.
+**Cause.** Two per-tick caches, `_staffed` (`VillagerSystem.Services.cs:67`) and `_pupilSchool` (`VillagerSystem.School.cs:94`), keep the value computed mid-tick. The live game keeps using it in orders applied before the next tick; the loaded one recalculates. The comment in `School.cs` says the result does not depend on when it is asked, but it does.
 
-**Correção proposta, já experimentada.** Invalidar as duas caches no início de `Simulation.Tick` e de `Simulation.ApplyCommands`. Numa cópia com essa alteração: 48 aldeias, 463 gravações a meio, **0 falhas**. A alteração também muda ligeiramente o rumo de jogos sem gravações, e com ela falham 2 dos 474 testes, ambos do bot com semente fixa: `TheBotBuildsATownHallAndTakesInNomads` (Difícil, semente 4) e `TheBotBuysSeedsAtItsTradingPost`. É preciso escolher as sementes de novo e acrescentar o caso aos testes de determinismo.
+**Proposed fix, already tried.** Invalidate both caches at the start of `Simulation.Tick` and `Simulation.ApplyCommands`. On a copy with that change: 48 villages, 463 mid-game saves, **0 failures**. The change also slightly alters the course of games without saves, and with it 2 of the 474 tests fail, both of the bot with a fixed seed: `TheBotBuildsATownHallAndTakesInNomads` (Hard, seed 4) and `TheBotBuysSeedsAtItsTradingPost`. The seeds have to be chosen again and the case added to the determinism tests.
 
-**Corrigido na tarefa 30.2** (doc 05, D73): repetido o mesmo teste nas 48 aldeias, 459 gravações a meio e nenhuma diverge.
+**Fixed in task 30.2** (doc 05, D73): the same test repeated on the 48 villages, 459 mid-game saves and none diverges.
 
-### F-039 · baixa · O passeio de interface falha
+### F-039 · low · The interface tour fails
 
-**Reproduzir**: `tools/ui-tour.sh --lang=pt` (ou `en`).
+**Reproduce**: `tools/ui-tour.sh --lang=pt` (or `en`).
 
 ```
 TOUR  mouse  FAIL  the number of builders changes while paused (2 of 0)
 ```
 
-**Causa.** O passeio deixa a aldeia correr ano e meio sem jogador, em clima rigoroso e depois dos desastres que ele próprio provoca. Morrem todos. A verificação seguinte carrega em "−" nos construtores e espera passar de 2 para 1, mas o painel limita o alvo à população, que é 0. É um problema do teste: as verificações seguintes correm na mesma, mas o passeio acaba sempre em vermelho e o `TOUR ok` deixa de servir de critério de "feito". A aldeia antes de gravar corre um número de ticks que depende dos fotogramas, por isso noutra máquina pode passar.
+**Cause.** The tour lets the village run a year and a half with no player, on a harsh climate and after the disasters it causes itself. Everyone dies. The next check presses "−" on the builders and expects to go from 2 to 1, but the panel caps the target at the population, which is 0. It is a problem with the test: the following checks run anyway, but the tour always ends in red and `TOUR ok` no longer works as a criterion for "done". The village before saving runs a number of ticks that depends on frames, so on another machine it may pass.
 
-**Correção proposta.** Fazer a verificação do rato numa aldeia com gente (antes do ano e meio, ou com aldeões acrescentados).
+**Proposed fix.** Do the mouse check in a village with people (before the year and a half, or with villagers added).
 
-**Corrigido na tarefa 30.4**: as verificações com o rato fazem-se na aldeia recarregada da gravação. `TOUR ok` em pt e en.
+**Fixed in task 30.4**: the mouse checks are done in the village reloaded from the save. `TOUR ok` in pt and en.
 
-### F-040 · alta · O jogo crasha com um mercado ou um posto de comércio
+### F-040 · high · The game crashes with a market or a trading post
 
-Encontrado ao corrigir o F-032. Um vendedor ou um comerciante que procurasse um bem existente só num armazém fora de alcance recebia -1 da procura de armazém e usava-o como índice: `IndexOutOfRangeException` em `PlanVend` e em `PlanTrade`. Reproduzido nos dois casos antes da correção.
+Found while fixing F-032. A vendor or a trader looking for a good that exists only in an unreachable store received -1 from the store search and used it as an index: `IndexOutOfRangeException` in `PlanVend` and in `PlanTrade`. Reproduced in both cases before the fix.
 
-**Corrigido na tarefa 30.1.** Testes em `ReachabilityTests`.
+**Fixed in task 30.1.** Tests in `ReachabilityTests`.
 
-## 4. Notas
+## 4. Notes
 
-- **Quando morre toda a gente, o jogo não diz nada.** A aldeia fica a 0 aldeões, continuam a chegar mercadores e nómadas e o aviso é "12 edifícios sem ninguém: não há trabalhadores livres". Não é um bug, mas um ecrã ou aviso de fim de aldeia fazia sentido.
-- **Alertas não explicados**, um ou dois casos cada em centenas de aldeias, sem causa confirmada: um vendedor com a mesma ação à vista em 10 verificações diárias seguidas, e comida um ano num edifício sem trabalhadores. O alerta igual de uma recoletora foi visto tick a tick depois das correções: é uma apanha de bagas demorada, não um bloqueio.
-- **Não coberto:** som, Windows, desempenho gráfico, e rato ou trackpad verdadeiros. As capturas do passeio de interface não foram revistas uma a uma. O equilíbrio da dificuldade não foi reavaliado.
+- **When everyone dies, the game says nothing.** The village is left with 0 villagers, merchants and nomads keep arriving and the warning is "12 buildings stand empty: there are no free workers". It is not a bug, but a village-end screen or warning would make sense.
+- **Unexplained alerts**, one or two cases each in hundreds of villages, with no confirmed cause: a vendor with the same action in sight for 10 daily checks in a row, and food for a year in a building with no workers. The same alert on a gatherer was watched tick by tick after the fixes: it is a long berry pick, not a blockage.
+- **Not covered:** sound, Windows, graphics performance, and real mouse or trackpad. The interface tour screenshots were not reviewed one by one. The balance of the difficulty was not reassessed.
 
-## 5. O que falta
+## 5. What is left
 
-- **F-036**: fica como está, por decisão de 17 de dezembro. Os aldeões continuam a aceitar trabalho longe e o jogo não avisa.
-- Um ícone próprio para "não se chega lá" (hoje usa o de "falta quem trabalhe").
+- **F-036**: stays as it is, by decision of 17 December. Villagers still accept far-away work and the game does not warn.
+- A dedicated icon for "cannot be reached" (today it uses the one for "nobody to work").

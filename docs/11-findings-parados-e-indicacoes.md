@@ -1,142 +1,142 @@
-# 11 — Findings: edifícios e aldeões parados, e o que o jogo diz sobre isso
+# 11: Findings: idle buildings and villagers, and what the game says about it
 
-Data: 13 de dezembro de 2026. Pedido do utilizador: ver o que acontece quando um edifício ou os aldeões não estão a fazer nada, ou não há ninguém alocado, validar no original e dar algum tipo de indicação na nossa versão. As secções 1 a 4 descrevem o jogo **antes** das correções; o que foi feito está na secção 7.
+Date: 13 December 2026. User request: see what happens when a building or the villagers are doing nothing, or nobody is assigned, check it against the original and give some kind of indication in our version. Sections 1 to 4 describe the game **before** the fixes; what was done is in section 7.
 
-## Resumo
+## Summary
 
-1. **Quem não tem trabalho faz o mesmo que no original** na parte principal: especialistas sem nada para fazer passam a fazer trabalho de trabalhador livre, e voltam quando houver serviço.
-2. **A grande falha é a indicação.** O original põe um ícone por cima do edifício (ou da pessoa) que está parado. Nós só temos ícones de fome e de frio; tudo o resto obriga a clicar, e muitos motivos não aparecem nem assim.
-3. **P1: quem fica com carga na mão sem sítio onde a guardar pára até haver espaço.** Só acontece com a carroça dos colonos cheia (ou perdida) e sem outro armazém com lugar. Não há aviso.
-4. **P4: o florestador não aparece na janela de profissões.**
+1. **Whoever has no work does the same as in the original** in the main part: specialists with nothing to do take on free-labourer work, and go back when there is work.
+2. **The big gap is the indication.** The original puts an icon over the building (or the person) that is idle. We only have hunger and cold icons; everything else requires clicking, and many reasons do not show even then.
+3. **P1: someone left with a load in hand and nowhere to put it stops until there is room.** It only happens with the settlers' wagon full (or lost) and no other store with space. There is no warning.
+4. **P4: the forester does not appear in the professions window.**
 
-## Fontes
+## Sources
 
-O jogo original não corre em macOS, por isso nada foi experimentado nele. O wiki principal (banished.fandom.com) recusa o acesso automático (HTTP 402). Cada facto leva a marca da origem:
+The original game does not run on macOS, so nothing was tried in it. The main wiki (banished.fandom.com) refuses automated access (HTTP 402). Each fact carries the mark of its origin:
 
-- **[D]** devlog e notas de versão do autor (shiningrocksoftware.com);
-- **[W]** wiki da comunidade (banished-wiki.com); "excerto" quando só se viu o resumo de um motor de pesquisa;
-- **[J]** relato de jogadores (fóruns Steam), sem confirmação oficial;
-- **[NC]** não confirmado.
+- **[D]** devlog and release notes by the author (shiningrocksoftware.com);
+- **[W]** community wiki (banished-wiki.com); "excerpt" when only a search engine's summary was seen;
+- **[J]** players' accounts (Steam forums), with no official confirmation;
+- **[NC]** not confirmed.
 
-## 1. Original: o que faz quem não tem trabalho
+## 1. Original: what someone with no work does
 
-- Um especialista sem tarefa (agricultor no inverno, construtor sem obra) faz o mesmo que um trabalhador livre e volta à profissão quando houver serviço [W: [Professions](http://banished-wiki.com/wiki/Professions), [Laborers](http://banished-wiki.com/wiki/Laborers)].
-- Os trabalhadores livres limpam o terreno, levam matérias-primas para os armazéns e dos armazéns para as obras [W]. Sem espaço nas pilhas ou com o limite atingido, ficam parados [J: [discussão](https://steamcommunity.com/app/242920/discussions/0/485624149162692087)].
-- No tempo livre, as pessoas vão a locais de convívio (poço, cemitério) [D: [2013-07-18](https://shiningrocksoftware.com/2013-07-18-tweaks-changes-and-balance/), [2013-09-18](https://shiningrocksoftware.com/2013-09-18-cemeteries/)].
-- Desde a 1.0.3, quem não tem local de trabalho faz tarefas em todo o mapa; quem tem fica perto do local de trabalho, a não ser que uma tarefa espere há meses [D: [1.0.3](https://shiningrocksoftware.com/2014-06-20-banished-1-0-3/)].
-- O jogo redistribui os empregos para aproximar o local de trabalho de casa [D: [2013-11-07](https://shiningrocksoftware.com/2013-11-07-why-am-i-doing-more-than-just-fixing-bugs/)].
+- A specialist with no task (a farmer in winter, a builder with no site) does the same as a free labourer and goes back to the profession when there is work [W: [Professions](http://banished-wiki.com/wiki/Professions), [Laborers](http://banished-wiki.com/wiki/Laborers)].
+- Free labourers clear the land, take raw materials to the stores and from the stores to the sites [W]. With no room in the piles or with the limit reached, they stand still [J: [discussion](https://steamcommunity.com/app/242920/discussions/0/485624149162692087)].
+- In their free time, people go to social places (well, cemetery) [D: [2013-07-18](https://shiningrocksoftware.com/2013-07-18-tweaks-changes-and-balance/), [2013-09-18](https://shiningrocksoftware.com/2013-09-18-cemeteries/)].
+- Since 1.0.3, whoever has no workplace does tasks across the whole map; whoever has one stays near the workplace, unless a task has been waiting for months [D: [1.0.3](https://shiningrocksoftware.com/2014-06-20-banished-1-0-3/)].
+- The game redistributes jobs to bring the workplace closer to home [D: [2013-11-07](https://shiningrocksoftware.com/2013-11-07-why-am-i-doing-more-than-just-fixing-bugs/)].
 
-## 2. Original: o que o ecrã mostra
+## 2. Original: what the screen shows
 
-Há ícones de estado por cima dos edifícios e das pessoas; desde a 1.0.3 pode mudar-se o tamanho deles [D: [1.0.3](https://shiningrocksoftware.com/2014-06-20-banished-1-0-3/)]. Um blog de um jogador refere também uma opção de opacidade que os esconde [J: [banishedtips](http://banishedtips.blogspot.com/2014/03/HowToTurnOffLargeYellowStatusIconsInBanished.html)].
+There are status icons over buildings and people; since 1.0.3 their size can be changed [D: [1.0.3](https://shiningrocksoftware.com/2014-06-20-banished-1-0-3/)]. A player's blog also mentions an opacity option that hides them [J: [banishedtips](http://banishedtips.blogspot.com/2014/03/HowToTurnOffLargeYellowStatusIconsInBanished.html)].
 
-**Sobre edifícios.** A lista vem sobretudo de [esta discussão](https://steamcommunity.com/app/242920/discussions/0/1743395251241461259/) e do excerto da página [Buildings and Construction](https://banished.fandom.com/wiki/Buildings_and_Construction), que dá os nomes `Noworkers`, `Noresource`, `Disabled`, `Limit`, `Pause` e `Build`.
+**On buildings.** The list comes mainly from [this discussion](https://steamcommunity.com/app/242920/discussions/0/1743395251241461259/) and from the excerpt of the page [Buildings and Construction](https://banished.fandom.com/wiki/Buildings_and_Construction), which gives the names `Noworkers`, `Noresource`, `Disabled`, `Limit`, `Pause` and `Build`.
 
-| Ícone | Significado | Fonte |
+| Icon | Meaning | Source |
 |---|---|---|
-| Ponto de interrogação | Sem trabalhadores atribuídos | [J], vários; [W, excerto] |
-| Círculo cortado | Faltam matérias-primas | [J]; [W, excerto] |
-| Sinal de stop | Trabalho desligado pelo jogador | [J] |
-| Pausa (duas barras) | Obra em pausa | O ícone existe [D: [1.0.2](https://shiningrocksoftware.com/2014-04-30-want-to-help-test/)]; há relatos que o confundem com o de stop [J] |
-| Seta para cima com barra | Limite de produção atingido (ou celeiros cheios, um relato) | [J] |
-| Ferramentas ou demolição | Obra de demolição ou melhoria | [J], [W, excerto] |
-| Floco de neve | Casa sem lenha | [J] |
-| Garfo e faca | Casa sem comida | doc 01, secção 8.4 |
+| Question mark | No workers assigned | [J], several; [W, excerpt] |
+| Crossed-out circle | Raw materials missing | [J]; [W, excerpt] |
+| Stop sign | Work switched off by the player | [J] |
+| Pause (two bars) | Site paused | The icon exists [D: [1.0.2](https://shiningrocksoftware.com/2014-04-30-want-to-help-test/)]; some accounts confuse it with the stop one [J] |
+| Up arrow with a bar | Production limit reached (or barns full, one account) | [J] |
+| Tools or demolition | Demolition or upgrade site | [J], [W, excerpt] |
+| Snowflake | House with no firewood | [J] |
+| Fork and knife | House with no food | doc 01, section 8.4 |
 
-Há também ícones que assinalam produção: o dos subprodutos do gado (ovos, lã, leite) aparece sobre o edifício e deixa de aparecer quando o limite é atingido [D: [2015-10-30](https://shiningrocksoftware.com/2015-10-30-betabuild/)].
+There are also icons that flag production: the one for livestock by-products (eggs, wool, milk) appears over the building and stops appearing when the limit is reached [D: [2015-10-30](https://shiningrocksoftware.com/2015-10-30-betabuild/)].
 
-**Sobre pessoas** (mesma discussão, [J]): floco de neve (com frio), garfo e faca (com fome), martelo (trabalha sem ferramenta), caveira (doente) e ponto de interrogação amarelo (tem profissão mas não há local de trabalho para ela). Não se encontrou nenhum ícone para um trabalhador livre sem tarefa [NC].
+**On people** (same discussion, [J]): snowflake (cold), fork and knife (hungry), hammer (working without a tool), skull (ill) and yellow question mark (has a profession but there is no workplace for it). No icon was found for a free labourer with no task [NC].
 
-**Fora do mapa:** a janela de profissões mostra o número de trabalhadores livres, e a câmara municipal a distribuição por profissão [W: [Town Hall](http://banished-wiki.com/wiki/Town_Hall)].
+**Off the map:** the professions window shows the number of free labourers, and the town hall the distribution by profession [W: [Town Hall](http://banished-wiki.com/wiki/Town_Hall)].
 
-## 3. Comparação, causa a causa
+## 3. Comparison, cause by cause
 
-| Causa | Banished | Nós, hoje | Falta |
+| Cause | Banished | Us, today | Missing |
 |---|---|---|---|
-| Edifício sem trabalhadores (não há livres) | "?" no edifício | Só no painel: "Trabalhadores: 0 (quer 4 de 4)" | Ícone e aviso |
-| Jogador pôs 0 trabalhadores | Ícone de desligado | Só no painel | Ícone |
-| Obra em pausa | Ícone de pausa | Só no painel | Ícone |
-| Obra sem construtores | [NC] | Só no painel | Aviso |
-| Limite de produção | Ícone de limite | Só no painel ("Parado: já há o suficiente") | Ícone |
-| Faltam matérias-primas | Ícone de círculo cortado | **Nada**, nem no painel | Ícone e motivo no painel |
-| Armazéns sem espaço | Trabalhadores parados; ícone [J] | **Nada** (ver P1) | Correção e aviso |
-| Jazigo esgotado (mina, pedreira) | [NC] | Só no painel | Ícone |
-| Sem alvo (inverno nos campos, neve, sem veados, peixes ou árvores) | Fazem de trabalhadores livres | Igual, sem explicação | Motivo no painel; sem ícone, porque é normal |
-| Sem ferramenta | Martelo | Barra no painel da pessoa | Ícone |
-| Doente | Caveira | Texto da atividade | Ícone |
-| Fome ou frio | Garfo e faca, floco | Temos ícones em pessoas e casas | — |
-| Profissão sem local de trabalho | "?" amarelo | Não acontece: a profissão segue o edifício, e o construtor sem obra faz de livre | — |
-| Infeliz que pára | Fica parado mais vezes (doc 01) | "Parado, sem vontade" | — |
-| Adulto livre sem tarefa | Vai a locais de convívio | Fica parado onde está, "Sem trabalho" | Texto mais claro |
+| Building with no workers (none free) | "?" on the building | Only in the panel: "Workers: 0 (wants 4 of 4)" | Icon and warning |
+| Player set 0 workers | Switched-off icon | Only in the panel | Icon |
+| Site paused | Pause icon | Only in the panel | Icon |
+| Site with no builders | [NC] | Only in the panel | Warning |
+| Production limit | Limit icon | Only in the panel ("Stopped: there is enough already") | Icon |
+| Raw materials missing | Crossed-out circle icon | **Nothing**, not even in the panel | Icon and reason in the panel |
+| Stores with no room | Workers stand still; icon [J] | **Nothing** (see P1) | Fix and warning |
+| Deposit exhausted (mine, quarry) | [NC] | Only in the panel | Icon |
+| No target (winter in the fields, snow, no deer, fish or trees) | They act as free labourers | Same, with no explanation | Reason in the panel; no icon, because it is normal |
+| No tool | Hammer | Bar in the person's panel | Icon |
+| Ill | Skull | Activity text | Icon |
+| Hunger or cold | Fork and knife, snowflake | We have icons on people and houses | — |
+| Profession with no workplace | Yellow "?" | Does not happen: the profession follows the building, and the builder with no site acts as a free labourer | — |
+| Unhappy person who stops | Stands still more often (doc 01) | "Idle, with no drive" | — |
+| Free adult with no task | Goes to social places | Stands where they are, "No work" | Clearer text |
 
-No nosso código, o recurso ao trabalho livre está em `VillagerSystem.cs` (`Decide`): local de trabalho, depois obra (se for construtor), depois entregas, bens abandonados e recolha. Os ícones estão em `NeedIconView.cs`, que só conhece fome e frio.
+In our code, the fall-back to free labour is in `VillagerSystem.cs` (`Decide`): workplace, then site (if a builder), then deliveries, abandoned goods and gathering. The icons are in `NeedIconView.cs`, which only knows hunger and cold.
 
-## 4. Problemas do nosso lado
+## 4. Problems on our side
 
-### P1 · média · carga sem destino imobiliza a pessoa
+### P1 · medium · a load with no destination immobilises the person
 
-Quem tem algo na mão e não encontra armazém com espaço nem obra que o queira fica parado até haver lugar. Só come e se aquece: não trabalha, não combate incêndios e, doente, não vai tratar-se (`VillagerSystem.cs`, bloco `CarryAmount > 0` de `Decide`). A recolha (`PlanGather`) não verifica se há onde guardar antes de cortar.
+Someone with something in hand who finds no store with room and no site that wants it stands still until there is space. They only eat and warm up: they do not work, do not fight fires and, when ill, do not go to be treated (`VillagerSystem.cs`, the `CarryAmount > 0` block of `Decide`). Gathering (`PlanGather`) does not check whether there is somewhere to store before cutting.
 
-A carroça dos colonos é o armazém de último recurso (doc 05) e leva muito (100 000 de peso, cerca de 9 000 troncos), por isso o caso precisa de a carroça estar cheia, ou de um tornado a ter levado, **e** de as pilhas ou os celeiros não terem lugar.
+The settlers' wagon is the store of last resort (doc 05) and carries a lot (100,000 of weight, about 9,000 logs), so the case needs the wagon to be full, or a tornado to have taken it, **and** the piles or the barns to have no room.
 
-Medido em cenários temporários, com um mapa plano, um trabalhador e 6 árvores marcadas:
+Measured in temporary scenarios, with a flat map, one worker and 6 marked trees:
 
-| Situação | Árvores por cortar | Pessoa |
+| Situation | Trees left uncut | Person |
 |---|---|---|
-| Carroça com espaço | 0 ao dia 20 | Sem carga |
-| Carroça cheia, sem outro armazém | 5 ao dia 20 (só a primeira foi cortada) | Parada com 2 troncos |
-| Sem carroça e uma única pilha quase cheia | 5 ao dia 5 | Parada com 2 troncos |
+| Wagon with room | 0 on day 20 | No load |
+| Wagon full, no other store | 5 on day 20 (only the first was cut) | Stuck with 2 logs |
+| No wagon and a single, nearly full pile | 5 on day 5 | Stuck with 2 logs |
 
-Num quarto cenário, sem armazém nenhum, um lenhador com 5 troncos na mão ficou 4 dias parado apesar de ter troncos no próprio edifício. O painel diz "Sem trabalho" e não aparece nenhum aviso. Numa aldeia a sério seria um problema de jogos longos, e pode espalhar-se a toda a gente livre. Não foi medido quantas vezes acontece.
+In a fourth scenario, with no store at all, a woodcutter with 5 logs in hand stood still for 4 days even though there were logs in the building itself. The panel says "No work" and no warning appears. In a real village this would be a problem of long games, and it can spread to everyone who is free. How often it happens was not measured.
 
-### P2 · média · edifício vazio sem sinal
+### P2 · medium · empty building with no sign
 
-- Um local de trabalho novo quer logo o máximo de pessoas (o mercado começa com 4 de 25), mas só as recebe no início do dia seguinte (`AssignWorkers`).
-- Se não houver trabalhadores livres, fica a zero sem aviso nem ícone. São preenchidos por ordem interna (em geral, os mais antigos primeiro).
-- Quando um trabalhador morre, a vaga é preenchida no dia seguinte, se houver alguém livre.
+- A new workplace immediately wants the maximum number of people (the market starts with 4 of 25), but only receives them at the start of the next day (`AssignWorkers`).
+- If there are no free workers, it stays at zero with no warning or icon. They are filled in internal order (generally, the oldest first).
+- When a worker dies, the vacancy is filled the next day, if someone is free.
 
-No original há relatos de que as vagas não se preenchem sozinhas [J]; não está confirmado.
+In the original there are accounts that vacancies do not fill themselves [J]; this is not confirmed.
 
-### P3 · baixa · "Sem trabalho" quer dizer várias coisas
+### P3 · low · "No work" means several things
 
-É o texto de qualquer pessoa sem nada em curso: adulto livre, criança, idoso, especialista bloqueado e quem está preso com carga (P1). Lê-se como "desempregado".
+It is the text for anyone with nothing in progress: a free adult, a child, an elderly person, a blocked specialist and someone stuck with a load (P1). It reads as "unemployed".
 
-### P4 · média · falta o florestador na janela de profissões
+### P4 · medium · the forester is missing from the professions window
 
-`ProfessionPanel.Shown` não inclui `Profession.Forester`. A cabana tem 4 vagas, mas o jogador só as muda no painel do edifício. Não há decisão registada no doc 05 que o justifique.
+`ProfessionPanel.Shown` does not include `Profession.Forester`. The lodge has 4 vacancies, but the player can only change them in the building's panel. There is no decision recorded in doc 05 that justifies it.
 
-## 5. Proposta (Fase 24 do plano, aprovada por inteiro)
+## 5. Proposal (Phase 24 of the plan, approved in full)
 
-| # | O quê | Muda o comportamento? |
+| # | What | Does it change behaviour? |
 |---|---|---|
-| 24.1 | P1: não recolher sem ter onde guardar, soltar quem já está preso, e avisar "armazéns cheios" | Sim: pode mexer no equilíbrio e nos testes do bot |
-| 24.2 | Ícones em edifícios (sem trabalhadores, desligado, pausa, limite, faltam materiais, jazigo esgotado) e em pessoas (sem ferramenta, doente) | Não |
-| 24.3 | Linha "Parado porque…" no painel do edifício | Não |
-| 24.4 | Aviso "N edifícios sem trabalhadores", florestador na janela de profissões (P4) e texto próprio para quem está livre (P3) | Não |
-| 24.5 | Opção para mudar o tamanho ou esconder os ícones | Não |
+| 24.1 | P1: do not gather without somewhere to store, release those already stuck, and warn "stores full" | Yes: may affect the balance and the bot's tests |
+| 24.2 | Icons on buildings (no workers, switched off, pause, limit, materials missing, deposit exhausted) and on people (no tool, ill) | No |
+| 24.3 | A "Stopped because…" line in the building's panel | No |
+| 24.4 | Warning "N buildings with no workers", forester in the professions window (P4) and own text for someone who is free (P3) | No |
+| 24.5 | Option to change the size of the icons or hide them | No |
 
-As tarefas 24.2 a 24.5 leem o estado que já existe: não mudam a gravação nem o determinismo.
+Tasks 24.2 to 24.5 read the state that already exists: they do not change the save or determinism.
 
-**Ordem recomendada:** primeiro as indicações (24.2 e 24.4, depois 24.3), que respondem ao pedido e não mudam o comportamento; a 24.1 a seguir.
+**Recommended order:** first the indications (24.2 and 24.4, then 24.3), which answer the request and do not change behaviour; 24.1 next.
 
-Ficam fora da proposta duas diferenças de comportamento, para decidir noutra altura: as pessoas livres irem passear para o poço ou o mercado, e a atribuição de empregos pela distância a casa (hoje escolhemos a mais competente).
+Two behaviour differences are left out of the proposal, to be decided at another time: free people going for a stroll to the well or the market, and the assignment of jobs by distance from home (today we pick the most competent).
 
-## 6. Por confirmar
+## 6. To confirm
 
-- O desenho exato dos ícones do original e a diferença entre "pausa" e "stop".
-- Se no original as vagas de um edifício novo se preenchem sozinhas.
-- O que o original faz a quem já tem carga quando os armazéns enchem.
+- The exact design of the original's icons and the difference between "pause" and "stop".
+- Whether in the original the vacancies of a new building fill themselves.
+- What the original does with someone who already has a load when the stores fill up.
 
-Quem tiver o jogo em Windows pode fechar estes três pontos em poucos minutos.
+Anyone who has the game on Windows can settle these three points in a few minutes.
 
-## 7. O que foi feito (13 de dezembro de 2026)
+## 7. What was done (13 December 2026)
 
-As cinco tarefas, a pedido do utilizador (decisões no doc 05, D66):
+All five tasks, at the user's request (decisions in doc 05, D66):
 
-- **P1:** já não se recolhe o que nada aceite, e quem fica sem onde pôr a carga larga-a (no seu local de trabalho; senão perde-se).
-- **P2 e tabela da secção 3:** ícones sobre obras e locais de trabalho parados e sobre pessoas doentes ou sem ferramenta; o painel do edifício diz porquê; avisos para edifícios sem ninguém e armazéns cheios.
-- **P3:** quem está livre aparece como "Livre, à espera de tarefa"; os outros, "Sem nada para fazer agora".
-- **P4:** o florestador está na janela de profissões.
-- **Opções:** ícones grandes, normais, pequenos ou escondidos.
+- **P1:** what nothing will accept is no longer gathered, and someone left with nowhere to put their load drops it (at their workplace; otherwise it is lost).
+- **P2 and the table in section 3:** icons over idle sites and workplaces and over ill people or people with no tool; the building's panel says why; warnings for buildings with nobody and for full stores.
+- **P3:** someone who is free appears as "Free, waiting for a task"; the others, "Nothing to do right now".
+- **P4:** the forester is in the professions window.
+- **Options:** large, normal, small or hidden icons.
 
-Ficaram por fazer as duas diferenças de comportamento fora da proposta (passear no tempo livre; empregos pela distância a casa).
+The two behaviour differences outside the proposal were left undone (strolling in free time; jobs by distance from home).
