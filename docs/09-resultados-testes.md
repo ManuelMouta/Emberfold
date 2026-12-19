@@ -369,11 +369,11 @@ Point (c), optional automatic fallow per field, **was done in task 20.3** (doc 0
 
 **Reproduce**: `B2_YEARS=25 tools/campaign.sh systems` (line `achievements won`) and `B2_YEARS=30 B2_DIFF=easy B2_SEEDS=501-530 B2_CLIMATE=harsh B2_STYLE=Mountains B2_DIS=0 B2_NAME=mountainmen tools/campaign.sh systems`.
 
-**Evidence**: "Lavrador" (Farmer) is won **in year 0 in 30 of 30 villages on Easy** (the start already brings all the seeds, trees and animals). "Gente da serra" (Mountain folk): 0 of 30 (the bot does not reach it; it does not prove it is impossible). Analysis, not measured: "Campo santo" (Hallowed ground) asks for 400 graves at the same time and they crumble in 4 to 6 years, which requires about 80 deaths a year.
+**Evidence**: "Lavrador" (Farmer) is won **in year 0 in 30 of 30 villages on Easy** (the start already brings all the seeds, trees and animals). "Hearths in the Heights" (Mountain folk): 0 of 30 (the bot does not reach it; it does not prove it is impossible). Analysis, not measured: "Campo santo" (Hallowed ground) asks for 400 graves at the same time and they crumble in 4 to 6 years, which requires about 80 deaths a year.
 
 **Proposed fix**: exclude what the village brought at the start (or do not count it on Easy); review "Campo santo" to count accumulated graves.
 
-**"Lavrador" fixed in task 20.2** (doc 05, D50): it now asks for cultivating everything at the same time. "Campo santo" and "Gente da serra" unchanged.
+**"Lavrador" fixed in task 20.2** (doc 05, D50): it now asks for cultivating everything at the same time. "Campo santo" and "Hearths in the Heights" unchanged.
 
 ### F-013 · balance · medium · Starving next to food
 
