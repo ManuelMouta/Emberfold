@@ -90,7 +90,7 @@ public static class GameTheme
     private static Godot.Collections.Array<Font> SymbolFallbacks()
     {
         var fallbacks = new Godot.Collections.Array<Font>();
-        foreach (string name in new[] { "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols" })
+        foreach (string name in new[] { "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols" }) // font names, not texts
         {
             fallbacks.Add(new SystemFont { FontNames = [name] });
         }
