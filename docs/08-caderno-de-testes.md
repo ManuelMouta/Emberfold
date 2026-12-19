@@ -1,162 +1,162 @@
-# 08 — Caderno de testes
+# 08: Test notebook
 
-Campanha de testes à versão 1.0.0 (commit `c883963`). O objetivo é descobrir, medir e documentar; não se corrige nada. Os resultados e os achados estão em [09-resultados-testes.md](09-resultados-testes.md).
+Test campaign for version 1.0.0 (commit `c883963`). The goal is to discover, measure and document; nothing is fixed. The results and findings are in [09-resultados-testes.md](09-resultados-testes.md).
 
-## 0. Como correr
+## 0. How to run
 
-O código de apoio está em `src/Sim.Tests/Campaign/` e só corre quando se pede: `tools/test.sh` continua com os mesmos testes (a entrada é a do `BotSweep`).
+The support code is in `src/Sim.Tests/Campaign/` and only runs when asked: `tools/test.sh` keeps the same tests (the entry point is `BotSweep`).
 
 ```bash
-tools/campaign.sh matrix        # ou invariants, saves, limits, systems, perf, trace, stuck
-tools/campaign-matrix.sh        # a matriz de dificuldade completa (B2_PARTS=rest para só as secundárias)
+tools/campaign.sh matrix        # or invariants, saves, limits, systems, perf, trace, stuck
+tools/campaign-matrix.sh        # the full difficulty matrix (B2_PARTS=rest for the secondary ones only)
 tools/campaign-report.py out/campaign/core.csv --by difficulty,skill,climate
 ```
 
-Os resultados vão para `out/campaign/` (fora do git). Variáveis comuns (listas separadas por vírgulas):
+The results go to `out/campaign/` (outside git). Common variables (comma-separated lists):
 
-| Variável | Significado | Omissão |
+| Variable | Meaning | Default |
 |---|---|---|
-| `B2_DIFF` | dificuldades | `easy,medium,hard` |
-| `B2_SKILL` | habilidade do bot | `Expert,Average` |
-| `B2_CLIMATE` | clima | `fair` |
-| `B2_STYLE` | terreno (`Valleys`, `Mountains`) | `Valleys` |
-| `B2_SIZE` | lado do mapa | `256` |
-| `B2_DIS` / `B2_PER` | desastres / comida perecível (0 ou 1) | `0` / `1` |
-| `B2_SEEDS` | sementes (`101-140`) | `101-140` |
-| `B2_YEARS` | anos | `10` |
-| `B2_STRATEGY` | estratégia (secção B) | `ref` |
-| `B2_NAME` | nome do ficheiro de saída | |
-| `B2_THREADS` | fios | núcleos − 1 |
-| `B2_APPETITE`, `B2_OUTBREAK` | substituem a regra de um nível só nessa corrida (`hard:150`) | |
-| `B2_SOIL` | substitui a fertilidade gasta por colheita (experiência) | 6 |
+| `B2_DIFF` | difficulties | `easy,medium,hard` |
+| `B2_SKILL` | bot skill | `Expert,Average` |
+| `B2_CLIMATE` | climate | `fair` |
+| `B2_STYLE` | terrain (`Valleys`, `Mountains`) | `Valleys` |
+| `B2_SIZE` | side of the map | `256` |
+| `B2_DIS` / `B2_PER` | disasters / perishable food (0 or 1) | `0` / `1` |
+| `B2_SEEDS` | seeds (`101-140`) | `101-140` |
+| `B2_YEARS` | years | `10` |
+| `B2_STRATEGY` | strategy (section B) | `ref` |
+| `B2_NAME` | name of the output file | |
+| `B2_THREADS` | threads | cores − 1 |
+| `B2_APPETITE`, `B2_OUTBREAK` | override the rule of a single level for that run only (`hard:150`) | |
+| `B2_SOIL` | overrides the fertility spent per harvest (experiment) | 6 |
 
-Definições usadas em todo o lado:
+Definitions used throughout:
 
-- **Colapso no fim**: população final inferior a metade do pico (a definição de `DifficultyBalanceTests`).
-- **Já colapsou até ao ano N**: em algum mês antes do fim do ano N a população esteve abaixo de metade do pico até aí. Apanha aldeias que caem e recuperam.
-- **Jogador de referência (`ref`)**: o `ReferenceBot` tal como está (Expert ou Average).
-- **Jogador competente (`competent`)**: o bot, mais o que a ajuda e o painel do campo pedem a um jogador: um ferreiro, pousio dos campos gastos (abaixo de 35% de fertilidade) e um campo ativo por cada 7 pessoas.
-- **Célula principal**: dificuldade × habilidade × clima × terreno × desastres, mapa 256, comida perecível ligada, 40 sementes (101 a 140), 10 anos. O tamanho do mapa e a comida não perecível variam um fator de cada vez, com 20 sementes (101 a 120) e só vales. A matriz inteira com todos os cruzamentos a 40 sementes demoraria várias horas por causa dos mapas grandes.
+- **Collapse at the end**: final population below half the peak (the definition in `DifficultyBalanceTests`).
+- **Already collapsed by year N**: in some month before the end of year N the population was below half of the peak up to then. It catches villages that fall and recover.
+- **Reference player (`ref`)**: the `ReferenceBot` as it is (Expert or Average).
+- **Competent player (`competent`)**: the bot, plus what the help and the field panel ask of a player: a blacksmith, fallow for worn fields (below 35% fertility) and one active field for every 7 people.
+- **Main cell**: difficulty × skill × climate × terrain × disasters, map 256, perishable food on, 40 seeds (101 to 140), 10 years. Map size and non-perishable food vary one factor at a time, with 20 seeds (101 to 120) and valleys only. The whole matrix with every crossing at 40 seeds would take several hours because of the large maps.
 
-## A. Dificuldade
+## A. Difficulty
 
-| Id | Objetivo | Preparação e comando | Resultado esperado | Passa / falha |
+| Id | Goal | Setup and command | Expected result | Pass / fail |
 |---|---|---|---|---|
-| DIF-01 | Matriz principal com o bot de referência | `tools/campaign-matrix.sh` (ficheiro `core.csv`, 2880 aldeias) | Fácil fácil de manter; Médio pede boas decisões; Difícil mais difícil | Aos 8 anos: Fácil ≤5% (Expert) e ≤15% (Average) de colapsos; Médio e Difícil por ordem crescente |
-| DIF-02 | A mesma matriz com o jogador competente | idem (`competent.csv`, 2880 aldeias) | Colapsa menos que o de referência em todos os níveis | Mesmos limites de DIF-01 |
-| DIF-03 | Efeito do tamanho do mapa | idem (`sizes.csv`: 384 e 512, vales) | O tamanho não muda a dificuldade | Diferença ≤10 pontos de colapso face a 256 |
-| DIF-04 | Efeito da comida perecível | idem (`noperish.csv`) | Sem perecível é um pouco mais fácil | Diferença no sentido certo |
-| DIF-05 | Aguentar para lá da janela dos testes (8 anos) | `B2_YEARS=12 B2_SEEDS=101-140 B2_NAME=soil-ref tools/campaign.sh matrix` | Sem queda brusca depois do ano 8 | Colapsos aos 12 anos perto dos dos 8 |
-| DIF-06 | Causa dos colapsos tardios (solo, ferramentas, campos) | Como DIF-05 com `B2_STRATEGY=fallow` / `smith` / `farms` / `competent`, e com `B2_SOIL=0` | Identificar o fator dominante | Informativo |
-| DIF-07 | Sensibilidade ao consumo de comida e aos surtos | `B2_STRATEGY=competent B2_CLIMATE=mild,fair,harsh B2_DIS=0,1 B2_APPETITE=medium:130,hard:155 tools/campaign.sh matrix` (e outros valores) | Cada subida de consumo aumenta os colapsos | Informativo (base para recomendações) |
-| DIF-08 | Contrato existente | `tools/test.sh` | `DifficultyBalanceTests` passa | Passa |
+| DIF-01 | Main matrix with the reference bot | `tools/campaign-matrix.sh` (file `core.csv`, 2880 villages) | Easy easy to keep going; Medium asks for good decisions; Hard harder | At 8 years: Easy ≤5% (Expert) and ≤15% (Average) of collapses; Medium and Hard in increasing order |
+| DIF-02 | The same matrix with the competent player | same (`competent.csv`, 2880 villages) | Collapses less than the reference at every level | Same limits as DIF-01 |
+| DIF-03 | Effect of map size | same (`sizes.csv`: 384 and 512, valleys) | Size does not change the difficulty | Difference ≤10 collapse points against 256 |
+| DIF-04 | Effect of perishable food | same (`noperish.csv`) | Without perishable food it is a little easier | Difference in the right direction |
+| DIF-05 | Holding out beyond the test window (8 years) | `B2_YEARS=12 B2_SEEDS=101-140 B2_NAME=soil-ref tools/campaign.sh matrix` | No sharp drop after year 8 | Collapses at 12 years close to those at 8 |
+| DIF-06 | Cause of late collapses (soil, tools, fields) | As DIF-05 with `B2_STRATEGY=fallow` / `smith` / `farms` / `competent`, and with `B2_SOIL=0` | Identify the dominant factor | Informative |
+| DIF-07 | Sensitivity to food consumption and to outbreaks | `B2_STRATEGY=competent B2_CLIMATE=mild,fair,harsh B2_DIS=0,1 B2_APPETITE=medium:130,hard:155 tools/campaign.sh matrix` (and other values) | Each rise in consumption increases collapses | Informative (basis for recommendations) |
+| DIF-08 | Existing contract | `tools/test.sh` | `DifficultyBalanceTests` passes | Passes |
 
-Medidas de cada aldeia (uma linha do CSV): população final, pico e média; mês do primeiro colapso; mortes por causa; ano da primeira morte e do primeiro inverno sem mortes; no início de cada inverno, população, comida e lenha por pessoa, felicidade, saúde, fertilidade média dos campos e ferramentas; mortes de frio ou fome com lenha ou comida em armazém.
+Measures for each village (one CSV row): final, peak and average population; month of the first collapse; deaths by cause; year of the first death and of the first winter without deaths; at the start of each winter, population, food and firewood per person, happiness, health, average fertility of the fields and tools; deaths from cold or hunger with firewood or food in storage.
 
-## B. Jogadores fracos e estratégias extremas
+## B. Weak players and extreme strategies
 
-Comando: `B2_SKILL=Expert B2_SEEDS=101-130 B2_STRATEGY=<lista> B2_NAME=strategies tools/campaign.sh matrix` (fair, vales, 256, 10 anos). As que dependem de nómadas ou fogos correm com `B2_DIS=1`. Cada estratégia é o bot de referência com um hábito por cima, só por comandos. O arranque do bot espera pelas primeiras casas e pelo primeiro celeiro, por isso nenhum hábito os remove antes de essa fase passar.
+Command: `B2_SKILL=Expert B2_SEEDS=101-130 B2_STRATEGY=<list> B2_NAME=strategies tools/campaign.sh matrix` (fair, valleys, 256, 10 years). Those that depend on nomads or fires run with `B2_DIS=1`. Each strategy is the reference bot with a habit on top, through commands only. The bot's opening waits for the first houses and the first barn, so no habit removes them before that phase has passed.
 
-Desde a tarefa 18.4, `smith`, `fallow` e `competent` são iguais a `ref`: os bots já fazem esses hábitos.
+Since task 18.4, `smith`, `fallow` and `competent` are the same as `ref`: the bots already have those habits.
 
-| Id | Estratégia | O que faz | Resultado esperado |
+| Id | Strategy | What it does | Expected result |
 |---|---|---|---|
-| EST-01 | `nothing` | Não faz nada | Todos morrem |
-| EST-02 | `openonly` | Só joga o 1.º ano | Estagna ou morre |
-| EST-03 | `fieldsonly` | Só campos (sem recolha, caça, pesca, pomar, gado) | Frágil |
-| EST-04 | `nofields` | Sem campos | Pior que a referência |
-| EST-05 | `nofirewood` | Cortador sem ninguém | Colapso no 1.º ou 2.º inverno |
-| EST-06 | `nonewhouses` | Sem casas novas depois do 1.º ano | Envelhece e encolhe |
-| EST-07 | `nohouses` | Nunca constrói casas (guião próprio: pilha, cortador, recolha, celeiro, campo) | Colapso no 1.º inverno |
-| EST-08 | `nohealth` | Sem hospital nem ervanário | Mais mortes por doença |
-| EST-09 | `nobarn` | Demole os celeiros depois do arranque | Pior que a referência |
-| EST-10 | `morefields`, `farms` | Mais campos (1 por 5 ou 6 pessoas) | Melhor, sem dominar |
-| EST-11 | `moregatherers` | Uma cabana de recolha por 15 pessoas | Não deve ser estratégia dominante |
-| EST-12 | `housesrush` | Três casas sempre vazias | Boom e risco de fome |
-| EST-13 | `fallow`, `smith`, `competent` | Hábitos de bom jogador | Melhor que a referência |
-| EST-14 | `nomadsall`, `nomadsnone`, `nowells` | Aceita todos / recusa todos / sem poços (com desastres) | Aceitar todos tem risco; sem poços é pior |
+| EST-01 | `nothing` | Does nothing | Everyone dies |
+| EST-02 | `openonly` | Only plays the 1st year | Stagnates or dies |
+| EST-03 | `fieldsonly` | Only fields (no gathering, hunting, fishing, orchard, livestock) | Fragile |
+| EST-04 | `nofields` | No fields | Worse than the reference |
+| EST-05 | `nofirewood` | Wood cutter with nobody in it | Collapse in the 1st or 2nd winter |
+| EST-06 | `nonewhouses` | No new houses after the 1st year | Ages and shrinks |
+| EST-07 | `nohouses` | Never builds houses (own script: stockpile, wood cutter, gathering, barn, field) | Collapse in the 1st winter |
+| EST-08 | `nohealth` | No hospital or herbalist | More deaths from disease |
+| EST-09 | `nobarn` | Demolishes the barns after the opening | Worse than the reference |
+| EST-10 | `morefields`, `farms` | More fields (1 per 5 or 6 people) | Better, without dominating |
+| EST-11 | `moregatherers` | One gatherer's hut per 15 people | Must not be a dominant strategy |
+| EST-12 | `housesrush` | Three houses always empty | Boom and risk of hunger |
+| EST-13 | `fallow`, `smith`, `competent` | Habits of a good player | Better than the reference |
+| EST-14 | `nomadsall`, `nomadsnone`, `nowells` | Accepts all / refuses all / no wells (with disasters) | Accepting all is risky; no wells is worse |
 
-Passa se as más decisões levam ao colapso e nenhuma estratégia simples for muito melhor que jogar bem.
+It passes if bad decisions lead to collapse and no simple strategy is much better than playing well.
 
-## C. Bugs e invariantes
+## C. Bugs and invariants
 
-| Id | Objetivo | Preparação e comando | Verificações | Passa / falha |
+| Id | Goal | Setup and command | Checks | Pass / fail |
 |---|---|---|---|---|
-| BUG-01 | Invariantes em 20 anos | `B2_YEARS=20 B2_SEEDS=201-216 B2_NAME=inv20 tools/campaign.sh invariants` (144 aldeias, desastres ligados, climas, terrenos e tamanhos 256/384 alternados) | Todos os meses: stocks e reservas ≥0; peso guardado = soma; reservas de obra = carregadores; população = moradores + sem-abrigo; lotação das casas; cônjuges mútuos; necessidades no intervalo; tarefas sem dono ou sem alvo; pegadas sobrepostas; estatísticas coerentes; eventos perdidos. Todos os dias: aldeão com a mesma ação parada ≥10 dias | Nenhuma violação |
-| BUG-02 | Invariantes em 30 anos | `B2_YEARS=30 B2_SEEDS=221-226 B2_STRATEGY=competent,fallow,nomadsall B2_NAME=inv30 tools/campaign.sh invariants` | Idem | Idem |
-| BUG-03 | Aldeões imóveis | Colunas `standstills` e `standstillDeaths` do CSV: aldeão em `MoveTo` sem avançar nada durante um dia inteiro | Contar episódios e mortes | Zero |
-| BUG-04 | Isolar um caso | `B2_SEEDS=203 B2_CLIMATE=harsh B2_DIS=1 B2_YEARS=14 B2_WATCH=22 B2_EVERY=1 B2_WINDOW=13.0925,13.095 tools/campaign.sh trace` (ou `B2_WATCH=-2` para listar os imóveis) | Estado tick a tick | Informativo |
-| BUG-05 | Confirmar a causa | Correção experimental numa **cópia** do repositório fora dele (o `src/Sim` não é alterado), mesma matriz: 3 climas × 3 níveis × 2 habilidades × 40 sementes, 12 anos | Menos imóveis e mortes | Informativo |
-| BUG-06 | Mortes “evitáveis” | Colunas `coldStocked`, `coldHomeEmpty`, `hungerStocked`, `hungerHomeEmpty` e ficheiro `*-deaths.txt` | Poucas mortes com bens em armazém | Informativo |
-| BUG-07 | Aldeões parados, tick a tick (tarefa 18.1) | `tools/campaign.sh stuck` (54 aldeias de 12 anos; `B2_SKILL`, `B2_DIS`, `B2_SEEDS`) | Nenhum plano refeito 20 ticks seguidos; ninguém parado um dia a meio de uma caminhada | Nenhum `replan loop` nem `walking without moving` |
+| BUG-01 | Invariants over 20 years | `B2_YEARS=20 B2_SEEDS=201-216 B2_NAME=inv20 tools/campaign.sh invariants` (144 villages, disasters on, climates, terrains and sizes 256/384 alternating) | Every month: stocks and reserves ≥0; stored weight = sum; construction reserves = carriers; population = residents + homeless; house occupancy; spouses mutual; needs in range; tasks with no owner or no target; overlapping footprints; consistent statistics; lost events. Every day: villager with the same action stopped for ≥10 days | No violation |
+| BUG-02 | Invariants over 30 years | `B2_YEARS=30 B2_SEEDS=221-226 B2_STRATEGY=competent,fallow,nomadsall B2_NAME=inv30 tools/campaign.sh invariants` | Same | Same |
+| BUG-03 | Immobile villagers | Columns `standstills` and `standstillDeaths` of the CSV: villager in `MoveTo` making no progress for a whole day | Count episodes and deaths | Zero |
+| BUG-04 | Isolate a case | `B2_SEEDS=203 B2_CLIMATE=harsh B2_DIS=1 B2_YEARS=14 B2_WATCH=22 B2_EVERY=1 B2_WINDOW=13.0925,13.095 tools/campaign.sh trace` (or `B2_WATCH=-2` to list the immobile ones) | State tick by tick | Informative |
+| BUG-05 | Confirm the cause | Experimental fix on a **copy** of the repository outside it (`src/Sim` is not changed), same matrix: 3 climates × 3 levels × 2 skills × 40 seeds, 12 years | Fewer immobile villagers and deaths | Informative |
+| BUG-06 | "Avoidable" deaths | Columns `coldStocked`, `coldHomeEmpty`, `hungerStocked`, `hungerHomeEmpty` and file `*-deaths.txt` | Few deaths with goods in storage | Informative |
+| BUG-07 | Stuck villagers, tick by tick (task 18.1) | `tools/campaign.sh stuck` (54 villages of 12 years; `B2_SKILL`, `B2_DIS`, `B2_SEEDS`) | No plan redone 20 ticks in a row; nobody stopped for a day in the middle of a walk | No `replan loop` or `walking without moving` |
 
-## D. Determinismo e gravações
+## D. Determinism and saves
 
-| Id | Objetivo | Preparação e comando | Passa / falha |
+| Id | Goal | Setup and command | Pass / fail |
 |---|---|---|---|
-| DET-01 | Gravar em momentos difíceis | `B2_SEEDS=301-312 B2_NAME=saves tools/campaign.sh saves` (72 aldeias: `competent` e `nomadsall`, desastres ligados, 12 anos). Grava na 1.ª vez de cada momento: fogo, tornado, praga, gado doente, nómadas à porta, mercador atracado, ruínas pendentes, gravidez, doença, obra, comandos por aplicar, viragem de ano, meio do ano | Mesmo hash ao carregar e um ano depois com os mesmos comandos |
-| DET-02 | Repetição | Mesmo comando: `Simulation.Replay` de todo o registo | Mesmo hash |
-| DET-03 | Gravar o carregado | Mesmo comando: gravar a gravação carregada | Ficheiro igual byte a byte |
-| DET-04 | Gravações de referência v7 a v32 | Mesmo comando: carregar, jogar 3 anos, gravar e voltar a carregar | Todas abrem e batem |
+| DET-01 | Saving at difficult moments | `B2_SEEDS=301-312 B2_NAME=saves tools/campaign.sh saves` (72 villages: `competent` and `nomadsall`, disasters on, 12 years). Saves the 1st time each moment occurs: fire, tornado, blight, sick livestock, nomads at the door, merchant moored, pending ruins, pregnancy, illness, construction, commands not yet applied, turn of the year, middle of the year | Same hash on loading and a year later with the same commands |
+| DET-02 | Replay | Same command: `Simulation.Replay` of the whole log | Same hash |
+| DET-03 | Saving the loaded game | Same command: save the loaded save | File identical byte for byte |
+| DET-04 | Reference saves v7 to v32 | Same command: load, play 3 years, save and load again | All open and match |
 
-## E. Sistemas
+## E. Systems
 
-Comando base: `B2_YEARS=25 tools/campaign.sh systems` (3 níveis × 30 sementes 401–430, jogador competente, desastres ligados).
+Base command: `B2_YEARS=25 tools/campaign.sh systems` (3 levels × 30 seeds 401–430, competent player, disasters on).
 
-| Id | Sistema | Medidas | Passa / falha |
+| Id | System | Measures | Pass / fail |
 |---|---|---|---|
-| SIS-01 | Anos de graça e frequência | Desastres antes do ano 3; fogos, tornados e pragas por 100 anos-aldeia; mortes por tornado | Zero na graça; frequências perto do que `config.jsonc` anuncia |
-| SIS-02 | Ruínas | Reconstruídas, abandonadas, pendentes, dias até à obra (`B2_YEARS=15 B2_DIFF=easy,hard B2_SEEDS=401-415 B2_NAME=ruins`) | A maioria reconstruída |
-| SIS-03 | Comida perecível | Unidades perdidas por ano e % por mês | Perdas moderadas |
-| SIS-04 | Doenças | Pessoas atingidas e mortes por episódio | Surtos limitados |
-| SIS-05 | Nómadas | Grupos, aceites, ano do 1.º grupo | Chegam a aldeias com câmara |
-| SIS-06 | Comércio | Mercadores por 100 anos-aldeia | Há visitas |
-| SIS-07 | Escola | % de adultos com a escola completa | Informativo |
-| SIS-08 | Conquistas | Quais se ganham e quando; análise das restantes | Nenhuma ganha no arranque; nenhuma impossível |
-| SIS-09 | “Gente da serra” | `B2_YEARS=30 B2_DIFF=easy B2_SEEDS=501-530 B2_CLIMATE=harsh B2_STYLE=Mountains B2_DIS=0 B2_NAME=mountainmen` | Possível de ganhar |
-| SIS-10 | Árvores | `B2_TREE_GROWTH=1 dotnet test src/Sim.Tests -c Release --filter TreeGrowthSweep --logger "console;verbosity=detailed"` | Adultas em cerca de 3 anos |
-| SIS-11 | Felicidade, estações, clima | Séries anuais do CSV (DIF-01 e 02) | Valores no intervalo, clima duro mais difícil |
-| SIS-12 | Pesca, pomares, gado, poços | Só pelos testes unitários e pelas invariantes | Informativo |
+| SIS-01 | Grace years and frequency | Disasters before year 3; fires, tornadoes and blights per 100 village-years; tornado deaths | Zero in the grace period; frequencies close to what `config.jsonc` announces |
+| SIS-02 | Ruins | Rebuilt, abandoned, pending, days until construction (`B2_YEARS=15 B2_DIFF=easy,hard B2_SEEDS=401-415 B2_NAME=ruins`) | Most rebuilt |
+| SIS-03 | Perishable food | Units lost per year and % per month | Moderate losses |
+| SIS-04 | Diseases | People affected and deaths per episode | Limited outbreaks |
+| SIS-05 | Nomads | Groups, accepted, year of the 1st group | They arrive at villages with a town hall |
+| SIS-06 | Trade | Merchants per 100 village-years | There are visits |
+| SIS-07 | School | % of adults with complete schooling | Informative |
+| SIS-08 | Achievements | Which are earned and when; analysis of the rest | None earned at the start; none impossible |
+| SIS-09 | “Hearths in the Heights” (id `mountain_men`) | `B2_YEARS=30 B2_DIFF=easy B2_SEEDS=501-530 B2_CLIMATE=harsh B2_STYLE=Mountains B2_DIS=0 B2_NAME=mountainmen` | Possible to win |
+| SIS-10 | Trees | `B2_TREE_GROWTH=1 dotnet test src/Sim.Tests -c Release --filter TreeGrowthSweep --logger "console;verbosity=detailed"` | Mature in about 3 years |
+| SIS-11 | Happiness, seasons, climate | Yearly series from the CSV (DIF-01 and 02) | Values in range, harsh climate harder |
+| SIS-12 | Fishing, orchards, livestock, wells | Only through unit tests and invariants | Informative |
 
-## F. Desempenho e orçamentos
+## F. Performance and budgets
 
-| Id | Objetivo | Comando | Passa / falha |
+| Id | Goal | Command | Pass / fail |
 |---|---|---|---|
-| DES-01 | Orçamentos e variabilidade | `dotnet run --project src/Sim.Bench -c Release -- --check` 5 vezes, com a máquina parada | Todas dentro do orçamento |
-| DES-02 | 300 e 500 aldeões, mapa 512, 3 anos | `tools/campaign.sh perf` | Tick médio ≤300 µs, pior ≤8 ms |
-| DES-03 | 30 anos: memória, tamanho e tempos de gravação | idem | Gravação ≤2 MB, cópia ≤4 ms |
-| DES-04 | Renderização | `tools/bench-render.sh` | Sem erros do motor, fps estáveis |
+| DES-01 | Budgets and variability | `dotnet run --project src/Sim.Bench -c Release -- --check` 5 times, with the machine idle | All within budget |
+| DES-02 | 300 and 500 villagers, map 512, 3 years | `tools/campaign.sh perf` | Average tick ≤300 µs, worst ≤8 ms |
+| DES-03 | 30 years: memory, size and save times | same | Save ≤2 MB, copy ≤4 ms |
+| DES-04 | Rendering | `tools/bench-render.sh` | No engine errors, stable fps |
 
-## G. Interface e texto
+## G. Interface and text
 
-| Id | Objetivo | Como | Passa / falha |
+| Id | Goal | How | Pass / fail |
 |---|---|---|---|
-| UI-01 | Passeio nas duas línguas | `tools/ui-tour.sh --lang=pt` e `--lang=en`; rever as 54 capturas de cada | `TOUR ok`; sem texto cortado, sobreposto ou na língua errada |
-| UI-02 | Outros tamanhos de janela | `--window` (só vale com `--bench`) e `--resolution` do Godot | A janela fica do tamanho pedido e nada fica fora |
-| UI-03 | Textos | Leitura de `locale/*.jsonc` e dos nomes em `data/` | Sem erros nem inconsistências |
-| UI-04 | Letras do sistema em falta | Leitura de `GameTheme.cs` (não dá para as remover) | Há alternativa |
-| UI-05 | A ajuda ensina o essencial | Leitura das chaves `help.*` | Solo, ferramentas e comida por pessoa explicados |
+| UI-01 | Tour in both languages | `tools/ui-tour.sh --lang=pt` and `--lang=en`; review the 54 captures of each | `TOUR ok`; no text cut off, overlapping or in the wrong language |
+| UI-02 | Other window sizes | `--window` (only valid with `--bench`) and Godot's `--resolution` | The window is the requested size and nothing falls outside |
+| UI-03 | Texts | Reading `locale/*.jsonc` and the names in `data/` | No errors or inconsistencies |
+| UI-04 | Missing system fonts | Reading `GameTheme.cs` (they cannot be removed) | There is a fallback |
+| UI-05 | The help teaches the essentials | Reading the `help.*` keys | Soil, tools and food per person explained |
 
-## H. Entradas inválidas e limites
+## H. Invalid inputs and limits
 
-Comando: `tools/campaign.sh limits`.
+Command: `tools/campaign.sh limits`.
 
-| Id | Objetivo | Casos | Passa / falha |
+| Id | Goal | Cases | Pass / fail |
 |---|---|---|---|
-| LIM-01 | Tamanhos de mapa | 0, negativo, 16, 31, 32, 48, 64, 96, 128, 100×77, 640, 1024 | Recusa clara ou joga |
-| LIM-02 | Comandos que a interface nunca manda | Demolir o que não existe, áreas fora do mapa, números extremos, 1000 e 20 000 num tick, matrizes incoerentes | Sem exceção; grava e carrega igual |
-| LIM-03 | Nomes de gravação | Vazio, `..`, `/`, maiúsculas, `autosave`, emoji, 255+ letras | Grava sem esmagar outra gravação |
-| LIM-04 | Ficheiros danificados | Truncados, um byte trocado (cabeçalho, corpo, versão antiga), versões futuras (`B2_FUZZ=4000`) | Só `InvalidDataException` ou `IOException` (as que o jogo apanha) |
-| LIM-05 | Velocidades | Leitura de `SimRunner` (0, 1, 2, 5, 10, com o índice limitado) | Sem valores fora da lista |
+| LIM-01 | Map sizes | 0, negative, 16, 31, 32, 48, 64, 96, 128, 100×77, 640, 1024 | Clear refusal or it plays |
+| LIM-02 | Commands the interface never sends | Demolishing what does not exist, areas outside the map, extreme numbers, 1000 and 20,000 in one tick, inconsistent matrices | No exception; saves and loads the same |
+| LIM-03 | Save names | Empty, `..`, `/`, capitals, `autosave`, emoji, 255+ letters | Saves without overwriting another save |
+| LIM-04 | Damaged files | Truncated, one byte swapped (header, body, old version), future versions (`B2_FUZZ=4000`) | Only `InvalidDataException` or `IOException` (the ones the game catches) |
+| LIM-05 | Speeds | Reading `SimRunner` (0, 1, 2, 5, 10, with the index clamped) | No values outside the list |
 
-## I. Coisas já conhecidas, a confirmar com números
+## I. Things already known, to confirm with numbers
 
-| Id | Questão | Onde se mede |
+| Id | Question | Where it is measured |
 |---|---|---|
-| CON-01 | Adultos a gelar sozinhos com lenha em casa de outros | BUG-03 a BUG-06 |
-| CON-02 | Fome e frio ao mesmo tempo | BUG-04, BUG-06 |
-| CON-03 | Colapsos tardios nos anos 6 e 7 | DIF-01, DIF-05 |
-| CON-04 | Difícil com desastres (150% e 140% de consumo) | DIF-07 |
-| CON-05 | Montanhas como mancha cinzenta | UI-01, capturas de `bench-render` |
-| CON-06 | Cunha de água onde o rio sai do mapa | idem |
-| CON-07 | Sons nunca ouvidos | Não coberto: não há como ouvir nesta sessão |
+| CON-01 | Adults freezing alone with firewood in other people's houses | BUG-03 to BUG-06 |
+| CON-02 | Hunger and cold at the same time | BUG-04, BUG-06 |
+| CON-03 | Late collapses in years 6 and 7 | DIF-01, DIF-05 |
+| CON-04 | Hard with disasters (150% and 140% consumption) | DIF-07 |
+| CON-05 | Mountains as a grey blotch | UI-01, `bench-render` captures |
+| CON-06 | Water wedge where the river leaves the map | same |
+| CON-07 | Sounds never heard | Not covered: there is no way to listen in this session |

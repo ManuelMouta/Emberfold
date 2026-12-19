@@ -1,179 +1,179 @@
-# 07 — Notas da versão
+# 07: Release notes
 
-## v1.1.1, dezembro de 2026
+## v1.1.1, December 2026
 
-Correções dos testes de jogo (Fase 30). Formato de gravação 37, como na 1.1.0: as gravações abrem.
+Fixes from playtesting (Phase 30). Save format 37, as in 1.1.0: saves open.
 
-- Os aldeões deixam de morrer de fome com um celeiro cheio ao alcance, por causa de um vão fechado ao lado dele ou de celeiros do outro lado do rio.
-- Uma obra continua a receber os materiais que há, mesmo que outros estejam do outro lado do rio, e o que se demole fica na nossa margem.
-- Ninguém fica emparedado quando um edifício fica pronto.
-- Um campo ou oficina a que não se chega não fica com trabalhadores, e o painel diz porquê.
-- Corrigido um crash com mercados e postos de comércio junto a um rio sem ponte.
-- Gravar e carregar deixou de poder pôr alunos da escola a trabalhar.
+- Villagers no longer starve with a full barn within reach because of a closed gap next to it or barns on the other side of the river.
+- A construction site keeps receiving the materials that exist, even if others are on the other side of the river, and whatever is demolished stays on our bank.
+- Nobody is walled in when a building is finished.
+- A field or workshop that cannot be reached no longer gets workers, and the panel says why.
+- Fixed a crash with markets and trading posts next to a river with no bridge.
+- Saving and loading can no longer put school pupils to work.
 
-## v1.1.0, dezembro de 2026
+## v1.1.0, December 2026
 
-Um aspeto próprio, fogo refeito e avisos sobre o que está parado. Formato de gravação 37, como na 1.0.1: as gravações abrem.
+A look of its own, a reworked fire and warnings about what is standing still. Save format 37, as in 1.0.1: saves open.
 
-- **Aspeto novo (Fases 25 e 26):** luz de manhã, telhados de barro, ardósia, verde e colmo conforme o tipo de edifício, paredes claras, portas pintadas, prado verde e árvores mais vivas. Ícones de estado próprios, ferramentas nas mãos de quem trabalha, lascas nos golpes e marcação de recolha violeta.
-- **Fogo (Fase 27):** o edifício carboniza, acende as janelas e perde o telhado; as chamas nascem no telhado, nas aberturas e nas copas e alastram; há fumo negro, faíscas e clarão.
-- **O que está parado (Fase 24):** ícones sobre edifícios e pessoas, o motivo no painel do edifício, avisos de edifícios sem trabalhadores e de armazéns cheios. Quem não tem onde pôr a carga deixa de ficar preso (a carga perde-se).
-- **Correções:** duas gravações já não podem ter nomes que só diferem em maiúsculas.
+- **New look (Phases 25 and 26):** morning light, clay, slate, green and thatch roofs depending on the type of building, light walls, painted doors, green meadow and livelier trees. Status icons of their own, tools in the hands of those who work, chips flying at each blow and a violet gathering mark.
+- **Fire (Phase 27):** the building chars, lights up its windows and loses its roof; the flames are born on the roof, in the openings and in the treetops and spread; there is black smoke, sparks and a glare.
+- **What is standing still (Phase 24):** icons over buildings and people, the reason in the building's panel, warnings about buildings with no workers and full storehouses. Anyone with nowhere to put their load is no longer stuck (the load is lost).
+- **Fixes:** two saves can no longer have names that differ only in capitalisation.
 
-## Fase 22 — Rato, seleção e parâmetros à vista, dezembro de 2026
+## Phase 22: Mouse, selection and parameters at a glance, December 2026
 
-- **Botão direito:** um clique sem arrastar cancela, como Esc: fecha a janela, larga o edifício ou a ferramenta, ou limpa a seleção. Arrastar continua a mover o mapa.
-- **Selecionar objetos:** clica em qualquer parte de um edifício, de uma árvore ou de uma pedra. O objeto inteiro acende-se, e a pessoa escolhida tem um anel aos pés.
-- **Barras:** o painel de uma pessoa mostra saciedade, calor, saúde, felicidade, competência, ferramenta e casaco em barras.
-- **Visão geral da aldeia:** as médias estão sempre no canto do ecrã; a tecla V abre a janela com as reservas e quem não tem casa, ferramenta ou casaco.
+- **Right button:** a click without dragging cancels, like Esc: it closes the window, drops the building or the tool, or clears the selection. Dragging still moves the map.
+- **Selecting objects:** click any part of a building, a tree or a stone. The whole object lights up, and the chosen person has a ring at their feet.
+- **Bars:** a person's panel shows satiety, warmth, health, happiness, competence, tool and coat as bars.
+- **Village overview:** the averages are always in the corner of the screen; the V key opens the window with the stocks and with who has no home, tool or coat.
 
-## v1.0.0, dezembro de 2026
+## v1.0.0, December 2026
 
-Primeira versão completa: as Fases 0 a 17 do plano (`docs/06-plano.md`). Aldeia que cresce e sobrevive a invernos, comércio, escola, câmara e nómadas, desastres com reconstrução, conquistas, comida perecível, três tamanhos de mapa e três níveis de dificuldade, em português e inglês, só para macOS (Apple Silicon). Formato de gravação 32. As notas de cada fase seguem.
+First complete version: Phases 0 to 17 of the plan (`docs/06-plano.md`). A village that grows and survives winters, trade, school, town hall and nomads, disasters with rebuilding, achievements, perishable food, three map sizes and three difficulty levels, in Portuguese and English, for macOS (Apple Silicon) only. Save format 32. The notes for each phase follow.
 
-## Fase 17 — Desastres mais justos, dezembro de 2026
+## Phase 17: Fairer disasters, December 2026
 
-- **Três anos de descanso:** nenhum fogo, tornado nem praga começa sozinho nos primeiros 3 anos de uma aldeia.
-- **Interface mais moderna:** tipo de letra do sistema (San Francisco) no texto e Iowan Old Style nos títulos, tamanhos maiores, painéis e botões novos, abas e cursores no mesmo estilo. A ajuda (F1) tem os controlos em duas colunas, os passos e as dicas atualizados.
-- **Reconstrução:** o que um fogo ou um tornado destrói é reconstruído no mesmo sítio quando há materiais (as casas primeiro); aparece uma linha no registo. Pode demolir o estaleiro como qualquer outro. Gravação nova (v32); as anteriores abrem.
+- **Three years of rest:** no fire, tornado or blight starts by itself in the first 3 years of a village.
+- **More modern interface:** system typeface (San Francisco) for text and Iowan Old Style for titles, larger sizes, new panels and buttons, tabs and cursors in the same style. The help (F1) has the controls in two columns, and the steps and tips are updated.
+- **Rebuilding:** whatever a fire or a tornado destroys is rebuilt in the same place when there are materials (houses first); a line appears in the log. The construction site can be demolished like any other. New save (v32); earlier ones open.
 
-## Fase 16 — Níveis de dificuldade, dezembro de 2026
+## Phase 16: Difficulty levels, December 2026
 
-- **Três níveis que se notam:** em Fácil, uma aldeia mantém-se sem grande esforço. Em Médio e em Difícil as pessoas comem mais (20% e 40%) e há mais surtos, por isso é preciso gerir a comida, a lenha e a saúde, e uma aldeia sem boas decisões colapsa. Fácil tem as regras de sempre.
-- **Jogos já gravados** de nível Médio ou Difícil passam a ter estas regras quando são carregados.
-- **Descrição dos níveis:** o ecrã de jogo novo mostra, ao lado do formulário, o que cada nível dá e as regras que muda.
+- **Three levels you can feel:** on Easy, a village keeps going without much effort. On Medium and on Hard people eat more (20% and 40%) and there are more outbreaks, so you have to manage food, firewood and health, and a village without good decisions collapses. Easy has the usual rules.
+- **Games already saved** at Medium or Hard level get these rules when they are loaded.
+- **Level descriptions:** the new game screen shows, next to the form, what each level gives and the rules it changes.
 
-## Fase 15 — Robustez e doenças, dezembro de 2026
+## Phase 15: Robustness and diseases, December 2026
 
-- **Pais que não abandonam os filhos:** um pai ou mãe sozinho já não se muda para casar enquanto deixaria em casa um filho pequeno sem ninguém para ir buscar lenha. Antes, essas crianças podiam gelar com o armazém cheio.
-- **Doenças menos contagiosas:** um surto atinge agora cerca de 10 pessoas, em vez de quase a aldeia inteira. Numa aldeia com pouca saúde continua a alastrar com facilidade, por isso a variedade de comida, as ervas e o hospital continuam a contar.
-- **Árvores crescem mais depressa:** uma árvore plantada pode ser cortada ao fim de cerca de 3 anos (antes, 4 a 5). Vale também para os jogos já gravados.
-- **Comer ao lume:** quem chega a casa gelado e com fome come da comida da casa enquanto se aquece, em vez de morrer de fome junto do lume.
+- **Parents who do not abandon their children:** a single parent no longer moves away to marry while that would leave a small child at home with nobody to fetch firewood. Before, those children could freeze with the storehouse full.
+- **Less contagious diseases:** an outbreak now reaches about 10 people, instead of almost the whole village. In a village with poor health it still spreads easily, so food variety, herbs and the hospital still matter.
+- **Trees grow faster:** a planted tree can be cut after about 3 years (before, 4 to 5). This also applies to games already saved.
+- **Eating by the fire:** someone who gets home frozen and hungry eats from the household's food while warming up, instead of starving next to the fire.
 
-## Fase 14 — Mundo e polimento, dezembro de 2026
+## Phase 14: World and polish, December 2026
 
-- **Tamanho do mapa:** pequeno, médio ou grande, no ecrã de jogo novo. O grande é o mapa de sempre.
-- **Lagos e afluentes:** os mapas novos têm lagos e rios mais estreitos que desaguam no rio principal. Os barcos dos mercadores não entram nos afluentes nem nos lagos; o posto de comércio continua a precisar do rio grande.
-- **Melhor sítio para começar:** os colonos começam sempre com floresta e pedra por perto, do mesmo lado da água.
-- Os jogos gravados mantêm o terreno que tinham.
-- **Tornado e fogo mais visíveis:** o funil é um pilar escuro de pó que afina no chão e alarga até à nuvem, com uma saia de pó na base. As chamas são línguas que tremem, e o fumo é mais denso.
-- **Pastos doentes:** os animais ficam mais cinzentos e há uma mancha de relva amarelada no pasto.
-- **Sons:** crepitar perto dos fogos, rugido enquanto há um tornado no mapa, e um sino de alarme quando começa um fogo.
+- **Map size:** small, medium or large, on the new game screen. The large one is the map as it always was.
+- **Lakes and tributaries:** new maps have lakes and narrower rivers that flow into the main river. Merchants' boats do not enter the tributaries or the lakes; the trading post still needs the big river.
+- **Better place to start:** the settlers always start with forest and stone nearby, on the same side of the water.
+- Saved games keep the terrain they had.
+- **More visible tornado and fire:** the funnel is a dark pillar of dust that narrows at the ground and widens up to the cloud, with a skirt of dust at the base. The flames are flickering tongues, and the smoke is denser.
+- **Sick pastures:** the animals turn greyer and there is a patch of yellowed grass in the pasture.
+- **Sounds:** crackling near fires, a roar while there is a tornado on the map, and an alarm bell when a fire starts.
 
-- **Conquistas:** 26 objetivos opcionais do original, numa janela (botão no topo e tecla C). Cada vitória mostra um aviso e uma linha no registo. As conquistas ganhas ficam no perfil do jogador, não na gravação, e as de outros jogos aparecem marcadas a verde.
-- **Comida perecível:** nova opção no jogo novo (ligada por omissão). A comida estraga-se um pouco todos os meses: carne, peixe e bagas depressa, cereais e frutos secos devagar. No celeiro dura o dobro e no frio também. Os jogos gravados antes desta versão continuam sem ela.
+- **Achievements:** 26 optional goals from the original, in a window (button at the top and the C key). Each victory shows a notice and a line in the log. Earned achievements are kept in the player's profile, not in the save, and those from other games appear marked in green.
+- **Perishable food:** a new option in the new game (on by default). Food spoils a little every month: meat, fish and berries quickly, grains and dried fruit slowly. It lasts twice as long in the barn, and in the cold too. Games saved before this version stay without it.
 
-## Fase 13 — Desastres, dezembro de 2026
+## Phase 13: Disasters, December 2026
 
-- **Desastres:** escolhem-se ao começar um jogo novo (ligados por omissão) e não se mudam a meio. Os jogos gravados antes desta versão continuam sem desastres.
-- **Fogo:** começa de vez em quando em casas, armazéns, mercado, alfaiate e ferreiro. Arde até destruir o edifício e tudo o que tem dentro; a pedra aguenta mais do que a madeira. Salta para os vizinhos, mais quanto mais perto, e para a floresta.
-- **Combater o fogo:** os aldeões saudáveis perto correm com baldes de água de um poço ou do rio, até 50 por fogo. Sem água perto, o edifício arde. Faça poços entre as casas.
-- **Tornado:** raro. Atravessa o mapa e leva árvores, edifícios, pessoas e veados no caminho.
-- **Pragas:** um campo ou pomar infestado perde a colheita do ano, e a praga passa aos campos vizinhos com a mesma cultura. Semear sempre a mesma coisa no mesmo campo aumenta o risco.
-- **Doença do gado:** um pasto doente perde animais durante uns dias e pode contagiar os pastos vizinhos com o mesmo animal.
-- No ecrã: chamas e fumo, chão queimado, aldeões com baldes, o tornado, campos e pastos doentes, e avisos de cada desastre.
-- As gravações das versões anteriores continuam a abrir.
+- **Disasters:** chosen when starting a new game (on by default) and not changed midway. Games saved before this version stay without disasters.
+- **Fire:** starts from time to time in houses, storehouses, market, tailor and blacksmith. It burns until it destroys the building and everything inside it; stone holds out longer than wood. It jumps to the neighbours, more often the closer they are, and to the forest.
+- **Fighting fire:** healthy villagers nearby run with buckets of water from a well or the river, up to 50 per fire. Without water nearby, the building burns. Build wells among the houses.
+- **Tornado:** rare. It crosses the map and takes trees, buildings, people and deer in its path.
+- **Blights:** an infested field or orchard loses the year's harvest, and the blight passes to neighbouring fields with the same crop. Sowing the same thing in the same field every time raises the risk.
+- **Livestock disease:** a sick pasture loses animals for a few days and can infect neighbouring pastures with the same animal.
+- On screen: flames and smoke, scorched ground, villagers with buckets, the tornado, sick fields and pastures, and warnings for each disaster.
+- Saves from earlier versions still open.
 
-## Fase 12 — Educação, nómadas e câmara, dezembro de 2026
+## Phase 12: Education, nomads and town hall, December 2026
 
-- **Escola:** com um professor, até 20 jovens dos 10 aos 15 anos vão às aulas em vez de trabalhar.
-- **Escolaridade:** cada dia de aulas conta. Quem andou na escola aprende pela prática até 50% mais depressa para o resto da vida e começa com um pouco mais de competência. Sem professor, os jovens vão trabalhar e não perdem o que aprenderam.
-- **Câmara municipal:** a janela da câmara tem quatro separadores:
-  - gráficos de 1 a 100 anos, incluindo adultos, alunos e crianças;
-  - o inventário de cada bem, com a tendência;
-  - famílias e casas;
-  - nómadas.
-- **Nómadas:** com câmara, chegam de vez em quando grupos de 10 a 30% da população e esperam um mês à porta. Aceitar junta-os à aldeia: vêm contentes, mas sem escolaridade, com poucas competências, sem ferramentas e às vezes com um doente. Depois de recusar um grupo, o seguinte é mais pequeno.
-- **Atenção:** uma escola cheia são 20 jovens que não trabalham, como no original.
-- As gravações das versões anteriores continuam a abrir.
+- **School:** with a teacher, up to 20 young people aged 10 to 15 go to lessons instead of working.
+- **Schooling:** every day of lessons counts. Whoever went to school learns by practice up to 50% faster for the rest of their life and starts with a little more competence. Without a teacher, the young go to work and do not lose what they learned.
+- **Town hall:** the town hall window has four tabs:
+  - charts from 1 to 100 years, including adults, pupils and children;
+  - the inventory of each good, with the trend;
+  - families and homes;
+  - nomads.
+- **Nomads:** with a town hall, groups of 10 to 30% of the population arrive from time to time and wait a month at the door. Accepting joins them to the village: they arrive content, but without schooling, with few skills, without tools and sometimes with a sick person. After a group is refused, the next one is smaller.
+- **Note:** a full school is 20 young people who do not work, as in the original.
+- Saves from earlier versions still open.
 
-## Fase 11 — Línguas, comércio e mercados, dezembro de 2026
+## Phase 11: Languages, trade and markets, December 2026
 
-- **Português e inglês:** o jogo inteiro existe nas duas línguas (menus, painéis, ajuda, avisos e nomes de tudo). Escolhe-se nas Opções; na primeira vez segue a língua do computador. Números e datas escrevem-se à maneira de cada língua.
-- **Mercado:** os vendedores trazem dos armazéns um pouco de cada bem. As casas à volta abastecem-se lá e comem mais variado. Do mercado nada volta para os armazéns.
-- **Posto de comércio:** constrói-se na margem de um rio grande. Escolhe-se quanto de cada bem os comerciantes levam para lá.
-- **Mercadores:** chegam de barco mais ou menos uma vez por ano e ficam uma estação. Há cinco tipos: comida, bens, geral, sementes e gado.
-- **Troca:** bens por bens, pelo valor. A janela da troca mostra o que se dá, o que se leva e se a troca é justa.
-- **Sementes e gado:** compram-se sementes e rebentos que a aldeia não tem, e animais para os pastos com espaço.
-- **Encomendas:** pede-se algo para a visita seguinte, 25% mais caro.
-- **Atenção:** os mercadores podem trazer doenças.
-- A barra de recursos mostra só o que a aldeia tem (mais os cinco bens básicos).
-- As gravações das versões anteriores continuam a abrir.
+- **Portuguese and English:** the whole game exists in both languages (menus, panels, help, warnings and the names of everything). It is chosen in Options; the first time it follows the computer's language. Numbers and dates are written the way each language does it.
+- **Market:** the vendors bring a little of each good from the storehouses. The houses around stock up there and eat a more varied diet. Nothing goes back from the market to the storehouses.
+- **Trading post:** built on the bank of a large river. You choose how much of each good the traders take there.
+- **Merchants:** they arrive by boat about once a year and stay for a season. There are five types: food, goods, general, seeds and livestock.
+- **Trading:** goods for goods, by value. The trade window shows what you give, what you take and whether the trade is fair.
+- **Seeds and livestock:** you buy seeds and saplings that the village does not have, and animals for pastures with room.
+- **Orders:** you ask for something for the next visit, 25% more expensive.
+- **Note:** merchants may bring diseases.
+- The resource bar shows only what the village has (plus the five basic goods).
+- Saves from earlier versions still open.
 
-## Fase 10 — Saúde e felicidade, dezembro de 2026
+## Phase 10: Health and happiness, December 2026
 
-- **Felicidade:** cada aldeão tem uma felicidade de 0 a 100. A fome, o frio, a doença, o luto e uma pedreira à porta fazem-na descer; casamentos, nascimentos, um casaco, comida variada e os edifícios novos fazem-na subir. Abaixo de 50 trabalha-se mais devagar e fica-se parado mais vezes.
-- **Poço, capela, taberna e cemitério:**
-  - o poço alegra as casas à volta;
-  - a capela, com clérigo, alegra até 200 pessoas;
-  - a taberna faz cerveja de trigo, bagas ou fruta, e quem a bebe fica mais contente;
-  - no cemitério enterram-se os mortos, o que encurta o luto das famílias; as lápides desfazem-se ao fim de alguns anos.
-- **Ervanário:** apanha ervas debaixo das árvores adultas, mais quanto mais densa a floresta. Quem tem pouca saúde toma uma e melhora.
-- **Doenças e hospital:**
-  - as doze doenças do original podem surgir, mais vezes quando a aldeia está fraca;
-  - passam de doente para vizinho, e mais facilmente para os fracos;
-  - o hospital, com médico, isola os doentes e salva muitos deles, sobretudo com ervas.
-- **Indicadores:** felicidade e doença no painel do aldeão, gráficos de felicidade e saúde, sobreposição de felicidade (tecla O) e avisos de surto.
-- As gravações das versões anteriores continuam a abrir.
+- **Happiness:** each villager has a happiness from 0 to 100. Hunger, cold, illness, mourning and a quarry at the door bring it down; weddings, births, a coat, varied food and new buildings bring it up. Below 50 people work more slowly and stand idle more often.
+- **Well, chapel, tavern and cemetery:**
+  - the well cheers the houses around it;
+  - the chapel, with a cleric, cheers up to 200 people;
+  - the tavern makes ale from wheat, berries or fruit, and whoever drinks it is happier;
+  - the dead are buried in the cemetery, which shortens the families' mourning; the headstones crumble away after a few years.
+- **Herbalist:** gathers herbs under mature trees, more the denser the forest. Anyone in poor health takes one and gets better.
+- **Diseases and hospital:**
+  - the original's twelve diseases can appear, more often when the village is weak;
+  - they pass from the sick to their neighbours, and more easily to the weak;
+  - the hospital, with a doctor, isolates the sick and saves many of them, especially with herbs.
+- **Indicators:** happiness and illness in the villager's panel, happiness and health charts, a happiness overlay (O key) and outbreak warnings.
+- Saves from earlier versions still open.
 
-## Fase 9 — Roupa, pedra e minério, dezembro de 2026
+## Phase 9: Clothing, stone and ore, December 2026
 
-- **Pedreira e mina:** a pedreira dá pedra e a mina, encostada à montanha, ferro ou carvão. As duas esgotam-se e, ao remover, deixam um buraco onde já não se constrói. Há acidentes raros.
-- **Carvão e aço:** as casas queimam carvão quando falta lenha; o ferreiro faz ferramentas de aço, que duram o dobro.
-- **Casacos:** o alfaiate faz casacos de couro, de lã ou quentes, que protegem do frio fora de casa e se gastam no inverno. O couro vem do gado e agora também da caça.
-- **Casa de pedra:** gasta pouco mais de metade da lenha.
-- **Pensão:** abriga até 5 famílias sem casa; mudam-se quando houver uma casa vazia, e ali não nascem crianças.
-- **Estrada de pedra:** um terço mais rápida que a erva; pode-se pôr por cima da estrada de terra. **Túnel:** abre caminho através de uma montanha.
-- **Correção:** aldeões com frio e fome ao mesmo tempo podiam ficar parados até morrer.
-- As gravações das versões anteriores continuam a abrir.
+- **Quarry and mine:** the quarry gives stone and the mine, built against the mountain, iron or coal. Both run out and, when removed, leave a pit where nothing can be built any more. There are rare accidents.
+- **Coal and steel:** houses burn coal when firewood runs short; the blacksmith makes steel tools, which last twice as long.
+- **Coats:** the tailor makes leather, wool or warm coats, which protect from the cold outdoors and wear out in winter. Leather comes from livestock and now also from hunting.
+- **Stone house:** uses a little over half the firewood.
+- **Boarding house:** shelters up to 5 homeless families; they move out when a house is empty, and no children are born there.
+- **Stone road:** a third faster than grass; it can be laid over the dirt road. **Tunnel:** opens a way through a mountain.
+- **Fix:** villagers who were cold and hungry at the same time could stand still until they died.
+- Saves from earlier versions still open.
 
-## Fase 8 — Variedade alimentar, dezembro de 2026
+## Phase 8: Food variety, December 2026
 
-- **Pesca:** cais de pesca na margem; a apanha depende da água no círculo e do peixe que lá resta, que se esgota com cais a mais e recupera com o tempo.
-- **Oito culturas:** trigo, milho, feijão, couve, batata, abóbora-menina, abóbora e pimento, cada uma com o seu tempo de crescimento e resistência à geada. Escolhe-se a cultura de cada campo no painel.
-- **Pomares:** maçã, cereja, pera, ameixa, pêssego, castanha, noz-pecã e noz. As árvores dão fruto ao fim de 4 anos, envelhecem e são replantadas.
-- **Gado:** pastos de vacas, ovelhas ou galinhas; carne, ovos, lã e couro. O estrume aduba os campos à volta.
-- **Dieta:** quatro grupos (cereais, vegetais, fruta, proteína); comer de todos mantém a saúde no máximo. Os recolectores trazem também raízes e cogumelos.
-- **Sementes e animais:** cada dificuldade traz os seus; os recolectores encontram sementes e rebentos e os caçadores animais perdidos.
-- **Correção:** os aldeões já não morrem de fome a caminho de buscar lenha, nem com comida nas mãos.
-- As gravações das versões anteriores continuam a abrir.
+- **Fishing:** a fishing dock on the bank; the catch depends on the water in the circle and on the fish left there, which runs out with too many docks and recovers with time.
+- **Eight crops:** wheat, corn, beans, cabbage, potatoes, squash, pumpkin and pepper, each with its own growing time and frost resistance. You choose each field's crop in the panel.
+- **Orchards:** apple, cherry, pear, plum, peach, chestnut, pecan and walnut. The trees bear fruit after 4 years, grow old and are replanted.
+- **Livestock:** pastures of cows, sheep or chickens; meat, eggs, wool and leather. Manure fertilises the fields around.
+- **Diet:** four groups (grains, vegetables, fruit, protein); eating from all of them keeps health at the maximum. Gatherers also bring roots and mushrooms.
+- **Seeds and animals:** each difficulty brings its own; gatherers find seeds and saplings and hunters find lost animals.
+- **Fix:** villagers no longer starve on the way to fetch firewood, or with food in their hands.
+- Saves from earlier versions still open.
 
 
-## MVP (Fase 7), dezembro de 2026
+## MVP (Phase 7), December 2026
 
-Primeira versão jogável do início ao fim: começar com algumas famílias, atravessar os invernos e fazer crescer a aldeia, ou perdê-la à fome e ao frio.
+First version playable from start to finish: start with a few families, get through the winters and make the village grow, or lose it to hunger and cold.
 
-### O que se pode fazer
+### What you can do
 
-- **Começar um jogo** com nome da aldeia, semente do mapa, terreno (vales ou montanhas), clima (suave, normal, rigoroso) e dificuldade (Fácil: 6 famílias com casas e celeiro; Médio: 5 famílias e um celeiro; Difícil: 4 famílias e só a carroça).
-- **Recolher** árvores, pedra, ferro e bagas; **construir** casas, pilhas, celeiros, cabanas de recolector e de caçador, campos, cortador de lenha, silvicultor, ferreiro, estradas e pontes de madeira.
-- **Gerir pessoas:** profissões com número de lugares, trabalhadores por edifício, competências que sobem com a prática, famílias, nascimentos, crianças e idosos.
-- **Sobreviver às estações:** comida, lenha, frio, neve, geada nas culturas, fertilidade e pousio, floresta e veados que se esgotam e recuperam.
-- **Gravar e carregar**, com gravação automática e rápida (F5/F9). As gravações da versão anterior (v7) continuam a abrir.
+- **Start a game** with a village name, map seed, terrain (valleys or mountains), climate (mild, fair, harsh) and difficulty (Easy: 6 families with houses and a barn; Medium: 5 families and a barn; Hard: 4 families and only the cart).
+- **Gather** trees, stone, iron and berries; **build** houses, stockpiles, barns, gatherer's huts and hunting cabins, fields, wood cutter, forester, blacksmith, roads and wooden bridges.
+- **Manage people:** professions with a number of places, workers per building, skills that rise with practice, families, births, children and the elderly.
+- **Survive the seasons:** food, firewood, cold, snow, frost on the crops, fertility and fallow, forests and deer that run out and recover.
+- **Save and load**, with automatic and quick saving (F5/F9). Saves from the previous version (v7) still open.
 
-### Novidades desta fase
+### New in this phase
 
-- **Estatísticas (K):** gráficos mensais de população, comida, lenha e ferramentas, guardados com o jogo.
-- **Painéis dos edifícios:** o que produzem, quem lá trabalha (competência e o que está a fazer), o que têm guardado, quem mora em cada casa.
-- **Raio de trabalho** desenhado no terreno ao colocar e ao selecionar cabanas, silvicultores e afins.
-- **Ajuda (F1):** todas as teclas e uma lista de primeiros passos que se marca sozinha; abre no início de cada jogo.
-- **Opções:** qualidade gráfica (Baixa, Média, Alta), ecrã inteiro, sincronização vertical, volumes e troca de teclas.
-- **Som:** vento, aves e grilos conforme a estação, golpes de machado, picareta, martelo, bigorna e foice perto da câmara, sons da interface. Tudo gerado pelo jogo, sem ficheiros de som.
-- **Animações de trabalho** a acompanhar os golpes do som.
-- **Arte:** edifícios, árvores, campos, terreno e neve com texturas geradas; pessoas e veados modelados no Blender.
-- **Ritmo:** um ano dura 30 minutos a 1× (3 minutos a 10×).
+- **Statistics (K):** monthly charts of population, food, firewood and tools, saved with the game.
+- **Building panels:** what they produce, who works there (competence and what they are doing), what they have stored, who lives in each house.
+- **Work radius** drawn on the terrain when placing and selecting huts, foresters and the like.
+- **Help (F1):** all the keys and a list of first steps that ticks itself off; it opens at the start of each game.
+- **Options:** graphics quality (Low, Medium, High), full screen, vertical sync, volumes and key remapping.
+- **Sound:** wind, birds and crickets depending on the season, axe, pickaxe, hammer, anvil and sickle blows near the camera, interface sounds. All generated by the game, with no sound files.
+- **Work animations** following the sound's blows.
+- **Art:** buildings, trees, fields, terrain and snow with generated textures; people and deer modelled in Blender.
+- **Pace:** a year lasts 30 minutes at 1× (3 minutes at 10×).
 
-### Equilíbrio
+### Balance
 
-- O "bot" de referência chega ao ano 5 sem mortes nas três dificuldades: cerca de 40 habitantes em Difícil (32 a 48), 40 a 60 em Médio, 48 a 72 em Fácil.
-- Uma aldeia abandonada morre de frio no primeiro inverno (Difícil e Médio); sem produção de comida, até a partida fácil morre à fome.
+- The reference "bot" reaches year 5 with no deaths on all three difficulties: about 40 inhabitants on Hard (32 to 48), 40 to 60 on Medium, 48 to 72 on Easy.
+- An abandoned village dies of cold in the first winter (Hard and Medium); with no food production, even the easy start starves.
 
-### Desempenho (Apple M4, 2560×1440, 300 aldeões)
+### Performance (Apple M4, 2560×1440, 300 villagers)
 
-- 61 a 84 FPS em todas as vistas, incluindo o zoom máximo a 10×.
+- 61 to 84 FPS in all views, including maximum zoom at 10×.
 
-### Limitações conhecidas
+### Known limitations
 
-- Os aldeões trabalham sem ferramentas visíveis nas mãos.
-- Ainda não há `.app` exportada (tarefa 7.12, adiada): joga-se com `tools/run.sh`.
-- Fora do MVP (ver o plano, fases 8 a 14): mais culturas, pomares, pesca, gado, roupa, casas de pedra, pedreiras e minas, saúde e felicidade, comércio, escola, nómadas e desastres.
+- Villagers work without visible tools in their hands.
+- There is no exported `.app` yet (task 7.12, postponed): play with `tools/run.sh`.
+- Outside the MVP (see the plan, Phases 8 to 14): more crops, orchards, fishing, livestock, clothing, stone houses, quarries and mines, health and happiness, trade, school, nomads and disasters.
