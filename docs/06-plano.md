@@ -580,6 +580,18 @@ Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13
 | 30.4 | **J** O passeio de interface volta a terminar com `TOUR ok` (F-039) | `tools/ui-tour.sh` em pt e en · **feito** |
 | 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; texto no painel nas duas línguas (no mapa, o ícone de "falta quem trabalhe"); passeio · **feito** (D73) |
 
+### Fase 31 — Linux (issue #2)
+
+Objetivo: jogar em Linux x86_64 sem mudar nada no macOS nem no Windows.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 31.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; exportado em Ubuntu 24.04 e Bluefin 45, jogado neste último · **feito** |
+| 31.2 | **J** Tipos de letra do texto e dos títulos em Linux (Noto, DejaVu) | No Mac e em Windows nada muda · **feito** |
+| 31.3 | Documentação: como compilar e jogar em Linux (README, doc 14, D74) | Revisão · **feito** |
+
+Por confirmar noutras máquinas Linux: a lista no fim do doc 14.
+
 ---
 
 ## Trabalho transversal (em todas as fases)

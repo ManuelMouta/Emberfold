@@ -156,7 +156,7 @@ Emberfold/
 - Grava o mapa completo e não apenas a seed, para que gravações antigas sobrevivam a mudanças no gerador.
 - Ao carregar, o hash é recalculado. Se não coincidir, ou se o ficheiro estiver truncado, é rejeitado.
 - **Sem pausas ao gravar:** `SaveGame.Capture` copia o estado no fio do jogo (0,1 ms medido). Depois `Snapshot.WriteTo` calcula o hash, comprime e escreve noutro fio (24 ms).
-- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`).
+- **Escrita atómica:** `SaveStore` escreve num ficheiro temporário e só depois o renomeia, para que uma falha nunca destrua a gravação anterior. As gravações ficam em `~/Library/Application Support/Emberfold/saves` (em Windows, `%APPDATA%\Emberfold\saves`; em Linux, `~/.local/share/Emberfold/saves`).
 - **Gravação automática** no início de cada estação. F5 grava e F9 carrega a gravação da aldeia.
 - **Registo de comandos:** cada comando aplicado é guardado com o tick em que foi aplicado (`CommandQueue.Log`) e vai na gravação. `Simulation.Replay` volta a jogar o jogo desde o início e tem de chegar ao mesmo hash. Cada tipo de comando tem um número fixo (`CommandType`), que faz parte do formato.
 - Versão atual do formato: **2**. A versão 1 (Fase 0) deixou de ser suportada; não existiam gravações guardadas.
@@ -1086,6 +1086,15 @@ Também: o Escape fecha a janela de comércio.
 - **Sem estado novo** nem mudança do formato da gravação (versão 37). Os orçamentos ficam iguais (300 aldeões: 63 µs por tick).
 - **Sementes:** só o teste do posto de comércio do bot mudou de semente (2 → 28), com os mesmos critérios.
 
+### D74 — Linux (Fase 31)
+
+- **Pedido:** issue #2 do repositório. Jogar em Linux x86_64 sem mudar nada no macOS nem no Windows. Como compilar e jogar: doc 14.
+- **Exportação** (`tools/export-linux.sh`, preset "Linux", só x86_64): executável, `.pck` e a pasta do .NET, num `.tar.gz` para o executável manter a permissão de execução. Corre no Mac ou no Linux e pede os modelos de exportação de Linux do Godot 4.7.2 .NET.
+- **Scripts:** os de `tools/` passam a correr em Linux; o caminho do Godot vem de `GODOT` ou de um comando `godot-mono`/`godot` no PATH. No macOS nada muda.
+- **Letras:** Noto Sans e Noto Serif (as da maior parte das distribuições), depois DejaVu Sans e DejaVu Serif, depois as genéricas do sistema. Ficam no fim das listas, por isso o macOS e o Windows não mudam.
+- **Gravações:** `~/.local/share/Emberfold/saves`, a pasta que o Godot dá a `user://` com `custom_user_dir_name` (segue `XDG_DATA_HOME`). Sem alterações no código.
+- **Renderizador e som:** sem alterações. Os valores por omissão do Godot em Linux são Vulkan e PulseAudio (servido também pelo PipeWire), com ALSA como recurso.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1268,3 +1277,4 @@ Uma tarefa só está concluída quando:
 | 2026-12-14 | Fase 29 (D71): aspeto medieval. Janelas sem vidro com portadas de tábua, portas de tábuas, arcos de pedra, carvalho em vez de branco, pedra tosca, enxaimel denso, celeiro de dízimo, capela românica com vitrais, câmara sem colunas, andares salientes; capuz, coifa, véu e touca, túnica, meias-calças e cores de tintas da época. Sem mudança da gravação. |
 | 2026-12-14 | Tarefa 29.4 (D72): telhados medievais. Telha de barro feita à mão, lajes de pedra com líquenes, tabuinhas de carvalho e colmo velho em vez da telha de canudo cor de brasa e da ardósia azul; colmo grosso com beirados arredondados, meia-água e cumeeira recortada; musgo e sujidade por manchas. Sem mudança da gravação. |
 | 2026-12-17 | Fase 30 (D73): correções dos testes de jogo. Só destinos a que se chega a pé, ninguém emparedado por uma obra, locais de trabalho fora de alcance sem trabalhadores, caches por tick esquecidas antes das ordens. Sem mudança da gravação. |
+| 2026-12-18 | Fase 31 (D74): o jogo passa a exportar também para Linux. |
