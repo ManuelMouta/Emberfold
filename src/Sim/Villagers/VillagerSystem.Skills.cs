@@ -94,7 +94,8 @@ public sealed partial class VillagerSystem
     }
 
     /// <summary>The free working-age labourer most skilled in a profession (ties: lowest slot), or -1.</summary>
-    private int MostSkilledLaborer(Profession profession)
+    /// <param name="workplace">When given, only labourers who can walk to this building count (task 30.5).</param>
+    private int MostSkilledLaborer(Profession profession, int workplace = -1)
     {
         VillagerStore store = Store;
         int best = -1;
@@ -104,7 +105,8 @@ public sealed partial class VillagerSystem
             if (store.Slots.IsAlive(slot)
                 && store.Profession[slot] == Profession.Laborer
                 && IsWorkingAdult(slot)
-                && SkillOf(slot, profession) > bestSkill)
+                && SkillOf(slot, profession) > bestSkill
+                && (workplace < 0 || _buildings.AccessCell(workplace, store.FromCell[slot]) >= 0))
             {
                 bestSkill = SkillOf(slot, profession);
                 best = slot;

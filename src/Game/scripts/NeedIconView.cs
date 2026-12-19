@@ -7,41 +7,51 @@ using Godot;
 namespace Emberfold.Game;
 
 /// <summary>
-/// Hunger and cold icons over villagers at risk and over lived-in houses
-/// that have run out of food or firewood, as in the original. Rebuilt a few
-/// times a second (needs change slowly); villager icons follow the drawn
-/// positions every frame.
+/// Status icons over whatever needs the player's eye, as in the original:
+/// villagers who are hungry, cold, sick or working without a tool; lived-in
+/// houses out of food or firewood; sites and workplaces standing still (task
+/// 24.2). Rebuilt a few times a second (these change slowly); villager icons
+/// follow the drawn positions every frame. The options screen sizes or hides
+/// them (task 24.5).
 /// </summary>
 public partial class NeedIconView : Node3D
 {
     private const int Floats = 16; // 3x4 transform + custom data
-    private const int AtlasCell = 64;
-    private const float Hunger = 0f;
-    private const float Cold = 1f;
     private const float VillagerHeadroom = 1.7f;
     private const float HouseHeadroom = 4.2f;
+    private const float SiteHeadroom = 3.0f;
+    private const float OpenGroundHeadroom = 2.5f; // fields, orchards and pastures
     private const double RescanSeconds = 0.25;
 
     private static readonly StringName AtlasParam = "atlas";
+    private static readonly StringName CountParam = "icon_count";
+    private static readonly StringName ScaleParam = "icon_scale";
 
     private Simulation _simulation = null!;
     private VillagerView _villagers = null!;
     private TerrainPicker _picker = null!;
     private MultiMeshInstance3D _node = null!;
+    private ShaderMaterial _material = null!;
+    private IconSize? _size;
     private float[] _buffer = [];
-    private int[] _iconSlot = [];      // villager slot (or -1 for a house) of each icon
+    private int[] _iconSlot = [];      // villager slot (or -1 for a building) of each icon
     private float[] _iconKind = [];
-    private Vector3[] _iconFixed = []; // house icon positions
+    private Vector3[] _iconFixed = []; // building icon positions
+    private int[] _workers = [];       // people assigned per building slot, counted each scan
     private int _count;
     private double _sinceScan = RescanSeconds;
+
+    /// <summary>How many icons show now (for the interface tour).</summary>
+    public int Shown => Visible ? _count : 0;
 
     public void Setup(Simulation simulation, VillagerView villagers, TerrainPicker picker)
     {
         _simulation = simulation;
         _villagers = villagers;
         _picker = picker;
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/icon.gdshader") };
-        material.SetShaderParameter(AtlasParam, BuildAtlas());
+        _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/icon.gdshader") };
+        _material.SetShaderParameter(AtlasParam, StatusIconAtlas.Build());
+        _material.SetShaderParameter(CountParam, (float)StatusIconAtlas.Count);
         _node = new MultiMeshInstance3D
         {
             Name = "NeedIcons",
@@ -52,7 +62,7 @@ public partial class NeedIconView : Node3D
                 Mesh = new QuadMesh { Size = Vector2.One },
                 CustomAabb = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 80f, simulation.Grid.Height)),
             },
-            MaterialOverride = material,
+            MaterialOverride = _material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(_node);
@@ -61,6 +71,20 @@ public partial class NeedIconView : Node3D
 
     public override void _Process(double delta)
     {
+        IconSize size = GameSettings.Current.Icons;
+        if (size != _size)
+        {
+            _size = size;
+            Visible = size != IconSize.Hidden;
+            _material.SetShaderParameter(ScaleParam, GameSettings.ScaleOf(size));
+        }
+
+        if (!Visible)
+        {
+            _sinceScan = RescanSeconds; // look again as soon as they are shown
+            return;
+        }
+
         _sinceScan += delta;
         if (_sinceScan >= RescanSeconds)
         {
@@ -95,8 +119,27 @@ public partial class NeedIconView : Node3D
     private void Scan()
     {
         _count = 0;
+        ScanVillagers();
+        ScanBuildings();
+    }
+
+    /// <summary>One icon per person: the most urgent of hunger, cold, sickness and a missing tool.</summary>
+    private void ScanVillagers()
+    {
         NeedsConfig needs = _simulation.Data.Config.Needs;
         bool cold = _simulation.Villagers.ColdDegrees > 0;
+
+        // Without a tool only counts when there is none to fetch: otherwise they are on their way to one.
+        bool toolless = true;
+        for (int r = 0; r < _simulation.Data.Resources.Count; r++) // by index: foreach would allocate on every scan
+        {
+            ResourceDef resource = _simulation.Data.Resources[r];
+            if (resource.Category == ResourceCategory.Tool && _simulation.Buildings.TotalStock(resource.Index) > 0)
+            {
+                toolless = false;
+            }
+        }
+
         VillagerStore store = _simulation.Villagers.Store;
         for (int slot = 0; slot < store.Slots.HighWater; slot++)
         {
@@ -107,43 +150,98 @@ public partial class NeedIconView : Node3D
 
             if (store.Fullness[slot] < needs.HungryAt / 2)
             {
-                Add(slot, Hunger, Vector3.Zero);
+                Add(slot, StatusIcon.Hunger, Vector3.Zero);
             }
             else if (cold && store.Warmth[slot] < needs.FreezingAt * 2)
             {
-                Add(slot, Cold, Vector3.Zero);
+                Add(slot, StatusIcon.Cold, Vector3.Zero);
             }
-        }
-
-        BuildingStore buildings = _simulation.Buildings;
-        for (int house = 0; house < buildings.Slots.HighWater; house++)
-        {
-            if (!buildings.Slots.IsAlive(house) || !buildings.IsHouse(house) || _simulation.Villagers.ResidentsOf(house) == 0)
+            else if (_simulation.Villagers.DiseaseOf(slot) >= 0)
             {
-                continue;
+                Add(slot, StatusIcon.Sick, Vector3.Zero);
             }
-
-            (int x, int y, int width, int height) = buildings.RectOf(house);
-            float cx = x + (width * 0.5f);
-            float cz = y + (height * 0.5f);
-            var top = new Vector3(cx, _picker.HeightAt(cx, cz) + HouseHeadroom, cz);
-            if (buildings.AmountOfCategory(house, ResourceCategory.Food) == 0)
+            else if (toolless && store.ToolWear[slot] == 0 && _simulation.Villagers.IsWorkingAdult(slot))
             {
-                Add(-1, Hunger, top);
-            }
-
-            if (cold && buildings.HeatOf(house) == 0 && buildings.AmountOfCategory(house, ResourceCategory.Fuel) == 0)
-            {
-                Add(-1, Cold, top + new Vector3(0f, 1.2f, 0f));
+                Add(slot, StatusIcon.NoTool, Vector3.Zero);
             }
         }
     }
 
-    private void Add(int slot, float kind, Vector3 position)
+    private void ScanBuildings()
+    {
+        BuildingStore buildings = _simulation.Buildings;
+        VillagerSystem villagers = _simulation.Villagers;
+        bool cold = villagers.ColdDegrees > 0;
+        if (_workers.Length < buildings.Slots.HighWater)
+        {
+            _workers = new int[Math.Max(buildings.Slots.HighWater, _workers.Length * 2)];
+        }
+
+        villagers.CountWorkers(_workers);
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (!buildings.Slots.IsAlive(slot))
+            {
+                continue;
+            }
+
+            if (buildings.IsHouse(slot))
+            {
+                if (villagers.ResidentsOf(slot) == 0)
+                {
+                    continue;
+                }
+
+                Vector3 roof = Above(slot, HouseHeadroom);
+                if (buildings.AmountOfCategory(slot, ResourceCategory.Food) == 0)
+                {
+                    Add(-1, StatusIcon.Hunger, roof);
+                }
+
+                if (cold && buildings.HeatOf(slot) == 0 && buildings.AmountOfCategory(slot, ResourceCategory.Fuel) == 0)
+                {
+                    Add(-1, StatusIcon.Cold, roof + new Vector3(0f, 1.2f, 0f));
+                }
+
+                continue;
+            }
+
+            BuildingStop stop = villagers.StopOf(slot, _workers[slot]);
+            if (stop.NeedsAttention)
+            {
+                BuildingDef def = buildings.DefOf(slot);
+                float height = !buildings.IsComplete(slot) ? SiteHeadroom
+                    : def.IsField || def.IsOrchard || def.IsPasture ? OpenGroundHeadroom
+                    : HouseHeadroom;
+                Add(-1, IconOf(stop.Reason), Above(slot, height));
+            }
+        }
+    }
+
+    private static StatusIcon IconOf(StopReason reason) => reason switch
+    {
+        StopReason.Paused => StatusIcon.Paused,
+        StopReason.TurnedOff => StatusIcon.TurnedOff,
+        StopReason.AtLimit => StatusIcon.AtLimit,
+        StopReason.NoMaterials or StopReason.NoInputs => StatusIcon.MissingGoods,
+        StopReason.NoRoom => StatusIcon.NoRoom,
+        StopReason.DepositSpent => StatusIcon.DepositSpent,
+        _ => StatusIcon.Nobody, // no workers, or a site with no builders
+    };
+
+    private Vector3 Above(int building, float headroom)
+    {
+        (int x, int y, int width, int height) = _simulation.Buildings.RectOf(building);
+        float cx = x + (width * 0.5f);
+        float cz = y + (height * 0.5f);
+        return new Vector3(cx, _picker.HeightAt(cx, cz) + headroom, cz);
+    }
+
+    private void Add(int slot, StatusIcon kind, Vector3 position)
     {
         EnsureCapacity(_count + 1);
         _iconSlot[_count] = slot;
-        _iconKind[_count] = kind;
+        _iconKind[_count] = (float)kind;
         _iconFixed[_count] = position;
         _count++;
     }
@@ -161,73 +259,5 @@ public partial class NeedIconView : Node3D
         Array.Resize(ref _iconFixed, size);
         _buffer = new float[size * Floats];
         _node.Multimesh.InstanceCount = size;
-    }
-
-    /// <summary>Draws the two icons into a small texture: a bowl on orange, a snowflake on blue.</summary>
-    private static ImageTexture BuildAtlas()
-    {
-        Image image = Image.CreateEmpty(AtlasCell * 2, AtlasCell, false, Image.Format.Rgba8);
-        Disc(image, 0, new Color(0.86f, 0.52f, 0.16f));
-        Disc(image, 1, new Color(0.30f, 0.55f, 0.85f));
-        var white = new Color(1f, 1f, 1f);
-
-        // Hunger: fork and knife.
-        Line(image, 0, 24, 16, 24, 48, white, 3);
-        Line(image, 0, 19, 16, 19, 28, white, 2);
-        Line(image, 0, 29, 16, 29, 28, white, 2);
-        Line(image, 0, 19, 28, 29, 28, white, 2);
-        Line(image, 0, 40, 16, 40, 48, white, 3);
-        Line(image, 0, 40, 16, 44, 30, white, 3);
-
-        // Cold: snowflake.
-        for (int arm = 0; arm < 6; arm++)
-        {
-            float angle = arm * Mathf.Pi / 3f;
-            int ex = 32 + (int)(Mathf.Cos(angle) * 18f);
-            int ey = 32 + (int)(Mathf.Sin(angle) * 18f);
-            Line(image, 1, 32, 32, ex, ey, white, 3);
-        }
-
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
-    }
-
-    private static void Disc(Image image, int cell, Color color)
-    {
-        int ox = cell * AtlasCell;
-        float r = (AtlasCell / 2f) - 2f;
-        for (int y = 0; y < AtlasCell; y++)
-        {
-            for (int x = 0; x < AtlasCell; x++)
-            {
-                float dx = x + 0.5f - (AtlasCell / 2f);
-                float dy = y + 0.5f - (AtlasCell / 2f);
-                float d = Mathf.Sqrt((dx * dx) + (dy * dy));
-                if (d <= r)
-                {
-                    image.SetPixel(ox + x, y, d > r - 3f ? new Color(0.1f, 0.08f, 0.06f) : color);
-                }
-            }
-        }
-    }
-
-    private static void Line(Image image, int cell, int x0, int y0, int x1, int y1, Color color, int thickness)
-    {
-        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
-        for (int i = 0; i <= steps; i++)
-        {
-            float t = steps == 0 ? 0f : (float)i / steps;
-            int x = (int)Mathf.Round(x0 + ((x1 - x0) * t));
-            int y = (int)Mathf.Round(y0 + ((y1 - y0) * t));
-            for (int dy = -thickness / 2; dy <= thickness / 2; dy++)
-            {
-                for (int dx = -thickness / 2; dx <= thickness / 2; dx++)
-                {
-                    int px = Math.Clamp(x + dx, 0, AtlasCell - 1) + (cell * AtlasCell);
-                    int py = Math.Clamp(y + dy, 0, AtlasCell - 1);
-                    image.SetPixel(px, py, color);
-                }
-            }
-        }
     }
 }

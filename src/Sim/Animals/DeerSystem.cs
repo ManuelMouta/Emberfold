@@ -340,7 +340,7 @@ public sealed class DeerSystem
     {
         _rng = Rng.Read(reader);
         _herdCount = reader.ReadInt32();
-        if (_herdCount < 0)
+        if (_herdCount < 0 || _herdCount > 1 << 16)
         {
             throw new InvalidDataException("Corrupted deer herds.");
         }

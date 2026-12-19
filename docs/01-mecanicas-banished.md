@@ -1009,6 +1009,7 @@ A lista do wiki está datada de 2013. As conquistas são guias de progressão e 
 - **Painel do cidadão:** ver 2.3.
 - **Notificações:** chegada de mercadores e de nómadas, mortes, doença, desastres e alertas de fome e frio.
 - **Escala dos ícones:** desde a 1.0.3, a escala dos ícones de estado é configurável.
+- **Ícones de estado:** aparecem por cima de edifícios (sem trabalhadores, sem matérias-primas, desligado, em pausa, limite atingido, sem lenha) e de pessoas (frio, fome, sem ferramenta, doente, profissão sem local) [Com, salvo a existência do ícone de pausa, C]. Lista e fontes no doc 11.
 - **Janelas:** são arrastáveis.
 - **Objetivos:** desligáveis (FAQ).
 - **Modos:** não há campanha nem multijogador. Há tutoriais: Getting Started, Survival, Food Production e Trade.

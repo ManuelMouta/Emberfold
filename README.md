@@ -6,7 +6,7 @@
 
 **A survival city builder about keeping a small village alive, one winter at a time.**
 
-![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey)
+![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 ![Engine](https://img.shields.io/badge/Godot-4.7.2%20.NET-478cbf)
 ![Language](https://img.shields.io/badge/C%23-.NET%2010-512bd4)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -53,7 +53,7 @@ I wanted to build my own take on that idea and push the simulation a bit further
 
 ## Play it
 
-Emberfold runs on **macOS** (Apple Silicon) and **Windows 10/11** (64-bit). It is developed on a Mac; Windows support is new and has had much less testing, so please [report what you find](https://github.com/ManuelMouta/Emberfold/issues).
+Emberfold runs on **macOS** (Apple Silicon), **Windows 10/11** (64-bit) and **Linux** (x86_64). It is developed on a Mac; Windows and Linux support are new and have had much less testing, so please [report what you find](https://github.com/ManuelMouta/Emberfold/issues).
 
 ### Option 1: download a build
 
@@ -71,7 +71,12 @@ When builds are published, they are on the [Releases page](https://github.com/Ma
 2. Open `Emberfold\Emberfold.exe`. Keep the `.exe`, the `.pck` file and the data folder together.
 3. If SmartScreen appears, click **More info → Run anyway**.
 
-You need a graphics card with Vulkan or Direct3D 12 and up-to-date drivers.
+**Linux**
+
+1. Download `Emberfold-linux-x86_64.tar.gz` and extract it: `tar -xzf Emberfold-linux-x86_64.tar.gz`.
+2. Run `Emberfold/Emberfold.x86_64`. Keep the binary, the `.pck` file and the data folder together.
+
+You need a graphics card with Vulkan (or Direct3D 12 on Windows) and up-to-date drivers.
 
 ### Option 2: build from source on macOS
 
@@ -129,12 +134,31 @@ The next two commands assume Godot was extracted to `C:\Godot`; adjust the path 
 
 The scripts in `tools/` are written for macOS. More details in [docs/10-windows.md](docs/10-windows.md) (Portuguese).
 
+### Option 4: build from source on Linux
+
+Install Git, zsh, the [.NET SDK 10](https://learn.microsoft.com/dotnet/core/install/linux) (`dotnet-sdk-10.0` on Ubuntu and Fedora) and [Godot 4.7.2, **.NET version**](https://godotengine.org/download/archive/4.7.2-stable/). The scripts in `tools/` work on Linux; tell them where Godot is:
+
+```bash
+git clone https://github.com/ManuelMouta/Emberfold.git && cd Emberfold
+```
+
+```bash
+export GODOT=~/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_linux.x86_64
+```
+
+```bash
+tools/run.sh
+```
+
+To create the Linux package (`build/Emberfold-linux-x86_64.tar.gz`, on Linux or macOS), install the Godot 4.7.2 .NET Linux export templates and run `tools/export-linux.sh`. More details in [docs/14-linux.md](docs/14-linux.md) (Portuguese).
+
 ### Saved games
 
 | System | Folder |
 |---|---|
 | macOS | `~/Library/Application Support/Emberfold/saves` |
 | Windows | `%APPDATA%\Emberfold\saves` |
+| Linux | `~/.local/share/Emberfold/saves` |
 
 The format is the same, so you can copy `.b2save` files between computers.
 
@@ -185,10 +209,10 @@ The detailed [architecture](docs/05-arquitetura.md) is written in English; the [
 
 Both are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the few rules that keep the game stable. Some ideas to start with:
 
-- Testing and polishing the Windows version, and adding Linux
+- Testing and polishing the Windows and Linux versions
 - New buildings, crops, disasters or merchants
 - More languages
-- Better art, animation (villagers holding their tools!) and sound
+- Better art, animation and sound
 - Balance changes and new difficulty levels
 - Translating the design documents into English
 

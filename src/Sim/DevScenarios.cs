@@ -1,6 +1,7 @@
 using Emberfold.Sim.Buildings;
 using Emberfold.Sim.Data;
 using Emberfold.Sim.Navigation;
+using Emberfold.Sim.Villagers;
 using Emberfold.Sim.World;
 
 namespace Emberfold.Sim;
@@ -684,6 +685,25 @@ public static class DevScenarios
     }
 
     /// <summary>
+    /// The first complete building of a kind set alight, without its trees (task 27.2: photographs of
+    /// how each kind of building burns). Returns its slot, or -1 when there is none or it cannot burn.
+    /// </summary>
+    public static int StartFireIn(Simulation simulation, string buildingId)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        BuildingStore buildings = simulation.Buildings;
+        for (int slot = 0; slot < buildings.Slots.HighWater; slot++)
+        {
+            if (buildings.Slots.IsAlive(slot) && buildings.IsComplete(slot) && buildings.DefOf(slot).Id == buildingId)
+            {
+                return simulation.Fire.IsBurning(slot) || simulation.Fire.Ignite(slot, simulation.Clock.Tick, simulation.Events) ? slot : -1;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
     /// A house set alight, with the trees around it set alight too (task 13.4; photographs and the tour).
     /// Works whether or not disasters are on. Returns the house's slot, or -1 when the village has no house.
     /// </summary>
@@ -826,6 +846,81 @@ public static class DevScenarios
     }
 
     /// <summary>The first spot on rings around (x, y) where <see cref="TryPlaceCleared"/> works, or -1.</summary>
+    /// <summary>
+    /// Buildings standing still for different reasons (task 24), for the
+    /// interface tour: a workplace turned off, a paused site and a smithy
+    /// with no iron. Returns their slots.
+    /// </summary>
+    public static (int TurnedOff, int Paused, int NoInputs) AddStoppedBuildings(Simulation simulation)
+    {
+        int anchor = simulation.SettlementCell;
+        int x = simulation.StartX;
+        int y = simulation.StartY;
+        int off = PlaceCleared(simulation, simulation.Data.Building("wood_cutter"), x + 10, y - 8, anchor);
+        int paused = PlaceCleared(simulation, simulation.Data.Building("tailor"), x + 16, y - 8, anchor);
+        int smithy = PlaceCleared(simulation, simulation.Data.Building("blacksmith"), x + 22, y - 8, anchor);
+        if (off < 0 || paused < 0 || smithy < 0)
+        {
+            return (-1, -1, -1);
+        }
+
+        // The tailor's place is handed back to the builders and paused there.
+        BuildingDef tailor = simulation.Buildings.DefOf(paused);
+        (int tx, int ty, int width, int height) = simulation.Buildings.RectOf(paused);
+        int generation = simulation.Buildings.Slots.IdOf(paused).Generation;
+        simulation.Commands.Enqueue(new DemolishCommand(paused, generation));
+        simulation.Commands.Enqueue(new PlaceBuildingCommand(tailor.Id, tx, ty, width, height));
+        simulation.Commands.Enqueue(new SetWorkersCommand(off, simulation.Buildings.Slots.IdOf(off).Generation, 0));
+        simulation.Tick();
+        paused = simulation.Buildings.BuildingAt(simulation.Grid.Index(tx, ty));
+        if (paused < 0)
+        {
+            return (-1, -1, -1);
+        }
+
+        simulation.Commands.Enqueue(new SetPausedCommand(paused, simulation.Buildings.Slots.IdOf(paused).Generation, true));
+        for (int resource = 0; resource < simulation.Data.Resources.Count; resource++)
+        {
+            if (simulation.Data.Resources[resource].Id == "iron")
+            {
+                for (int building = 0; building < simulation.Buildings.Slots.HighWater; building++)
+                {
+                    if (simulation.Buildings.Slots.IsAlive(building))
+                    {
+                        simulation.Buildings.Withdraw(building, resource, int.MaxValue);
+                    }
+                }
+            }
+        }
+
+        // Someone has to be at the smithy, or it would be short of people rather than of iron:
+        // a builder or a free labourer if there is one, else whoever is first.
+        VillagerStore store = simulation.Villagers.Store;
+        int smith = -1;
+        for (int v = 0; v < store.Slots.HighWater; v++)
+        {
+            if (store.Slots.IsAlive(v) && simulation.Villagers.IsWorkingAdult(v)
+                && (smith < 0 || store.Profession[v] is Profession.Builder or Profession.Laborer))
+            {
+                smith = v;
+                if (store.Profession[v] is Profession.Builder or Profession.Laborer)
+                {
+                    break;
+                }
+            }
+        }
+
+        if (smith >= 0)
+        {
+            store.Profession[smith] = Profession.Blacksmith;
+            store.Workplace[smith] = smithy;
+            store.WorkplaceGeneration[smith] = simulation.Buildings.Slots.IdOf(smithy).Generation;
+        }
+
+        simulation.Tick();
+        return (off, paused, smithy);
+    }
+
     internal static int PlaceCleared(Simulation simulation, BuildingDef def, int x, int y, int reachableFrom)
     {
         for (int r = 0; r < 40; r++)

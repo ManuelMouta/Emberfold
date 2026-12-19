@@ -68,6 +68,9 @@ void fragment() {
 	}
 
 	if (part > 0.75) {
+		// Each tree its own green (doc 12): from a warm yellow-green to a cool emerald.
+		color *= mix(vec3(1.10, 1.05, 0.62), vec3(0.78, 1.0, 0.92), variation);
+
 		// Autumn: from green to yellow, orange or red, depending on the tree.
 		vec3 autumn = mix(vec3(0.80, 0.50, 0.07), vec3(0.62, 0.15, 0.04), variation);
 		float turn = clamp(autumn_amount * 1.4 - variation * 0.4, 0.0, 1.0);
@@ -83,13 +86,20 @@ void fragment() {
 	float cover = up * smoothstep(0.1, 0.6, snow_amount);
 	color = mix(color, vec3(0.30, 0.325, 0.37), cover);
 
-	// Marked for gathering: a warm highlight that pulses gently; grey when out of reach.
+	// Marked for gathering (task 25.3): the object keeps its own colours under a
+	// light violet tint, and its outline glows and breathes, like a plan drawn
+	// over it. Violet is in no season: not the leaves' green or autumn orange,
+	// nor the grey-blue of snow and winter needles. Grey when out of reach.
 	if (mark > 1.5) {
 		color = mix(color, vec3(0.25), 0.6);
 	} else if (mark > 0.5) {
-		float pulse = 0.5 + 0.5 * sin(TIME * 3.0);
-		color = mix(color, vec3(0.95, 0.55, 0.12), 0.55);
-		EMISSION = vec3(0.35, 0.16, 0.02) * (0.6 + 0.4 * pulse);
+		// A warm violet, leaning to magenta: clear of the blue-green needles and blue shadows of D68.
+		const vec3 planned = vec3(0.92, 0.34, 1.0);
+		float pulse = 0.5 + 0.5 * sin(TIME * 2.4);
+		// Thin trunks are almost all outline and leaf cards face every way: keep the outline faint.
+		float rim = pow(1.0 - clamp(abs(dot(normalize(NORMAL), VIEW)), 0.0, 1.0), 4.0) * (part > 0.25 ? 0.4 : 0.7);
+		color = mix(color, planned * 0.5, 0.38);
+		EMISSION = planned * (0.02 + 0.05 * pulse + rim * (0.06 + 0.08 * pulse));
 	}
 
 	color = mix(color, highlight_color, lit * 0.15);

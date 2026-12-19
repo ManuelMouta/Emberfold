@@ -75,9 +75,12 @@ public static class OptionsScreen
             settings.Apply(root.GetViewport());
         };
 
+        OptionButton icons = Ui.Options(Texts.IconSizeNames, (int)settings.Icons);
+        icons.ItemSelected += index => settings.Icons = (IconSize)(int)index;
+
         Label note = Ui.Label(Texts.QualityNote, GameTheme.SmallFontSize, GameTheme.TextDim);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        VBoxContainer page = Ui.VBox(8, Ui.Field(Texts.OptionsLanguage, language), languageNote, Ui.Spacer(4), Ui.Field(Texts.OptionsQuality, quality), note, Ui.Spacer(4), fullscreen, vsync);
+        VBoxContainer page = Ui.VBox(8, Ui.Field(Texts.OptionsLanguage, language), languageNote, Ui.Spacer(4), Ui.Field(Texts.OptionsQuality, quality), note, Ui.Spacer(4), Ui.Field(Texts.OptionsIcons, icons), Ui.Spacer(4), fullscreen, vsync);
         page.Name = Texts.OptionsGraphicsTab;
         return Padded(page);
     }

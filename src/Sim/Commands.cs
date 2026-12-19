@@ -80,7 +80,6 @@ public abstract record SimCommand
             CommandType.BuySkill => BuySkillCommand.ReadBody(reader),
             _ => throw new InvalidDataException($"Unknown command type {(ushort)type}."),
         };
-    /// <summary>All command types are handled: ClearFeatures through BuySkill.</summary>
     }
 }
 
@@ -153,10 +152,13 @@ public sealed class CommandQueue
         long tick = simulation.Clock.Tick;
         foreach (SimCommand command in _pending)
         {
+            // Each order sees the game as it is now, whether it comes alone or in a batch.
+            simulation.Villagers.ForgetTickCaches();
             _log.Add(new LoggedCommand(tick, command));
             command.Apply(simulation);
         }
 
+        simulation.Villagers.ForgetTickCaches();
         _pending.Clear();
     }
 

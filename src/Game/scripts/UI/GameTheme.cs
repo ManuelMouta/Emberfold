@@ -42,12 +42,16 @@ public static class GameTheme
 
     /// <summary>
     /// Text everywhere: San Francisco, read from its macOS system file, with Avenir Next
-    /// or Helvetica Neue if it is not there. Windows has none of these and uses Segoe UI.
+    /// or Helvetica Neue if it is not there. Windows has none of these and uses Segoe UI; Linux
+    /// uses Noto Sans or DejaVu Sans (both have the symbols of the interface), or the system's sans-serif.
     /// </summary>
-    public static Font BodyFont => _body ??= VariableSystemFont("/System/Library/Fonts/SFNS.ttf", 450) ?? SystemFont(["Avenir Next", "Helvetica Neue", "Segoe UI"], 400); // font names and a system file, not texts
+    public static Font BodyFont => _body ??= VariableSystemFont("/System/Library/Fonts/SFNS.ttf", 450) ?? SystemFont(["Avenir Next", "Helvetica Neue", "Segoe UI", "Noto Sans", "DejaVu Sans", "sans-serif"], 400); // font names and a system file, not texts
 
-    /// <summary>Titles and headings: Iowan Old Style bold (Georgia on Windows), a warm serif in keeping with the game's look.</summary>
-    public static Font HeadingFont => _heading ??= SystemFont(["Iowan Old Style", "New York", "Georgia"], 700); // font names, not texts
+    /// <summary>
+    /// Titles and headings: Iowan Old Style bold (Georgia on Windows, Noto Serif or DejaVu Serif on Linux),
+    /// a warm serif in keeping with the game's look.
+    /// </summary>
+    public static Font HeadingFont => _heading ??= SystemFont(["Iowan Old Style", "New York", "Georgia", "Noto Serif", "DejaVu Serif", "serif"], 700); // font names, not texts
 
     /// <summary>The name of the game on the main menu: the heading font, a little spaced out.</summary>
     public static Font HeroFont => _hero ??= new FontVariation { BaseFont = HeadingFont, SpacingGlyph = 3 };
@@ -65,6 +69,7 @@ public static class GameTheme
 
         var file = new FontFile
         {
+            Fallbacks = SymbolFallbacks(),
             Data = System.IO.File.ReadAllBytes(path),
             Antialiasing = TextServer.FontAntialiasing.Gray,
             SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
@@ -81,9 +86,26 @@ public static class GameTheme
         };
     }
 
+    /// <summary>
+    /// Fonts that carry the interface symbols (play, pause, ticks, diamond, arrows...),
+    /// for glyphs the body and heading fonts lack: Segoe UI Symbol on Windows, the Noto
+    /// symbol fonts on Linux, Apple Symbols on macOS. A name a system does not have is skipped.
+    /// </summary>
+    private static Godot.Collections.Array<Font> SymbolFallbacks()
+    {
+        var fallbacks = new Godot.Collections.Array<Font>();
+        foreach (string name in new[] { "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols" }) // font names, not texts
+        {
+            fallbacks.Add(new SystemFont { FontNames = [name] });
+        }
+
+        return fallbacks;
+    }
+
     private static Font SystemFont(string[] names, int weight) => new SystemFont
     {
         FontNames = names,
+        Fallbacks = SymbolFallbacks(),
         FontWeight = weight,
         Antialiasing = TextServer.FontAntialiasing.Gray,
         SubpixelPositioning = TextServer.SubpixelPositioning.Auto,

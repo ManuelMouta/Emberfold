@@ -20,6 +20,7 @@ public sealed class BuildingPanel
     private readonly Action<EntityId> _openTrade;
     private readonly Action<EntityId> _openTownHall;
     private readonly Label _text;
+    private readonly Label _stop;
     private readonly Button _pause;
     private readonly Button _demolish;
     private readonly HBoxContainer _workersRow;
@@ -47,6 +48,9 @@ public sealed class BuildingPanel
         _text = Ui.Label(string.Empty, GameTheme.SmallFontSize);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart; // long lines wrap instead of stretching across the map
         _text.CustomMinimumSize = new Vector2(MinWidth, 0);
+        _stop = Ui.Label(string.Empty, GameTheme.SmallFontSize, GameTheme.Accent);
+        _stop.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _stop.CustomMinimumSize = new Vector2(MinWidth, 0);
         _pause = Ui.Button(Texts.PanelPause, TogglePause, 120);
         _demolish = Ui.Button(Texts.PanelDemolish, Demolish, 120);
         _pause.FocusMode = Control.FocusModeEnum.None;
@@ -76,7 +80,7 @@ public sealed class BuildingPanel
         _trade.FocusMode = Control.FocusModeEnum.None;
         _townHall = Ui.Button(Texts.PanelTownHall, OpenTownHallWindow, 120);
         _townHall.FocusMode = Control.FocusModeEnum.None;
-        Root = Ui.Panel(Ui.VBox(8, _text, _cropRow, _workersRow, _trade, _townHall, _autoFallow, Ui.HBox(8, _pause, _fallow, _demolish)));
+        Root = Ui.Panel(Ui.VBox(8, _text, _stop, _cropRow, _workersRow, _trade, _townHall, _autoFallow, Ui.HBox(8, _pause, _fallow, _demolish)));
         Root.Visible = false;
     }
 
@@ -114,8 +118,7 @@ public sealed class BuildingPanel
                 int labor = buildings.LaborRequiredTicks(slot);
                 if (labor > 0)
                 {
-                    bool noBuilders = _simulation.Villagers.Store.CountWith(Sim.Villagers.Profession.Builder) == 0;
-                    text.Append(Texts.PanelLabor(buildings.LaborDone(slot) * 100 / labor, noBuilders));
+                    text.Append(Texts.PanelLabor(buildings.LaborDone(slot) * 100 / labor));
                 }
 
                 break;
@@ -184,6 +187,7 @@ public sealed class BuildingPanel
 
         _text.Text = text.ToString().TrimEnd();
         FitWidth();
+        ShowStop(slot);
         _workersRow.Visible = def.IsWorkplace && buildings.IsComplete(slot);
         _fallow.Visible = def.IsField && buildings.IsComplete(slot);
         _autoFallow.Visible = _fallow.Visible;
@@ -234,6 +238,22 @@ public sealed class BuildingPanel
             ? Texts.Confirm
             : buildings.IsComplete(slot) ? Texts.PanelDemolish : Texts.PanelCancelSite;
         Root.Visible = true;
+    }
+
+    /// <summary>Why the building stands still, in its own line and colour (task 24.3).</summary>
+    private void ShowStop(int slot)
+    {
+        Sim.Villagers.VillagerSystem villagers = _simulation.Villagers;
+        Sim.Villagers.BuildingStop stop = villagers.StopOf(slot, villagers.WorkersAt(slot), ordinary: true);
+        _stop.Visible = stop.Reason != Sim.Villagers.StopReason.None;
+        if (!_stop.Visible)
+        {
+            return;
+        }
+
+        string resource = stop.Resource >= 0 ? Lang.Name(_simulation.Data.Resources[stop.Resource]).ToLowerInvariant() : string.Empty;
+        _stop.Text = Texts.Stop(stop.Reason, resource);
+        _stop.CustomMinimumSize = new Vector2(_text.CustomMinimumSize.X, 0);
     }
 
     /// <summary>As wide as the longest line needs, between the narrowest and the widest; longer lines wrap.</summary>
@@ -597,11 +617,6 @@ public sealed class BuildingPanel
         BuildingStore buildings = _simulation.Buildings;
         AppendProduction(text, def);
         AppendWorkers(text, slot);
-        if (_simulation.Villagers.StoppedByLimit(slot))
-        {
-            text.Append(Texts.PanelAtLimit).Append('\n');
-        }
-
         bool header = false;
         if (def.Hunt is not null && buildings.ReadyAt(slot) > _simulation.Clock.Tick)
         {
@@ -645,9 +660,10 @@ public sealed class BuildingPanel
             ExtractionOutputDef output = extraction.Outputs[_simulation.Buildings.CropOf(slot)];
             int reserve = _simulation.Buildings.ReserveOf(slot);
             text.Append(Texts.Extracts(output.AmountPerCycle, Lang.Name(data.Resources[output.ResourceIndex]), Texts.Days(extraction.WorkTicks, ticksPerDay))).Append('\n');
-            text.Append(reserve < output.ReserveCost
-                ? Texts.DepositSpent
-                : Texts.Deposit(reserve * 100 / extraction.Reserve, reserve / output.ReserveCost * output.AmountPerCycle, Lang.Name(data.Resources[output.ResourceIndex]))).Append('\n');
+            if (reserve >= output.ReserveCost)
+            {
+                text.Append(Texts.Deposit(reserve * 100 / extraction.Reserve, reserve / output.ReserveCost * output.AmountPerCycle, Lang.Name(data.Resources[output.ResourceIndex]))).Append('\n');
+            }
         }
         else if (def.Fishing is { } fishing && _shown.Slot >= 0)
         {

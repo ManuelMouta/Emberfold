@@ -84,18 +84,22 @@ void fragment() {
 	float broad = n_far.r;
 	float mottle = n_mid.g;
 	float tuft = n_near.b * 0.6 + n_near.g * 0.4;
-	vec3 lush = vec3(0.030, 0.076, 0.016);
-	vec3 dry = vec3(0.078, 0.094, 0.030);
-	vec3 meadow = mix(lush, dry, clamp(broad * 1.6 - 0.35 + (mottle - 0.5) * 1.1, 0.0, 1.0));
-	meadow = mix(meadow, base * 0.4, 0.15);
-	// Tussocks: darker clumps with lighter grass between, and a few bare specks.
+	// Meadow (doc 12): a fresh green in broad, soft washes, from a cool emerald
+	// to a warm yellow-green, with only a little fine texture: it reads as a
+	// painted lawn rather than a photograph of turf.
+	vec3 lush = vec3(0.010, 0.062, 0.008);
+	vec3 dry = vec3(0.056, 0.084, 0.006);
+	vec3 cool = vec3(0.006, 0.050, 0.024);
+	vec3 meadow = mix(lush, dry, clamp(broad * 1.6 - 0.35 + (mottle - 0.5) * 0.7, 0.0, 1.0));
+	meadow = mix(meadow, cool, smoothstep(0.55, 0.8, n_far.a) * 0.6);
+	meadow = mix(meadow, base * 0.4, 0.1);
+	// Tussocks: darker clumps with lighter grass between.
 	float clumps = smoothstep(0.38, 0.62, n_mid.b);
 	float blades = texture(noise_tex, p * vec2(0.9, 0.35)).b;
 	// Blades and tufts from the meadow tile, at two sizes so the repeat does not show.
 	vec3 turf = texture(albedo_array, vec3(p * 0.37, 15.0)).rgb;
 	vec3 turf_wide = texture(albedo_array, vec3(p.yx * 0.083 + 0.31, 15.0)).rgb;
-	meadow *= (turf / 0.26) * (0.55 + 0.45 * turf_wide / 0.21) * (0.74 + 0.36 * clumps) * (0.82 + 0.2 * tuft) * (0.9 + 0.2 * blades);
-	meadow = mix(meadow, vec3(0.16, 0.13, 0.07), smoothstep(0.70, 0.78, n_mid.g) * 0.35);
+	meadow *= mix(1.0, turf.g / 0.26, 0.45) * (0.8 + 0.2 * turf_wide.g / 0.21) * (0.88 + 0.16 * clumps) * (0.92 + 0.1 * tuft) * (0.95 + 0.1 * blades);
 	vec3 bare = base * (0.8 + 0.35 * n_mid.r + 0.12 * (n_near.b - 0.5));
 	base = mix(bare, meadow, grassiness);
 
@@ -136,9 +140,10 @@ void fragment() {
 	float road = data.b > 0.6 ? 0.0 : smoothstep(0.13, 0.27, smooth_data.b + ragged * 0.6);
 	float yard = smoothstep(0.22, 0.6, smooth_data.a + ragged * 1.6);
 	float worn = max(road, yard * 0.85) * above_water;
-	vec3 dirt = vec3(0.21, 0.155, 0.095) * (0.75 + 0.4 * n_mid.r + 0.25 * (n_near.b - 0.5));
-	dirt = mix(dirt, vec3(0.30, 0.27, 0.22), smoothstep(0.66, 0.74, n_near.g) * 0.5); // pebbles
-	dirt *= clamp(dot(texture(albedo_array, vec3(p * 0.83, 10.0)).rgb, vec3(0.333)) / 0.095, 0.65, 1.3);
+	// Light sandy earth rather than brown mud (doc 12).
+	vec3 dirt = vec3(0.34, 0.265, 0.17) * (0.85 + 0.25 * n_mid.r + 0.15 * (n_near.b - 0.5));
+	dirt = mix(dirt, vec3(0.42, 0.39, 0.33), smoothstep(0.66, 0.74, n_near.g) * 0.5); // pebbles
+	dirt *= clamp(dot(texture(albedo_array, vec3(p * 0.83, 10.0)).rgb, vec3(0.333)) / 0.095, 0.8, 1.15);
 	color = mix(color, dirt, worn * (1.0 - cover * 0.6));
 
 	// Stone roads: cobbles in staggered rows, grey-brown, with dark joints.
@@ -147,14 +152,14 @@ void fragment() {
 	cobble.x += step(1.0, mod(floor(cobble.y), 2.0)) * 0.5;
 	vec2 cell = fract(cobble) - 0.5;
 	float joint = smoothstep(0.36, 0.48, max(abs(cell.x), abs(cell.y)) + (n_near.b - 0.5) * 0.1);
-	vec3 stone = vec3(0.33, 0.31, 0.28) * (0.8 + 0.35 * fract(sin(dot(floor(cobble), vec2(12.9898, 78.233))) * 43758.5453));
-	stone = mix(stone, vec3(0.12, 0.10, 0.08), joint * 0.75);
+	vec3 stone = vec3(0.50, 0.47, 0.42) * (0.85 + 0.25 * fract(sin(dot(floor(cobble), vec2(12.9898, 78.233))) * 43758.5453));
+	stone = mix(stone, vec3(0.26, 0.24, 0.21), joint * 0.7);
 	color = mix(color, stone, paved * (1.0 - cover * 0.5));
 
 	// Crop fields: tilled soil in three ridges per cell, running along X; snow fills the furrows first.
 	float field = step(0.4, data.a) * step(data.a, 0.6) * above_water;
 	float ridge = sin(p.y * 18.8496 - 1.5708 + (n_near.g - 0.5) * 1.4) * 0.5 + 0.5;
-	vec3 soil = vec3(0.115, 0.074, 0.043) * (0.55 + 0.5 * ridge) * (0.78 + 0.45 * n_mid.r) * (0.9 + 0.3 * n_near.b);
+	vec3 soil = vec3(0.17, 0.095, 0.050) * (0.6 + 0.45 * ridge) * (0.85 + 0.3 * n_mid.r) * (0.92 + 0.2 * n_near.b);
 	soil = mix(soil, snow, cover * (0.6 + 0.35 * (1.0 - ridge)));
 	color = mix(color, soil, field);
 	if (overlay_mode == 1) {

@@ -1,6 +1,6 @@
 # Emberfold — Documentação
 
-Jogo inspirado no *Banished* (Shining Rock Software, 2014), para macOS e Windows (a versão de Windows está por confirmar, doc 10). Projeto aberto a contribuições (ver [CONTRIBUTING](../CONTRIBUTING.md)).
+Jogo inspirado no *Banished* (Shining Rock Software, 2014), para macOS, Windows e Linux (as versões de Windows e Linux estão por confirmar, docs 10 e 11). Projeto aberto a contribuições (ver [CONTRIBUTING](../CONTRIBUTING.md)).
 
 | Documento | Conteúdo | Estado |
 |---|---|---|
@@ -12,6 +12,8 @@ Jogo inspirado no *Banished* (Shining Rock Software, 2014), para macOS e Windows
 | [06 — Plano detalhado](06-plano.md) | Todas as fases, tarefa a tarefa, com verificação: MVP (fases 1 a 7) e versões seguintes (8 a 14) | Em vigor |
 | [07 — Notas da versão](07-notas-da-versao.md) | O que o MVP tem, equilíbrio, desempenho e limitações | Em vigor |
 | [10 — Windows](10-windows.md) | Como criar o pacote, jogar, compilar e o que falta confirmar numa máquina Windows | Em vigor |
+| [11 — Parados e indicações](11-findings-parados-e-indicacoes.md) | O que acontece a edifícios e aldeões parados, o que o Banished mostra, o que nós mostramos e o que propomos | Feito (Fase 24) |
+| [14 — Linux](14-linux.md) | Como criar o pacote, jogar, compilar e o que falta confirmar | Em vigor |
 | [Devlog da Shining Rock](https://shiningrocksoftware.com/) | Fonte de referência; a cópia local dos posts não é distribuída (direitos de autor) | Referência |
 
 ## Decisões tomadas (Fase 0)
