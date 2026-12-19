@@ -157,7 +157,7 @@ Emberfold/
 - Saves the complete map rather than just the seed, so that old saves survive changes to the generator.
 - On load, the hash is recomputed. If it does not match, or if the file is truncated, it is rejected.
 - **No pauses when saving:** `SaveGame.Capture` copies the state on the game thread (0.1 ms measured). Then `Snapshot.WriteTo` computes the hash, compresses and writes on another thread (24 ms).
-- **Atomic writing:** `SaveStore` writes to a temporary file and only then renames it, so a failure never destroys the previous save. Saves live in `~/Library/Application Support/Emberfold/saves` (on Windows, `%APPDATA%\Emberfold\saves`).
+- **Atomic writing:** `SaveStore` writes to a temporary file and only then renames it, so a failure never destroys the previous save. Saves live in `~/Library/Application Support/Emberfold/saves` (on Windows, `%APPDATA%\Emberfold\saves`; on Linux, `~/.local/share/Emberfold/saves`).
 - **Autosave** at the start of each season. F5 saves and F9 loads the village's save.
 - **Command log:** each applied command is stored with the tick at which it was applied (`CommandQueue.Log`) and goes in the save. `Simulation.Replay` plays the game again from the start and must reach the same hash. Each command type has a fixed number (`CommandType`), which is part of the format.
 - Current format version: **2**. Version 1 (Phase 0) is no longer supported; there were no saved saves.
@@ -217,14 +217,14 @@ Emberfold/
 
 Art pass made before Phase 7. There are no image or model files: everything is generated at startup, in `src/Game/scripts/Art/`.
 
-- `TextureLibrary`: a `Texture2DArray` of repeating 256² surfaces (boards, logs, thatch, wood shingles, stone, plaster, bark, foliage, leaf branches, needles, rock...), with a normal map taken from a relief, and a noise texture for the terrain.
+- `TextureLibrary`: a `Texture2DArray` of repeating 256² surfaces (boards, logs, thatch, wood shingles, stone, plaster, bark, foliage, leaf branches, needles, rock...), with a normal map taken from a relief, and a noise texture for the terrain. The palette, the tile (now clay), the stone and the light changed in D68.
 - `ModelBuilder`: builds meshes with UVs in world units; UV2.x is the texture layer, UV2.y the animation mark and the vertex colour alpha the "part" (deciduous leaf, evergreen, solid).
 - `BuildingModels`, `NatureModels`, `PeopleModels` (deer and loads), `CropModels`: the models. Buildings with 3 variants per type, props, scaffolding and piles of goods; leaf trees with cut-out leaf branches (alpha) around a dark core; conifers in tiers of branches; grain crops in three furrows per cell.
 - Shaders: `model` (buildings, props, deer, crops; snow; `reveal_height` per instance for the work site), `features` (trees and stones), `villager`, `terrain` (grass, packed earth of yards and roads, ploughed soil of fields through channel A = 128 of the `MapDataTexture`, snow).
 - Light: warm sun, adaptive shadow cascades (4 near, 2 far), SSAO only near, light fog, FXAA. The exposure drops with snow so the white does not blow out.
 - `tools/art-shots.sh` photographs the test village (`DevScenarios.AddArtVillage`) to `out/bench-arte-*.png`: this is how the art is reviewed.
 - Cost: with 300 villagers at 2560x1440, 61 to 84 FPS (before 110 to 120), above the requested 60 FPS in all views; recovering more margin stays in task 7.11.
-- People and deer: the exception, modelled in Blender by script (`tools/art/figures.py`, run by `tools/build-models.sh`). Each figure is a list of pieces made of simple solids, fused into a skin (voxel remesh), smoothed and reduced; ambient occlusion is baked into the vertex colours. The result goes to `src/Game/models/*.mdl` (own format, read by `Art/ModelFile.cs`), which stays in the repository: the game needs no Blender to run. Two looks per sex (apron or headscarf; bare head or hat and beard), about 1700 to 1900 triangles each. The deer (1500 triangles) uses the same shader as people, with its legs trotting in diagonal pairs.
+- People and deer: the exception, modelled in Blender by script (`tools/art/figures.py`, run by `tools/build-models.sh`). Each figure is a list of pieces made of simple solids, fused into a skin (voxel remesh), smoothed and reduced; ambient occlusion is baked into the vertex colours. The result goes to `src/Game/models/*.mdl` (own format, read by `Art/ModelFile.cs`), which stays in the repository: the game needs no Blender to run. Two looks per sex (coif and apron, or veil and wimple; hood with a cape collar, or straw hat and beard: D71), about 2000 to 2500 triangles each. The deer (1500 triangles) has its own shader (`animal.gdshader`, D70), with its legs trotting in diagonal pairs.
 - Leaf trees in three levels of detail, switched by camera distance (up to 70, up to 125, further): full canopy, three tufts with larger branches, and a single mass.
 - Terrain: the grass and the packed earth use layers of the same `Texture2DArray` (meadow and earth) at two scales; the snow has wind ripple, bluer in the hollows.
 
@@ -232,7 +232,7 @@ Art pass made before Phase 7. There are no image or model files: everything is g
 
 - **Village history in the simulation.** The statistics (`Statistics/VillageStatistics`) store one sample per month (population, food, firewood, tools), in a 100-year ring. They live in the simulation and not in the interface so they survive saving and loading; they enter the hash and save v8.
 - **Sound generated in code** (`scripts/Audio/`), like the art: ambience per season (wind, cold wind, birds, crickets) in seamless loops, positional work sounds and interface sounds. Four groups (`Master`, `Ambience`, `Effects`, `Interface`) with volume in the options. The work sounds use 10 reused 3D voices; nothing is allocated per frame.
-- **Work animation in the villager shader.** `WorkMotions.Of` reads from the simulation what each villager is doing (cutting, chopping, hammering, anvil, picking, reaping). `VillagerView` sends the movement and the phase of the blow in `INSTANCE_CUSTOM.a`; the sound uses the same clock and the same offset, so the blow sounds when the arm comes down.
+- **Work animation in the villager shader.** `WorkMotions.Of` reads from the simulation what each villager is doing (cutting, chopping, hammering, anvil, picking, reaping, fishing, hunting, bench work). `VillagerView` chooses the movement and the phase of the blow; the sound uses the same clock, rhythm and offset, so the blow sounds when the arm comes down. How the body moves is in D70.
 - **Player options** in `user://settings.cfg` (`GameSettings`), outside the saves: graphics quality (Low, Medium, High: contact shadows, shadow cascades and 3D scale), fullscreen, vertical sync, volumes and keys. The automatic runs (`--bench`, `--ui-tour`) neither read nor write this file.
 - **Help (F1)** with the keys read from the `InputMap` (it follows key remapping) and a list of first steps that ticks itself off from the state of the village; it opens at the start of each new game.
 - **Year duration:** 30 minutes at 1x (20 ticks per second). It only changes the rhythm of the clock; all rates are per tick, so the balance does not change.
@@ -913,6 +913,190 @@ Also: Escape closes the trade window.
 - **Fonts:** Segoe UI and Georgia where the macOS ones do not exist.
 - **Renderer, sound and keys:** unchanged. The Godot defaults on Windows are Vulkan and WASAPI, and no shortcut uses Cmd or Ctrl.
 
+### D66: Saying what is idle, and nobody stuck with a load (Phase 24)
+
+- **User request** (doc 11): see on the map what is not working, as in the original.
+- **Load with no destination (P1).** Only what some store or work site accepts is collected (`HasDestination`, one question per resource and per tick). This applies to marked gathering, berries, the forester's felling and herbs. Clearing the ground of a work site is the exception; otherwise the ground under the first pile would never be cleared. Whoever still has nowhere to put what they carry drops it (`SetDownLoad`): at their own workplace, if it fits; otherwise it is lost, as when someone dies. **Confirmed by the user** (13 December 2026). No new state and no change to the save (v37).
+- **Why it is idle** (`VillagerSystem.StopOf`): a read-only query, giving the most basic reason first. It does not plan, draw random numbers or fill the rule caches. A test compares the hash of a game queried this way with that of an identical game that is not.
+- **Icons** (`NeedIconView`, `StatusIconAtlas`): above work sites and workplaces when there is something the player can resolve; snow, a lack of bushes or of deer are explained only in the panel. On people, a single icon: hunger, cold, illness, lack of tool (only when there is none in a store). Size or hiding in the options (`GameSettings`, not in the save).
+- **Warnings** (once a month): buildings with nobody and no free workers; piles or barns with no room for one more load (a weight of 100).
+- **Known limit:** a workplace just built shows "?" until the next morning, when people are assigned to it.
+- **Performance** (`tools/bench-render.sh 2560x1440 --crowd`, before → after): FPS and draw calls the same (83, 87, 80 and 68 FPS); average tick with 300 villagers in `Sim.Bench` 58 to 59 → 59 to 61 µs.
+- **Effect on the balance** (240 villages of 8 years, expert and medium players, three levels, with and without a barn), before → after: final population 17,281 → 17,353; collapses 13 → 14; hunger deaths 673 → 711; cold deaths 52 → 62. Two Hard villages explain almost all the difference (expert, seeds 109 and 106). In both, the new rule only acted on herbs: with the barn full, the herbalist no longer gets stuck with them and does other work instead, and from then on the village follows another path. The collapse of 109 (hunger at month 86) and the cold of 106 (firewood at zero) come later, through the crises already known; they are not a direct effect of the rule.
+- **Size of the icons:** "Normal" is about 14% larger than the earlier hunger and cold icons. **Decision of ours, for the user to confirm.**
+
+### D67: A more modern version and the small gestures (Phase 25)
+
+- **User request:** change the icons and other visual elements that were too close to the original, for a more modern version, and draw the details the work still lacks (using an axe, a pickaxe…).
+- **What was copied:** the state icons. They were coloured circles with a white sign and the same vocabulary as the original: yellow question mark, stop, pause, arrow against a bar, crossed circle, snowflake, fork and knife, hammer. Buildings, trees and terrain are of the same kind (a medieval village of wood and thatch) rather than copies, so they stayed as they were.
+- **Icons (25.1, `StatusIconAtlas`).** Dark markers, with a pointer to what they flag and a ring in the colour of the urgency: red for what harms people, amber for what the player should see, slate for what the player has chosen. The signs are line drawings:
+  - steaming bowl (hunger), low thermometer (cold), microbe (illness; the red cross is a protected emblem);
+  - figure with a "+" (no one to work), spanner (no tool);
+  - power symbol (switched off), pause, gauge at its maximum (limit);
+  - dashed box (missing materials), crate full to the top (no room), pickaxe over the ground (deposit exhausted).
+  - The pause keeps its two bars, as it is the universal sign.
+  - They are drawn as SVG written in the code (`Image.LoadSvgFromString`), at 128 px per icon and with mipmaps: smooth at any distance. There are still no image files (D20). The interface tour saves `out/tour-icones.png` (on grass and in snow, large and at the distance size). The test that checks for texts in the code now ignores SVG markup.
+- **Tools in hand (25.2, `Art/ToolModels`, `WorkMotions.Read`).**
+  - Axe (woodcutter, forester, log cutter), pickaxe (quarry, mine, stone and iron), hammer (construction, blacksmith), scythe (harvest), fishing rod (fishing), bow (hunting), cleaver (slaughter).
+  - On the ground, beside whoever works: basket (gathering, herbs, fruit), seed sack (sowing), milk pail (herdsman).
+  - Iron tools only appear on those who have one; whoever has none works with empty hands, as the icon says.
+  - The hunter turns to the deer and takes up the bow when he goes after it.
+  - New gestures: aiming the bow, and hand work (tailor, brewer), which before made the axe gesture. Herbs, fruit and orchard planting now use the picking gesture (before, they stood idle).
+  - Fix: the gatherer picking berries and the forester cutting or planting made the hammer gesture, because their time runs in a generic work action; now they pick, cut and plant.
+  - With the game paused, whoever is working stops mid-gesture, with the tool in hand (before, everyone stood up). The gesture clock (`WorkRhythm.Now`) stops on pause and is the same as the one for the sounds.
+  - On the blow, wood chips fly (axe), stone dust (pickaxe) and sparks (anvil): `chips.gdshader`, one draw per worker, hidden outside the blow.
+  - **Technique:** one MultiMesh per tool, with the shader and the instance data of the person, so the arm carries the tool. Each tool is modelled in the pose of the blow and brought to the rest pose by undoing the rotations of the shoulder and hip. Arms now bend fully with the torso (before, the hands were left behind). Tools cast no shadow.
+  - Photographs to review: `arte-golpe` and `arte-golpe-lado` (everyone stopped at the end of the blow, from the front and from the side).
+- **Gathering marks (25.3).** Trees and stones marked for gathering used to stop looking like trees: they were painted a flat orange. Now they keep their colours under a light violet tint, and the outline glows and breathes, like a plan drawn over them. The violet does not appear in any season: neither the green of the leaves, nor the orange of autumn, nor the bluish grey of snow and needles in winter (a first cold-blue tone was confused with snowy conifers). The selection ring and the rest of the interface already followed D41 and did not change.
+- **Known limits:** seen from the front, the scythe looks like only its handle at the end of the sweep (the blade is edge-on); gestures still turn the whole arm, without an elbow; the chips are small and only noticeable up close.
+- **Cost** (`tools/bench-render.sh 2560x1440 --crowd`, before → after): FPS the same (83, 87, 80, 68 and 68); 11 more draw calls (one per tool and one for the chips; for example 353 → 364 up close) and about a thousand triangles; allocated memory the same.
+
+### D68: Its own visual identity (Phase 26)
+
+- **User request:** "Review everything", after Phase 25. Buildings, trees and terrain had been left as they were for being "of the kind"; the criterion becomes looking modern and our own, not just "not being a copy". The comparison is in doc 12: the palette of browns and greys under evening light made one of our streets read as a street from the original.
+- **Light and colour (26.1, `GameSession`).** Clear morning instead of evening: an almost white sun, a blue sky that fills the shadows (ambient 0.62), the AgX tone curve (white point 8, contrast 1.4) instead of Filmic, saturation 1.12 and neutral contrast. Exposure goes from 1.05 to 1.8, because AgX does not multiply the light by 2 as Filmic does. Snow still lowers the exposure.
+  - The fog is also multiplied by the exposure: at full strength, the distant view was washed out. It now uses half the energy (0.5), and the density drops from 0.0009 to 0.0008.
+  - With contrast 1.18 the image looked dull, especially from afar; 1.4 restores the sharpness without darkening the bluish shadows.
+- **Materials (26.2, `TextureLibrary`, `BuildingModels`).**
+  - Roofs: the wooden shingles become clay tiles (`Surface.Tiles`), light and almost neutral, painted with the colour of each building's roof (`ModelBuilder.RoofColour`, which `BuildingModels.RoofOf` chooses):
+    - ember-red, brick or pale clay (by variant) on the houses; ember-red clay on the boarding house and the tavern;
+    - moss green on the stores and the trade buildings (barn, trading post, tailor);
+    - slate on the public buildings and the crafts (chapel, town hall, school, hospital, blacksmith, well, cemetery gate);
+    - golden, trimmed thatch only on the work shelters by the woods and the water (gatherer, hunter, forester, herbalist, woodcutter, fishing).
+  - The ridge is of the roof material, a little darker.
+  - Walls: honey-coloured boards and logs, clean whitewashed plaster, light dressed stone in courses (before, grey irregular stone), mid-brown beams. Less relief on the building surfaces.
+- **Shapes (26.3).** Doors and shutters are painted in an accent colour that responds to the roof: petrol blue on the houses, oxblood red under slate and green, sage on the thatched shelters. The doors have panels. Window frames, mouldings and gable eaves are painted light, and the windows show the sky instead of a black hole. This changed only the common pieces (`Door`, `Frame`, `Window`, `Roof`), so it reached all 25 buildings.
+- **Terrain and nature (26.4).** Green meadow in broad, soft patches, from emerald to yellow-green, with little fine texture (before, a dark, blotchy photographic grass); light sand paths; light cobbles; warmer field earth. Leaves and needles are lighter, and each leafy tree has its own shade of green.
+- **Interface (26.5).** The state icons read well on the new ground (interface tour, summer and winter). The gathering marks (25.3) moved a little towards magenta (0.92; 0.34; 1.0, and a little stronger): with the bluer ambient light and the bluer needles, the earlier violet was confused, from afar, with snowy conifers and with the leafless trees of spring. Checked in `bench-longe` and `bench-estacao-inverno-longe`. The README images were redone.
+- **What stayed the same:** people and animals, water, camera (D11, on purpose), interface (D41 and Phase 25).
+- **Windows:** the game uses Forward+ (Vulkan or Direct3D 12), where AgX exists. If Godot falls back to OpenGL, the image may look different; to be confirmed, like the rest of doc 10.
+- **Decisions of ours, for the user to confirm:** the roof colour by building type and the accent colours of the doors; AgX with exposure 1.8 and contrast 1.4; the bluer ambient light; the smooth, low-texture meadow; the more magenta violet of gathering.
+- **Cost** (`tools/bench-render.sh 2560x1440 --crowd`, before → after): none. FPS 83, 87, 80, 68 and 68 → 84, 87, 79, 67 and 67 (within the noise between runs); the same draw calls (364 up close, 1052 at most) and the same allocated memory. The colours and textures are still generated at startup; the meshes only gain the door panels and the top half of the glass.
+- Replaces, in D20, the wooden shingle roof, the irregular stone and the warm evening sun.
+
+### D69: Each thing's own fire (Phase 27)
+
+- **User request:** the fire was simple, with the same pattern, size and shape everywhere; on a building it should look different.
+- **What there was (D30, D32):** three identical emitters, at 2.4 height, above any building; the same tongues of flame on trees, at foot height; the building underneath intact, with snow on the roof and painted shutters; the smoke barely visible.
+- **The building burns (27.1, `model.gdshader`, `BuildingView`).** Instance parameter `burn` (0 to 1), tied to the progress of the fire:
+  - it chars in pieces, from the top and from the openings inwards, and the snow melts;
+  - embers in short, broken cracks, flickering, and a dull red heat over the burnt wood;
+  - the windows and the door (marked with UV2.y = 1 in `BuildingModels`) light up from inside;
+  - from 70% burnt, the building falls from the top down: `reveal_height` goes down from the top of the model (first the tower and the chimneys) to a third of the ridge height, with an irregular edge glowing like embers. The cursor no longer hits what has fallen.
+  - Once the fire is out, the building goes back to what it was: the simulation keeps no record of damage.
+- **Flames fitted to each building (27.2, `FireView`).**
+  - They rest on the ridge of the model's main roof, at its height and with the building's rotation, instead of at a fixed height. `BuildingModels.RidgeOf` stores the ridge of the largest roof of each model when it is built (like the windows and chimneys). With the model's bounding box, the flames of the chapel and the town hall rose to the height of the tower, and those of the trading post and the quay went up over the water (the box includes the jetty). All the roofs of each model are stored; the main one burns, and so do those at least half its size. At the market, they are the awnings of the six stalls (a strip along the middle of each awning, which has a single slope), and the flames spread across them instead of hanging in the air above the square.
+  - From 3 to 6 flames, depending on the building's size. They start at one spot (the same for each building) and spread along the roof until halfway through the fire; the older ones are larger.
+  - From 15% burnt, flames come out of the windows and the door (up to three). `BuildingModels.OpeningsOf` says where they are, as the chimneys say where the smoke comes out.
+  - When the roof falls, the flames fall with it and widen.
+- **Every flame is born from an object** (user request, after seeing flames start in mid-air):
+  - Flames used to rise (up to two units during their life) and the drawing was centred on the particle, so the base was in the air. Now the root of the drawing is the particle's point (`CenterOffset` of the quad), and the flame barely rises: it grows and shrinks from the root.
+  - On the roof, each flame rests on the surface: on one slope or the other, at the height that slope has at that point (the ridge stores the half-width and the eave height), and not at the ridge height above the slope. The emitters rotate with the ridge, so the box lies along it and close to the roof. With the roof fallen, they rest on the broken walls.
+  - Through the windows and the door, the box is as thin as the wall, so the flame starts at the opening itself.
+  - On trees, flames are born inside that tree's canopy: at its place and at the size at which it is drawn (`FeatureView.PlacementOf`), so a new tree has low, small flames. Deciduous trees without leaves burn near the fork of the branches, not in the empty canopy.
+  - Sparks and smoke rise loose, as they should.
+  - A building with no model (should not happen) burns on the ground of its plot, not at 2.4 height.
+  - The drawings face the camera: seen from above, they look taller than things standing upright beside them (on a new tree, the flame looks larger than the tree), but the root is in it.
+  - Sparks rise in loops; the smoke is thick and black, sized to the building (the earlier grey, transparent smoke was barely visible under the D68 light).
+  - A warm glow on the ground around, flickering (`firelight.gdshader`, which adds light). Real lights (`OmniLight3D`) were tried, but they cost about 1.4 ms per frame up close (75 → 68 FPS with disasters), so the painted glow was kept.
+- **Variety (27.3, `Art/Fire`).**
+  - Two shapes. Tall tongues that sway as they rise, with a jagged edge and, in half of the frames, a smaller tongue beside them. Broad flames with three or four tips of different heights.
+  - Light turbulence; colour, size and rhythm of its own in each flame.
+  - The base of the flame fades where it meets the roof (proximity fade), instead of being cut off straight.
+- **Trees:** the flames rise into the canopy (round canopy, conifer cone, low bush), with a size of their own per tree. Trees do not char: that would require rebuilding parts of the tree map at every change. Left to do.
+- **Photographs:** `arte-fogo-inicio`, `arte-fogo` and `arte-fogo-fim` (the same fire at 12%, 50% and 88%, fixed by `FireView.ShowcaseBurn`), `arte-fogo-lado` and `arte-fogo-arvore` (close and low, to see where the flames are born), `arte-fogo-verao`, and a fire on each of these: chapel, trading post, fishing quay, gatherer's hut, barn and market (`arte-fogo-capela`… with `DevScenarios.StartFireIn`). The town hall was not seen burning: the art village does not have one, and its tower follows the chapel's rule.
+- **Cost** (`tools/bench-render.sh 2560x1440 --disasters=on`, before → after): 75, 100, 90, 76 and 74 FPS → 75, 101, 90, 75 and 74; same draw calls (350 → 348 up close).
+- Replaces the D32 decisions on the flames (a single sheet of four frames) and on the smoke.
+- **Decisions of ours, for the user to confirm:** the colours of the charcoal and the embers; the roof falling at 70%; the flames through the windows; the glow painted on the ground instead of real light.
+
+### D70: Villagers with joints (Phase 28)
+
+- **User request:** the movements and actions were far too robotic.
+- **What there was:** each leg rotated at the hip and each arm at the shoulder, like a stick; walking ran on the shader clock, with the same cadence at any speed; standing still, they stood frozen; changes were jumps; loads were not in the hands.
+- **Skeleton (28.2, `Art/PersonRig`).** Hip, knee, shoulder, elbow, wrist, torso, neck. The models (`tools/art/figures.py`) are made of rigid pieces that share a ball at each joint, so bending does not tear or stretch them. The UV2.y mark says which limb and which piece (leg, below the knee, shoe under the skirt, hand, skirt, what is carried on the torso, what is on the ground). The `.mdl` format did not change.
+- **Movements in one place (`Art/PoseLibrary`).** 21 cycles written as keyframes per joint (a curve without overshoot, or a blow that accelerates and a recoil that settles), sampled into a 245×21 texture. The hip goes down or up so that the lower foot stays on the ground, calculated at sampling time. The shader (`person.gdshader`) reads the texture, blends the previous movement with the current one and does the kinematics. The CPU does the same calculation only for the loads and for modelling the tools, which are thus held in the hand at the instant of the blow.
+- **Per instance:** clothing (an index into a palette; +8 for the elderly, who stoop), current movement, previous movement and the blend, each movement as cycle + phase in a single number. There is still one `MultiMesh` per body and no allocation per frame.
+- **Walking (28.3):** the stride advances with the ground covered on screen (0.95 cells per cycle for an adult, less for children), so the feet keep pace with speed, snow and pauses; above 3.2 cycles per second (high speeds) they no longer keep pace. Each starts on its own foot. Whoever carries holds the load: stone and iron to the chest, logs on the shoulder, sacks on the back (bent under the weight), a bucket in the hand. Standing ones breathe, shift their weight from leg to leg and look around. Rotation is no longer instant.
+- **Gestures (28.4):** preparation, blow and recovery with the whole body; sowing and milking now have their own gestures (the seed sack goes to the hip, the bucket is held in front).
+- **Animals** keep the old drawing, now in `animal.gdshader`.
+- **How to review:** `tools/anim-shots.sh` photographs each movement at eight moments, films them all, and films ten seconds of a village at work (`--stage=sheet|film`, `--bench --film`), in `out/anim/`.
+- **Cost** (`tools/bench-render.sh 2560x1440 --crowd`, 300 villagers; previous and new versions alternated, two runs each): 0.1 to 0.2 ms more per frame (1 to 2%): 12.0 → 12.2 ms up close and 14.8 → 14.9 ms at maximum zoom; 99th percentile the same within the variation, except about 0.8 ms more in the distant view. Drawing the villagers takes 0.2 to 0.4 ms of CPU and allocates no memory per frame. 6.1 → 6.4 million triangles; draw calls and allocated memory the same.
+- **Limits:** the hands do not follow the tools' handles to the millimetre; the bowstring does not bend when drawn; the nomads at the town hall door still stand motionless.
+
+### D71: Medieval look (Phase 29)
+
+- **User request:** "make the look of the buildings and people more Middle Ages".
+- **Direction (decision of ours, for the user to confirm):** the medieval air comes from the shapes and the construction, not from returning to the original's palette. The clear morning light, the AgX curve, the vivid colours, the meadow and the colour code of the clay and slate roofs from D68 remain (doc 12; the roofs changed later, in D72). It partly replaces D68 and doc 12: the white window frames and gable eaves, the glass showing the sky, the painted doors and shutters, the moss-green roof and the dressed stone everywhere.
+- **Common pieces (29.1, `BuildingModels`, `TextureLibrary`).** The 25 buildings all change at once:
+  - small windows with no glass, dark inside (warm brown, not black), with a frame, lintel, sill and mullion of old oak, and open board shutters with ironwork;
+  - board doors of vertical planks, with iron hinges and a ring handle, in a wooden frame;
+  - on the stone walls (chapel, town hall, stone house, hospital, blacksmith), round-arched doors and windows, with voussoirs and a dressed stone sill;
+  - the chapel has stained glass: blue, ruby, gold and green glass in lead;
+  - gable eaves, mouldings and half-timbering in dark oak, instead of white;
+  - rubble stone (`Surface.Rubble`, a new layer at the end of the list): rounded stones of different sizes, in warm greys and ochres, with lighter lime mortar. On the plinths, chimneys, walls and common stone walls; dressed stone stays on the corners, arches and town hall;
+  - rubble-stone chimneys, wider at the base, with a slab over two stones;
+  - dense half-timbering on the plastered buildings with beams: studs every 0.42, a rail at mid-height, braces in the corner panels, St Andrew's crosses on the long walls and studs up the gable. It is drawn last, once it is known where the doors and windows are, so no beam runs through them.
+- **Buildings (29.2).**
+  - Wooden houses: two of the three variants with thatch, steeper; the third, half-timbered under clay tile. Instead of the porch with posts, a canopy on knee braces.
+  - Tithe barn: boards on a tall rubble-stone plinth, steep thatch, board doors with rails and a brace (before, an American-style barn with white mouldings, X-shaped doors and a green roof).
+  - Romanesque chapel: rubble-stone nave with buttresses, round-arched windows with stained glass, a tower with string courses, slit windows in the belfry and an arched doorway.
+  - Town hall: without the columns and the pediment (neoclassical); the door moves to the tower, in an arch, with steps, and the tower gains string courses and windows.
+  - Tavern and boarding house: ground floor of rubble stone and a half-timbered upper floor jutting over the street (0.26), with exposed beams and curved braces at the corners. A trestle table instead of the picnic table.
+  - Half-timbered school; hospital, blacksmith and stone house in rubble stone; trading post half-timbered; cemetery wall of rubble stone.
+  - Roofs: the moss green goes (barn with thatch, trading post with brick, tailor with pale clay); the slate is a little less blue.
+  - The art photographs now include the town hall and the school (`arte-camara`, `arte-escola`), added only at the end, so the others do not change.
+- **People (29.3, `tools/art/figures.py`, `person.gdshader`, `PersonLook`).**
+  - Men: a tunic to above the knee, hose in the colour of the second piece, low shoes with turned-down tops, a purse at the belt. One look has a hood with a tail and a cape collar; the other a straw hat and beard.
+  - The hood has its own dye (part 0.85 in the colour's alpha): a colour from a different family, faded on the elderly. It is the custom of the period, and it adds more colour to the crowd.
+  - Women: a linen coif over the bun, with the hair visible at the front and sides (with apron); or a veil to the shoulders and a wimple around the neck and chin, with no hair visible. Leather belt.
+  - Clothing colours: period dyes and raw wool (madder, woad, weld, reddish brown, grey and drab). Eight families, which stand apart.
+  - The joints of D70 have not changed: the heights of the hip, knee, shoulder, elbow and wrist, the limb marks and the hands (the tools stay in the hand).
+- **The fire** still starts on the roofs and in the openings: the roofs record the ridges as before, and each door and window is still marked as an opening.
+- **README images** redone. The art photographs of this pass came out at 2560×1018 (the window did not get the height requested); those for the README and the comparisons were cropped to the earlier proportions.
+- **Cost** (`tools/bench-render.sh 2560x1440 --crowd`, 300 villagers; previous and new versions alternated, two runs each): 0.15 to 0.2 ms more per frame (about 1.5%): 11.7 → 11.9 ms up close, 13.4 → 13.55 ms from afar and 15.4 → 15.55 ms at maximum zoom; 99th percentile the same within the variation. 5% more triangles up close (6.55 → 6.86 million: half-timbering, voussoirs, shutters and hoods); the same draw calls and the same allocated memory. The meshes are still made once, at startup.
+- **Limits:** the hood and the wimple turn with the head and the cape collar with the torso, so the neck bends a little when they look to the side; the dark windows have no real depth; the nomads at the town hall door also changed clothes, but they still stand still.
+
+### D72: Medieval roofs (task 29.4)
+
+- **User request**, after D71: "the current roofs are not medieval. Improve it." D71 had deliberately kept the roof colour code of D68 (ember-red barrel tile and blue slate); that part changes. The barrel tile is Mediterranean and later, and with those colours it looked like a present-day housing estate.
+- **The material says what the building is, not its colour** (doc 12): old thatch on the wooden houses, the barn and the work shelters; hand-made clay tile on the half-timbered and stone houses and on the trade buildings; stone slabs on the public buildings and the crafts; oak shingles on the forest huts, the towers and the well. The four are told apart from afar by texture and shape.
+- **Textures (`TextureLibrary`).** Two new layers at the end of the list, `StoneSlates` and `Shingles`, and two remade:
+  - tile (`Tiles`): small and smooth, in staggered courses, each in its own tone and warmth, one in seven more burnt, with an irregular lower edge and a deep shadow under each course. Still almost neutral; the building's colour gives it its tone: three worn reds (rust, brick, pale clay) instead of ember-red, vivid brick and orange clay;
+  - stone slabs: large, with irregular edges, in greyish brown, with patches of yellow and pale grey lichen;
+  - shingles: narrow, staggered at random, each one between brown and silver-grey, with the grain running down;
+  - thatch: long straw combed down the slope, honey-coloured going grey in patches, in layers with an irregular, lightly marked edge (before: bright gold, trimmed into four neat courses).
+- **Moss and grime (`model.gdshader`).** On the roof layers (thatch, tile, slabs, shingles), above 1.2 height and on the faces that point up, broad darker, greenish patches, placed by world position: each roof is different, and the texture no longer appears to repeat on large roofs. One extra noise lookup per pixel, only on those faces.
+- **Thatch shape (`Roof`, `ThatchEdges`, `ModelBuilder.Plate`).**
+  - Thicker (0.32 instead of 0.2), with rolls of straw along the eaves, the gables and the edges of the half-hip, instead of straight edges and gable boards.
+  - Half-hip: the top of each gable (42% of the roof's height) is gathered under a small sloping roof. The gable wall ends where the half-hip passes over it; the gable window of the wooden houses and the barn's hayloft door are below it. The barn's pulley beam went down to 3.62.
+  - Notched ridge: a band of straw lifted over the top on both sides, with the lower edge cut into points, and a roll along the crest.
+  - The half-timbering of the gables ends where the wall ends (there is no thatched building with half-timbering today, but it is right if there is one).
+- **Tile:** half-round ridge tiles instead of the straight beam.
+- **The fire** still starts on the roof: the ridge recorded for the flames is the one drawn, already shortened by the half-hip, so no flame hangs in the air above the gables. The formulas for the ridge height and the eave height have not changed.
+- **Cost** (`tools/bench-render.sh 2560x1440 --crowd`, 300 villagers; previous and new versions alternated, two runs each): 0.37 ms more per frame up close (11.3 → 11.65 ms, about 3%: the moss is one more noise lookup per roof pixel, and up close the roofs fill the screen), 0.2 ms at middle distance (10.8 → 11.0), 0.1 ms from afar (13.05 → 13.2) and at maximum zoom (15.0 → 15.1); 99th percentile the same within the variation. 0.9% more triangles up close (6.86 → 6.91 million: thatch rolls and ridges), one more draw call (387 → 388) and the same allocated memory. Start-up takes 0.1 s longer to generate the two new textures.
+- **Limits:** the thatch has no dormers and does not follow the chimneys (the chimney passes through it); the half-hip exists only on thatch; the tiles, slabs and shingles are still only texture (no relief in the silhouette), except the ridge.
+
+### D73: Destinations that can be reached (Phase 30)
+
+- **Problems:** those from the playtests of 16 December (doc 13). Most had the same root: a destination was chosen by straight-line distance, and only afterwards, or never, was it asked whether there was a path.
+- **The door is a cell that can be reached** (`BuildingStore.AccessCell`): only a cell in the same region as whoever is asking counts, and -1 means "it cannot be reached". To place something beside a building without walking there, `NearestFreeCell` is used.
+- **Rule for the future:** any search for a building that someone is going to walk to filters by `AccessCell(building, cell) >= 0` **before** taking the nearest ones. The result of `FindStock`, `FindStorage` and `FindStockOfCategory` can be -1 even when there is stock in the village.
+- **Returns** (demolitions, cancelled construction, the load of someone who dies): first a store on this side, then the wagon if it is on this side, and only with neither, a store out of reach, so that goods are not lost.
+- **Walled in:** when a solid building is finished, whoever is on the plot leaves for the largest region around, and whoever was linked to it and ended up in a pocket of fewer than 256 cells leaves too. A building that cuts the map into two large parts moves nobody. Region ids change with every rebuild: they are never stored.
+- **Workplaces out of reach** get no workers and lose those they had. The `StopReason.OutOfReach` reason is computed when asked, with no state; the panel says why, and the map shows the "no one to work" icon (a dedicated icon is still to be done).
+- **Per-tick caches and orders:** what is computed "once per tick" is not in the save. If it survived until the orders applied after the tick, the live game would decide with an old value and the loaded one with a new one. `VillagerSystem.ForgetTickCaches` forgets them all at the start of each tick and before and after each order. **A new per-tick cache goes into that function.**
+- **No new state** and no change to the save format (v37). The budgets stay the same (300 villagers: 63 µs per tick).
+- **Seeds:** only the bot's trading post test changed its seed (2 → 28), with the same criteria.
+
+### D74: Linux (Phase 31)
+
+- **Request:** issue #2 of the repository. Play on Linux x86_64 without changing anything on macOS or Windows. How to build and play: doc 14.
+- **Export** (`tools/export-linux.sh`, "Linux" preset, x86_64 only): executable, `.pck` and the .NET folder, in a `.tar.gz` so the executable keeps its execute permission. It runs on the Mac or on Linux and needs the Linux export templates of Godot 4.7.2 .NET.
+- **Scripts:** the ones in `tools/` now run on Linux; the Godot path comes from `GODOT` or from a `godot-mono`/`godot` command on the PATH. On macOS nothing changes.
+- **Fonts:** Noto Sans and Noto Serif (those most distributions ship), then DejaVu Sans and DejaVu Serif, then the generic system fonts. They are at the end of the lists, so macOS and Windows do not change.
+- **Saves:** `~/.local/share/Emberfold/saves`, the folder Godot gives `user://` with `custom_user_dir_name` (it follows `XDG_DATA_HOME`). No code changes.
+- **Renderer and sound:** no changes. Godot's defaults on Linux are Vulkan and PulseAudio (also served by PipeWire), with ALSA as a fallback.
+
 ## 4. Performance budgets
 
 Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
@@ -957,6 +1141,8 @@ Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 Decembe
 | Fire in a house with 60 villagers near (up to 50 fighting it): average tick | 13 µs | 300 µs |
 | Forest fire (90x90 trees): worst tick | 0.1 ms | 2 ms |
 | Tornado in the village: average tick | 13 µs | 300 µs |
+| Icons: state of all buildings (300 villagers, 58 buildings; 4 times per second) | 3.4 µs | 2 ms |
+| Icons: memory per sweep | 0 B | 0 B |
 
 At the end of Phase 4, with 300 villagers, houses, barns and deer (`tools/bench-render.sh 2560x1440 --crowd`): 110 to 120 FPS, 7 to 15 KB/s allocated; the tick inside the game costs 0.2 to 1.3 ms (cold cache between frames; to optimise in task 7.11). With 300 working villagers on screen: 112 to 120 FPS at the end of Phase 2; 115 to 207 FPS at the end of Phase 3 (in this run the window was no longer limited to 120 Hz, so numbers above 120 depend on the screen where the window opens). 4 to 9 KB/s of allocated memory. Inside the game the tick costs 128 µs when it runs back to back and 0.2 to 0.8 ms when it runs isolated between frames (cold cache).
 
@@ -1085,3 +1271,12 @@ A task is only complete when:
 | 2026-12-08 | Phase 23: the game now also exports to Windows (D65). It replaces the "Mac only" of D41 and D54. |
 | 2026-12-10 | The game is now called Emberfold; new icon (D62). |
 | 2026-12-12 | Tasks 22.1 to 22.4: right button like Esc, selection of whole objects (D63), person bars and village overview (D64). |
+| 2026-12-13 | Phase 24 (D66): whoever has nowhere to put their load no longer gets stuck, reason for stopping, state icons and size option, warnings; new budget for the icon sweep. No change to the save. |
+| 2026-12-13 | Phase 25 (D67): own state icons, tools in hand and each trade's gestures, chips on the blow, new gathering marks. No change to the save. |
+| 2026-12-13 | Phase 26 (D68, doc 12): own visual identity: morning light with AgX curve, clay, slate and golden thatch roofs with colour by building type, light walls, painted doors and windows, green meadow, livelier trees, sand paths. No change to the save. |
+| 2026-12-13 | Phase 27 (D69): the burning building chars, lights its windows and loses its roof; flames fitted to each building, spreading and through the windows, in two shapes and with their own rhythm; sparks, black smoke, glow on the ground; trees burning in the canopy. No change to the save. |
+| 2026-12-14 | Phase 28 (D70): villagers with knees, elbows and wrists; walking tied to the ground covered, loads in hand, idle ones who breathe, transitions; work gestures redone. No change to the save. |
+| 2026-12-14 | Phase 29 (D71): medieval look. Glassless windows with board shutters, plank doors, stone arches, oak instead of white, rubble stone, dense half-timbering, tithe barn, Romanesque chapel with stained glass, town hall without columns, overhanging upper floors; hood, coif, veil and wimple, tunic, hose and period dye colours. No change to the save. |
+| 2026-12-14 | Task 29.4 (D72): medieval roofs. Hand-made clay tile, lichen-covered stone slabs, oak shingles and old thatch instead of ember-red barrel tile and blue slate; thick thatch with rounded eaves, half-hip and notched ridge; moss and grime in patches. No change to the save. |
+| 2026-12-17 | Phase 30 (D73): game test fixes. Only destinations reachable on foot, nobody walled in by a construction, workplaces out of reach get no workers, per-tick caches forgotten before the orders. No change to the save. |
+| 2026-12-18 | Phase 31 (D74): the game now also exports to Linux. |
