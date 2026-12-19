@@ -70,14 +70,32 @@ Correr nos dois, no mesmo commit, e comparar. Só a primeira linha (sistema e pr
 dotnet run -c Release --project src/Sim.Bench -- --fingerprint
 ```
 
-No Mac, a 8 de dezembro de 2026, as corridas em ARM64 e em x64 (com Rosetta) deram os mesmos 28 valores: mapas novos, seis anos de jogo em três climas e a gravação de referência v37 carregada e continuada.
+No Mac, a 8 de dezembro de 2026, as corridas em ARM64 e em x64 (com Rosetta) deram os mesmos 28 valores: mapas novos, seis anos de jogo em três climas e a gravação de referência v37 carregada e continuada. A CI corre esta impressão digital em Linux, Windows e macOS em cada pull request: as linhas têm de ser iguais nos três sistemas.
+
+## Relatar um teste no Windows
+
+Jogar a versão exportada não precisa de instalar nada. Para o relatório, criar um issue novo com o modelo "Windows test report" (issue #1) e preencher a lista à medida que se confirma cada ponto.
+
+Quem tiver o repositório clonado pode correr, no PowerShell a partir da raiz do projeto:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\check-windows.ps1
+```
+
+O script demora alguns minutos (compila em Release, corre os testes e a impressão digital) e deixa tudo em `windows-check.txt`: versão do Windows, placa gráfica e controlador, tamanho e escala do ecrã, commit do jogo e as saídas. Cola-se o conteúdo desse ficheiro no relatório. Sem o .NET SDK o script limita-se à recolha de dados do computador e diz o que ficou por correr.
+
+O passeio da interface também corre no Windows (é o que `tools/ui-tour.sh` faz no Mac) e imprime três linhas pensadas para este relatório: `TOUR|platform` (sistema, controlador de renderização e adaptador gráfico, controlador de som, tamanho da janela e do ecrã e escala), `TOUR|fonts` (os glifos dos símbolos e das letras acentuadas que faltarem nas fontes, se faltarem) e `TOUR|fullscreen` (ecrã inteiro ligado e desligado). No Windows:
+
+```powershell
+& "C:\Godot\Godot_v4.7.2-stable_mono_win64_console.exe" --path src/Game -- --ui-tour --out=out --saves=out/saves --settings=out/tour-settings.cfg
+```
 
 ## O que ainda falta confirmar numa máquina Windows
 
-- O jogo arranca e desenha como no Mac (Vulkan; o Godot recorre a Direct3D 12 ou a OpenGL se falhar, e em OpenGL os shaders podem ficar diferentes).
-- Som.
-- Letras: Segoe UI no texto e Georgia nos títulos. Ver se nada fica cortado e se aparecem os símbolos `▶ ◀ ‖ ✓ ◆ ○ ↑ ↓ −`.
-- Rato e teclado. Num trackpad, o Windows pode tratar o deslizar com dois dedos como scroll (zoom) em vez de mover o mapa; o botão direito arrasta o mapa em qualquer caso.
-- Ecrã inteiro e escalas do ecrã (125%, 150%).
-- Gravar, sair, voltar a carregar e abrir uma gravação vinda do Mac.
-- Os testes, os orçamentos e a impressão digital num processador x64 verdadeiro.
+- O jogo arranca e desenha como no Mac (Vulkan; o Godot recorre a Direct3D 12 ou a OpenGL se falhar, e em OpenGL os shaders podem ficar diferentes). Por confirmar à vista, com o controlador e o adaptador que `TOUR|platform` imprime.
+- Som. Por confirmar de ouvido; o passeio confirma que o som chega ao misturador (`TOUR|sound`).
+- Letras: Segoe UI no texto e Georgia nos títulos. Os glifos são confirmados por `TOUR|fonts`; ver à vista (nas capturas do passeio) se nada fica cortado e se aparecem os símbolos `▶ ◀ ‖ ✓ ◆ ○ ↑ ↓ −`.
+- Rato e teclado. Num trackpad, o Windows pode tratar o deslizar com dois dedos como scroll (zoom) em vez de mover o mapa; o botão direito arrasta o mapa em qualquer caso. Os eventos sintéticos são confirmados pelo passeio; os gestos reais só no hardware.
+- Ecrã inteiro e escalas do ecrã (125%, 150%). `TOUR|fullscreen` liga e desliga o ecrã inteiro; as escalas confirmam-se à vista.
+- Gravar, sair, voltar a carregar e abrir uma gravação vinda do Mac. O passeio grava e carrega a sua própria gravação; a cópia do Mac fica por confirmar.
+- Os testes, os orçamentos e a impressão digital num processador x64 verdadeiro. Testes e impressão digital correm na CI também em Windows; os orçamentos continuam só no Mac de desenvolvimento; a impressão digital numa máquina Windows real continua por comparar.

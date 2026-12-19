@@ -69,6 +69,7 @@ public static class GameTheme
 
         var file = new FontFile
         {
+            Fallbacks = SymbolFallbacks(),
             Data = System.IO.File.ReadAllBytes(path),
             Antialiasing = TextServer.FontAntialiasing.Gray,
             SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
@@ -85,9 +86,26 @@ public static class GameTheme
         };
     }
 
+    /// <summary>
+    /// Fonts that carry the interface symbols (play, pause, ticks, diamond, arrows...),
+    /// for glyphs the body and heading fonts lack: Segoe UI Symbol on Windows, the Noto
+    /// symbol fonts on Linux, Apple Symbols on macOS. A name a system does not have is skipped.
+    /// </summary>
+    private static Godot.Collections.Array<Font> SymbolFallbacks()
+    {
+        var fallbacks = new Godot.Collections.Array<Font>();
+        foreach (string name in new[] { "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols" }) // font names, not texts
+        {
+            fallbacks.Add(new SystemFont { FontNames = [name] });
+        }
+
+        return fallbacks;
+    }
+
     private static Font SystemFont(string[] names, int weight) => new SystemFont
     {
         FontNames = names,
+        Fallbacks = SymbolFallbacks(),
         FontWeight = weight,
         Antialiasing = TextServer.FontAntialiasing.Gray,
         SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
