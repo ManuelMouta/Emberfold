@@ -1,6 +1,6 @@
-# 11 — Linux
+# 14 — Linux
 
-> Estado: preparado a 13 de dezembro de 2026 (Fase 24, decisão D66 do doc 05). Exportado num Ubuntu 24.04 x86_64 e num Bluefin 45 (Fedora Silverblue), e jogado neste último (ver abaixo).
+> Estado: preparado a 13 de dezembro de 2026 (Fase 31, decisão D74 do doc 05). Exportado num Ubuntu 24.04 x86_64 e num Bluefin 45 (Fedora Silverblue), e jogado neste último (ver abaixo).
 
 ## Jogar
 

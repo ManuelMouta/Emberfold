@@ -1,6 +1,6 @@
 # Emberfold
 
-City builder de sobrevivência inspirado no Banished, para macOS (Apple Silicon), Windows x86_64 (`docs/10-windows.md`) e Linux x86_64 (`docs/11-linux.md`). Desenvolvido em macOS. Código aberto (MIT).
+City builder de sobrevivência inspirado no Banished, para macOS (Apple Silicon), Windows x86_64 (`docs/10-windows.md`) e Linux x86_64 (`docs/14-linux.md`). Desenvolvido em macOS. Código aberto (MIT).
 Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 
 ## Ler primeiro
@@ -19,6 +19,7 @@ Godot 4.7.2 (.NET) + C# (`net10.0`). O utilizador fala português de Portugal.
 - `tools/export-linux.sh`: cria `build/linux/Emberfold/` e o `.tar.gz` para Linux (no Mac ou em Linux; em Linux, `GODOT` aponta para o Godot).
 - `tools/bench-render.sh [LARGURAxALTURA] [--render-scale=2]`: mede a renderização e fotografa as estações e sobreposições em `out/`.
 - `tools/art-shots.sh [LARGURAxALTURA]`: fotografa a aldeia de teste para rever a arte (`out/bench-arte-*.png`).
+- `tools/anim-shots.sh [NOME]`: fotografa e filma os movimentos das pessoas, num palco e no jogo (`out/anim/NOME/`), para rever a animação.
 - `tools/build-models.sh`: refaz os modelos das pessoas e dos animais (veado, vaca, ovelha, galinha) com o Blender (`tools/art/figures.py` → `src/Game/models/*.mdl`); só depois de mudar o script.
 - `tools/ui-tour.sh`: percorre menus, opções, ajuda, painéis e estatísticas, grava e carrega; tem de terminar com `TOUR ok`.
 - `tools/editor.sh`: abre o editor do Godot com o ambiente certo.

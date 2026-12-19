@@ -115,13 +115,13 @@ public static class NatureModels
 
         // Each clump: a dark leafy heart, wrapped in sprays of leaves that face
         // outwards (lit like a ball, with a ragged outline).
-        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.0f, 0.75f, 1.0f) * (far ? 1.25f : 1f), 3, 6, Surface.Plain, new Color(0.06f, 0.12f, 0.04f), 5, 0.1f);
+        b.Blob(new Vector3(0f, 3.15f, 0f), new Vector3(1.0f, 0.75f, 1.0f) * (far ? 1.25f : 1f), 3, 6, Surface.Plain, new Color(0.08f, 0.17f, 0.05f), 5, 0.1f);
         uint seed = 20;
         foreach ((Vector3 centre, float size) in clumps)
         {
             if (!far)
             {
-                b.Blob(centre, new Vector3(size, size * 0.72f, size) * 0.66f, 4, 7, Surface.Plain, new Color(0.08f, 0.16f, 0.05f), seed, 0.12f);
+                b.Blob(centre, new Vector3(size, size * 0.72f, size) * 0.66f, 4, 7, Surface.Plain, new Color(0.11f, 0.22f, 0.06f), seed, 0.12f);
             }
 
             for (int i = 0; i < sprays; i++)
@@ -186,7 +186,7 @@ public static class NatureModels
     public static ArrayMesh BerryBush()
     {
         var b = new ModelBuilder { Part = Solid, Scale = 1.1f };
-        b.Blob(new Vector3(0f, 0.28f, 0f), new Vector3(0.36f, 0.26f, 0.36f), 3, 6, Surface.Plain, new Color(0.09f, 0.17f, 0.07f), 3, 0.1f);
+        b.Blob(new Vector3(0f, 0.28f, 0f), new Vector3(0.36f, 0.26f, 0.36f), 3, 6, Surface.Plain, new Color(0.12f, 0.23f, 0.08f), 3, 0.1f);
         b.Blob(new Vector3(0f, 0.34f, 0f), new Vector3(0.52f, 0.38f, 0.52f), 4, 7, Surface.Foliage, new Color(0.8f, 0.9f, 0.8f), 21, 0.18f);
         var berry = new Color(0.62f, 0.08f, 0.16f);
         for (int i = 0; i < 7; i++)

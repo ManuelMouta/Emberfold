@@ -263,14 +263,15 @@ public class LabourerTests
     }
 
     [Fact]
-    public void GoodsWaitInHandWhenThereIsNoStorageAtAll()
+    public void MarkedTreesWaitWhenThereIsNoStorageAtAll() // task 24.1: nobody fells what nothing would take
     {
         Simulation simulation = Scenario.Flat(pantry: false);
         Scenario.Tree(simulation, 20, 20);
         int villager = Scenario.Villager(simulation, 12, 12);
         simulation.Commands.Enqueue(new MarkGatherCommand(20, 20, 20, 20));
         simulation.Run(1000);
-        Assert.Equal(2, simulation.Villagers.Store.CarryAmount[villager]);
+        Assert.Equal(FeatureKind.Conifer, simulation.Grid.FeatureAt(20, 20));
+        Assert.Equal(0, simulation.Villagers.Store.CarryAmount[villager]);
 
         int pile = Scenario.Stockpile(simulation, 30, 30);
         Scenario.RunUntilIdle(simulation, 2000);

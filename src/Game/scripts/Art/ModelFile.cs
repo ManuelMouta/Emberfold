@@ -10,7 +10,7 @@ namespace Emberfold.Game.Art;
 /// Format, little-endian: "B2MD", version (1), vertex count, index count;
 /// per vertex 11 floats (position, normal, colour rgba, tag); then the
 /// indices as 32-bit integers. The colour alpha is the part and the tag the
-/// limb, as villager.gdshader expects them.
+/// limb, as person.gdshader and animal.gdshader expect them.
 /// </remarks>
 public static class ModelFile
 {

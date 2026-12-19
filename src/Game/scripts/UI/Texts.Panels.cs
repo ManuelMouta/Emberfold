@@ -176,7 +176,26 @@ public static partial class Texts
     public static string PanelBuilding(float progress, bool paused) =>
         Lang.F(paused ? "panel.buildingPaused" : "panel.building", progress * 100f);
 
-    public static string PanelLabor(int percent, bool noBuilders) => Lang.F(noBuilders ? "panel.laborNoBuilders" : "panel.labor", percent);
+    public static string PanelLabor(int percent) => Lang.F("panel.labor", percent);
+
+    /// <summary>Why a building stands still (task 24.3); <paramref name="resource"/> for the reasons about goods.</summary>
+    public static string Stop(Sim.Villagers.StopReason reason, string resource) => reason switch
+    {
+        Sim.Villagers.StopReason.Paused => Lang.T("stop.paused"),
+        Sim.Villagers.StopReason.NoBuilders => Lang.T("stop.noBuilders"),
+        Sim.Villagers.StopReason.NoMaterials => Lang.F("stop.noMaterials", resource),
+        Sim.Villagers.StopReason.TurnedOff => Lang.T("stop.turnedOff"),
+        Sim.Villagers.StopReason.NoWorkers => Lang.T("stop.noWorkers"),
+        Sim.Villagers.StopReason.AtLimit => Lang.T("stop.atLimit"),
+        Sim.Villagers.StopReason.DepositSpent => Lang.T("stop.depositSpent"),
+        Sim.Villagers.StopReason.NoInputs => Lang.F("stop.noInputs", resource),
+        Sim.Villagers.StopReason.NoRoom => Lang.F("stop.noRoom", resource),
+        Sim.Villagers.StopReason.OutOfReach => Lang.T("stop.outOfReach"),
+        Sim.Villagers.StopReason.Snow => Lang.T("stop.snow"),
+        Sim.Villagers.StopReason.NoBerries => Lang.T("stop.noBerries"),
+        Sim.Villagers.StopReason.NoDeer => Lang.T("stop.noDeer"),
+        _ => string.Empty,
+    };
 
     public static string PanelStorageUse(int stored, int capacity) =>
         Lang.F("panel.storageUse", stored, capacity, stored * 100 / Math.Max(1, capacity));
@@ -336,7 +355,6 @@ public static partial class Texts
 
     public static string Deposit(int percent, int left, string resource) => Lang.F("work.deposit", percent, left, resource.ToLowerInvariant());
 
-    public static string DepositSpent => Lang.T("work.depositSpent");
 
     /// <summary>The coat a villager wears: one coat, the singular name, by resource id.</summary>
     public static string CoatName(string coatId)

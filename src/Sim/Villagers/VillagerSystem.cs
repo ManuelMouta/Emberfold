@@ -293,6 +293,24 @@ public sealed partial class VillagerSystem
         }
     }
 
+    /// <summary>
+    /// Forgets every answer worked out "once a tick". They are not saved, so a loaded
+    /// game works them out again; unless the live game does too before anything acts on
+    /// them outside the villagers' tick (orders, the day's systems), the two games
+    /// diverge (task 30.2). Called at the start of a tick and around every order.
+    /// </summary>
+    internal void ForgetTickCaches()
+    {
+        _pupilsTick = -1;
+        _staffedTick = -1;
+        _demandsTick = -1;
+        Array.Fill(_stockedTick, -1);
+        _foodCheckTick = -1;
+        _busyTick = -1;
+        _roomTick = -1;
+        Limits?.BeginTick();
+    }
+
     public void Tick(long tick, bool startOfDay, float temperatureC)
     {
         _now = tick;
@@ -418,8 +436,8 @@ public sealed partial class VillagerSystem
                 return;
             }
 
-            store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
-            return;
+            // Task 24.1: nothing will take it. Set it down and carry on with the day.
+            SetDownLoad(slot);
         }
 
         // Healthy adults near a fire fight it (task 13.1): sickness, cold and hunger come first.
@@ -636,12 +654,6 @@ public sealed partial class VillagerSystem
                 continue;
             }
 
-            int resource = MissingResourceInStock(site);
-            if (resource < 0)
-            {
-                continue;
-            }
-
             int access = _buildings.AccessCell(site, cell);
             if (access < 0)
             {
@@ -649,7 +661,14 @@ public sealed partial class VillagerSystem
             }
 
             int cost = _coarse.Estimate(cell, access);
-            if (cost < bestCost)
+            if (cost >= bestCost)
+            {
+                continue;
+            }
+
+            // A site whose materials are all out of reach must not stand in the way of the next one.
+            int resource = MissingResourceInStock(site, cell);
+            if (resource >= 0)
             {
                 bestCost = cost;
                 bestSite = site;
@@ -689,12 +708,12 @@ public sealed partial class VillagerSystem
         return true;
     }
 
-    /// <summary>First resource (by index) the site still needs and that some storage has.</summary>
-    private int MissingResourceInStock(int site)
+    /// <summary>First resource (by index) the site still needs and that some storage within walking reach has.</summary>
+    private int MissingResourceInStock(int site, int cell)
     {
         for (int resource = 0; resource < _data.Resources.Count; resource++)
         {
-            if (_buildings.MissingAmount(site, resource) > 0 && _buildings.TotalStock(resource) > 0)
+            if (_buildings.MissingAmount(site, resource) > 0 && _buildings.TotalStock(resource) > 0 && FindStock(cell, resource) >= 0)
             {
                 return resource;
             }
@@ -721,7 +740,8 @@ public sealed partial class VillagerSystem
     private int NearHome(int slot)
     {
         int home = HomeOf(slot);
-        return home >= 0 ? _buildings.AccessCell(home, Store.FromCell[slot]) : Store.FromCell[slot];
+        int door = home < 0 ? -1 : _buildings.AccessCell(home, Store.FromCell[slot]);
+        return door >= 0 ? door : Store.FromCell[slot];
     }
 
     private bool PlanGather(int slot, int cell, long tick, int anchor = -1, int range = 0)
@@ -788,6 +808,14 @@ public sealed partial class VillagerSystem
                 && CoarseGraph.Octile(anchor % _grid.Width, anchor / _grid.Width, taskCell % _grid.Width, taskCell / _grid.Width) > range)
             {
                 continue; // too far from home for a child
+            }
+
+            // Task 24.1: no gathering what nothing would take. Clearing a site goes on
+            // regardless, or the first stockpile's own ground could never be cleared.
+            if (_tasks.PriorityOf(task) < ConstructionSystem.ClearingPriority
+                && !HasDestination(_data.Feature((FeatureKind)_grid.Feature[taskCell])!.ResourceIndex, cell, tick))
+            {
+                continue;
             }
 
             InsertCandidate(ref candidates, task, distance);
@@ -892,6 +920,17 @@ public sealed partial class VillagerSystem
         int cx = cell % _grid.Width;
         int cy = cell / _grid.Width;
         int distance = CoarseGraph.Octile(cx, cy, Math.Clamp(cx, x, x + width - 1), Math.Clamp(cy, y, y + height - 1));
+        if (count == _candidateTask.Length && distance >= _candidateDistance[count - 1])
+        {
+            return; // farther than all of them: not worth asking whether it can be reached
+        }
+
+        // One that cannot be walked to must not take the place of one that can.
+        if (_buildings.AccessCell(building, cell) < 0)
+        {
+            return;
+        }
+
         InsertCandidate(ref count, building, distance);
     }
 

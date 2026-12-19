@@ -25,8 +25,8 @@ public partial class DeerView : Node3D
         _simulation = simulation;
         _runner = runner;
         _picker = picker;
-        // The villagers' shader, with a deer's hips: the legs swing in diagonal pairs.
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+        // The animals' shader, with a deer's hips: the legs swing in diagonal pairs.
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/animal.gdshader") };
         material.SetShaderParameter("hip_y", 0.62f);
         material.SetShaderParameter("leg_swing", 0.42f);
         _node = new MultiMeshInstance3D

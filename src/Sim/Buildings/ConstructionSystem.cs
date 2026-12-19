@@ -92,6 +92,13 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
         BuildingDef def = buildings.DefOf(slot);
         (int x, int y, _, _) = buildings.RectOf(slot);
         int near = grid.Index(x, y);
+        if (def.LeavesPit)
+        {
+            // Its own ground is about to disappear: hand the goods out from beside it.
+            int beside = buildings.NearestFreeCell(slot, near);
+            near = beside >= 0 ? beside : near;
+        }
+
         int cells = buildings.CellsOf(slot);
         bool complete = buildings.IsComplete(slot);
         int refundPercent = data.Config.Construction.DemolishRefundPercent;
@@ -191,36 +198,71 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
         }
 
         buildings.SetState(slot, BuildState.Complete);
-        buildings.ApplyBlocking(slot, true);
-        if (!def.Walkable)
+        if (def.Walkable)
         {
-            EvictVillagers(slot, x, y, width, height);
+            buildings.ApplyBlocking(slot, true);
+        }
+        else
+        {
+            // Asked before the ground turns solid: afterwards the site's own region is gone.
+            bool[] wereThere = VillagersInRegion(nav.RegionOf(grid.Index(x, y)));
+            buildings.ApplyBlocking(slot, true);
+            EvictVillagers(slot, x, y, width, height, wereThere);
         }
 
         events.Add(new SimEvent(SimEventType.BuildingCompleted, tick, slot, def.Index));
     }
 
     /// <summary>
-    /// Villagers standing on the cells of a building that has just become solid
-    /// are moved to the nearest free cell around it, and their current walk
-    /// is re-planned. Without this they would be trapped inside.
+    /// A closed-off piece of ground smaller than this is a pocket between buildings,
+    /// not a part of the map somebody may rightly be left in.
     /// </summary>
-    private void EvictVillagers(int building, int x, int y, int width, int height)
+    private const int PocketCells = 256;
+
+    private bool[] VillagersInRegion(int region)
     {
-        for (int slot = 0; slot < villagers.Slots.HighWater; slot++)
+        var there = new bool[villagers.Slots.HighWater];
+        for (int slot = 0; slot < there.Length; slot++)
+        {
+            there[slot] = villagers.Slots.IsAlive(slot) && region != 0 && nav.RegionOf(villagers.FromCell[slot]) == region;
+        }
+
+        return there;
+    }
+
+    /// <summary>
+    /// Villagers standing on the cells of a building that has just become solid
+    /// are moved to a free cell around it, and so is anyone it has just shut in a
+    /// pocket (task 30.3). Their current walk is re-planned. Without this they
+    /// would be trapped, and starve next to a full barn.
+    /// </summary>
+    private void EvictVillagers(int building, int x, int y, int width, int height, bool[] wereThere)
+    {
+        int open = LargestRegionAround(x, y, width, height);
+        for (int slot = 0; slot < wereThere.Length; slot++)
         {
             if (!villagers.Slots.IsAlive(slot))
             {
                 continue;
             }
 
-            bool inside = Inside(villagers.FromCell[slot]) || Inside(villagers.ToCell[slot]);
-            if (!inside)
+            int from = villagers.FromCell[slot];
+            bool standsInside = Inside(from);
+            int region = standsInside ? 0 : nav.RegionOf(from);
+            bool pocket = region != 0 && region != open && nav.RegionSize(region) < PocketCells;
+            if (!standsInside && !Inside(villagers.ToCell[slot]) && !(pocket && wereThere[slot]))
             {
                 continue;
             }
 
-            int exit = buildings.AccessCell(building, villagers.FromCell[slot]);
+            // Out on their own side when that is real ground, otherwise out into the open.
+            int target = region != 0 && !pocket ? region : open;
+            int exit = target == 0 ? -1 : buildings.CellInRegion(building, from, target);
+            if (exit < 0)
+            {
+                exit = buildings.NearestFreeCell(building, from);
+            }
+
             if (exit < 0)
             {
                 continue;
@@ -239,5 +281,32 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
             int cy = cell / grid.Width;
             return cx >= x && cx < x + width && cy >= y && cy < y + height;
         }
+    }
+
+    /// <summary>The biggest region touching the ring of cells around a footprint; 0 if every one is blocked.</summary>
+    private int LargestRegionAround(int x, int y, int width, int height)
+    {
+        int best = 0;
+        int bestSize = 0;
+        for (int cy = y - 1; cy <= y + height; cy++)
+        {
+            for (int cx = x - 1; cx <= x + width; cx++)
+            {
+                bool onRing = cx == x - 1 || cx == x + width || cy == y - 1 || cy == y + height;
+                if (!onRing || !grid.InBounds(cx, cy))
+                {
+                    continue;
+                }
+
+                int region = nav.RegionOf(grid.Index(cx, cy));
+                if (region != 0 && nav.RegionSize(region) > bestSize)
+                {
+                    best = region;
+                    bestSize = nav.RegionSize(region);
+                }
+            }
+        }
+
+        return best;
     }
 }

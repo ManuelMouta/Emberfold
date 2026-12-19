@@ -150,7 +150,7 @@ export GODOT=~/Godot_v4.7.2-stable_mono_linux_x86_64/Godot_v4.7.2-stable_mono_li
 tools/run.sh
 ```
 
-To create the Linux package (`build/Emberfold-linux-x86_64.tar.gz`, on Linux or macOS), install the Godot 4.7.2 .NET Linux export templates and run `tools/export-linux.sh`. More details in [docs/11-linux.md](docs/11-linux.md) (Portuguese).
+To create the Linux package (`build/Emberfold-linux-x86_64.tar.gz`, on Linux or macOS), install the Godot 4.7.2 .NET Linux export templates and run `tools/export-linux.sh`. More details in [docs/14-linux.md](docs/14-linux.md) (Portuguese).
 
 ### Saved games
 
@@ -212,7 +212,7 @@ Both are welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)** for the few rules t
 - Testing and polishing the Windows and Linux versions
 - New buildings, crops, disasters or merchants
 - More languages
-- Better art, animation (villagers holding their tools!) and sound
+- Better art, animation and sound
 - Balance changes and new difficulty levels
 - Translating the design documents into English
 

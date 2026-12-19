@@ -501,17 +501,96 @@ Objetivo: jogar em Windows x86_64 sem mudar nada no macOS. A exportação contin
 
 Por confirmar numa máquina Windows: a lista no fim do doc 10.
 
-### Fase 24 — Linux (issue #2)
+### Fase 24 — Indicar o que está parado (pedido do utilizador)
+
+Objetivo: o jogador ver no mapa o que não está a trabalhar e porquê. Base: doc 11.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 24.1 | **S+J** Carga sem destino não imobiliza (doc 11, P1): não recolher sem onde guardar, soltar quem está preso, aviso de armazéns cheios | Testes de cenário; determinismo; medições do bot antes e depois · **feito** (D66) |
+| 24.2 | **J** Ícones de estado em edifícios e pessoas | Capturas; custo por fotograma medido · **feito** |
+| 24.3 | **S+J** Linha "Parado porque…" no painel do edifício (consulta só de leitura na simulação) | Testes da consulta; passeio · **feito** |
+| 24.4 | **J** Aviso de edifícios sem trabalhadores, florestador na janela de profissões, texto de quem está livre | Passeio nas duas línguas e `LanguageTests` · **feito** |
+| 24.5 | **J** Tamanho ou visibilidade dos ícones nas opções | Passeio nas opções · **feito** |
+
+### Fase 25 — Uma versão mais moderna e os pequenos gestos (pedido do utilizador)
+
+Objetivo: tirar o que se parece demasiado com o original e acrescentar os pormenores que faltam ao trabalho das pessoas.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 25.1 | **J** Ícones de estado com forma, cores e desenhos próprios, sem a linguagem do original (círculo de cor, ponto de interrogação, stop, garfo e faca, floco, martelo); desenho liso e nítido a qualquer distância | Imagem dos ícones antes e depois; capturas do passeio · **feito** (D67) |
+| 25.2 | **J** Ferramentas nas mãos de quem trabalha (machado, picareta, martelo, foice, cana, arco, cesto…) e gestos certos para cada ofício | Capturas de perto de cada gesto; custo por fotograma medido · **feito** |
+| 25.3 | **J** Outros elementos parecidos com o original ou datados (marcação de recolha) | Capturas antes e depois · **feito** |
+
+### Fase 26 — Identidade visual própria (pedido do utilizador)
+
+Objetivo: o jogo inteiro com aspeto moderno e próprio, longe da paleta castanha do original. Base: doc 12.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 26.1 | **J** Luz e cor: luz clara, sombras azuladas, curva AgX, cor mais viva; neve revista | Fotografias das quatro estações antes e depois · **feito** (D68) |
+| 26.2 | **J** Materiais: telha de barro, ardósia e colmo dourado com cor por tipo de edifício; madeira cor de mel, reboco caiado, pedra clara | Fotografias de arte antes e depois · **feito** |
+| 26.3 | **J** Formas comuns dos edifícios: remates, beirados, janelas, chaminés, socos | Fotografias de perto · **feito** |
+| 26.4 | **J** Terreno, árvores, campos e caminhos na nova paleta | Fotografias das estações e do mapa de longe · **feito** |
+| 26.5 | **J** Interface no novo chão: ícones de estado, marcação de recolha, capturas do README | Passeio nas duas línguas; custo por fotograma igual · **feito** |
+
+### Fase 27 — Fogo próprio de cada coisa (pedido do utilizador)
+
+Objetivo: um edifício a arder ver-se como tal, e o fogo deixar de ter o mesmo padrão, tamanho e forma em todo o lado.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 27.1 | **J** O edifício arde: carvão, brasas, janelas acesas por dentro, telhado a cair | Fotografias do mesmo fogo em três fases · **feito** (D69) |
+| 27.2 | **J** Chamas à medida de cada edifício, a alastrar a partir de um sítio, pelas janelas, com faíscas, fumo e clarão no chão | Fotografias; custo com desastres medido · **feito** |
+| 27.3 | **J** Chamas variadas (duas formas, tamanho e ritmo próprios) e árvores a arder na copa | Fotografias de inverno e de verão; passeio · **feito** |
+| 27.4 | **J** Toda a chama nasce de um objeto: telhado, abertura ou copa, nunca no ar (pedido do utilizador) | Fotografias de perto e de lado; passeio nas duas línguas · **feito** |
+
+### Fase 28 — Aldeões que se mexem como pessoas (pedido do utilizador)
+
+Objetivo: tirar o ar robótico. Os membros ganham articulações e cada movimento passa a ter peso, preparação e recuperação. É só desenho: a simulação não muda.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 28.1 | **J** Palco de animação: cada movimento filmado e fotografado em sequência, para comparar antes e depois | `tools/anim-shots.sh` produz folhas de poses e um filme · **feito** |
+| 28.2 | **J** Joelhos e cotovelos nos modelos e no desenho; ferramentas presas à mão | Folhas de poses sem buracos nas articulações · **feito** |
+| 28.3 | **J** Andar com peso e passada ligada à distância, parados a respirar, cargas seguras com os braços, transições suaves | Filme; custo com 300 aldeões medido · **feito** |
+| 28.4 | **J** Gestos de trabalho com preparação, impacto e recuperação, com o corpo todo | Folhas e filme de cada gesto; o som continua no golpe · **feito** (D70) |
+
+### Fase 29 — Aspeto medieval (pedido do utilizador)
+
+Objetivo: edifícios e pessoas com ar de Idade Média, pelas formas e pela construção, sem perder a luz e a cor próprias da Fase 26 (doc 12).
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 29.1 | **J** Peças comuns dos edifícios: janelas pequenas sem vidro com portadas de tábua, portas de tábuas com ferragens, arcos nos de pedra, madeira em vez de branco, pedra tosca, chaminés rústicas, enxaimel denso | Fotografias de arte antes e depois · **feito** |
+| 29.2 | **J** Os edifícios que mais lembravam outra época: celeiro, câmara, capela, taberna e pensão com andar saliente, escola, hospital; telhados em materiais da época | Fotografias de perto; o fogo continua a nascer nos telhados e nas aberturas · **feito** |
+| 29.3 | **J** Pessoas: capuz, coifa e véu, túnica mais comprida, meias-calças e sapatos baixos, bolsa ao cinto; cores de tintas vegetais e de lã crua | Folhas de poses e filme; ferramentas na mão · **feito** (D71) |
+| 29.4 | **J** Telhados medievais (o utilizador: "os telhados atuais não são medievais"): telha de barro feita à mão, lajes de pedra, tabuinhas de carvalho e colmo velho em vez da telha de canudo laranja e da ardósia azul; colmo grosso com beirados arredondados, cumeeira recortada e meia-água; musgo e sujidade por manchas | Fotografias antes e depois; o fogo continua a nascer nos telhados; neve; custo medido · **feito** (D72) |
+
+### Fase 30 — Correções dos testes de jogo
+
+Objetivo: corrigir o que os testes de jogo de 16 de dezembro encontraram (doc 13). O F-036 (árvores marcadas longe) fica como está, por decisão do utilizador.
+
+| # | Tarefa | Verificação |
+|---|---|---|
+| 30.1 | **J** Só destinos a que se chega a pé: porta dos edifícios, armazéns, mercado, materiais das obras, devoluções e recolha (F-030, F-032 a F-035) | Um teste por finding, que falha antes; sem ciclos de replaneamento; orçamentos · **feito** (D73) |
+| 30.2 | **J** Gravar e carregar não muda o jogo: caches por tick esquecidas antes das ordens (F-038) | Teste de determinismo que falha antes; `tools/campaign.sh saves` · **feito** (D73) |
+| 30.3 | **J** Ninguém fica emparedado quando um edifício fica pronto (F-031) | Cenários das duas formas, que falham antes · **feito** (D73) |
+| 30.4 | **J** O passeio de interface volta a terminar com `TOUR ok` (F-039) | `tools/ui-tour.sh` em pt e en · **feito** |
+| 30.5 | **J** Um local de trabalho a que não se chega não fica com trabalhadores, e diz porquê (F-037) | Teste; texto no painel nas duas línguas (no mapa, o ícone de "falta quem trabalhe"); passeio · **feito** (D73) |
+
+### Fase 31 — Linux (issue #2)
 
 Objetivo: jogar em Linux x86_64 sem mudar nada no macOS nem no Windows.
 
 | # | Tarefa | Verificação |
 |---|---|---|
-| 24.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; exportado em Ubuntu 24.04 e Bluefin 45, jogado neste último · **feito** |
-| 24.2 | **J** Tipos de letra do texto e dos títulos em Linux (Noto, DejaVu) | No Mac e em Windows nada muda · **feito** |
-| 24.3 | Documentação: como compilar e jogar em Linux (README, doc 11, D66) | Revisão · **feito** |
+| 31.1 | **J** Preset de exportação Linux x86_64 e `tools/export-linux.sh`; scripts de `tools/` a correr em Linux | Executável com `.pck` e pasta de dados; exportado em Ubuntu 24.04 e Bluefin 45, jogado neste último · **feito** |
+| 31.2 | **J** Tipos de letra do texto e dos títulos em Linux (Noto, DejaVu) | No Mac e em Windows nada muda · **feito** |
+| 31.3 | Documentação: como compilar e jogar em Linux (README, doc 14, D74) | Revisão · **feito** |
 
-Por confirmar noutras máquinas Linux: a lista no fim do doc 11.
+Por confirmar noutras máquinas Linux: a lista no fim do doc 14.
 
 ---
 

@@ -192,6 +192,15 @@ public partial class FeatureView : Node3D
         return (offset, randomA * Mathf.Tau, scale);
     }
 
+    /// <summary>Where a cell's object stands in the world and how big it is drawn (1 for a full-grown tree).</summary>
+    public (Vector3 Foot, float Scale) PlacementOf(int cell)
+    {
+        int x = cell % _grid.Width;
+        int y = cell / _grid.Width;
+        (Vector3 offset, float _, float scale) = Placement((FeatureKind)_grid.Feature[cell], x, y, cell);
+        return (offset + new Vector3(x, 0f, y), scale);
+    }
+
     /// <summary>Where the foot of a cell's object stands in the world.</summary>
     private Vector3 FootOf(int cell)
     {
