@@ -203,7 +203,7 @@ The project is split in two halves that never mix:
 tools/test.sh
 ```
 
-The detailed [architecture](docs/05-arquitetura.md), [plan](docs/06-plano.md) and other [design documents](docs/README.md) are written in Portuguese. Code and comments are in English.
+The detailed [architecture](docs/05-arquitetura.md) is written in English; the [plan](docs/06-plano.md) and other [design documents](docs/README.md) are written in Portuguese. Code and comments are in English.
 
 ## Contribute, or make your own version
 

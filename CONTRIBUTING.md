@@ -41,7 +41,7 @@ Other useful scripts:
 8. Code and comments in English. Every visible text exists in both languages, in `src/Game/locale/*.jsonc` or in the data files.
 9. In the records of `Data/Definitions.cs`, `required` fields use `init` and optional ones use `set` (the JSON source generator loses the defaults of `init` fields).
 
-The reasoning behind these rules is in [docs/05-arquitetura.md](docs/05-arquitetura.md) (Portuguese).
+The reasoning behind these rules is in [docs/05-arquitetura.md](docs/05-arquitetura.md).
 
 ## Pull requests
 
