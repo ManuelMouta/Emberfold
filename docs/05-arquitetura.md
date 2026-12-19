@@ -2,7 +2,7 @@
 
 > Status: **in force** since 6 December 2026. This document describes the foundations already implemented.
 > Any change to a decision here must be recorded in section 7.
-> Translated into English from the original European Portuguese (see GitHub issue #3); the other design documents remain in Portuguese for now.
+> Translated into English from the original European Portuguese (see GitHub issue #3).
 
 ## 1. Overview
 
@@ -208,7 +208,7 @@ Emberfold/
 - **Why:** it was this restriction that made Banished viable (doc 02, lesson 11). It dispenses with distant landscape and allows the global detail switch.
 
 ### D12: Code conventions
-- Code and comments in English. Documentation and game texts in European Portuguese.
+- Code and comments in English. Documentation in English; game texts in English and European Portuguese.
 - Compiler warnings are errors. `Nullable` active. Style defined in `.editorconfig`.
 - On critical paths (everything that runs per tick or per frame): no LINQ, no allocations, no `foreach` over interfaces.
 - One file per concept. Comments explain the why, not the what.
@@ -310,7 +310,7 @@ Art pass made before Phase 7. There are no image or model files: everything is g
 
 ### D25: Languages: pt-PT and EN (task 11.0)
 
-- **User request (December 2026):** the game exists in European Portuguese and in English. At the time, the documentation remained only in pt-PT; this document has since been translated into English (issue #3).
+- **User request (December 2026):** the game exists in European Portuguese and in English. The documentation was initially only in pt-PT and has since been translated into English (issue #3).
 - **Interface texts:** in `src/Game/locale/pt-PT.jsonc` and `en.jsonc`, a flat object from key to text, with `{0}` markers. `UI/Texts*.cs` keeps the same interface, but each text comes from `Lang.T`/`Lang.F`. Whole sentences, never pieces glued together in code; the gender and plural of Portuguese have their own keys.
 - **Data names:** each resource, building, climate, difficulty and disease has `name` (pt) and `nameEn` in the data files, and loading rejects those that do not. In the game they always go through `Lang.Name(def)`. Village and person names are proper names and are not translated.
 - **Numbers:** each language writes them its own way (pt "0,2" and "7,5 mil"; en "0.2" and "7.5k"). The project runs with invariant globalisation, so the format is built by hand in `Lang`.
