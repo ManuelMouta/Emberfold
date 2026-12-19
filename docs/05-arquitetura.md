@@ -223,7 +223,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 - Luz: sol quente, cascatas de sombra adaptativas (4 perto, 2 longe), SSAO só perto, nevoeiro leve, FXAA. A exposição desce com a neve para o branco não estourar.
 - `tools/art-shots.sh` fotografa a aldeia de teste (`DevScenarios.AddArtVillage`) para `out/bench-arte-*.png`: é a forma de rever a arte.
 - Custo: com 300 aldeões a 2560×1440, 61 a 84 FPS (antes 110 a 120), acima dos 60 FPS pedidos em todas as vistas; recuperar mais margem fica na tarefa 7.11.
-- Pessoas e veados: são a exceção, modelados no Blender por script (`tools/art/figures.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (avental ou lenço; cabeça descoberta ou chapéu e barba), cerca de 1700 a 1900 triângulos cada. O veado (1500 triângulos) usa o mesmo shader das pessoas, com as pernas a trotar em pares diagonais.
+- Pessoas e veados: são a exceção, modelados no Blender por script (`tools/art/figures.py`, corrido por `tools/build-models.sh`). Cada figura é uma lista de peças feitas de sólidos simples, fundidas numa pele (remesh por voxels), alisadas e reduzidas; a oclusão ambiente fica cozida na cor dos vértices. O resultado vai para `src/Game/models/*.mdl` (formato próprio, lido por `Art/ModelFile.cs`), que fica no repositório: o jogo não precisa do Blender para correr. Dois aspetos por sexo (coifa e avental, ou véu e touca; capuz com cabeção, ou chapéu de palha e barba: D71), cerca de 2000 a 2500 triângulos cada. O veado (1500 triângulos) tem o seu shader (`animal.gdshader`, D70), com as pernas a trotar em pares diagonais.
 - Árvores de folha em três níveis de detalhe, trocados pela distância da câmara (até 70, até 125, mais longe): copa completa, três tufos com ramos maiores, e uma só massa.
 - Terreno: a relva e a terra batida usam camadas do mesmo `Texture2DArray` (prado e terra) a duas escalas; a neve tem ondulação de vento, mais azul nas covas.
 
@@ -231,7 +231,7 @@ Passagem de arte feita antes da Fase 7. Não há ficheiros de imagem nem de mode
 
 - **Histórico da aldeia na simulação.** As estatísticas (`Statistics/VillageStatistics`) guardam uma amostra por mês (população, comida, lenha, ferramentas), num anel de 100 anos. Ficam na simulação e não na interface para sobreviverem a gravar e carregar; entram no hash e na gravação v8.
 - **Som gerado em código** (`scripts/Audio/`), como a arte: ambiente por estação (vento, vento frio, aves, grilos) em ciclos sem costura, sons de trabalho posicionais e sons de interface. Quatro grupos (`Master`, `Ambience`, `Effects`, `Interface`) com volume nas opções. Os sons de trabalho usam 10 vozes 3D reutilizadas; nada é alocado por fotograma.
-- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar). `VillagerView` envia o movimento e a fase do golpe em `INSTANCE_CUSTOM.a`; o som usa o mesmo relógio e o mesmo desfasamento, por isso o golpe soa quando o braço desce.
+- **Animação de trabalho no shader dos aldeões.** `WorkMotions.Of` lê da simulação o que cada aldeão está a fazer (cortar, picar, martelar, bigorna, apanhar, ceifar, pescar, caçar, trabalho de bancada). `VillagerView` escolhe o movimento e a fase do golpe; o som usa o mesmo relógio, ritmo e desfasamento, por isso o golpe soa quando o braço desce. Como o corpo se mexe está na D70.
 - **Opções do jogador** em `user://settings.cfg` (`GameSettings`), fora das gravações: qualidade gráfica (Baixa, Média, Alta: sombras de contacto, cascatas de sombra e escala do 3D), ecrã inteiro, sincronização vertical, volumes e teclas. As corridas automáticas (`--bench`, `--ui-tour`) não leem nem escrevem este ficheiro.
 - **Ajuda (F1)** com as teclas lidas do `InputMap` (acompanha a troca de teclas) e uma lista de primeiros passos que se marca sozinha pelo estado da aldeia; abre no início de cada jogo novo.
 - **Duração do ano:** 30 minutos a 1× (20 ticks por segundo). Muda só o ritmo do relógio; todas as taxas são por tick, por isso o equilíbrio não muda.
@@ -1007,6 +1007,85 @@ Também: o Escape fecha a janela de comércio.
 - Substitui as decisões de D32 sobre as chamas (uma só folha de quatro quadros) e sobre o fumo.
 - **Decisões nossas, para o utilizador confirmar:** as cores do carvão e das brasas; o telhado a cair aos 70 %; as labaredas pelas janelas; o clarão pintado no chão em vez de luz verdadeira.
 
+### D70 — Aldeões com articulações (Fase 28)
+
+- **Pedido do utilizador:** os movimentos e as ações estavam muito robóticos.
+- **O que havia:** cada perna rodava na anca e cada braço no ombro como um pau; o andar corria no relógio do shader, com a mesma cadência a qualquer velocidade; parados ficavam imóveis; as mudanças eram saltos; as cargas não estavam nas mãos.
+- **Esqueleto (28.2, `Art/PersonRig`).** Anca, joelho, ombro, cotovelo, pulso, tronco, pescoço. Os modelos (`tools/art/figures.py`) são feitos de peças rígidas que partilham uma bola na articulação: dobrar não rasga nem estica. A marca UV2.y diz o membro e a peça (perna, abaixo do joelho, sapato sob a saia, mão, saia, o que vai no tronco, o que está no chão). O formato `.mdl` não mudou.
+- **Movimentos num só sítio (`Art/PoseLibrary`).** 21 ciclos escritos como fotogramas-chave por articulação (curva sem ultrapassagens, ou golpe que acelera e recuo que assenta), amostrados para uma textura de 245×21. A anca desce ou sobe para o pé mais baixo ficar no chão, calculado ao amostrar. O shader (`person.gdshader`) lê a textura, mistura o movimento anterior com o atual e faz a cinemática; a CPU faz a mesma conta só para as cargas e para modelar as ferramentas, que assim ficam presas à mão no instante do golpe.
+- **Por instância:** roupa (índice numa paleta; +8 para idosos, que se curvam), movimento atual, movimento anterior e a mistura, cada movimento como ciclo + fase num só número. Continua a haver um `MultiMesh` por corpo e nenhuma alocação por fotograma.
+- **Andar (28.3):** a passada avança com o chão percorrido no ecrã (0,95 células por ciclo num adulto, menos nas crianças), por isso os pés acompanham a velocidade, a neve e a pausa; acima de 3,2 ciclos por segundo (velocidades altas) deixam de acompanhar. Cada um começa no seu pé. Quem carrega segura a carga: pedra e ferro ao peito, troncos ao ombro, sacos às costas (curvado sob o peso), balde na mão. Parados respiram, passam o peso de perna e olham em volta. A rotação deixou de ser instantânea.
+- **Gestos (28.4):** preparação, golpe e recuperação com o corpo todo; semear e ordenhar passaram a ter gesto próprio (o saco de sementes vai à anca, o balde fica à frente).
+- **Os animais** ficam com o desenho antigo, agora em `animal.gdshader`.
+- **Como rever:** `tools/anim-shots.sh` fotografa cada movimento em oito instantes, filma-os todos e filma dez segundos de uma aldeia a trabalhar (`--stage=sheet|film`, `--bench --film`), em `out/anim/`.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,1 a 0,2 ms a mais por fotograma (1 a 2 %): 12,0 → 12,2 ms de perto e 14,8 → 14,9 ms no zoom máximo; percentil 99 igual dentro da variação, salvo cerca de 0,8 ms a mais na vista afastada. O desenho dos aldeões leva 0,2 a 0,4 ms de CPU e não aloca memória por fotograma. 6,1 → 6,4 milhões de triângulos; chamadas de desenho e memória alocada iguais.
+- **Limites:** as mãos não seguem o cabo das ferramentas ao milímetro; a corda do arco não dobra ao puxar; os nómadas à porta da câmara continuam imóveis.
+
+### D71 — Aspeto medieval (Fase 29)
+
+- **Pedido do utilizador:** "tornar o aspeto dos edifícios e pessoas mais Idade Média".
+- **Direção (decisão nossa, para o utilizador confirmar):** o ar medieval vem das formas e da construção, não de voltar à paleta do original. Ficam a luz clara de manhã, a curva AgX, as cores vivas, o prado e o código de cor dos telhados de barro e de ardósia da D68 (doc 12; os telhados mudaram depois, na D72). Substitui partes da D68 e do doc 12: os caixilhos e beirados brancos, os vidros com o céu, as portas e portadas pintadas, o telhado verde-musgo e a pedra aparelhada em todo o lado.
+- **Peças comuns (29.1, `BuildingModels`, `TextureLibrary`).** Mudam os 25 edifícios de uma vez:
+  - janelas pequenas e sem vidro, escuras por dentro (castanho quente, não preto), com moldura, lintel, peitoril e mainel de carvalho velho, e portadas de tábuas abertas, com ferragens;
+  - portas de tábuas ao alto, com dobradiças de ferro e argola, numa moldura de madeira;
+  - nas paredes de pedra (capela, câmara, casa de pedra, hospital, ferreiro), portas e janelas de volta perfeita, com aduelas e peitoril de pedra aparelhada;
+  - a capela tem vitrais: vidro azul, rubi, ouro e verde em chumbo;
+  - beirados das empenas, molduras e enxaimel em carvalho escuro, em vez de branco;
+  - pedra tosca (`Surface.Rubble`, nova camada no fim da lista): pedras arredondadas de tamanhos diferentes, em cinzentos e ocres quentes, com argamassa de cal mais clara. Nos socos, nas chaminés, nos muros e nas paredes de pedra comuns; a pedra aparelhada fica nos cunhais, nos arcos e na câmara;
+  - chaminés de pedra tosca, mais largas em baixo, com uma laje sobre duas pedras;
+  - enxaimel denso nos edifícios de reboco com vigas: prumos a cada 0,42, travessa a meia altura, escoras nos painéis dos cantos, cruz de Santo André nas paredes compridas e prumos pela empena acima. É desenhado no fim, quando já se sabe onde estão as portas e janelas, e nenhuma viga as atravessa.
+- **Edifícios (29.2).**
+  - Casas de madeira: duas das três variantes com colmo, mais inclinado; a terceira, de enxaimel sob telha de barro. Em vez do alpendre com postes, uma pala sobre mãos-francesas.
+  - Celeiro de dízimo: tábuas sobre um soco alto de pedra tosca, colmo íngreme, portas de tábuas com travessas e escora (antes um celeiro à americana, com molduras brancas, portas em X e telhado verde).
+  - Capela românica: nave de pedra tosca com contrafortes, janelas de volta perfeita com vitrais, torre com cordões de pedra, frestas no campanário e porta em arco.
+  - Câmara: sem as colunas e o frontão (neoclássicos); a porta passa para a torre, em arco, com degraus, e a torre ganha cordões e janelas.
+  - Taberna e pensão: rés-do-chão de pedra tosca e andar de enxaimel saliente sobre a rua (0,26), com vigas à vista e escoras curvas nos cantos. Mesa de cavaletes em vez da mesa de piquenique.
+  - Escola de enxaimel; hospital, ferreiro e casa de pedra em pedra tosca; posto de comércio de enxaimel; muro do cemitério de pedra tosca.
+  - Telhados: o verde-musgo sai (celeiro de colmo, posto de comércio de tijolo, alfaiate de barro claro); a ardósia fica um pouco menos azul.
+  - As fotografias de arte passam a ter a câmara e a escola (`arte-camara`, `arte-escola`), postas só no fim, para não mudar as outras.
+- **Pessoas (29.3, `tools/art/figures.py`, `person.gdshader`, `PersonLook`).**
+  - Homens: túnica até acima do joelho, meias-calças na cor da segunda peça, sapatos baixos de cano virado, bolsa ao cinto. Um aspeto com capuz com cauda e cabeção; o outro com chapéu de palha e barba.
+  - O capuz tem uma tinta própria (parte 0,85 no alfa da cor): a cor de outra família, desbotada nos idosos. É o costume da época, e dá mais cor à multidão.
+  - Mulheres: coifa de linho sobre o carrapito, com o cabelo à vista à frente e dos lados (com avental); ou véu até aos ombros e touca à volta do pescoço e do queixo, sem cabelo à vista. Cinto de couro.
+  - Cores das roupas: tintas da época e lã crua (garança, pastel-dos-tintureiros, lírio-dos-tintureiros, castanho-avermelhado, cinzento e pardo). Oito famílias, que se distinguem.
+  - As articulações da D70 não mudaram: as alturas da anca, do joelho, do ombro, do cotovelo e do pulso, as marcas dos membros e as mãos (as ferramentas continuam na mão).
+- **O fogo** continua a nascer nos telhados e nas aberturas: os telhados registam as cumeeiras como antes, e cada porta e janela continua marcada como abertura.
+- **Imagens do README** refeitas. As fotografias de arte desta passagem saíram a 2560×1018 (a janela não ficou com a altura pedida); as do README e as comparações foram cortadas à proporção de antes.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,15 a 0,2 ms a mais por fotograma (cerca de 1,5 %): 11,7 → 11,9 ms de perto, 13,4 → 13,55 ms de longe e 15,4 → 15,55 ms no zoom máximo; percentil 99 igual dentro da variação. Mais 5 % de triângulos de perto (6,55 → 6,86 milhões: enxaimel, aduelas, portadas e capuzes); as mesmas chamadas de desenho e a mesma memória alocada. As malhas continuam a ser feitas uma vez, no arranque.
+- **Limites:** o capuz e a touca rodam com a cabeça e o cabeção com o tronco, por isso o pescoço dobra um pouco quando olham para o lado; as janelas escuras não têm profundidade de verdade; as pessoas dos nómadas à porta da câmara também mudaram de roupa, mas continuam paradas.
+
+### D72 — Telhados medievais (tarefa 29.4)
+
+- **Pedido do utilizador**, depois da D71: "os telhados atuais não são medievais. Melhora". A D71 tinha guardado de propósito o código de cor dos telhados da D68 (telha de canudo cor de brasa e ardósia azul); é essa parte que muda. A telha de canudo é mediterrânica e mais tardia, e com aquelas cores parecia um bairro de hoje.
+- **O material diz o que o edifício é, em vez da cor** (doc 12): colmo velho nas casas de madeira, no celeiro e nos abrigos de trabalho; telha de barro feita à mão nas casas de enxaimel e de pedra e no comércio; lajes de pedra nos edifícios públicos e nos ofícios; tabuinhas de carvalho nas cabanas da floresta, nas torres e no poço. Os quatro distinguem-se de longe pela textura e pela forma.
+- **Texturas (`TextureLibrary`).** Duas camadas novas no fim da lista, `StoneSlates` e `Shingles`, e duas refeitas:
+  - telha (`Tiles`): pequena e lisa, em fiadas desencontradas, cada uma no seu tom e no seu calor, uma em sete mais queimada, com a borda de baixo irregular e uma sombra funda debaixo de cada fiada. Continua quase neutra, e a cor do edifício dá-lhe o tom: três vermelhos gastos (ferrugem, tijolo, barro claro) em vez de cor de brasa, tijolo vivo e barro alaranjado;
+  - lajes de pedra: grandes, de bordos irregulares, em cinzento-acastanhado, com manchas de líquen amarelo e cinzento-claro;
+  - tabuinhas: estreitas, desencontradas ao acaso, cada uma entre o castanho e o cinzento-prata, com o veio a descer;
+  - colmo: palha comprida penteada pela encosta abaixo, cor de mel a ficar cinzenta por manchas, em camadas de bordo irregular e pouco marcado (antes: dourado vivo, aparado em quatro fiadas certas).
+- **Musgo e sujidade (`model.gdshader`).** Nas camadas de telhado (colmo, telha, lajes, tabuinhas), acima de 1,2 de altura e nas faces viradas para cima, manchas largas mais escuras e esverdeadas, pela posição no mundo: cada telhado é diferente e a textura deixa de se ver a repetir nos telhados grandes. Um ruído a mais por pixel, só nessas faces.
+- **Forma do colmo (`Roof`, `ThatchEdges`, `ModelBuilder.Plate`).**
+  - Mais grosso (0,32 em vez de 0,2), com rolos de palha nos beirados, nas empenas e nas arestas da meia-água, em vez de arestas a direito e de tábuas de empena.
+  - Meia-água: o cimo de cada empena (42 % da altura do telhado) é recolhido num pequeno telhado inclinado. A parede da empena acaba onde a meia-água lhe passa por cima; a janela da empena das casas de madeira e a porta do palheiro do celeiro ficam abaixo. A trave da roldana do celeiro desceu para 3,62.
+  - Cumeeira recortada: uma faixa de palha levantada sobre o cimo dos dois lados, com a borda de baixo cortada em bicos, e um rolo ao longo do cume.
+  - O enxaimel das empenas acaba onde acaba a parede (não há hoje nenhum edifício de colmo com enxaimel, mas fica certo se houver).
+- **Telha:** telhas de cumeeira de meia-cana em vez da viga direita.
+- **O fogo** continua a nascer no telhado: a cumeeira registada para as chamas é a que se desenha, já encurtada pela meia-água, por isso nenhuma chama fica no ar sobre as empenas. A altura da cumeeira e a do beirado não mudaram de fórmula.
+- **Custo** (`tools/bench-render.sh 2560x1440 --crowd`, 300 aldeões; versão anterior e nova alternadas, duas corridas cada): 0,37 ms a mais por fotograma de perto (11,3 → 11,65 ms, cerca de 3 %: o musgo é um ruído a mais em cada pixel de telhado, e de perto os telhados enchem o ecrã), 0,2 ms a meia distância (10,8 → 11,0), 0,1 ms de longe (13,05 → 13,2) e no zoom máximo (15,0 → 15,1); percentil 99 igual dentro da variação. Mais 0,9 % de triângulos de perto (6,86 → 6,91 milhões: rolos e cumeeiras do colmo), uma chamada de desenho a mais (387 → 388) e a mesma memória alocada. O arranque demora mais 0,1 s a gerar as duas texturas novas.
+- **Limites:** o colmo não tem trapeiras nem acompanha as chaminés (a chaminé atravessa-o); a meia-água só existe no colmo; as telhas, as lajes e as tabuinhas continuam a ser só textura (sem relevo na silhueta), a não ser a cumeeira.
+
+### D73 — Destinos a que se chega (Fase 30)
+
+- **Problemas:** os dos testes de jogo de 16 de dezembro (doc 13). A maior parte tinha a mesma raiz: um destino era escolhido pela distância em linha reta e só depois, ou nunca, se perguntava se havia caminho.
+- **A porta é uma célula a que se chega** (`BuildingStore.AccessCell`): só conta uma célula da mesma região de quem pergunta, e -1 quer dizer "não se chega lá". Para pôr uma coisa junto de um edifício, sem ir a pé, usa-se `NearestFreeCell`.
+- **Regra para o futuro:** qualquer procura de um edifício para onde alguém vá andar filtra por `AccessCell(edifício, célula) >= 0` **antes** de ficar com os mais próximos. O resultado de `FindStock`, `FindStorage` e `FindStockOfCategory` pode ser -1 mesmo havendo stock na aldeia.
+- **Devoluções** (demolições, obras canceladas, carga de quem morre): primeiro um armazém deste lado, depois a carroça se estiver deste lado, e só sem nenhum dos dois um armazém fora de alcance, para os bens não se perderem.
+- **Emparedados:** quando um edifício sólido fica pronto, quem está no terreno sai para a maior região à volta, e quem estava ligado a ele e ficou num bolso com menos de 256 células sai também. Um edifício que corta o mapa em duas partes grandes não move ninguém. Os ids de região mudam a cada reconstrução: nunca se guardam.
+- **Locais de trabalho fora de alcance** não recebem trabalhadores e perdem os que tinham. O motivo `StopReason.OutOfReach` calcula-se ao perguntar, sem estado; o painel diz porquê e o mapa mostra o ícone de "falta quem trabalhe" (um ícone próprio fica por fazer).
+- **Caches por tick e ordens:** o que é calculado "uma vez por tick" não vai na gravação. Se sobrevivesse até às ordens aplicadas depois do tick, o jogo vivo decidia com um valor antigo e o carregado com um novo. `VillagerSystem.ForgetTickCaches` esquece-as todas no início de cada tick e antes e depois de cada ordem. **Uma cache nova por tick entra nessa função.**
+- **Sem estado novo** nem mudança do formato da gravação (versão 37). Os orçamentos ficam iguais (300 aldeões: 63 µs por tick).
+- **Sementes:** só o teste do posto de comércio do bot mudou de semente (2 → 28), com os mesmos critérios.
+
 ## 4. Orçamentos de desempenho
 
 Medidos neste Mac (Apple M4, 10 núcleos, 24 GB, ecrã a 120 Hz), a 6 de dezembro de 2026.
@@ -1185,3 +1264,7 @@ Uma tarefa só está concluída quando:
 | 2026-12-13 | Fase 25 (D67): ícones de estado próprios, ferramentas nas mãos e gestos de cada ofício, lascas no golpe, marcação de recolha nova. Sem mudança da gravação. |
 | 2026-12-13 | Fase 26 (D68, doc 12): identidade visual própria: luz de manhã com curva AgX, telhados de barro, ardósia e colmo dourado com cor por tipo de edifício, paredes claras, portas e janelas pintadas, prado verde, árvores mais vivas, caminhos de areia. Sem mudança da gravação. |
 | 2026-12-13 | Fase 27 (D69): o edifício a arder carboniza, acende as janelas e perde o telhado; chamas à medida de cada edifício, a alastrar e pelas janelas, em duas formas e com ritmo próprio; faíscas, fumo negro, clarão no chão; árvores a arder na copa. Sem mudança da gravação. |
+| 2026-12-14 | Fase 28 (D70): aldeões com joelhos, cotovelos e pulsos; andar ligado ao chão percorrido, cargas nas mãos, parados que respiram, transições; gestos de trabalho refeitos. Sem mudança da gravação. |
+| 2026-12-14 | Fase 29 (D71): aspeto medieval. Janelas sem vidro com portadas de tábua, portas de tábuas, arcos de pedra, carvalho em vez de branco, pedra tosca, enxaimel denso, celeiro de dízimo, capela românica com vitrais, câmara sem colunas, andares salientes; capuz, coifa, véu e touca, túnica, meias-calças e cores de tintas da época. Sem mudança da gravação. |
+| 2026-12-14 | Tarefa 29.4 (D72): telhados medievais. Telha de barro feita à mão, lajes de pedra com líquenes, tabuinhas de carvalho e colmo velho em vez da telha de canudo cor de brasa e da ardósia azul; colmo grosso com beirados arredondados, meia-água e cumeeira recortada; musgo e sujidade por manchas. Sem mudança da gravação. |
+| 2026-12-17 | Fase 30 (D73): correções dos testes de jogo. Só destinos a que se chega a pé, ninguém emparedado por uma obra, locais de trabalho fora de alcance sem trabalhadores, caches por tick esquecidas antes das ordens. Sem mudança da gravação. |

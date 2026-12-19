@@ -14,7 +14,7 @@ namespace Emberfold.Game.Audio;
 /// <remarks>
 /// Work sounds use a small pool of positional voices. Each worker strikes on a
 /// fixed rhythm per kind of work, from the same clock and offset as the work
-/// animation in villager.gdshader, so the sound falls on the swing.
+/// animation in person.gdshader, so the sound falls on the swing.
 /// Nothing is allocated per frame.
 /// </remarks>
 public partial class WorldSounds : Node3D
@@ -197,9 +197,8 @@ public partial class WorldSounds : Node3D
                 continue;
             }
 
-            // Strike when the swing passes its low point: same period and offset as the shader.
-            float period = WorkRhythm.Period(motion);
-            float cycle = MathF.Floor((now + WorkRhythm.Offset(slot)) / period);
+            // Strike when the swing passes its low point: the same clock as the movement.
+            float cycle = MathF.Floor(WorkRhythm.Cycles(motion, slot, now));
             if (cycle == _lastStroke[slot])
             {
                 continue;
@@ -240,7 +239,7 @@ public partial class WorldSounds : Node3D
     }
 }
 
-/// <summary>Rhythm of each kind of work: shared by the sounds and by the animation in villager.gdshader.</summary>
+/// <summary>Rhythm of each kind of work: shared by the sounds and by the movements (PoseLibrary).</summary>
 public static class WorkRhythm
 {
     /// <summary>Seconds per stroke.</summary>
@@ -266,4 +265,17 @@ public static class WorkRhythm
 
     /// <summary>Per-person offset so a crowd does not work in step.</summary>
     public static float Offset(int slot) => (slot * 0.618034f) % 1f * 3f;
+
+    /// <summary>Some work a little quicker than others: up to 8% either way.</summary>
+    public static float Tempo(int slot) => 0.92f + (0.16f * ((slot * 0.754877f) % 1f));
+
+    /// <summary>Strokes this person has made by <paramref name="now"/>; a stroke lands on each whole number.</summary>
+    public static float Cycles(WorkMotion motion, int slot, float now) => (now + Offset(slot)) / (Period(motion) * Tempo(slot));
+
+    /// <summary>How far through the stroke (0..1).</summary>
+    public static float Phase(WorkMotion motion, int slot, float now)
+    {
+        float cycles = Cycles(motion, slot, now);
+        return cycles - MathF.Floor(cycles);
+    }
 }

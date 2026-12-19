@@ -1,5 +1,16 @@
 # 07 — Notas da versão
 
+## v1.1.1, dezembro de 2026
+
+Correções dos testes de jogo (Fase 30). Formato de gravação 37, como na 1.1.0: as gravações abrem.
+
+- Os aldeões deixam de morrer de fome com um celeiro cheio ao alcance, por causa de um vão fechado ao lado dele ou de celeiros do outro lado do rio.
+- Uma obra continua a receber os materiais que há, mesmo que outros estejam do outro lado do rio, e o que se demole fica na nossa margem.
+- Ninguém fica emparedado quando um edifício fica pronto.
+- Um campo ou oficina a que não se chega não fica com trabalhadores, e o painel diz porquê.
+- Corrigido um crash com mercados e postos de comércio junto a um rio sem ponte.
+- Gravar e carregar deixou de poder pôr alunos da escola a trabalhar.
+
 ## v1.1.0, dezembro de 2026
 
 Um aspeto próprio, fogo refeito e avisos sobre o que está parado. Formato de gravação 37, como na 1.0.1: as gravações abrem.

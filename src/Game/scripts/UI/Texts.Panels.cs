@@ -190,6 +190,7 @@ public static partial class Texts
         Sim.Villagers.StopReason.DepositSpent => Lang.T("stop.depositSpent"),
         Sim.Villagers.StopReason.NoInputs => Lang.F("stop.noInputs", resource),
         Sim.Villagers.StopReason.NoRoom => Lang.F("stop.noRoom", resource),
+        Sim.Villagers.StopReason.OutOfReach => Lang.T("stop.outOfReach"),
         Sim.Villagers.StopReason.Snow => Lang.T("stop.snow"),
         Sim.Villagers.StopReason.NoBerries => Lang.T("stop.noBerries"),
         Sim.Villagers.StopReason.NoDeer => Lang.T("stop.noDeer"),

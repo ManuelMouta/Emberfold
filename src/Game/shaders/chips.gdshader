@@ -1,10 +1,10 @@
 // What flies off a blow (task 25.2): wood chips from an axe, grit from a
 // pick, sparks from the anvil. One MultiMesh, one instance per worker with the
-// same transform and INSTANCE_CUSTOM as the body (villager.gdshader): rgb the
-// colour of the chips, a the work pose, -2 - motion - stroke phase. The blow
-// lands as the phase wraps to 0, so the chips fly during the first part of
-// each stroke and are folded away the rest of the time. Each chip's vertices
-// share its launch direction in COLOR.rgb (0..1 for -1..1) and a seed in COLOR.a.
+// same transform as the body: INSTANCE_CUSTOM.rgb is the colour of the chips,
+// a the movement, clip + phase (PoseClip). The blow lands as the phase wraps to
+// 0, so the chips fly during the first part of each stroke and are folded away
+// the rest of the time. Each chip's vertices share its launch direction in
+// COLOR.rgb (0..1 for -1..1) and a seed in COLOR.a.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, shadows_disabled;
 
@@ -13,21 +13,26 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_disabled, shadows_disable
 // Share of the stroke the chips are in the air.
 const float flight = 0.28;
 
+// Set by VillagerView: which movements these are and where their tools land.
+uniform float pick_clip = 9.0;
+uniform float anvil_clip = 11.0;
+uniform vec3 axe_strike;
+uniform vec3 pick_strike;
+uniform vec3 anvil_strike;
+
 varying vec3 tint;
 varying float spark;
 
 void vertex() {
 	tint = INSTANCE_CUSTOM.rgb;
-	float pose = INSTANCE_CUSTOM.a;
-	float w = -pose - 2.0;
-	float motion = floor(w);
-	float t = fract(w) / flight;
-	spark = motion > 3.5 ? 1.0 : 0.0;
-	if (pose > -2.0 || t > 1.0) {
+	float clip = floor(INSTANCE_CUSTOM.a);
+	float t = fract(INSTANCE_CUSTOM.a) / flight;
+	spark = abs(clip - anvil_clip) < 0.5 ? 1.0 : 0.0;
+	if (t > 1.0) {
 		VERTEX = vec3(0.0);
 	} else {
-		// Where the tool lands (ToolModels.cs, at the end of the stroke): axe, pick, hammer on the anvil.
-		vec3 start = motion < 1.5 ? vec3(0.19, 0.3, 0.76) : (motion < 2.5 ? vec3(0.19, 0.05, 0.72) : vec3(0.19, 0.44, 0.63));
+		// Where the tool lands (ToolModels.StrikeOf).
+		vec3 start = spark > 0.5 ? anvil_strike : (abs(clip - pick_clip) < 0.5 ? pick_strike : axe_strike);
 		vec3 direction = COLOR.rgb * 2.0 - 1.0;
 		float speed = mix(1.2, 2.0, COLOR.a) * (spark > 0.5 ? 1.4 : 1.0);
 		float time = t * 0.4;

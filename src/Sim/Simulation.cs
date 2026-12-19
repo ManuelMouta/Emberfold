@@ -194,7 +194,7 @@ public sealed class Simulation
             {
                 if (Buildings.Slots.IsAlive(slot) && Buildings.DefOf(slot).Id == GameData.SettlersCartId)
                 {
-                    int access = Buildings.AccessCell(slot, start);
+                    int access = Buildings.NearestFreeCell(slot, start);
                     return access >= 0 ? access : start;
                 }
             }
@@ -303,6 +303,7 @@ public sealed class Simulation
         long tickStart = SimTimings.Now();
 
         long start = tickStart;
+        Villagers.ForgetTickCaches();
         Commands.ApplyAll(this);
         Timings.Record(SimSystem.Commands, start);
 

@@ -4,14 +4,14 @@ namespace Emberfold.Game.Art;
 
 /// <summary>
 /// What villagers hold while they work (task 25.2): axe, pick, hammer, scythe,
-/// rod and bow in a hand, and a basket, seed bag or pail set on the ground.
+/// rod and bow in a hand, a seed bag at the hip, and a basket or pail set on
+/// the ground.
 /// <para>
 /// The tools are drawn with the villagers' shader and the villager's own
-/// instance data, so the work pose that swings the arm swings the tool with it.
-/// Every vertex of a hand tool carries the tag of that arm. Each tool is
-/// modelled where it should be at the moment that matters (the blow, the cast)
-/// and then carried back to the arm's resting pose, by undoing the shader's
-/// shoulder and hip turns for that moment.
+/// instance data, so the pose that moves the hand moves the tool with it. Each
+/// is modelled where it should be at the moment that matters (the blow, the
+/// cast, the full draw) and then carried back to the rest pose by undoing the
+/// arm's joints as they are at that moment (<see cref="PersonRig.HandOf"/>).
 /// </para>
 /// </summary>
 public static class ToolModels
@@ -21,15 +21,15 @@ public static class ToolModels
     /// <summary>The women's hands sit this much nearer the middle than the men's.</summary>
     public const float WomenHandShift = 0.022f;
 
-    // The villager shader's pivots (villager.gdshader: shoulder_y, hip_y) and limb tags.
-    private const float Shoulder = 0.83f;
-    private const float Hip = 0.52f;
-    private const float LeftArm = 3f;
-    private const float RightArm = 4f;
-
     // The men's hands, arm hanging (tools/art/figures.py). The right one swings in Hammer and Anvil.
     private static readonly Vector3 RightHand = new(0.194f, 0.497f, 0.04f);
     private static readonly Vector3 LeftHand = new(-0.194f, 0.497f, 0.04f);
+
+    /// <summary>Where the archer's bow is drawn (PoseLibrary.Aim).</summary>
+    private const float FullDraw = 0.9f;
+
+    /// <summary>Where each tool meets the work, in the pose it is modelled in.</summary>
+    private static readonly Vector3[] Heads = new Vector3[Count];
 
     private static readonly Color Wood = new(0.56f, 0.40f, 0.24f);
     private static readonly Color DarkWood = new(0.36f, 0.24f, 0.14f);
@@ -88,76 +88,91 @@ public static class ToolModels
     }
 
     /// <summary>
-    /// Sets the builder to model in the pose with the arm at <paramref name="arm"/>
-    /// and the upper body bent by <paramref name="bend"/> (the shader's angles),
-    /// and returns where the hand is in that pose.
+    /// Sets the builder to model in the pose of <paramref name="clip"/> at
+    /// <paramref name="phase"/>, riding the hand, and returns where the hand is then.
     /// </summary>
-    private static Vector3 Pose(ModelBuilder b, float tag, Vector3 hand, float arm, float bend)
+    private static Vector3 Grip(ModelBuilder b, bool right, PoseClip clip, float phase)
     {
-        Transform3D pose = Swing(Hip, bend) * Swing(Shoulder, arm);
-        b.Tag = tag;
+        Transform3D pose = PersonRig.HandOf(PoseLibrary.Sample(clip, phase), right);
+        b.Tag = (right ? PersonRig.RightArm : PersonRig.LeftArm) + PersonRig.Hand;
         b.Transform = pose.AffineInverse();
-        return pose * hand;
+        return pose * (right ? RightHand : LeftHand);
     }
 
-    private static Transform3D Swing(float pivot, float angle) =>
-        new Transform3D(Basis.Identity, new Vector3(0f, pivot, 0f))
-        * new Transform3D(new Basis(Vector3.Right, angle), Vector3.Zero)
-        * new Transform3D(Basis.Identity, new Vector3(0f, -pivot, 0f));
+    /// <summary>
+    /// Where the head of a tool is when the stroke of <paramref name="clip"/>
+    /// lands: the start of the chips. Call after <see cref="Build"/>.
+    /// </summary>
+    public static Vector3 StrikeOf(HeldTool tool, PoseClip clip)
+    {
+        PoseClip modelled = tool switch
+        {
+            HeldTool.Pick => PoseClip.Pick,
+            HeldTool.Hammer => PoseClip.Hammer,
+            _ => PoseClip.Chop,
+        };
+        Transform3D then = PersonRig.HandOf(PoseLibrary.Sample(modelled, 0f), right: true);
+        Transform3D now = PersonRig.HandOf(PoseLibrary.Sample(clip, 0f), right: true);
+        return now * (then.AffineInverse() * Heads[(int)tool]);
+    }
 
     /// <summary>A direction in the plane the arms swing in: <paramref name="up"/> radians above straight ahead.</summary>
     private static Vector3 Ahead(float up) => new(0f, Mathf.Sin(up), Mathf.Cos(up));
 
-    /// <summary>At the bottom of the blow (Chop): handle straight out ahead, blade down into the wood.</summary>
+    /// <summary>At the bottom of the blow (Chop): handle out ahead, blade down into the wood.</summary>
     private static void Axe(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -0.45f, 0.32f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Chop, 0f);
         Vector3 along = Ahead(-0.2f);
         Vector3 down = new(0f, -along.Z, along.Y);
-        b.Cylinder(hand - (along * 0.07f), hand + (along * 0.62f), 0.017f, 0.015f, 6, Surface.Plain, Wood);
+        b.Cylinder(hand - (along * 0.12f), hand + (along * 0.5f), 0.017f, 0.015f, 6, Surface.Plain, Wood);
         Plate(b, hand, along, down, 0.026f, Steel,
-            (0.52f, -0.045f), (0.61f, -0.045f), (0.635f, 0.05f), (0.675f, 0.15f), (0.47f, 0.15f), (0.505f, 0.05f));
+            (0.40f, -0.045f), (0.49f, -0.045f), (0.515f, 0.05f), (0.555f, 0.14f), (0.35f, 0.14f), (0.385f, 0.05f));
+        Heads[(int)HeldTool.Axe] = hand + (along * 0.45f) + (down * 0.13f);
     }
 
     /// <summary>At the bottom of the blow (Pick): the long point driven down into the rock ahead.</summary>
     private static void Pick(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -0.45f, 0.32f);
-        Vector3 along = Ahead(-0.45f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Pick, 0f);
+        Vector3 along = Ahead(-0.4f);
         Vector3 down = new(0f, -along.Z, along.Y);
-        b.Cylinder(hand - (along * 0.06f), hand + (along * 0.6f), 0.017f, 0.015f, 6, Surface.Plain, Wood);
+        b.Cylinder(hand - (along * 0.11f), hand + (along * 0.5f), 0.017f, 0.015f, 6, Surface.Plain, Wood);
 
         // A bar across the end of the handle, bowed back towards it, pointed at both ends.
-        Vector3 Head(float t) => hand + (along * (0.58f - (0.07f * t * t))) + (down * (t * 0.21f));
+        Vector3 Head(float t) => hand + (along * (0.48f - (0.07f * t * t))) + (down * (t * 0.19f));
         (float T, float Radius)[] stations = [(-0.85f, 0.004f), (-0.45f, 0.017f), (0f, 0.026f), (0.5f, 0.018f), (1f, 0.004f)];
         for (int i = 0; i < stations.Length - 1; i++)
         {
             b.Cylinder(Head(stations[i].T), Head(stations[i + 1].T), stations[i].Radius, stations[i + 1].Radius, 6, Surface.Plain, Iron);
         }
+
+        Heads[(int)HeldTool.Pick] = Head(1f);
     }
 
     /// <summary>At the blow (Hammer, Anvil): short handle ahead, head striking down.</summary>
     private static void Hammer(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -0.85f, 0.18f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Hammer, 0f);
         Vector3 along = Ahead(-0.2f);
         Vector3 down = new(0f, -along.Z, along.Y);
-        b.Cylinder(hand - (along * 0.05f), hand + (along * 0.36f), 0.016f, 0.014f, 6, Surface.Plain, Wood);
-        Vector3 head = hand + (along * 0.35f);
+        b.Cylinder(hand - (along * 0.05f), hand + (along * 0.28f), 0.016f, 0.014f, 6, Surface.Plain, Wood);
+        Vector3 head = hand + (along * 0.27f);
         b.Beam(head - (down * 0.06f), head + (down * 0.09f), 0.055f, 0.065f, Surface.Plain, Iron);
+        Heads[(int)HeldTool.Hammer] = head + (down * 0.09f);
     }
 
     /// <summary>In the middle of the sweep (Reap): the snath down to the ground ahead, the blade flat across the crop.</summary>
     private static void Scythe(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -1.0f, 0.3f);
-        var top = hand + new Vector3(-0.02f, 0.13f, -0.12f);
-        var heel = new Vector3(0.06f, 0.16f, hand.Z + 0.46f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Reap, 0f);
+        var top = hand + new Vector3(-0.02f, 0.11f, -0.09f);
+        var heel = new Vector3(hand.X + 0.08f, 0.1f, hand.Z + 0.42f);
         b.Cylinder(top, heel, 0.016f, 0.014f, 6, Surface.Plain, Wood);
 
         // The second grip, sticking out from the snath for the other hand.
-        Vector3 nib = top.Lerp(heel, 0.42f);
-        b.Cylinder(nib, nib + new Vector3(-0.11f, 0.02f, 0f), 0.012f, 0.011f, 5, Surface.Plain, DarkWood);
+        Vector3 nib = top.Lerp(heel, 0.3f);
+        b.Cylinder(nib, nib + new Vector3(-0.1f, 0.02f, 0f), 0.012f, 0.011f, 5, Surface.Plain, DarkWood);
 
         // The blade: a long curve to the other side, just above the crop's roots, narrowing to its tip.
         Vector3[] spine =
@@ -178,7 +193,7 @@ public static class ToolModels
     /// <summary>At the bottom of the blow (Chop): a short knife with a broad blade.</summary>
     private static void Cleaver(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -0.45f, 0.32f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Chop, 0f);
         Vector3 along = Ahead(-0.2f);
         Vector3 down = new(0f, -along.Z, along.Y);
         b.Cylinder(hand - (along * 0.05f), hand + (along * 0.1f), 0.016f, 0.016f, 6, Surface.Plain, DarkWood);
@@ -232,18 +247,18 @@ public static class ToolModels
     /// <summary>At the end of the cast (Cast): the rod raised ahead.</summary>
     private static void Rod(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, RightArm, RightHand, -1.3f, 0.25f);
-        Vector3 along = Ahead(0.6f);
+        Vector3 hand = Grip(b, right: true, PoseClip.Cast, 0f);
+        Vector3 along = Ahead(0.5f);
         Vector3 butt = hand - (along * 0.12f);
         Vector3 tip = hand + (along * 1.35f);
         b.Cylinder(butt, hand + (along * 0.45f), 0.016f, 0.011f, 6, Surface.Plain, DarkWood);
         b.Cylinder(hand + (along * 0.45f), tip, 0.011f, 0.004f, 5, Surface.Plain, Wood);
     }
 
-    /// <summary>Held out in the left hand at shoulder height (Aim), with an arrow on the string.</summary>
+    /// <summary>Held out in the left hand at full draw (Aim), with an arrow on the string.</summary>
     private static void Bow(ModelBuilder b)
     {
-        Vector3 hand = Pose(b, LeftArm, LeftHand, -1.55f, 0f);
+        Vector3 hand = Grip(b, right: false, PoseClip.Aim, FullDraw);
         const int Segments = 6;
         const float Half = 0.38f;
         Vector3 Limb(float u) => hand + new Vector3(0f, Half * u, -0.11f * u * u);
@@ -265,8 +280,8 @@ public static class ToolModels
     /// <summary>A wicker basket on the ground by the worker, half full.</summary>
     private static void Basket(ModelBuilder b)
     {
-        b.Tag = 0f;
-        var at = new Vector3(-0.26f, 0f, 0.3f);
+        b.Tag = PersonRig.Ground;
+        var at = new Vector3(-0.27f, 0f, 0.3f);
         b.Cylinder(at, at + new Vector3(0f, 0.14f, 0f), 0.085f, 0.11f, 9, Surface.Plain, Wicker, caps: Surface.Plain, capTint: Wicker);
         b.Blob(at + new Vector3(0f, 0.13f, 0f), new Vector3(0.09f, 0.035f, 0.09f), 3, 8, Surface.Plain, new Color(0.55f, 0.2f, 0.18f), 5, 0.25f);
         Vector3 rim = at + new Vector3(0f, 0.14f, 0f);
@@ -275,20 +290,23 @@ public static class ToolModels
         b.Cylinder(rim + new Vector3(0.06f, 0.1f, 0f), rim + new Vector3(0.1f, 0f, 0f), 0.008f, 0.008f, 4, Surface.Plain, Wicker);
     }
 
-    /// <summary>A sack of seed on the ground by the sower.</summary>
+    /// <summary>The bag of seed at the sower's hip, under the left hand.</summary>
     private static void SeedBag(ModelBuilder b)
     {
-        b.Tag = 0f;
-        var at = new Vector3(-0.27f, 0f, 0.2f);
-        b.Blob(at + new Vector3(0f, 0.09f, 0f), new Vector3(0.085f, 0.1f, 0.08f), 4, 8, Surface.Plain, Canvas, 9, 0.08f);
-        b.Cylinder(at + new Vector3(0f, 0.17f, 0f), at + new Vector3(0f, 0.23f, 0f), 0.03f, 0.04f, 6, Surface.Plain, Canvas);
+        b.Tag = PersonRig.Trunk;
+        var at = new Vector3(-0.13f, 0.52f, 0.15f);
+        b.Blob(at + new Vector3(0f, 0.07f, 0f), new Vector3(0.075f, 0.08f, 0.065f), 4, 8, Surface.Plain, Canvas, 9, 0.08f);
+        b.Cylinder(at + new Vector3(0f, 0.13f, 0f), at + new Vector3(0f, 0.17f, 0f), 0.035f, 0.05f, 6, Surface.Plain, Canvas);
+
+        // The strap over the shoulder, across the chest.
+        b.Cylinder(at + new Vector3(0.02f, 0.15f, -0.02f), new Vector3(0.11f, 0.85f, 0.075f), 0.009f, 0.009f, 4, Surface.Plain, DarkWood);
     }
 
     /// <summary>A pail of milk on the ground by the herder.</summary>
     private static void Pail(ModelBuilder b)
     {
-        b.Tag = 0f;
-        var at = new Vector3(0.27f, 0f, 0.22f);
+        b.Tag = PersonRig.Ground;
+        var at = new Vector3(0.03f, 0f, 0.4f);
         b.Cylinder(at, at + new Vector3(0f, 0.15f, 0f), 0.07f, 0.085f, 9, Surface.Plain, Wood, caps: Surface.Plain, capTint: new Color(0.94f, 0.93f, 0.88f));
         b.Cylinder(at + new Vector3(0f, 0.03f, 0f), at + new Vector3(0f, 0.045f, 0f), 0.076f, 0.078f, 9, Surface.Plain, Iron);
         b.Cylinder(at + new Vector3(0f, 0.115f, 0f), at + new Vector3(0f, 0.13f, 0f), 0.083f, 0.085f, 9, Surface.Plain, Iron);

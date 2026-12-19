@@ -1,3 +1,5 @@
+using Emberfold.Game.Art;
+using Emberfold.Game.Audio;
 using Emberfold.Sim;
 using Emberfold.Sim.Data;
 using Emberfold.Sim.Villagers;
@@ -10,6 +12,12 @@ namespace Emberfold.Game;
 /// the tools they work with, with more), updated each frame from the simulation. Positions are interpolated
 /// between the last two ticks with <see cref="SimRunner.Alpha"/>, so motion is
 /// smooth at any frame rate and game speed. No allocation per frame.
+/// <para>
+/// How a person moves (task 28.3): the view picks a movement (<see cref="PoseClip"/>)
+/// and how far through it they are, and fades from the one before it; the
+/// joints are worked out in <c>person.gdshader</c>. A walk advances with the
+/// ground covered, so the feet keep pace at any speed.
+/// </para>
 /// </summary>
 public partial class VillagerView : Node3D
 {
@@ -24,13 +32,22 @@ public partial class VillagerView : Node3D
     private const float ChildSize = 0.62f;
     private const float ElderSize = 0.94f;
 
-    private static readonly Color Faded = new(0.62f, 0.6f, 0.56f);
+    /// <summary>Ground an adult covers in one cycle of the walk, two steps.</summary>
+    public const float Stride = 0.95f;
 
-    private static readonly Color[] Clothing =
-    [
-        new(0.55f, 0.27f, 0.20f), new(0.30f, 0.40f, 0.55f), new(0.45f, 0.50f, 0.30f), new(0.62f, 0.52f, 0.33f),
-        new(0.40f, 0.30f, 0.45f), new(0.25f, 0.45f, 0.42f), new(0.65f, 0.40f, 0.22f), new(0.50f, 0.48f, 0.45f),
-    ];
+    /// <summary>Above this the legs stop keeping up (fast game speeds): the feet slide instead of blurring.</summary>
+    private const float MaxStepCycles = 3.2f;
+
+    /// <summary>Seconds of the idle cycle.</summary>
+    public const float IdlePeriod = 8f;
+
+    /// <summary>Seconds to fade from one movement into the next.</summary>
+    private const float FadeSeconds = 0.25f;
+
+    /// <summary>Further than this in one frame is another person in the slot, or a jump of the camera's time.</summary>
+    private const float JumpDistance = 1f;
+
+    private const float TurnRate = 12f;
 
     private Simulation _simulation = null!;
     private SimRunner _runner = null!;
@@ -56,6 +73,17 @@ public partial class VillagerView : Node3D
     private float[] _chipBuffer = [];
     private int _chipCount;
     private float[] _yaw = [];
+
+    // Animation state of each slot: the movement and phase now and before, the fade between them,
+    // the walk cycles covered and where the slot was drawn last.
+    private PoseClip[] _clip = [];
+    private PoseClip[] _previousClip = [];
+    private float[] _phase = [];
+    private float[] _previousPhase = [];
+    private float[] _fade = [];
+    private float[] _walked = [];
+    private Vector2[] _drawn = [];
+    private bool[] _seen = [];
     private int _showcaseNext;
     private Vector3[] _positions = [];
     private int _logIndex;
@@ -75,7 +103,7 @@ public partial class VillagerView : Node3D
         _stoneIndex = data.Resource("stone").Index;
         _ironIndex = data.Resource("iron").Index;
 
-        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/villager.gdshader") };
+        Material = Art.PersonLook.Material();
         var bounds = new Aabb(Vector3.Zero, new Vector3(simulation.Grid.Width, 60f, simulation.Grid.Height));
 
         // Body index: sex (0 women, 1 men) + 2 x look.
@@ -108,24 +136,30 @@ public partial class VillagerView : Node3D
         }
 
         _chips = CreateMultiMesh("Chips", Art.ToolModels.Chips(), useCustomData: true, bounds, shadow: false);
-        _chips.MaterialOverride = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/chips.gdshader") };
+        var chips = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/chips.gdshader") };
+        chips.SetShaderParameter("pick_clip", (float)PoseClip.Pick);
+        chips.SetShaderParameter("anvil_clip", (float)PoseClip.Anvil);
+        chips.SetShaderParameter("axe_strike", Art.ToolModels.StrikeOf(HeldTool.Axe, PoseClip.Chop));
+        chips.SetShaderParameter("pick_strike", Art.ToolModels.StrikeOf(HeldTool.Pick, PoseClip.Pick));
+        chips.SetShaderParameter("anvil_strike", Art.ToolModels.StrikeOf(HeldTool.Hammer, PoseClip.Anvil));
+        _chips.MaterialOverride = chips;
 
         EnsureCapacity(simulation.Villagers.Store.Slots.Capacity);
     }
 
-    /// <summary>Drawn position of a villager (feet), as of the last frame.</summary>
     /// <summary>
-    /// Animation state for the shader (INSTANCE_CUSTOM.a): a walk phase, -1 to
-    /// stand, or the work motion and stroke phase, on the same clock as the work sounds.
+    /// The movement a villager is making and how far through it (0..1), with the
+    /// work and the tool that go with it. Work runs on the same clock as the work sounds.
     /// </summary>
-    private float Pose(int slot, bool moving, float now, out HeldTool tool)
+    private (PoseClip Clip, float Phase) Movement(int slot, bool moving, Load load, float now, out WorkMotion motion, out HeldTool tool)
     {
+        motion = WorkMotion.None;
         tool = HeldTool.None;
         if (ShowcaseWork && !moving)
         {
-            var shown = (WorkMotion)((_showcaseNext++ % (WorkMotions.MotionCount - 1)) + 1);
-            tool = WorkMotions.ShowcaseTool(shown);
-            return ShowcasePhase >= 0f ? -2f - (int)shown - (ShowcasePhase * 0.999f) : Working(shown, slot, now);
+            motion = (WorkMotion)((_showcaseNext++ % (WorkMotions.MotionCount - 1)) + 1);
+            tool = WorkMotions.ShowcaseTool(motion);
+            return (PoseLibrary.ClipOf(motion, tool), ShowcasePhase >= 0f ? ShowcasePhase : WorkRhythm.Phase(motion, slot, now));
         }
 
         if (moving)
@@ -136,24 +170,56 @@ public partial class VillagerView : Node3D
                 tool = HeldTool.Bow;
             }
 
-            // Paused, walkers stand (their walk runs on the shader's clock); workers hold their pose.
-            return _runner.Paused ? -1f : (slot % 7) / 7f;
+            // Each starts the walk on their own foot, so a crowd does not march.
+            float cycle = _walked[slot] + (slot * 0.618034f);
+            return (PoseLibrary.Walking(load), cycle - MathF.Floor(cycle));
         }
 
-        (WorkMotion motion, tool) = WorkMotions.Read(_simulation, slot);
+        (motion, tool) = WorkMotions.Read(_simulation, slot);
         if (motion == WorkMotion.None)
         {
             tool = HeldTool.None;
-            return -1f;
+            float breath = (now + (slot * 0.618034f * IdlePeriod)) / IdlePeriod;
+            return (PoseLibrary.Standing(load), breath - MathF.Floor(breath));
         }
 
+        PoseClip clip = PoseLibrary.ClipOf(motion, tool);
         if (WorkMotions.NeedsIron(tool) && _simulation.Villagers.Store.ToolWear[slot] == 0)
         {
             tool = HeldTool.None; // works bare-handed
         }
 
-        return Working(motion, slot, now);
+        return (clip, WorkRhythm.Phase(motion, slot, now));
     }
+
+    private Load LoadOf(int slot, out int carried)
+    {
+        VillagerStore store = _simulation.Villagers.Store;
+        carried = -1;
+        if (store.CarryAmount[slot] > 0)
+        {
+            int resource = store.CarryResource[slot];
+            carried = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : 3;
+            return carried switch { 0 => Load.Shoulder, 1 or 2 => Load.Chest, _ => Load.Sack };
+        }
+
+        if (_simulation.Villagers.ActivityOf(slot) == Sim.Villagers.Activity.FightingFire)
+        {
+            carried = BucketKind;
+            return Load.Bucket;
+        }
+
+        return Load.None;
+    }
+
+    /// <summary>Photographs only (bench "arte-trabalho"): every standing villager shows a work pose, one kind each.</summary>
+    public static bool ShowcaseWork { get; set; }
+
+    /// <summary>Photographs only (bench "arte-golpe"): every showcase pose stopped at this point of its stroke; -1 to let them move.</summary>
+    public static float ShowcasePhase { get; set; } = -1f;
+
+    /// <summary>Drawn position of a villager (feet), as of the last frame.</summary>
+    public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
 
     /// <summary>Which way a hunter stalking a deer must face to look at it; NaN when there is none.</summary>
     private float FacingDeer(int slot, float x, float z)
@@ -177,21 +243,6 @@ public partial class VillagerView : Node3D
         float dz = (cell / _simulation.Grid.Width) + 0.5f - z;
         return (dx * dx) + (dz * dz) < 1e-4f ? float.NaN : Mathf.Atan2(dx, dz);
     }
-
-    private static float Working(WorkMotion motion, int slot, float now)
-    {
-        float period = Audio.WorkRhythm.Period(motion);
-        float phase = ((now + Audio.WorkRhythm.Offset(slot)) / period) % 1f;
-        return -2f - (int)motion - (phase * 0.999f);
-    }
-
-    /// <summary>Photographs only (bench "arte-trabalho"): every standing villager shows a work pose, one kind each.</summary>
-    public static bool ShowcaseWork { get; set; }
-
-    /// <summary>Photographs only (bench "arte-golpe"): every showcase pose stopped at this point of its stroke; -1 to let them move.</summary>
-    public static float ShowcasePhase { get; set; } = -1f;
-
-    public Vector3 PositionOf(int slot) => slot < _positions.Length ? _positions[slot] : Vector3.Zero;
 
     /// <summary>
     /// The villager a ray passes closest to, or -1: how far along it they are, and by how
@@ -257,6 +308,7 @@ public partial class VillagerView : Node3D
         {
             if (!store.Slots.IsAlive(slot))
             {
+                _seen[slot] = false;
                 continue;
             }
 
@@ -266,10 +318,6 @@ public partial class VillagerView : Node3D
             float dx = x - px;
             float dz = z - pz;
             bool moving = (dx * dx) + (dz * dz) > 1e-6f;
-            if (moving)
-            {
-                _yaw[slot] = Mathf.Atan2(dx, dz);
-            }
 
             float wx = px + (dx * alpha);
             float wz = pz + (dz * alpha);
@@ -290,7 +338,7 @@ public partial class VillagerView : Node3D
             var position = new Vector3(wx, wy, wz);
             _positions[slot] = position;
 
-            // Children are smaller; elders a little shorter, in faded clothes.
+            // Children are smaller; elders a little shorter, in faded clothes, stooping.
             Sim.Villagers.LifeStage stage = _simulation.Villagers.StageOf(slot);
             float size = stage switch
             {
@@ -298,73 +346,99 @@ public partial class VillagerView : Node3D
                 Sim.Villagers.LifeStage.Elder => ElderSize,
                 _ => 1f,
             };
-            float pose = Pose(slot, moving, now, out HeldTool tool);
-            if (tool == HeldTool.Bow && !moving)
+            bool elder = stage == Sim.Villagers.LifeStage.Elder;
+
+            // The walk advances with the ground covered on screen.
+            var at = new Vector2(wx, wz);
+            float covered = _seen[slot] ? at.DistanceTo(_drawn[slot]) : 0f;
+            bool arrived = !_seen[slot] || covered > JumpDistance;
+            _seen[slot] = true;
+            _drawn[slot] = at;
+            if (!arrived)
             {
-                float facing = FacingDeer(slot, wx, wz);
-                if (!float.IsNaN(facing))
-                {
-                    _yaw[slot] = facing;
-                }
+                _walked[slot] = (_walked[slot] + Math.Min(covered / (Stride * size), MaxStepCycles * (float)delta)) % 1f;
             }
+
+            Load load = LoadOf(slot, out int carried);
+            (PoseClip clip, float phase) = Movement(slot, moving, load, now, out WorkMotion motion, out HeldTool tool);
+
+            // Turn towards where they go, or towards the deer they stalk, rather than snapping there.
+            float facing = moving ? Mathf.Atan2(dx, dz) : tool == HeldTool.Bow ? FacingDeer(slot, wx, wz) : float.NaN;
+            if (!float.IsNaN(facing))
+            {
+                _yaw[slot] = arrived ? facing : Mathf.LerpAngle(_yaw[slot], facing, 1f - Mathf.Exp(-TurnRate * (float)delta));
+            }
+
+            if (arrived || ShowcaseWork)
+            {
+                (_clip[slot], _previousClip[slot], _fade[slot]) = (clip, clip, 1f);
+                _previousPhase[slot] = phase;
+            }
+            else if (clip != _clip[slot])
+            {
+                // A new movement: fade from where the old one stood.
+                (_previousClip[slot], _previousPhase[slot], _fade[slot]) = (_clip[slot], _phase[slot], 0f);
+                _clip[slot] = clip;
+            }
+
+            _phase[slot] = phase;
+            _fade[slot] = Math.Min(1f, _fade[slot] + ((float)delta / FadeSeconds));
+            float fade = _fade[slot] * _fade[slot] * (3f - (2f * _fade[slot]));
+            var custom = new Color(
+                (store.FamilyName[slot] % PersonLook.Clothing.Length) + (elder ? PersonLook.Elder : 0),
+                PersonLook.Pack(clip, phase),
+                PersonLook.Pack(_previousClip[slot], _previousPhase[slot]),
+                fade);
 
             float cos = Mathf.Cos(_yaw[slot]) * size;
             float sin = Mathf.Sin(_yaw[slot]) * size;
             // The look is fixed per person; children never wear the hat and beard.
             int look = stage == Sim.Villagers.LifeStage.Child ? 0 : (int)(((uint)slot * 2654435761u) >> 31);
-            int body = (store.Sex[slot] == Sim.Villagers.Sex.Female ? 0 : 1) + (look * 2);
+            bool female = store.Sex[slot] == Sim.Villagers.Sex.Female;
+            int body = (female ? 0 : 1) + (look * 2);
             float[] bodyBuffer = _bodyBuffers[body];
             int o = _bodyCounts[body]++ * VillagerFloats;
             WriteTransform(bodyBuffer, o, cos, sin, position, size);
-            Color clothes = Clothing[store.FamilyName[slot] % Clothing.Length];
-            if (stage == Sim.Villagers.LifeStage.Elder)
-            {
-                clothes = clothes.Lerp(Faded, 0.55f);
-            }
-            bodyBuffer[o + 12] = clothes.R;
-            bodyBuffer[o + 13] = clothes.G;
-            bodyBuffer[o + 14] = clothes.B;
-            bodyBuffer[o + 15] = pose;
+            WriteCustom(bodyBuffer, o, custom);
 
             if (tool != HeldTool.None)
             {
                 // The women's hands sit a little nearer the middle: move the tool sideways with them.
                 int hand = Art.ToolModels.HandOf(tool);
-                float shift = store.Sex[slot] == Sim.Villagers.Sex.Female ? -hand * Art.ToolModels.WomenHandShift : 0f;
+                float shift = female ? -hand * Art.ToolModels.WomenHandShift : 0f;
                 Vector3 held = position + new Vector3(cos * shift, 0f, -sin * shift);
                 float[] toolBuffer = _toolBuffers[(int)tool];
                 int t = _toolCounts[(int)tool]++ * VillagerFloats;
                 WriteTransform(toolBuffer, t, cos, sin, held, size);
-                toolBuffer[t + 12] = clothes.R;
-                toolBuffer[t + 13] = clothes.G;
-                toolBuffer[t + 14] = clothes.B;
-                toolBuffer[t + 15] = pose;
+                WriteCustom(toolBuffer, t, custom);
 
-                Color chips = WorkMotions.ChipsOf((WorkMotion)(int)(-pose - 2f), tool);
-                if (pose <= -2f && chips.A > 0f)
+                Color chips = WorkMotions.ChipsOf(motion, tool);
+                if (chips.A > 0f && fade >= 1f)
                 {
                     int c = _chipCount++ * VillagerFloats;
                     WriteTransform(_chipBuffer, c, cos, sin, held, size);
-                    _chipBuffer[c + 12] = chips.R;
-                    _chipBuffer[c + 13] = chips.G;
-                    _chipBuffer[c + 14] = chips.B;
-                    _chipBuffer[c + 15] = pose;
+                    WriteCustom(_chipBuffer, c, new Color(chips.R, chips.G, chips.B, custom.G));
                 }
             }
 
-            if (store.CarryAmount[slot] > 0)
+            if (carried >= 0)
             {
-                int resource = store.CarryResource[slot];
-                int kind = resource == _logIndex ? 0 : resource == _stoneIndex ? 1 : resource == _ironIndex ? 2 : 3;
+                // What is carried rides on the trunk, or hangs from the hand, as the body moves.
+                Pose pose = PoseLibrary.Sample(clip, phase);
+                if (fade < 1f)
                 {
-                    WriteTransform(_carryBuffers[kind], _carryCounts[kind] * CarryFloats, cos, sin, position, size);
-                    _carryCounts[kind]++;
+                    pose = PoseLibrary.Blend(PoseLibrary.Sample(_previousClip[slot], _previousPhase[slot]), pose, fade);
                 }
-            }
-            else if (_simulation.Villagers.ActivityOf(slot) == Sim.Villagers.Activity.FightingFire)
-            {
-                WriteTransform(_carryBuffers[BucketKind], _carryCounts[BucketKind] * CarryFloats, cos, sin, position, size);
-                _carryCounts[BucketKind]++;
+
+                float stoop = elder ? PersonRig.StoopLean : 0f;
+                Transform3D ride = carried == BucketKind ? PersonRig.HandOf(pose, right: true, stoop) : PersonRig.Torso(pose, stoop);
+                if (carried == BucketKind && female)
+                {
+                    ride.Origin += new Vector3(-Art.ToolModels.WomenHandShift, 0f, 0f);
+                }
+
+                var standing = new Transform3D(new Vector3(cos, 0f, -sin), new Vector3(0f, size, 0f), new Vector3(sin, 0f, cos), position);
+                WriteTransform(_carryBuffers[carried], _carryCounts[carried]++ * CarryFloats, standing * ride);
             }
         }
 
@@ -403,6 +477,31 @@ public partial class VillagerView : Node3D
         buffer[o + 11] = position.Z;
     }
 
+    private static void WriteCustom(float[] buffer, int o, Color custom)
+    {
+        buffer[o + 12] = custom.R;
+        buffer[o + 13] = custom.G;
+        buffer[o + 14] = custom.B;
+        buffer[o + 15] = custom.A;
+    }
+
+    private static void WriteTransform(float[] buffer, int o, Transform3D transform)
+    {
+        Basis basis = transform.Basis;
+        buffer[o + 0] = basis.Row0.X;
+        buffer[o + 1] = basis.Row0.Y;
+        buffer[o + 2] = basis.Row0.Z;
+        buffer[o + 3] = transform.Origin.X;
+        buffer[o + 4] = basis.Row1.X;
+        buffer[o + 5] = basis.Row1.Y;
+        buffer[o + 6] = basis.Row1.Z;
+        buffer[o + 7] = transform.Origin.Y;
+        buffer[o + 8] = basis.Row2.X;
+        buffer[o + 9] = basis.Row2.Y;
+        buffer[o + 10] = basis.Row2.Z;
+        buffer[o + 11] = transform.Origin.Z;
+    }
+
     private static void Upload(MultiMeshInstance3D node, float[] buffer, int count, int floatsPerInstance)
     {
         MultiMesh multimesh = node.Multimesh;
@@ -424,6 +523,14 @@ public partial class VillagerView : Node3D
 
         Array.Resize(ref _yaw, capacity);
         Array.Resize(ref _positions, capacity);
+        Array.Resize(ref _clip, capacity);
+        Array.Resize(ref _previousClip, capacity);
+        Array.Resize(ref _phase, capacity);
+        Array.Resize(ref _previousPhase, capacity);
+        Array.Resize(ref _fade, capacity);
+        Array.Resize(ref _walked, capacity);
+        Array.Resize(ref _drawn, capacity);
+        Array.Resize(ref _seen, capacity);
         for (int body = 0; body < _bodies.Length; body++)
         {
             _bodyBuffers[body] = new float[capacity * VillagerFloats];

@@ -40,7 +40,7 @@ public sealed class ModelBuilder
 
     public int TriangleCount => _vertices.Count / 3;
 
-    private Color DefaultTint(Surface surface) => surface == Surface.Tiles ? RoofColour : White;
+    private Color DefaultTint(Surface surface) => surface is Surface.Tiles or Surface.StoneSlates ? RoofColour : White;
 
     /// <summary>Runs <paramref name="build"/> with a transform applied on top of the current one.</summary>
     public void At(Transform3D local, Action build)
@@ -99,6 +99,9 @@ public sealed class ModelBuilder
     {
         Surface.Tiles => 1.8f,
         Surface.Stone => 1.7f,
+        Surface.Rubble => 1.2f,
+        Surface.StoneSlates => 1.0f,
+        Surface.Shingles => 1.6f,
         Surface.Logs => 1.7f,
         Surface.Planks => 1.35f,
         Surface.Thatch => 1.3f,
@@ -182,6 +185,40 @@ public sealed class ModelBuilder
         Edge(d, a);
 
         void Edge(Vector3 p, Vector3 q) => Quad(p, q, q + down, p + down, ((p + q) * 0.5f) - centre, side, tint);
+    }
+
+    /// <summary>
+    /// A flat piece with thickness of any convex outline (a hipped roof plane,
+    /// a point of a thatched ridge): the corners of its top face in order
+    /// around it, and the thickness below.
+    /// </summary>
+    public void Plate(ReadOnlySpan<Vector3> top, float thickness, Surface surface, Color? tint = null)
+    {
+        Vector3 normal = (top[1] - top[0]).Cross(top[^1] - top[0]).Normalized();
+        if (normal.Y < 0f)
+        {
+            normal = -normal;
+        }
+
+        Vector3 down = -normal * thickness;
+        Vector3 centre = Vector3.Zero;
+        foreach (Vector3 p in top)
+        {
+            centre += p;
+        }
+
+        centre /= top.Length;
+        for (int i = 1; i < top.Length - 1; i++)
+        {
+            Triangle(top[0], top[i], top[i + 1], normal, surface, tint);
+            Triangle(top[0] + down, top[i] + down, top[i + 1] + down, -normal, Surface.Timber, tint);
+        }
+
+        for (int i = 0; i < top.Length; i++)
+        {
+            Vector3 p = top[i], q = top[(i + 1) % top.Length];
+            Quad(p, q, q + down, p + down, ((p + q) * 0.5f) - centre, surface, tint);
+        }
     }
 
     // --- Round pieces ---------------------------------------------------------------

@@ -106,6 +106,10 @@ public partial class UiTour : Node
             await Shot("estatisticas");
             Press(InputActions.ToggleStatistics);
 
+            // Back to the village as it was saved: a year and a half on its own usually kills
+            // everybody, and the checks with the mouse need people to give orders to (task 30.4).
+            _app.LoadGame(TourSave);
+            await Frames(30);
             _app.Store.Delete(TourSave);
             await CheckGameWithMouse(_app.Session!);
             if (_mouseFailures.Count > 0)

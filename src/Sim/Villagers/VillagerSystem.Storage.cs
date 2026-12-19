@@ -13,15 +13,19 @@ public sealed partial class VillagerSystem
     private const byte RoomYes = 1;
     private const byte RoomNo = 2;
 
-    // Whether a unit of each resource has somewhere to go, asked at most once per tick.
+    // Whether a unit of each resource has somewhere to go, asked at most once per tick
+    // and per side of the water (almost everyone is on the same one).
     private long _roomTick = -1;
+    private int _roomRegion;
     private byte[] _room = [];
 
-    private bool HasDestination(int resource, long tick)
+    private bool HasDestination(int resource, int cell, long tick)
     {
-        if (_roomTick != tick)
+        int region = _nav.RegionOf(cell);
+        if (_roomTick != tick || _roomRegion != region)
         {
             _roomTick = tick;
+            _roomRegion = region;
             if (_room.Length < _data.Resources.Count)
             {
                 _room = new byte[_data.Resources.Count];
@@ -32,7 +36,7 @@ public sealed partial class VillagerSystem
 
         if (_room[resource] == RoomUnknown)
         {
-            _room[resource] = _buildings.HasRoomFor(resource) || _buildings.AnySiteMissing(resource) ? RoomYes : RoomNo;
+            _room[resource] = _buildings.HasRoomFor(resource, cell) || _buildings.AnySiteMissing(resource, cell) ? RoomYes : RoomNo;
         }
 
         return _room[resource] == RoomYes;

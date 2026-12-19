@@ -100,7 +100,7 @@ public sealed class NomadSystem
 
         // They wait at the door: the cell in front of the hall's middle, south side.
         (int x, int y, int w, int h) = _buildings.RectOf(hall);
-        int cell = _buildings.AccessCell(hall, ((y + h + 2) * _villagers.GridWidth) + x + (w / 2));
+        int cell = _buildings.NearestFreeCell(hall, ((y + h + 2) * _villagers.GridWidth) + x + (w / 2));
         if (cell < 0)
         {
             return;

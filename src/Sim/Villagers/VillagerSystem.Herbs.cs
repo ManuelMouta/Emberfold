@@ -42,7 +42,7 @@ public sealed partial class VillagerSystem
     private bool PlanHerbs(int slot, int cell, int hut, HerbalismDef herbalism)
     {
         int weight = _data.Resources[herbalism.ResourceIndex].Weight;
-        bool room = !Enough(herbalism.ResourceIndex) && HasDestination(herbalism.ResourceIndex, _now)
+        bool room = !Enough(herbalism.ResourceIndex) && HasDestination(herbalism.ResourceIndex, cell, _now)
             && _buildings.FreeWeight(hut) >= herbalism.PerTrip * weight;
         if (PlanHaulOut(slot, cell, hut, herbalism.ResourceIndex, evenPartLoad: !room))
         {

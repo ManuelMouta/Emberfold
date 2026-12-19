@@ -14,8 +14,8 @@ public sealed partial class VillagerSystem
 {
     /// <summary>
     /// The school of each pupil (-1: none), worked out at most once a tick from
-    /// ages and staffing (derived, never saved: a game loaded mid-day works it
-    /// out the same way, so the list never depends on when it was first asked).
+    /// ages and staffing. Derived and never saved; the answer depends on when it
+    /// was asked, so it is forgotten with the other caches (ForgetTickCaches).
     /// </summary>
     private int[] _pupilSchool = [];
     private long _pupilsTick = -1;
