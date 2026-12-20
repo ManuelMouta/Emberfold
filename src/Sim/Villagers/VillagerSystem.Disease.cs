@@ -190,6 +190,11 @@ public sealed partial class VillagerSystem
         int px = store.FromCell[patient] % width;
         int py = store.FromCell[patient] / width;
         int maxHealth = Needs.MaxHealth;
+        if (def.Waterborne)
+        {
+            CollectWells();
+        }
+
         for (int other = 0; other < store.Slots.HighWater; other++)
         {
             if (other == patient || !store.Slots.IsAlive(other) || store.Disease[other] != 0 || InHospital(other)
@@ -206,6 +211,11 @@ public sealed partial class VillagerSystem
 
             int weakness = 100 - Math.Clamp(store.Health[other] * 100 / maxHealth, 0, 100);
             int chance = illness.CatchPercentHealthy + ((illness.CatchPercentWeak - illness.CatchPercentHealthy) * weakness / 100);
+            if (def.Waterborne)
+            {
+                chance = chance * SanitationPercent(other) / 100;
+            }
+
             if (_healthRng.NextInt(100) < chance)
             {
                 Infect(other, disease, tick);

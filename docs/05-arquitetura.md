@@ -1108,6 +1108,29 @@ Also: Escape closes the trade window.
 - **Balance:** none. Nothing in the simulation reads the flag; collapses were already counted by the bot sweeps.
 - **Tests:** `VillageEndTests` (a village left alone ends once with the cause; the score parts add up and the stock is the finished buildings' at `tradeValue`; empty and living worlds do not end; save, load, keep running and replay stay in step; the v37 reference save loads).
 
+### D76: Sanitation and crowding (task 32.3)
+
+- **User request:** illness spread the same everywhere; nothing in how people lived changed it.
+- **Rule** (`VillagerSystem.Sanitation.cs`, data in `config.jsonc` `disease.sanitation`): the diseases flagged `waterborne` in the data (cholera, typhus, dysentery: 125 of the 505 outbreak weight) are caught with the usual chance multiplied, in percent, by two factors worked out when someone is exposed:
+  - **water at home:** `wellPercent` 70 when a finished well is within its `happinessRadius` of the house (the same reach as the happiness a well gives), `noWellPercent` 170 when not;
+  - **crowding:** from `sparePercent` 60 (empty house) to `crowdedPercent` 140 (residents equal to the capacity), in a straight line with the residents.
+  Somebody with no home counts as having no well and a full house (170% x 140%). The other nine diseases do not change.
+- **No new state, no format change** (save stays v38): the wells and the residents are read from the buildings, and the factor is computed per exposed neighbour inside `Spread` with a reused well list (no allocation). The random draws are the same as before; only the threshold moves, so determinism holds. A test checks that asking changes no hash.
+- **Interface:** the house panel says whether a well is within reach and when the house is crowded (from `crowdedFrom` 90% of its capacity).
+- **Balance sweeps** (12 years, 40 seeds per level, perishable food, no disasters, fair climate, 256 map; "survive" is a village that does not end below half its peak population; disease deaths are per village; before = commit d646ed2):
+
+  | Player / level | Survive before | Survive after | Disease deaths before | after |
+  |---|---|---|---|---|
+  | Expert, Easy | 97.5% | 97.5% | 4.45 | 4.83 |
+  | Expert, Medium | 87.5% | 85.0% | 2.83 | 3.08 |
+  | Expert, Hard | 57.5% | 65.0% | 3.17 | 3.50 |
+  | Average, Easy | 97.5% | 97.5% | 5.95 | 7.97 |
+  | Average, Medium | 77.5% | 75.0% | 8.40 | 9.12 |
+  | Average, Hard | 47.5% | 45.0% | 5.45 | 6.72 |
+
+  Reading: the average player, who does not plan health, loses 9 to 34% more people to disease (8.4 to 9.1 on Medium, 5.95 to 7.97 on Easy), the expert 9 to 10% more; survival moves by 2.5 to 7.5 points either way, which is the noise of 40 villages (the Hard expert's 7.5 points up is a reshuffled run, not an effect). The order between levels and players that `DifficultyBalanceTests` asserts is unchanged and the test passes unmodified.
+- **Decisions of ours, for the user to confirm:** which three diseases are waterborne, the four percentages (70, 170, 60, 140), no home counting as the worst case, and that crowding only touches the waterborne ones.
+
 ## 4. Performance budgets
 
 Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
@@ -1292,3 +1315,4 @@ A task is only complete when:
 | 2026-12-17 | Phase 30 (D73): game test fixes. Only destinations reachable on foot, nobody walled in by a construction, workplaces out of reach get no workers, per-tick caches forgotten before the orders. No change to the save. |
 | 2026-12-18 | Phase 31 (D74): the game now also exports to Linux. |
 | 2026-12-20 | Phase 32.1 and 32.2 (D75): a village with nobody left is lost; end screen with the cause and the legacy score; best score per level and climate in the profile; save v38. |
+| 2026-12-20 | Task 32.3 (D76): cholera, typhus and dysentery are caught more where there is no well and in full houses; no new state. |

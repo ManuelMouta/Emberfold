@@ -1276,6 +1276,34 @@ public sealed record DiseaseDef
 
     /// <summary>How often this one is the illness that breaks out (a weight).</summary>
     public int Weight { get; set; } = 50;
+
+    /// <summary>
+    /// Spread by dirty water and dirty living (task 32.3): the chance to catch it follows the well
+    /// near the home and how full the house is (<see cref="SanitationConfig"/>).
+    /// </summary>
+    public bool Waterborne { get; set; }
+}
+
+/// <summary>
+/// How water and crowding change the chance to catch a waterborne illness (task 32.3), in percent of
+/// the usual chance. All of it is worked out from where the buildings are when someone is exposed.
+/// </summary>
+public sealed record SanitationConfig
+{
+    /// <summary>Home within reach of a well (the well's <c>happinessRadius</c>).</summary>
+    public int WellPercent { get; set; } = 70;
+
+    /// <summary>No well within reach, or no home at all.</summary>
+    public int NoWellPercent { get; set; } = 170;
+
+    /// <summary>An empty house; the factor rises in a straight line with the residents to the capacity.</summary>
+    public int SparePercent { get; set; } = 60;
+
+    /// <summary>A house full to its capacity, or no house at all.</summary>
+    public int CrowdedPercent { get; set; } = 140;
+
+    /// <summary>The house panel calls a home crowded from this share of its capacity, in percent.</summary>
+    public int CrowdedFrom { get; set; } = 90;
 }
 
 /// <summary>Illness (task 10.3). See config.jsonc.</summary>
@@ -1315,6 +1343,9 @@ public sealed record DiseaseConfig
 
     /// <summary>With a herb at the end of the illness, in percent again.</summary>
     public int HerbDeathPercent { get; set; } = 50;
+
+    /// <summary>Wells and crowding for the waterborne illnesses (task 32.3).</summary>
+    public SanitationConfig Sanitation { get; set; } = new();
 }
 
 /// <summary>A kind of merchant (task 11.2): what it sells and what it takes in payment.</summary>

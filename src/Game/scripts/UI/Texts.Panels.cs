@@ -332,6 +332,10 @@ public static partial class Texts
 
     public static string HouseSupplies(int food, int firewood) => Lang.F("house.supplies", food, firewood);
 
+    public static string HouseWell(bool near) => Lang.T(near ? "house.wellNear" : "house.noWell");
+
+    public static string HouseCrowded => Lang.T("house.crowded");
+
     // Workplaces
     /// <summary>What a workplace makes, from what it needs, and how long one cycle of work takes.</summary>
     public static string Production(string outputs, string? inputs, string duration) =>

@@ -434,14 +434,14 @@
     // between transmissions" (0.5 to 0.9) read as tenths of 10 days.
     "diseases": [
       { "id": "plague", "name": "Peste", "nameEn": "Plague", "deathOneIn": 3, "spreadEveryDays": 9, "radius": 12, "weight": 1 },
-      { "id": "cholera", "name": "Cólera", "nameEn": "Cholera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5 },
+      { "id": "cholera", "name": "Cólera", "nameEn": "Cholera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5, "waterborne": true },
       { "id": "smallpox", "name": "Varíola", "nameEn": "Smallpox", "deathOneIn": 5, "spreadEveryDays": 9, "radius": 8, "weight": 50 },
       { "id": "tuberculosis", "name": "Tuberculose", "nameEn": "Tuberculosis", "deathOneIn": 8, "spreadEveryDays": 8, "radius": 8, "weight": 20 },
       { "id": "measles", "name": "Sarampo", "nameEn": "Measles", "deathOneIn": 10, "spreadEveryDays": 8, "radius": 8, "weight": 30 },
-      { "id": "typhus", "name": "Tifo", "nameEn": "Typhus", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40 },
+      { "id": "typhus", "name": "Tifo", "nameEn": "Typhus", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40, "waterborne": true },
       { "id": "scarlet_fever", "name": "Escarlatina", "nameEn": "Scarlet fever", "deathOneIn": 15, "spreadEveryDays": 7, "radius": 8, "weight": 50 },
       { "id": "yellow_fever", "name": "Febre-amarela", "nameEn": "Yellow fever", "deathOneIn": 20, "spreadEveryDays": 7, "radius": 8, "weight": 60 },
-      { "id": "dysentery", "name": "Disenteria", "nameEn": "Dysentery", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80 },
+      { "id": "dysentery", "name": "Disenteria", "nameEn": "Dysentery", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80, "waterborne": true },
       { "id": "mumps", "name": "Papeira", "nameEn": "Mumps", "deathOneIn": 35, "spreadEveryDays": 5, "radius": 8, "weight": 90 },
       { "id": "influenza", "name": "Gripe", "nameEn": "Influenza", "deathOneIn": 50, "spreadEveryDays": 6, "radius": 8, "weight": 100 },
       { "id": "diphtheria", "name": "Difteria", "nameEn": "Diphtheria", "deathOneIn": 80, "spreadEveryDays": 6, "radius": 8, "weight": 80 }
@@ -457,7 +457,13 @@
     "outbreakPer10000": 250, "poorHealthExtraPer10000": 1500, "poorHealthBelowPercent": 50,
     "sickDays": 20, "damageEveryTicks": 10, "restTicks": 200,
     "catchPercentHealthy": 3, "catchPercentWeak": 30, "immuneDays": 360,
-    "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
+    "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50,
+    // Task 32.3 (our rule; doc 05, D76): the waterborne illnesses (cholera, typhus, dysentery) are
+    // caught by dirty water and dirty living. The usual chance above is multiplied, in percent, by
+    // the water at home (a well within its reach, or none, or no home) and by how full the house is
+    // (empty to full, in a straight line; no home counts as full). Worked out from where the
+    // buildings are whenever someone is exposed, so nothing is saved.
+    "sanitation": { "wellPercent": 70, "noWellPercent": 170, "sparePercent": 60, "crowdedPercent": 140, "crowdedFrom": 90 }
   },
   // Task 21.6 (our rule): a growing village expects more. Each expectation counts from
   // "from" people (scaled by the level's "demandPercent": later on Easy, sooner on Hard;
