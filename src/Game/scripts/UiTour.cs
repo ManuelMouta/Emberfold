@@ -117,6 +117,7 @@ public partial class UiTour : Node
                 throw new InvalidOperationException($"{_mouseFailures.Count} mouse checks failed.");
             }
 
+            await CheckEmigrationNotice(_app.Session!);
             await CheckEndScreen(_app.Session!);
 
             GD.Print("TOUR|ok");
@@ -873,6 +874,19 @@ public partial class UiTour : Node
         await Frames(30);
         Expect(session.NeedIcons.Shown > 0, "and brings them back");
         GD.Print("TOUR|standstill|ok");
+    }
+
+    /// <summary>A household leaving the village (task 32.4) is announced as a notice, alone or with the family.</summary>
+    private async Task CheckEmigrationNotice(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        int slot = Enumerable.Range(0, sim.Villagers.Store.Slots.HighWater).First(s => sim.Villagers.Store.Slots.IsAlive(s));
+        Sim.DevScenarios.AnnounceDeparture(sim, slot, 4);
+        await Frames(15);
+        await Shot("emigracao-aviso");
+        Sim.DevScenarios.AnnounceDeparture(sim, slot, 1);
+        await Frames(15);
+        GD.Print("TOUR|emigration|ok");
     }
 
     /// <summary>

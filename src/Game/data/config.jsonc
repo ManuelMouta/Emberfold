@@ -344,6 +344,23 @@
     "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
     "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
+  // Task 32.4 (our rule; doc 05, D77): a grown-up whose happiness is below "unhappyBelow" adds a day to
+  // a personal count (a day at or above takes "recoverPerDay" off). At the start of each month a
+  // household with someone past "graceDays" that is fed and warm leaves for good, all together, with
+  // chance "monthlyChancePercent" (times the level's "emigrationPercent"). Guards against a death
+  // spiral: emigration alone never takes the village below "minPopulation" or below "minPeakPercent"
+  // of the most people it ever had, and no more than "maxMonthlyPercent" of it leaves in a month (the
+  // first household may always go). The values are small on purpose: a village that ignores the
+  // demands (doc 05, D58) sits at happiness 0 for years, and with a bigger chance people leaving
+  // before the winter ate less and nobody starved, which made Hard easy for the average player
+  // (collapses 52% -> 8%). Contentment also moves the wait for the next nomads: at the
+  // "nomadsHappyAt" average happiness it is "nomadsHappyPercent" of the usual, at or below
+  // "nomadsSadAt" it is "nomadsSadPercent" (a straight line between).
+  "emigration": {
+    "unhappyBelow": 20, "graceDays": 240, "recoverPerDay": 3, "monthlyChancePercent": 2,
+    "minPopulation": 12, "minPeakPercent": 85, "maxMonthlyPercent": 2,
+    "nomadsHappyAt": 85, "nomadsHappyPercent": 70, "nomadsSadAt": 40, "nomadsSadPercent": 150
+  },
   "nomads": {
     // Task 12.3. Original: a town hall is needed; groups of 10-30% of the
     // village wait at its door; they come content, uneducated, without tools,

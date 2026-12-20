@@ -428,6 +428,8 @@
   "event.nomadsArrived": "{0} nomads have arrived and wait at the town hall door.",
   "event.nomadsLeft": "The group of {0} nomads grew tired of waiting and left.",
   "event.nomadsJoined": "{0} nomads have joined the village.",
+  "event.leftAlone": "{0} left the village, unhappy for too long.",
+  "event.leftFamily": "{0} and {1} more of the household left the village, unhappy for too long.",
   "event.merchantLeft": "The {0} has sailed away from the trading post.",
   "event.seeds": "The gatherers found seeds: {0} can now be sown.",
   "event.fireStarted": "Fire: {0}.",

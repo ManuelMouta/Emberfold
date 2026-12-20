@@ -783,6 +783,10 @@ public static partial class Texts
 
     public static string NomadsArrived(int size) => Lang.F("event.nomadsArrived", size);
 
+    /// <summary>A household left the village unhappy (task 32.4); <paramref name="size"/> counts the one who decided.</summary>
+    public static string Emigrated(string name, int size) =>
+        size <= 1 ? Lang.F("event.leftAlone", name) : Lang.F("event.leftFamily", name, size - 1);
+
     public static string NomadsLeft(int size) => Lang.F("event.nomadsLeft", size);
 
     public static string NomadsJoined(int size) => Lang.F("event.nomadsJoined", size);

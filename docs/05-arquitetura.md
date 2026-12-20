@@ -1131,6 +1131,32 @@ Also: Escape closes the trade window.
   Reading: the average player, who does not plan health, loses 9 to 34% more people to disease (8.4 to 9.1 on Medium, 5.95 to 7.97 on Easy), the expert 9 to 10% more; survival moves by 2.5 to 7.5 points either way, which is the noise of 40 villages (the Hard expert's 7.5 points up is a reshuffled run, not an effect). The order between levels and players that `DifficultyBalanceTests` asserts is unchanged and the test passes unmodified.
 - **Decisions of ours, for the user to confirm:** which three diseases are waterborne, the four percentages (70, 170, 60, 140), no home counting as the worst case, and that crowding only touches the waterborne ones.
 
+### D77: Unrest and emigration (tasks 32.4 and 32.5)
+
+- **User request:** nothing happened to a village whose people were miserable for years; happiness only slowed work and births.
+- **Rule** (`VillagerSystem.Emigration.cs`, data in `config.jsonc` `emigration` and `difficulties.jsonc` `emigrationPercent`):
+  - each grown-up has a count of **unhappy days** (`VillagerStore.UnhappyDays`, saved and hashed): +1 on a day (once a day, with the happiness step) when happiness is below `unhappyBelow` 20, minus `recoverPerDay` 3 on any other day; children stay at 0;
+  - at the start of each month, a **household** (everyone with the same `Family`: the couple and their children) with someone past `graceDays` 240 may leave, with `monthlyChancePercent` 2 times the level's `emigrationPercent` (Easy 50, Medium 100, Hard 150: 1%, 2%, 3% a month). They all go together, so no child is left alone (D35); what they carry goes into a store, nobody grieves, there is no death;
+  - a household with anyone hungry or, in the cold, cold, stays: people in want cannot pick up and leave (without this the first versions were a way out of a famine);
+  - the draw comes from its own stream (`RngStream.Emigration` 16, saved), so no other lottery moves.
+- **Guards against a death spiral** (all in the data): emigration alone never takes the village below `minPopulation` 12 or below `minPeakPercent` 85 of the most people it ever had (`VillageEnd.PeakPopulation`, from D75); no more than `maxMonthlyPercent` 2 of the village leaves in a month (the first household of a month may always go); and the chance is small. People who die of other causes still count, so a village can still collapse; emigration alone never empties it.
+- **Nomads and contentment:** the wait for the next group of nomads (`NomadSystem.ScheduleNext`) is scaled by the average happiness of the grown-ups, in a straight line from 150% of the usual at happiness 40 or less to 70% at 85 or more (`nomadsSadAt`, `nomadsSadPercent`, `nomadsHappyAt`, `nomadsHappyPercent`). No new state: `_nextArrival` was already saved. The sweeps cannot see it (the bots rarely take nomads in); it is covered by a unit test.
+- **Event** `VillagerLeft` (33; A: name of the one who decided, B: people who left). The interface shows it as a notice and in the log, in both languages ("X left the village, unhappy for too long" / "X and N more of the household left...").
+- **Save v39:** `UnhappyDays` per villager and the emigration stream. Older saves start with nobody unhappy. Reference save `v39.b2save`.
+- **What the sweeps found, and why the values are small.** Ignoring the demands of D58 puts every villager of the average player at happiness 0 for years, so any rule tied to happiness reaches that player first. Measured on the way (12 years, 40 seeds, perishable food, no disasters; "survive" = ends with at least half its peak population):
+
+  | Setting (average player) | Easy | Medium | Hard | Emigrants per village (Hard) | Hunger deaths (Hard) |
+  |---|---|---|---|---|---|
+  | none (after D76) | 97.5% | 75.0% | 45.0% | 0 | 27.7 |
+  | 30 / 60 days / 25% a month / floor 12 | 100% | 97.5% | 95.0% | 45 | 1.8 |
+  | 25 / 120 days / 15% / 8% a month | 97.5% | 92.5% | 92.5% | 44 | 3.5 |
+  | 20 / 240 days / 10% / 6% a month, floor 75% of peak | 97.5% | 100% | 90.0% | 35 | 5.1 |
+  | **same, with 2% / 2% a month, floor 85% of peak, no household in want (chosen)** | **97.5%** | **85.0%** | **62.5%** | **10** | **18.8** |
+
+  People leaving before the winter ate less, so almost nobody starved: emigration turned the boom and bust of a badly run village into a steady, smaller one, and Hard became easier for the average player than Medium was. That is the same trap as D59 (births), and the answer here was the same kind of one: make the effect small, not retune food for everybody. The expert player is hardly touched (0 to 0.3 people per village, survival within the noise of 40 villages).
+- **Final result against the same sweep before the feature** (D76 numbers): average player, survive Easy 97.5 -> 97.5%, Medium 75.0 -> 85.0%, Hard 45.0 -> 62.5%; mean final population 67 -> 66, 50 -> 54, 38 -> 43; expert player 97.5 / 85.0 / 65.0% -> 97.5 / 82.5 / 62.5%, population 135 / 110 / 56 -> 135 / 107 / 56. The average player's Hard and Medium got easier by 10 to 17 points, which is the one place where this feature changes the balance: a village that neglects its people now shrinks instead of starving. `DifficultyBalanceTests` passes unmodified.
+- **Decisions of ours, for the user to confirm:** the threshold, the grace and the recovery; households leaving whole; the 2% a month and the per-level scale; the two floors and the monthly cap; people in want staying; that emigration is a mild help to a badly run village rather than a punishment (the other way needs less forgiving food rules).
+
 ## 4. Performance budgets
 
 Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
@@ -1316,3 +1342,4 @@ A task is only complete when:
 | 2026-12-18 | Phase 31 (D74): the game now also exports to Linux. |
 | 2026-12-20 | Phase 32.1 and 32.2 (D75): a village with nobody left is lost; end screen with the cause and the legacy score; best score per level and climate in the profile; save v38. |
 | 2026-12-20 | Task 32.3 (D76): cholera, typhus and dysentery are caught more where there is no well and in full houses; no new state. |
+| 2026-12-20 | Tasks 32.4 and 32.5 (D77): households unhappy for months leave (with floors and a monthly cap), nomads come sooner to a content village, save v39. |

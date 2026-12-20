@@ -427,6 +427,8 @@
   "event.merchantArrived": "Chegou um {0} ao posto de comércio. Fica uma estação.",
   "event.nomadsArrived": "Chegaram {0} nómadas e esperam à porta da câmara municipal.",
   "event.nomadsLeft": "O grupo de {0} nómadas cansou-se de esperar e foi-se embora.",
+  "event.leftAlone": "{0} deixou a aldeia, descontente há demasiado tempo.",
+  "event.leftFamily": "{0} e mais {1} do agregado deixaram a aldeia, descontentes há demasiado tempo.",
   "event.nomadsJoined": "{0} nómadas juntaram-se à aldeia.",
   "event.merchantLeft": "O {0} partiu do posto de comércio.",
   "event.seeds": "Os recoletores encontraram sementes: já se pode semear {0}.",

@@ -557,6 +557,13 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.NomadsJoined(simEvent.A), toast: false);
                     break;
 
+                case SimEventType.VillagerLeft:
+                {
+                    string name = $"{Simulation.Data.Names.FirstNames[simEvent.A >> 16]} {Simulation.Data.Names.FamilyNames[simEvent.A & 0xFFFF]}";
+                    _ui.Notify(UI.Texts.Emigrated(name, simEvent.B), toast: true);
+                    break;
+                }
+
                 case SimEventType.Outbreak:
                     _ui.Notify(UI.Texts.Outbreak(Lang.Name(Simulation.Data.Config.Disease.Diseases[simEvent.A])), toast: true);
                     break;

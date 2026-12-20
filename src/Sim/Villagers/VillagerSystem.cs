@@ -104,6 +104,7 @@ public sealed partial class VillagerSystem
         _populationRng = Rng.ForStream(worldSeed, RngStream.Population);
         _moodRng = Rng.ForStream(worldSeed, RngStream.Mood);
         _healthRng = Rng.ForStream(worldSeed, RngStream.Health);
+        _emigrationRng = Rng.ForStream(worldSeed, RngStream.Emigration);
         _professionTargets[(int)Profession.Builder] = data.Config.Construction.StartingBuilders;
     }
 
@@ -338,6 +339,7 @@ public sealed partial class VillagerSystem
             {
                 MonthOfLife(tick);
                 MaybeOutbreak(tick);
+                MaybeEmigrate(tick);
                 CountResidents();
             }
         }
@@ -1462,6 +1464,7 @@ public sealed partial class VillagerSystem
         WriteMood(writer);
         WriteServices(writer);
         WriteDisease(writer);
+        WriteEmigration(writer);
         Store.Write(writer);
     }
 
@@ -1478,6 +1481,7 @@ public sealed partial class VillagerSystem
         ReadMood(reader);
         ReadServices(reader);
         ReadDisease(reader);
+        ReadEmigration(reader);
         Store.Read(reader);
         SnapPreviousPositions();
         _dietPending = SaveFormat.Version < 11;
@@ -1492,6 +1496,7 @@ public sealed partial class VillagerSystem
         AddMoodTo(ref hasher);
         AddServicesTo(ref hasher);
         AddDiseaseTo(ref hasher);
+        AddEmigrationTo(ref hasher);
         Store.AddTo(ref hasher);
     }
 }

@@ -480,6 +480,17 @@ public static class DevScenarios
         simulation.Tick();
     }
 
+    /// <summary>
+    /// Announces that a household has left, as the monthly check would (task 32.4), for the interface
+    /// tour: the village is too small there for anyone to be allowed to go. Nobody is removed.
+    /// </summary>
+    public static void AnnounceDeparture(Simulation simulation, int slot, int people)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        Villagers.VillagerStore store = simulation.Villagers.Store;
+        simulation.Events.Add(new SimEvent(SimEventType.VillagerLeft, simulation.Clock.Tick, (store.FirstName[slot] << 16) | store.FamilyName[slot], people));
+    }
+
     private static int PlaceFinished(Simulation simulation, BuildingDef def)
     {
         // Buildings the player sizes by dragging (fields, pastures) have no size of their own.

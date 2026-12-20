@@ -601,6 +601,12 @@ public sealed record DifficultyDef
     /// (task 21.6): later on Easy, sooner on Hard (the other way round from the unlocks).
     /// </summary>
     public int DemandPercent { get; set; } = 100;
+
+    /// <summary>
+    /// How often a household that has been unhappy long enough packs up and leaves, in percent of the
+    /// base monthly chance (task 32.4): rarer on Easy, likelier on Hard.
+    /// </summary>
+    public int EmigrationPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig
@@ -1537,6 +1543,41 @@ public sealed record BlightConfig
     public int SickLossPercent { get; set; } = 6;
 }
 
+/// <summary>People who leave a village they are unhappy in (task 32.4). See config.jsonc.</summary>
+public sealed record EmigrationConfig
+{
+    /// <summary>A grown-up whose happiness is below this counts the day as unhappy.</summary>
+    public int UnhappyBelow { get; set; } = 30;
+
+    /// <summary>Unhappy days in a row, roughly (see <see cref="RecoverPerDay"/>), before they may decide to go.</summary>
+    public int GraceDays { get; set; } = 60;
+
+    /// <summary>A day at or above the threshold takes this many days off the count.</summary>
+    public int RecoverPerDay { get; set; } = 2;
+
+    /// <summary>At the start of each month, the chance in percent that a household with someone past the grace leaves (scaled by the level).</summary>
+    public int MonthlyChancePercent { get; set; } = 25;
+
+    /// <summary>Emigration alone never takes the village below this many people...</summary>
+    public int MinPopulation { get; set; } = 12;
+
+    /// <summary>...nor below this share of the most people it has ever had, in percent.</summary>
+    public int MinPeakPercent { get; set; } = 75;
+
+    /// <summary>No more than this share of the village leaves in one month, in percent (the first household may always go).</summary>
+    public int MaxMonthlyPercent { get; set; } = 10;
+
+    /// <summary>The contentment from which nomads come most often, and the share of the usual wait then, in percent.</summary>
+    public int NomadsHappyAt { get; set; } = 85;
+
+    public int NomadsHappyPercent { get; set; } = 70;
+
+    /// <summary>The contentment at or below which nomads come least often, and the share of the usual wait then.</summary>
+    public int NomadsSadAt { get; set; } = 40;
+
+    public int NomadsSadPercent { get; set; } = 150;
+}
+
 /// <summary>Nomads (task 12.3). See config.jsonc.</summary>
 public sealed record NomadConfig
 {
@@ -1929,6 +1970,9 @@ public sealed record SimConfig
 {
     /// <summary>The legacy score of a lost village (task 32.1).</summary>
     public LegacyConfig Legacy { get; set; } = new();
+
+    /// <summary>Unhappy households leaving, and nomads drawn by a content village (task 32.4).</summary>
+    public EmigrationConfig Emigration { get; set; } = new();
 
     /// <summary>The village's skill tree (task 21.8).</summary>
     public SkillTreeConfig SkillTree { get; set; } = new();
