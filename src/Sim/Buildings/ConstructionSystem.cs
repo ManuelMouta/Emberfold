@@ -80,7 +80,10 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
     /// <summary>A building burnt down or blown away (Phase 13): everything in it is lost.</summary>
     internal void Destroy(int slot, long tick) => Remove(slot, tick, keepGoods: false);
 
-    private void Remove(int slot, long tick, bool keepGoods)
+    /// <summary>A neglected building falls down (task 32.6): what it held is saved, but it returns no materials.</summary>
+    internal void Collapse(int slot, long tick) => Remove(slot, tick, keepGoods: true, refund: false);
+
+    private void Remove(int slot, long tick, bool keepGoods, bool refund = true)
     {
         if (!keepGoods)
         {
@@ -108,7 +111,7 @@ public sealed class ConstructionSystem(GameData data, WorldGrid grid, NavMap nav
         for (int r = 0; r < returned.Length; r++)
         {
             returned[r] = buildings.AmountOf(slot, r); // stored goods, or materials delivered to a site
-            if (complete)
+            if (complete && refund)
             {
                 returned[r] += buildings.Material(def.RequiredAmount(r, cells)) * refundPercent / 100;
             }

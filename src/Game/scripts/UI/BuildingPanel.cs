@@ -129,6 +129,13 @@ public sealed class BuildingPanel
                     text.Append(Texts.PanelBurning(_simulation.Fire.ProgressPercent(fire))).Append('\n');
                 }
 
+                if (def.WearPerYear > 0)
+                {
+                    WearConfig wear = _simulation.Data.Config.Wear;
+                    int percent = buildings.ConditionPercent(slot);
+                    text.Append(Texts.PanelCondition(percent, buildings.RepairerOf(slot) >= 0, percent < wear.PoorBelow, percent < wear.WarnBelow)).Append('\n');
+                }
+
                 if (def.IsField)
                 {
                     AppendField(text, slot);

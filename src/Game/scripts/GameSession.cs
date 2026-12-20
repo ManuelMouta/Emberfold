@@ -557,6 +557,19 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.NomadsJoined(simEvent.A), toast: false);
                     break;
 
+                // Wear (task 32.6): the warning, the collapse (the ruin comes back through the ruins system) and the repair.
+                case SimEventType.BuildingWorn:
+                    _ui.Notify(UI.Texts.BuildingWorn(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.BuildingCollapsed:
+                    _ui.Notify(UI.Texts.BuildingCollapsed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.BuildingRepaired:
+                    _ui.Notify(UI.Texts.BuildingRepaired(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
+                    break;
+
                 case SimEventType.VillagerLeft:
                 {
                     string name = $"{Simulation.Data.Names.FirstNames[simEvent.A >> 16]} {Simulation.Data.Names.FamilyNames[simEvent.A & 0xFFFF]}";

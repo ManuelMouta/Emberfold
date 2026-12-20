@@ -239,7 +239,7 @@ public sealed partial class VillagerSystem
         return front switch
         {
             ActionType.None => Activity.Idle,
-            ActionType.Construct => Activity.Building,
+            ActionType.Construct or ActionType.Repair => Activity.Building,
             ActionType.Eat => Activity.Eating,
             ActionType.WarmUp => Activity.WarmingUp,
             ActionType.TakeTool => Activity.FetchingTool,
@@ -272,7 +272,7 @@ public sealed partial class VillagerSystem
             ActionType.MoveTo when last == ActionType.TakeTool => Activity.FetchingTool,
             ActionType.MoveTo when last == ActionType.Hunt => Activity.Hunting,
             _ when last == ActionType.Deposit && Store.SiteSlot[slot] >= 0 => Activity.StockingHome,
-            ActionType.MoveTo when last == ActionType.Construct => Activity.WalkingToWork,
+            ActionType.MoveTo when last is ActionType.Construct or ActionType.Repair => Activity.WalkingToWork,
             ActionType.MoveTo when last == ActionType.DeliverToSite =>
                 Store.NextKind(slot) == ActionType.Withdraw ? Activity.FetchingMaterials : Activity.DeliveringMaterials,
             ActionType.MoveTo => Store.NextKind(slot) == ActionType.Deposit ? Activity.Carrying : Activity.WalkingToWork,
@@ -532,7 +532,9 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        if (PlanDelivery(slot, cell) || PlanClearAbandoned(slot, cell, tick) || PlanGather(slot, cell, tick))
+        // A builder with nothing to build or deliver puts worn buildings right (task 32.6).
+        if (PlanDelivery(slot, cell) || (store.Profession[slot] == Profession.Builder && Wear is not null && PlanRepair(slot, cell))
+            || PlanClearAbandoned(slot, cell, tick) || PlanGather(slot, cell, tick))
         {
             return;
         }
@@ -1018,6 +1020,10 @@ public sealed partial class VillagerSystem
                 Construct(slot, front, tick);
                 break;
 
+            case ActionType.Repair:
+                DoRepair(slot, front, tick);
+                break;
+
             case ActionType.Rest:
                 Rest(slot, front);
                 break;
@@ -1447,6 +1453,7 @@ public sealed partial class VillagerSystem
         }
 
         ClearSitePromise(slot);
+        ReleaseRepair(slot);
         store.ClearPlan(slot);
         store.NextDecisionTick[slot] = tick + _config.IdleRecheckTicks;
     }

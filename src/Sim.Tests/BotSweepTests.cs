@@ -398,6 +398,8 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
         var causes = new SortedDictionary<string, List<int>>(StringComparer.Ordinal);
         int outbreaks = 0;
         int emigrants = 0;
+        int repairs = 0;
+        int collapses = 0;
         int peak = 0;
         int infections = 0;
         int mostSick = 0;
@@ -423,6 +425,8 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
             {
                 outbreaks += e.Type == SimEventType.Outbreak ? 1 : 0;
                 emigrants += e.Type == SimEventType.VillagerLeft ? e.B : 0;
+                repairs += e.Type == SimEventType.BuildingRepaired ? 1 : 0;
+                collapses += e.Type == SimEventType.BuildingCollapsed ? 1 : 0;
                 if (e.Type == SimEventType.VillagerDied && e.B is (int)DeathCause.Cold or (int)DeathCause.Starvation && Environment.GetEnvironmentVariable("B2_BOT_COLD") == "1")
                 {
                     lock (_trace)
@@ -499,6 +503,6 @@ public class BotSweepTests(Xunit.Abstractions.ITestOutputHelper output)
 
         bool nomads = simulation.Commands.Log.Any(logged => logged.Command is AcceptNomadsCommand);
         bool traded = simulation.Commands.Log.Any(logged => logged.Command is TradeCommand);
-        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, collapsed {(simulation.Villagers.Store.Slots.Count * 2 < peak ? 1 : 0)} lost {(simulation.End.Ended ? 1 : 0)} left {emigrants} outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} happy {(counted == 0 ? 0 : happiness / counted),3} | {deaths}";
+        return $"{difficulty,-6} seed {seed,2}: people {simulation.Villagers.Store.Slots.Count,3} (peak {peak,3}), firewood {firewood,5}, food {food,6}, collapsed {(simulation.Villagers.Store.Slots.Count * 2 < peak ? 1 : 0)} lost {(simulation.End.Ended ? 1 : 0)} left {emigrants} repairs {repairs} collapses {collapses} outbreak events {outbreaks,3} infections {infections,3} most sick {mostSick,3} hospital y{hospitalAt} hall {halls} nomads {(nomads ? 1 : 0)} traded {(traded ? 1 : 0)} happy {(counted == 0 ? 0 : happiness / counted),3} | {deaths}";
     }
 }

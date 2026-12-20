@@ -57,6 +57,8 @@ public sealed class Simulation
         Villagers.SetDifficulty(data.Difficulty(parameters.DifficultyId));
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Ruins = new Disasters.RuinsSystem(data, Buildings);
+        Wear = new Buildings.WearSystem(data, Buildings);
+        Villagers.Wear = Wear;
         Limits = new Buildings.ProductionLimits(data, Buildings);
         DifficultyDef level = data.Difficulty(parameters.DifficultyId);
         SkillTree = new Progress.SkillTree(data.Config.SkillTree, (level.Families * 2) + level.Children);
@@ -148,6 +150,9 @@ public sealed class Simulation
     public Buildings.SpoilageSystem Spoilage { get; }
 
     public Disasters.RuinsSystem Ruins { get; }
+
+    /// <summary>The wear of buildings (task 32.6); their condition is saved in <see cref="Buildings"/>.</summary>
+    public Buildings.WearSystem Wear { get; }
 
     /// <summary>The production limits the player set.</summary>
     public Buildings.ProductionLimits Limits { get; }
@@ -347,6 +352,7 @@ public sealed class Simulation
             Fire.UpdateDay(Clock.Tick, Events);
             Tornado.UpdateDay(Clock.Tick, Events);
             Ruins.UpdateDay(Clock.Tick, Events, Construction);
+            Wear.UpdateDay(Clock.Tick, Events, Ruins, Construction);
             Unlocks.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
             SkillTree.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
         }

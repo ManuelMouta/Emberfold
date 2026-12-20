@@ -603,8 +603,8 @@ Goal: give the simulation the consequences it lacked: a village can be lost, bad
 | 32.3 | **S** Sanitation and crowding: waterborne diseases caught more where there is no well and in full houses, computed from positions (no new state) | `SanitationTests`; balance sweeps before and after · **done** (D76) |
 | 32.4 | **S** Emigration: villagers unhappy for long enough leave, with a floor against death spirals; contented villages draw more nomads (save v39) | `EmigrationTests`; balance sweeps · **done** (D77) |
 | 32.5 | **J** Notification of who leaves and why | Interface tour · **done** (D77) |
-| 32.6 | **S** Building wear and upkeep: a condition that decays, builders repair it with materials, poor condition costs fuel and output, neglected buildings fall into ruin (save v40) | `WearTests`; budgets; balance sweeps · **to do** (D78) |
-| 32.7 | **J** Condition in the building panel and a warning icon and notice | Interface tour · **to do** (D78) |
+| 32.6 | **S** Building wear and upkeep: a condition that decays, builders repair it with materials, poor condition costs fuel and output, neglected buildings fall into ruin (save v40) | `WearTests`; budgets; balance sweeps · **done** (D78) |
+| 32.7 | **J** Condition in the building panel and a warning icon and notice | Interface tour · **done** (D78) |
 
 
 ---

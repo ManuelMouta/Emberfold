@@ -803,6 +803,19 @@ public static partial class Texts
 
     public static string PanelBurning(int percent) => Lang.F("panel.burning", percent);
 
+    /// <summary>The condition of a building that wears (task 32.6) and what it means just now.</summary>
+    public static string PanelCondition(int percent, bool beingRepaired, bool poor, bool failing) =>
+        beingRepaired ? Lang.F("panel.conditionRepairing", percent)
+        : failing ? Lang.F("panel.conditionFailing", percent)
+        : poor ? Lang.F("panel.conditionPoor", percent)
+        : Lang.F("panel.condition", percent);
+
+    public static string BuildingWorn(string building) => Lang.F("event.buildingWorn", building);
+
+    public static string BuildingCollapsed(string building) => Lang.F("event.buildingCollapsed", building);
+
+    public static string BuildingRepaired(string building) => Lang.F("event.buildingRepaired", building);
+
     public static string PanelBlight => Lang.T("panel.blight");
 
     public static string PanelBlightRepeat(int years) => Lang.F("panel.blightRepeat", Years(years));

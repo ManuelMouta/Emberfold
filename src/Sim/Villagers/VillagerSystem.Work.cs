@@ -194,10 +194,16 @@ public sealed partial class VillagerSystem
     /// a unit and carries the rest over, so 60% and 130% workers are exact
     /// over time. The tool wears with every tick of work.
     /// </summary>
-    private int WorkUnits(int slot, int faster = 0)
+    private int WorkUnits(int slot, int faster = 0, int workplace = -1)
     {
         VillagerStore store = Store;
         int percent = ProductivityPercent(slot) * MoodPercent(slot) / 100;
+
+        // Task 32.6: a worn workplace works more slowly.
+        if (workplace >= 0)
+        {
+            percent = percent * WearPercent(workplace) / 100;
+        }
 
         // Task 21.8: the skill tree's speed bonuses, for this job and for all work.
         percent = percent * (100 + faster + Bonus(SkillEffect.WorkSpeed)) / 100;
@@ -1045,7 +1051,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = WorkUnits(slot, Bonus(SkillEffect.Digging));
+        int units = WorkUnits(slot, Bonus(SkillEffect.Digging), site);
         if (units == 0)
         {
             return;
@@ -1113,7 +1119,7 @@ public sealed partial class VillagerSystem
             return;
         }
 
-        int units = WorkUnits(slot);
+        int units = WorkUnits(slot, 0, dock);
         if (units == 0)
         {
             return;
@@ -1149,7 +1155,7 @@ public sealed partial class VillagerSystem
         }
 
         Profession craft = _buildings.DefOf(workplace).Profession;
-        int units = WorkUnits(slot, craft == Profession.Blacksmith ? Bonus(SkillEffect.Smithing) : craft == Profession.Tailor ? Bonus(SkillEffect.Tailoring) : 0);
+        int units = WorkUnits(slot, craft == Profession.Blacksmith ? Bonus(SkillEffect.Smithing) : craft == Profession.Tailor ? Bonus(SkillEffect.Tailoring) : 0, workplace);
         if (units == 0)
         {
             return;

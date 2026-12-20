@@ -480,6 +480,13 @@ public static class DevScenarios
         simulation.Tick();
     }
 
+    /// <summary>Wears a building down to <paramref name="percent"/> of its condition (task 32.6), for the interface tour and photographs.</summary>
+    public static void WearOut(Simulation simulation, int slot, int percent)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        simulation.Buildings.SetCondition(slot, percent * (Buildings.BuildingStore.FullCondition / 100));
+    }
+
     /// <summary>
     /// Announces that a household has left, as the monthly check would (task 32.4), for the interface
     /// tour: the village is too small there for anyone to be allowed to go. Nobody is removed.

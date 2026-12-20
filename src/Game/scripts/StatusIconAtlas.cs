@@ -18,6 +18,9 @@ public enum StatusIcon
     DepositSpent,
     Sick,
     NoTool,
+
+    /// <summary>A building worn below the warning condition (task 32.6).</summary>
+    NeedsRepair,
 }
 
 /// <summary>
@@ -32,7 +35,7 @@ public enum StatusIcon
 public static class StatusIconAtlas
 {
     public const int Cell = 128;
-    public const int Count = (int)StatusIcon.NoTool + 1;
+    public const int Count = (int)StatusIcon.NeedsRepair + 1;
 
     // The panels' colours (GameTheme): the dark of the background, the cream of the text.
     private const string Body = "#1a1712";
@@ -162,6 +165,14 @@ public static class StatusIconAtlas
             Stroke("M40,86 L68,58", width: 11) +
             Stroke("M80,46 m-14,0 a14,14 0 1 0 28,0 a14,14 0 1 0 -28,0", width: 8) +
             $"<rect x=\"84\" y=\"26\" width=\"12\" height=\"20\" fill=\"{Body}\" transform=\"rotate(45 90 36)\"/>");
+
+        Marker(svg, StatusIcon.NeedsRepair, Attention,
+            // A hammer over a cracked wall.
+            Stroke("M30,86 H98") +
+            Stroke("M44,86 V62 H60 V86 M76,86 V70 H98") +
+            Stroke("M52,54 L44,42 L56,34 L48,22", width: 5) +
+            Stroke("M72,40 L96,16", width: 8) +
+            Stroke("M80,14 L102,36", width: 11));
 
         svg.Append("</svg>");
         return svg.ToString();

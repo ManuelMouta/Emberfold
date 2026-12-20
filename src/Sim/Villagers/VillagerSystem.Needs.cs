@@ -1217,6 +1217,12 @@ public sealed partial class VillagerSystem
         _buildings.Withdraw(house, fuel, 1);
         // A stone house keeps the warmth longer: each log lasts in proportion.
         int use = _buildings.DefOf(house).FuelUsePercent * (100 - Bonus(SkillEffect.HouseFuel)) / 100;
+        if (Wear is not null)
+        {
+            // Task 32.6: a worn house lets the heat out, so each log lasts less.
+            use = use * (100 + Wear.FuelExtraPercent(house)) / 100;
+        }
+
         _buildings.SetHeat(house, _buildings.HeatOf(house) + (Needs.FirewoodEnergy * 100 / Math.Max(1, use)));
         return true;
     }

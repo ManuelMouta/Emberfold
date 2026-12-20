@@ -117,6 +117,7 @@ public partial class UiTour : Node
                 throw new InvalidOperationException($"{_mouseFailures.Count} mouse checks failed.");
             }
 
+            await CheckWear(_app.Session!);
             await CheckEmigrationNotice(_app.Session!);
             await CheckEndScreen(_app.Session!);
 
@@ -874,6 +875,27 @@ public partial class UiTour : Node
         await Frames(30);
         Expect(session.NeedIcons.Shown > 0, "and brings them back");
         GD.Print("TOUR|standstill|ok");
+    }
+
+    /// <summary>A worn house (task 32.6) says so in its panel and carries the repair icon over its roof.</summary>
+    private async Task CheckWear(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        int house = -1;
+        for (int b = 0; b < sim.Buildings.Slots.HighWater && house < 0; b++)
+        {
+            house = sim.Buildings.Slots.IsAlive(b) && sim.Buildings.IsComplete(b) && sim.Buildings.IsHouse(b) && sim.Buildings.DefOf(b).WearPerYear > 0 ? b : -1;
+        }
+
+        Expect(house >= 0, "the village has a house that can wear");
+        Sim.DevScenarios.WearOut(sim, house, 35);
+        await ShowBuildingPanel(session, house, "painel-casa-gasta", distance: 30f);
+        Expect(sim.Buildings.ConditionPercent(house) <= 35, "the house is worn");
+        session.Interaction.ClearSelection();
+        await Frames(20);
+        await Shot("casa-gasta-icone");
+        Sim.DevScenarios.WearOut(sim, house, 100);
+        GD.Print("TOUR|wear|ok");
     }
 
     /// <summary>A household leaving the village (task 32.4) is announced as a notice, alone or with the family.</summary>

@@ -280,6 +280,15 @@ public sealed record BuildingDef
     /// <summary>What the village needs before it can build this (task 21.4); none: from the start.</summary>
     public UnlockDef? Unlock { get; set; }
 
+    /// <summary>
+    /// How much of its condition the building loses in a year, in percent of a new one (task 32.6). 0:
+    /// it does not wear (fields, roads, stockpiles). A building that wears needs a <see cref="Repair"/>.
+    /// </summary>
+    public int WearPerYear { get; set; }
+
+    /// <summary>What a builder brings to put a worn building right again (task 32.6).</summary>
+    public RepairDef? Repair { get; set; }
+
     /// <summary>Most workers the building takes; it starts with all of them wanted.</summary>
     public int Workers { get; set; }
 
@@ -523,6 +532,45 @@ public sealed record ClimateDef
     public float DrySummerChance { get; set; } = 0.2f;
 
     public float WetSummerChance { get; set; } = 0.2f;
+}
+
+/// <summary>The material one repair of a building takes (task 32.6): carried to it by a builder.</summary>
+public sealed record RepairDef
+{
+    public required string Resource { get; init; }
+
+    public required int Amount { get; init; }
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; } = -1;
+}
+
+/// <summary>Wear, repair and collapse of buildings (task 32.6). See config.jsonc.</summary>
+public sealed record WearConfig
+{
+    /// <summary>Below this condition (percent) the effects begin: houses burn more, workplaces produce less.</summary>
+    public int PoorBelow { get; set; } = 60;
+
+    /// <summary>Extra fuel a house burns at condition 0, in percent; rises in a straight line from <see cref="PoorBelow"/>.</summary>
+    public int FuelExtraAtZero { get; set; } = 60;
+
+    /// <summary>The speed of the work in a workplace at condition 0, in percent of normal; falls in a straight line from <see cref="PoorBelow"/>.</summary>
+    public int WorkPercentAtZero { get; set; } = 50;
+
+    /// <summary>Builders go to repair a building below this condition (percent).</summary>
+    public int RepairBelow { get; set; } = 70;
+
+    /// <summary>A notice, once, when a building falls below this condition (percent).</summary>
+    public int WarnBelow { get; set; } = 40;
+
+    /// <summary>A building at or below this condition (percent) collapses into a ruin.</summary>
+    public int CollapseAt { get; set; } = 10;
+
+    /// <summary>Ticks of a builder's work on one repair.</summary>
+    public int RepairTicks { get; set; } = 300;
+
+    /// <summary>At most this many repairs are under way at once, so the builders are never all taken from the building sites.</summary>
+    public int MaxRepairs { get; set; } = 2;
 }
 
 /// <summary>
@@ -1970,6 +2018,9 @@ public sealed record SimConfig
 {
     /// <summary>The legacy score of a lost village (task 32.1).</summary>
     public LegacyConfig Legacy { get; set; } = new();
+
+    /// <summary>Wear and repair of buildings (task 32.6).</summary>
+    public WearConfig Wear { get; set; } = new();
 
     /// <summary>Unhappy households leaving, and nomads drawn by a content village (task 32.4).</summary>
     public EmigrationConfig Emigration { get; set; } = new();
