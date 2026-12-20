@@ -1,5 +1,14 @@
 # 07: Release notes
 
+## v1.2.0, December 2026
+
+Engine depth (Phase 32): a village can be lost, and neglect, crowding and unhappiness now have consequences. Save format 40: saves from 1.1.x open.
+
+- **Defeat and legacy score (D75):** a village with nobody left is lost. An end screen shows how it went and a legacy score (people, years, achievements, stock); best scores are kept per difficulty and climate.
+- **Sanitation (D76):** cholera, typhus and dysentery spread faster without a well nearby and in crowded houses; a well cuts the risk. House panels say which applies.
+- **Emigration and unrest (D77):** households unhappy for about eight months can leave, rarely, with floors and a monthly cap; those who are hungry or cold stay. Nomads arrive sooner in a content village and later in a sad one.
+- **Wear and repair (D78):** buildings wear down; a worn workshop works slower and burns more fuel, builders repair them with logs, stone or iron, and a building left to rot collapses into a ruin. New icon and panel line show the condition.
+
 ## v1.1.1, December 2026
 
 Fixes from playtesting (Phase 30). Save format 37, as in 1.1.0: saves open.
