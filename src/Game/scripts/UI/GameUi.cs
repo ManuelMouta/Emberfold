@@ -42,6 +42,7 @@ public partial class GameUi : CanvasLayer
     private PanelContainer _debugPanel = null!;
     private Label _debugText = null!;
     private Control? _pauseMenu;
+    private Control? _endScreen;
     private double _sinceRefresh = RefreshSeconds;
     private double _toastLeft;
     private double _simMsPeak;
@@ -94,6 +95,24 @@ public partial class GameUi : CanvasLayer
     public bool PauseMenuOpen => _pauseMenu is not null;
 
     public Control? PauseMenu => _pauseMenu;
+
+    /// <summary>The end screen (task 32.1) is up.</summary>
+    public bool EndScreenOpen => _endScreen is not null;
+
+    public Control? EndScreenRoot => _endScreen;
+
+    public void ShowEndScreen(Control screen)
+    {
+        HideEndScreen();
+        _endScreen = screen;
+        AddChild(screen);
+    }
+
+    public void HideEndScreen()
+    {
+        _endScreen?.QueueFree();
+        _endScreen = null;
+    }
 
     public bool DebugVisible => _debugPanel.Visible;
 

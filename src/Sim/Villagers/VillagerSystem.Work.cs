@@ -275,6 +275,9 @@ public sealed partial class VillagerSystem
     /// <summary>The player's production limits (task 21.1).</summary>
     internal Buildings.ProductionLimits? Limits { get; set; }
 
+    /// <summary>Told of each death, so the end of the village knows what killed the last one (task 32.1).</summary>
+    internal Progress.VillageEnd? End { get; set; }
+
     /// <summary>Whether a production limit has this workplace stopped (for the interface).</summary>
     public bool StoppedByLimit(int workplace)
     {

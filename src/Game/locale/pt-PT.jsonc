@@ -389,6 +389,27 @@
   "tree.mature": "adulta",
   "tree.old": "velha",
 
+  // --- Fim do jogo (task 32.1) ---
+  "end.title": "A aldeia perdeu-se",
+  "end.cause.starvation": "O último aldeão morreu de fome.",
+  "end.cause.cold": "O último aldeão morreu de frio.",
+  "end.cause.oldAge": "O último aldeão morreu de velhice, e já não restava ninguém para continuar.",
+  "end.cause.accident": "O último aldeão morreu num acidente de trabalho.",
+  "end.cause.disease": "O último aldeão morreu de doença.",
+  "end.cause.tornado": "O último aldeão morreu num tornado.",
+  "end.cause.other": "O último aldeão morreu.",
+  "end.people": "Gente no auge ({0})",
+  "end.yearsOne": "{0} ano sobrevivido",
+  "end.years": "{0} anos sobrevividos",
+  "end.achievements": "Conquistas ganhas",
+  "end.stock": "Bens que ficaram em armazém",
+  "end.total": "Legado",
+  "end.points": "{0} pontos",
+  "end.newRecord": "Um novo melhor resultado neste nível e clima!",
+  "end.best": "Melhor até agora: {0} pontos ({1}, {2}).",
+  "end.firstScore": "A primeira pontuação neste nível e clima ({0}, {1}).",
+  "end.keepWatching": "Continuar a ver",
+
   // --- Acontecimentos ---
   "death.starvation": "{0} morreu de fome.",
   "death.cold": "{0} morreu de frio.",

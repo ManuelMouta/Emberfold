@@ -95,6 +95,8 @@ public sealed class Simulation
         Ecology.Tree = SkillTree;
         Trade.Tree = SkillTree;
         Villagers.Limits = Limits;
+        End = new Progress.VillageEnd(data.Config.Legacy);
+        Villagers.End = End;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
         Ecology.GatherMarks = Tasks;
@@ -152,6 +154,9 @@ public sealed class Simulation
 
     /// <summary>The village's skill tree (task 21.8).</summary>
     public Progress.SkillTree SkillTree { get; }
+
+    /// <summary>Whether the village is lost, and what it leaves behind (task 32.1).</summary>
+    public Progress.VillageEnd End { get; }
 
     /// <summary>Which buildings the village can build (task 21.4).</summary>
     public Buildings.UnlockSystem Unlocks { get; }
@@ -359,6 +364,11 @@ public sealed class Simulation
         start = SimTimings.Now();
         Villagers.Tick(Clock.Tick, Clock.IsStartOfDay, Climate.TemperatureC);
         Construction.Tick(Clock.Tick);
+        if (End.Check(this))
+        {
+            Events.Add(new SimEvent(SimEventType.VillageEnded, Clock.Tick, End.LastDeathCause, End.Legacy.Total));
+        }
+
         Timings.Record(SimSystem.Villagers, start);
 
         Timings.RecordTick(tickStart);
@@ -422,6 +432,7 @@ public sealed class Simulation
         Limits.AddTo(ref hasher);
         Unlocks.AddTo(ref hasher);
         SkillTree.AddTo(ref hasher);
+        End.AddTo(ref hasher);
 
         return hasher;
     }

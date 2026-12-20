@@ -15,6 +15,12 @@
   // has no spoilage). Rates per food are in resources.jsonc (spoilPerMille), per building in
   // buildings.jsonc (spoilagePercent). After a month below freezing food spoils at this percent.
   "spoilage": { "coldPercent": 50 },
+  // Task 32.1 (our rule): when the last villager dies the village is lost, and the end screen
+  // shows its legacy: "perPerson" points for the most people it ever had, "perYear" for each
+  // full year survived, "perAchievement" for each achievement won, and one point for every
+  // "stockValuePerPoint" of what is in the finished buildings, at the merchants' tradeValue
+  // (resources.jsonc). The best score per level and climate goes in the player's profile.
+  "legacy": { "perPerson": 10, "perYear": 25, "perAchievement": 150, "stockValuePerPoint": 20 },
   "achievements": [
     { "id": "settlement", "kind": "Population", "count": 300, "name": "Primeiras lareiras", "nameEn": "First Hearths",
       "description": "Chegar aos 300 habitantes.", "descriptionEn": "Reach 300 people." },

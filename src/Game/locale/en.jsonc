@@ -389,6 +389,27 @@
   "tree.mature": "mature",
   "tree.old": "old",
 
+  // --- End of the game (task 32.1) ---
+  "end.title": "The village is lost",
+  "end.cause.starvation": "The last villager died of starvation.",
+  "end.cause.cold": "The last villager died of cold.",
+  "end.cause.oldAge": "The last villager died of old age, and there was nobody left to carry on.",
+  "end.cause.accident": "The last villager died in a work accident.",
+  "end.cause.disease": "The last villager died of disease.",
+  "end.cause.tornado": "The last villager was killed by a tornado.",
+  "end.cause.other": "The last villager died.",
+  "end.people": "People at its peak ({0})",
+  "end.yearsOne": "{0} year survived",
+  "end.years": "{0} years survived",
+  "end.achievements": "Achievements won",
+  "end.stock": "Goods left in store",
+  "end.total": "Legacy",
+  "end.points": "{0} points",
+  "end.newRecord": "A new best for this level and climate!",
+  "end.best": "Best so far: {0} points ({1}, {2}).",
+  "end.firstScore": "The first score for this level and climate ({0}, {1}).",
+  "end.keepWatching": "Keep watching",
+
   // --- Events ---
   "death.starvation": "{0} died of starvation.",
   "death.cold": "{0} died of cold.",

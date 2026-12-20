@@ -1097,6 +1097,17 @@ Also: Escape closes the trade window.
 - **Saves:** `~/.local/share/Emberfold/saves`, the folder Godot gives `user://` with `custom_user_dir_name` (it follows `XDG_DATA_HOME`). No code changes.
 - **Renderer and sound:** no changes. Godot's defaults on Linux are Vulkan and PulseAudio (also served by PipeWire), with ALSA as a fallback.
 
+### D75: Defeat and legacy score (tasks 32.1 and 32.2)
+
+- **User request:** "the engine is very basic": a village could never be lost, so there was no end to play towards.
+- **Rule** (`Progress/VillageEnd`): a village that has had people and has none left is lost. A world that never had anybody (hand-made test worlds) is never lost. The check runs every tick after the villagers and raises `VillageEnded` (event 32; A: the `DeathCause` of the last death, B: the legacy score) exactly once.
+- **The game keeps running after the end** (decision of ours, for the user to confirm). The simulation is not stopped: it stays a pure function of the seed and the commands, so replay and save/load stay exact, and a "keep watching" option costs nothing. The interface pauses the game behind the end screen, which offers *keep watching* (closes the screen, the player may unpause), *new game*, *load game* and *main menu*. The end is final: the flag, the tick and the score never change again, even if nomads were accepted later.
+- **Legacy score** (`config.jsonc`, `legacy`): `perPerson` 10 per person at the village's peak, `perYear` 25 per full year survived, `perAchievement` 150 per achievement won in the village, and one point per `stockValuePerPoint` 20 of the stock in finished buildings valued at the merchants' `tradeValue` (`resources.jsonc`). The four parts are frozen at the moment of the end. A typical lost village of 5 years scores a few hundred points; a village of 100 people after 20 years and ten achievements, a few thousand. The weights are ours.
+- **State** (save v38): the peak population, the cause of the latest death (fed by `VillagerSystem.Kill`), the tick of the end (-1 while alive) and the four score parts; all in the hash. Old saves take the population they have as the peak. Reference save `v38.b2save`.
+- **Profile:** `GameSettings.BestScores` keeps the best score per difficulty and climate in `settings.cfg` (section `scores`), outside the saves, like the achievements; automated runs use their own file. The end screen compares with the previous best and says when the score is a new best. A lost village that is saved and loaded again shows the end screen at once (without recording a score).
+- **Balance:** none. Nothing in the simulation reads the flag; collapses were already counted by the bot sweeps.
+- **Tests:** `VillageEndTests` (a village left alone ends once with the cause; the score parts add up and the stock is the finished buildings' at `tradeValue`; empty and living worlds do not end; save, load, keep running and replay stay in step; the v37 reference save loads).
+
 ## 4. Performance budgets
 
 Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
@@ -1280,3 +1291,4 @@ A task is only complete when:
 | 2026-12-14 | Task 29.4 (D72): medieval roofs. Hand-made clay tile, lichen-covered stone slabs, oak shingles and old thatch instead of ember-red barrel tile and blue slate; thick thatch with rounded eaves, half-hip and notched ridge; moss and grime in patches. No change to the save. |
 | 2026-12-17 | Phase 30 (D73): game test fixes. Only destinations reachable on foot, nobody walled in by a construction, workplaces out of reach get no workers, per-tick caches forgotten before the orders. No change to the save. |
 | 2026-12-18 | Phase 31 (D74): the game now also exports to Linux. |
+| 2026-12-20 | Phase 32.1 and 32.2 (D75): a village with nobody left is lost; end screen with the cause and the legacy score; best score per level and climate in the profile; save v38. |

@@ -393,6 +393,42 @@ public static partial class Texts
         _ => Lang.F("death.other", name),
     };
 
+    // --- End of the game (task 32.1) -------------------------------------------------------------
+
+    public static string EndTitle => Lang.T("end.title");
+
+    public static string EndCause(Sim.Villagers.DeathCause cause) => cause switch
+    {
+        Sim.Villagers.DeathCause.Starvation => Lang.T("end.cause.starvation"),
+        Sim.Villagers.DeathCause.Cold => Lang.T("end.cause.cold"),
+        Sim.Villagers.DeathCause.OldAge => Lang.T("end.cause.oldAge"),
+        Sim.Villagers.DeathCause.Accident => Lang.T("end.cause.accident"),
+        Sim.Villagers.DeathCause.Disease => Lang.T("end.cause.disease"),
+        Sim.Villagers.DeathCause.Tornado => Lang.T("end.cause.tornado"),
+        _ => Lang.T("end.cause.other"),
+    };
+
+    public static string EndPeople(int peak) => Lang.F("end.people", peak);
+
+    public static string EndYears(int years) => Lang.F(years == 1 ? "end.yearsOne" : "end.years", years);
+
+    public static string EndAchievements => Lang.T("end.achievements");
+
+    public static string EndStock => Lang.T("end.stock");
+
+    public static string EndTotal => Lang.T("end.total");
+
+    public static string EndPoints(int points) => Lang.F("end.points", points);
+
+    public static string EndNewRecord => Lang.T("end.newRecord");
+
+    public static string EndBest(int best, string level, string climate) =>
+        best > 0 ? Lang.F("end.best", best, level, climate) : Lang.F("end.firstScore", level, climate);
+
+    public static string EndKeepWatching => Lang.T("end.keepWatching");
+
+    public static string EndNewGame => Lang.T("menu.newGame");
+
     public static string Completed(string building) => Lang.F("event.completed", building);
 
     public static string Born(string name, Sim.Villagers.Sex sex) =>

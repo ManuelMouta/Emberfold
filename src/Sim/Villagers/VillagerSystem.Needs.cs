@@ -976,6 +976,7 @@ public sealed partial class VillagerSystem
         // The slot is reused, so the event carries the name, not the slot.
         int name = (store.FirstName[slot] << 16) | store.FamilyName[slot];
         Events.Add(new SimEvent(SimEventType.VillagerDied, tick, name, (int)cause));
+        End?.NoteDeath((int)cause);
         Grieve(store.Family[slot], slot, tick, buried: Bury(tick));
         store.Remove(slot);
     }

@@ -461,6 +461,25 @@ public static class DevScenarios
         return placed;
     }
 
+    /// <summary>
+    /// Kills every villager of the starving kind, as a village lost in a hard winter would (task 32.1), and runs a
+    /// tick so that the end is noticed. For the interface tour and for photographs.
+    /// </summary>
+    public static void LoseVillage(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        Villagers.VillagerStore store = simulation.Villagers.Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot))
+            {
+                simulation.Villagers.KillBy(slot, simulation.Clock.Tick, Villagers.DeathCause.Starvation);
+            }
+        }
+
+        simulation.Tick();
+    }
+
     private static int PlaceFinished(Simulation simulation, BuildingDef def)
     {
         // Buildings the player sizes by dragging (fields, pastures) have no size of their own.

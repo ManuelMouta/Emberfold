@@ -29,7 +29,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// before 12 there are no orchards and the village has its difficulty's saplings,
 /// before 13 there are no pastures and the village has its difficulty's livestock,
 /// before 14 there are no quarries or mines (and no pits), before 15 no steel tools,
-/// before 16 nobody wears a coat, before 17 everyone is fairly content (happiness 70), before 18 no graves and nobody has drunk ale, before 19 nobody has taken herbs, before 20 nobody is ill, before 21 the history has no happiness or health, before 22 there are no vendors, before 23 no trading posts or merchants, before 24 no schooling (and practice was kept in whole units), before 25 the history has no people by stage or inventory, before 26 no nomads, before 27 no disasters (they start switched off), before 28 no tornado, before 29 no blight or livestock sickness (and no years of the same crop counted), before 30 no achievements, before 31 no perishable food (it starts switched off), before 33 no field rests by itself,
+/// before 16 nobody wears a coat, before 17 everyone is fairly content (happiness 70), before 18 no graves and nobody has drunk ale, before 19 nobody has taken herbs, before 20 nobody is ill, before 21 the history has no happiness or health, before 22 there are no vendors, before 23 no trading posts or merchants, before 24 no schooling (and practice was kept in whole units), before 25 the history has no people by stage or inventory, before 26 no nomads, before 27 no disasters (they start switched off), before 28 no tornado, before 29 no blight or livestock sickness (and no years of the same crop counted), before 30 no achievements, before 31 no perishable food (it starts switched off), before 33 no field rests by itself, before 38 the village has not yet been lost (its peak population is what it has on loading),
 /// and resources and professions added since keep zero amounts and skills.
 /// Their state hash is only checked for the current version (the layout of
 /// the hashed state changes with the format); a damaged body is still caught by
@@ -44,7 +44,7 @@ public sealed record SaveSummary(string VillageName, int Year, int Month, string
 /// </remarks>
 public static class SaveGame
 {
-    public const int Version = 37;
+    public const int Version = 38;
 
     /// <summary>Oldest version still loaded (7: before the statistics history).</summary>
     public const int OldestVersion = 7;
@@ -135,6 +135,7 @@ public static class SaveGame
             simulation.Limits.Write(writer);
             simulation.Unlocks.Write(writer);
             simulation.SkillTree.Write(writer);
+            simulation.End.Write(writer);
         }
 
         var summary = new SaveSummary(
@@ -305,6 +306,16 @@ public static class SaveGame
             {
                 // Saved before the tree (task 21.8): the growth so far earns its tokens.
                 simulation.SkillTree.UpdateDay(simulation.Villagers.Store.Slots.Count, simulation.Clock.Tick, null);
+            }
+
+            if (version >= 38)
+            {
+                simulation.End.Read(reader);
+            }
+            else
+            {
+                // Saved before the end of the game (task 32.1): the village as it is now is its peak.
+                simulation.End.StartFrom(simulation.Villagers.Store.Slots.Count);
             }
 
             grid.GetLayers().ReadFrom(zlib);

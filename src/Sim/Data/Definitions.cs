@@ -1878,8 +1878,27 @@ public sealed record SkillTreeConfig
     public SkillNodeDef[] Nodes { get; set; } = [];
 }
 
+/// <summary>The legacy score shown when the village is lost (task 32.1). Our own formula.</summary>
+public sealed record LegacyConfig
+{
+    /// <summary>Points for each person in the village at its biggest.</summary>
+    public int PerPerson { get; set; } = 10;
+
+    /// <summary>Points for each full year survived.</summary>
+    public int PerYear { get; set; } = 25;
+
+    /// <summary>Points for each achievement won in this village.</summary>
+    public int PerAchievement { get; set; } = 150;
+
+    /// <summary>Stock value (the merchants' <c>tradeValue</c>, summed over the finished buildings) that earns one point.</summary>
+    public int StockValuePerPoint { get; set; } = 20;
+}
+
 public sealed record SimConfig
 {
+    /// <summary>The legacy score of a lost village (task 32.1).</summary>
+    public LegacyConfig Legacy { get; set; } = new();
+
     /// <summary>The village's skill tree (task 21.8).</summary>
     public SkillTreeConfig SkillTree { get; set; } = new();
 

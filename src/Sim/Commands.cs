@@ -309,6 +309,9 @@ public enum SimEventType : ushort
     /// <summary>The village grew enough for a skill token (task 21.8). A: tokens free.</summary>
     SkillTokenEarned = 31,
 
+    /// <summary>The last villager died and the village is lost (task 32.1). A: <see cref="Villagers.DeathCause"/> of that death, B: the legacy score.</summary>
+    VillageEnded = 32,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }
