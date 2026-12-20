@@ -242,6 +242,10 @@ public partial class GameSession : Node3D
             _ui.ToggleHelp(); // a new game opens with the first steps
         }
         Interaction.Message += _ui.ShowToast;
+        if (simulation.End.Ended)
+        {
+            ShowEndScreen(record: false); // a lost village that was saved and loaded again
+        }
     }
 
     public override void _Process(double delta)
@@ -340,7 +344,7 @@ public partial class GameSession : Node3D
 
         if (@event.IsActionPressed(InputActions.Menu))
         {
-            if (!GoBack())
+            if (!GoBack() && !_ui.EndScreenOpen)
             {
                 OpenPauseMenu();
             }
@@ -553,12 +557,37 @@ public partial class GameSession : Node3D
                     _ui.Notify(UI.Texts.NomadsJoined(simEvent.A), toast: false);
                     break;
 
+                // Wear (task 32.6): the warning, the collapse (the ruin comes back through the ruins system) and the repair.
+                case SimEventType.BuildingWorn:
+                    _ui.Notify(UI.Texts.BuildingWorn(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.BuildingCollapsed:
+                    _ui.Notify(UI.Texts.BuildingCollapsed(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: true);
+                    break;
+
+                case SimEventType.BuildingRepaired:
+                    _ui.Notify(UI.Texts.BuildingRepaired(Lang.Name(Simulation.Data.Buildings[simEvent.B])), toast: false);
+                    break;
+
+                case SimEventType.VillagerLeft:
+                {
+                    string name = $"{Simulation.Data.Names.FirstNames[simEvent.A >> 16]} {Simulation.Data.Names.FamilyNames[simEvent.A & 0xFFFF]}";
+                    _ui.Notify(UI.Texts.Emigrated(name, simEvent.B), toast: true);
+                    break;
+                }
+
                 case SimEventType.Outbreak:
                     _ui.Notify(UI.Texts.Outbreak(Lang.Name(Simulation.Data.Config.Disease.Diseases[simEvent.A])), toast: true);
                     break;
 
                 case SimEventType.LivestockFound:
                     _ui.Notify(UI.Texts.LivestockFound(Simulation.Data.Config.Livestock.Animals[simEvent.A].Id), toast: true);
+                    break;
+
+                // The end (task 32.1): the profile keeps the best score and the game stops on the end screen.
+                case SimEventType.VillageEnded:
+                    ShowEndScreen(record: true);
                     break;
 
                 case SimEventType.VillagerBorn:
@@ -647,6 +676,34 @@ public partial class GameSession : Node3D
         }
 
         Simulation.Events.Clear();
+    }
+
+    /// <summary>
+    /// The end screen (task 32.1). The game pauses behind it; "keep watching" only closes it and the player may
+    /// unpause. With <paramref name="record"/>, the score goes to the player's profile first.
+    /// </summary>
+    private void ShowEndScreen(bool record)
+    {
+        Sim.Progress.VillageEnd end = Simulation.End;
+        string level = Simulation.Params.DifficultyId;
+        string climate = Simulation.Params.ClimateId;
+        GameSettings settings = GameSettings.Current;
+        int previous = settings.BestScore(level, climate);
+        bool newRecord = record && settings.RecordScore(level, climate, end.Legacy.Total);
+        if (!Runner.Paused)
+        {
+            Runner.TogglePause();
+        }
+
+        _ui.ClosePauseMenu();
+        _ui.ShowEndScreen(UI.EndScreen.Create(
+            Simulation,
+            previous,
+            newRecord,
+            () => _ui.HideEndScreen(),
+            _app.ShowNewGame,
+            () => _app.ShowLoadGame(fromGame: true),
+            _app.ShowMainMenu));
     }
 
     /// <summary>True when the alarm bell may ring now: it rings at most once in <see cref="AlarmSpacingSeconds"/>.</summary>

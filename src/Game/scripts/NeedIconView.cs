@@ -172,6 +172,7 @@ public partial class NeedIconView : Node3D
         BuildingStore buildings = _simulation.Buildings;
         VillagerSystem villagers = _simulation.Villagers;
         bool cold = villagers.ColdDegrees > 0;
+        int warnBelow = _simulation.Data.Config.Wear.WarnBelow;
         if (_workers.Length < buildings.Slots.HighWater)
         {
             _workers = new int[Math.Max(buildings.Slots.HighWater, _workers.Length * 2)];
@@ -183,6 +184,13 @@ public partial class NeedIconView : Node3D
             if (!buildings.Slots.IsAlive(slot))
             {
                 continue;
+            }
+
+            // Task 32.6: a building worn below the warning condition says so, above any other icon it has.
+            BuildingDef worn = buildings.DefOf(slot);
+            if (worn.WearPerYear > 0 && buildings.IsComplete(slot) && buildings.ConditionPercent(slot) < warnBelow)
+            {
+                Add(-1, StatusIcon.NeedsRepair, Above(slot, HouseHeadroom + 2.6f));
             }
 
             if (buildings.IsHouse(slot))

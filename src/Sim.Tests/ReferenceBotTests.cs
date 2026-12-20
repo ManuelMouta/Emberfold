@@ -366,7 +366,7 @@ public class ReferenceBotTests(Xunit.Abstractions.ITestOutputHelper output)
         // Medium. This checks that the bot can trade, not how often (doc 05, D45).
         // Task 21.4: everything unlocked, so the post comes when the bot wants it; when buildings unlock is
         // checked in UnlockTests and by the growth tests above.
-        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(28, 256, 256), "fair", "hard")); // 13 until F-027, 72 until task 24.1, 2 until task 30.2: only a few seeds trade (28, 72 and 98 of 1 to 120)
+        Simulation simulation = Simulation.CreateNew(TestWorld.Data, new NewGameParams(new World.MapGenParams(179, 256, 256), "fair", "hard")); // 13 until F-027, 72 until task 24.1, 2 until task 30.2, 28 until task 32.6: only 2 or 3 villages in 100 trade (179, 199, 237, 241, 368, 392, 393 and 483 of 160 to 499; none of 1 to 159)
         simulation.Unlocks.OpenAll();
         var bot = new ReferenceBot();
         int seedsBefore = -1;

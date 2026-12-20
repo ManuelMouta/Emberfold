@@ -35,6 +35,7 @@ public sealed partial class VillagerSystem
         int step = Mood.StepPerDay;
         int now = Store.Happiness[slot];
         Store.Happiness[slot] = now < target ? Math.Min(target, now + step) : Math.Max(target, now - step);
+        CountUnhappyDay(slot);
     }
 
     /// <summary>What happiness tends to, from the villager's life right now.</summary>

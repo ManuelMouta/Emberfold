@@ -83,6 +83,9 @@ public enum ActionType : byte
     /// <summary>Take a coat from the storage in slot <c>Target</c> (generation <c>Arg</c>).</summary>
     TakeCoat = 24,
 
+    /// <summary>Put the worn building in slot <c>Target</c> (generation <c>Arg</c>) right, for <c>Data1</c> ticks of work, using the material carried (task 32.6).</summary>
+    Repair = 34,
+
     /// <summary>Stand about for <c>Data1</c> ticks (an unhappy villager's pause, Phase 10).</summary>
     Rest = 25,
 
@@ -235,6 +238,15 @@ public sealed class VillagerStore
     /// <summary>0 to 100 (Phase 10).</summary>
     public int[] Happiness { get; private set; } = [];
 
+    /// <summary>
+    /// Days of sustained unhappiness (task 32.4): up by one on each day a grown-up is below the
+    /// threshold, down by a little on the other days. Past the grace the household may leave.
+    /// </summary>
+    public int[] UnhappyDays { get; private set; } = [];
+
+    /// <summary>The building slot this builder has promised to repair, or -1 (task 32.6); the building keeps the other half of the promise.</summary>
+    public int[] RepairTarget { get; private set; } = [];
+
     /// <summary>Tick until which a death in the family weighs on the villager.</summary>
     public long[] GriefUntil { get; private set; } = [];
 
@@ -364,6 +376,8 @@ public sealed class VillagerStore
         Coat[slot] = -1;
         CoatWear[slot] = 0;
         Happiness[slot] = 0;
+        UnhappyDays[slot] = 0;
+        RepairTarget[slot] = -1;
         GriefUntil[slot] = 0;
         JoyUntil[slot] = 0;
         AleUntil[slot] = 0;
@@ -503,6 +517,8 @@ public sealed class VillagerStore
             writer.Write(GriefUntil[slot]);
             writer.Write(JoyUntil[slot]);
             writer.Write(AleUntil[slot]);
+            writer.Write(UnhappyDays[slot]);
+            writer.Write(RepairTarget[slot]);
             writer.Write(LastHerb[slot]);
             writer.Write(Disease[slot]);
             writer.Write(SickUntil[slot]);
@@ -578,6 +594,8 @@ public sealed class VillagerStore
                 ? (reader.ReadInt32(), reader.ReadInt64(), reader.ReadInt64())
                 : (MigratedHappiness, 0L, 0L);
             AleUntil[slot] = SaveFormat.Version >= 18 ? reader.ReadInt64() : 0L;
+            UnhappyDays[slot] = SaveFormat.Version >= 39 ? reader.ReadInt32() : 0;
+            RepairTarget[slot] = SaveFormat.Version >= 40 ? reader.ReadInt32() : -1;
             LastHerb[slot] = SaveFormat.Version >= 19 ? reader.ReadInt32() : int.MinValue;
             (Disease[slot], SickUntil[slot], ImmuneTo[slot], ImmuneUntil[slot]) = SaveFormat.Version >= 20
                 ? (reader.ReadByte(), reader.ReadInt64(), reader.ReadByte(), reader.ReadInt64())
@@ -663,6 +681,8 @@ public sealed class VillagerStore
         hasher.Add<int>(Coat.AsSpan(0, count));
         hasher.Add<int>(CoatWear.AsSpan(0, count));
         hasher.Add<int>(Happiness.AsSpan(0, count));
+        hasher.Add<int>(UnhappyDays.AsSpan(0, count));
+        hasher.Add<int>(RepairTarget.AsSpan(0, count));
         hasher.Add<long>(GriefUntil.AsSpan(0, count));
         hasher.Add<long>(JoyUntil.AsSpan(0, count));
         hasher.Add<long>(AleUntil.AsSpan(0, count));
@@ -727,6 +747,8 @@ public sealed class VillagerStore
         Coat = Grow(Coat, capacity);
         CoatWear = Grow(CoatWear, capacity);
         Happiness = Grow(Happiness, capacity);
+        UnhappyDays = Grow(UnhappyDays, capacity);
+        RepairTarget = Grow(RepairTarget, capacity);
         GriefUntil = Grow(GriefUntil, capacity);
         JoyUntil = Grow(JoyUntil, capacity);
         AleUntil = Grow(AleUntil, capacity);

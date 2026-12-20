@@ -129,6 +129,13 @@ public sealed class BuildingPanel
                     text.Append(Texts.PanelBurning(_simulation.Fire.ProgressPercent(fire))).Append('\n');
                 }
 
+                if (def.WearPerYear > 0)
+                {
+                    WearConfig wear = _simulation.Data.Config.Wear;
+                    int percent = buildings.ConditionPercent(slot);
+                    text.Append(Texts.PanelCondition(percent, buildings.RepairerOf(slot) >= 0, percent < wear.PoorBelow, percent < wear.WarnBelow)).Append('\n');
+                }
+
                 if (def.IsField)
                 {
                     AppendField(text, slot);
@@ -605,6 +612,16 @@ public sealed class BuildingPanel
         }
 
         text.Append(Texts.HouseSupplies(buildings.AmountOfCategory(slot, ResourceCategory.Food), buildings.AmountOfCategory(slot, ResourceCategory.Fuel))).Append('\n');
+        if (residents > 0)
+        {
+            // Task 32.3: what makes waterborne illness likelier at this address.
+            text.Append(Texts.HouseWell(villagers.HasWellNear(slot))).Append('\n');
+            if (villagers.IsCrowded(slot))
+            {
+                text.Append(Texts.HouseCrowded).Append('\n');
+            }
+        }
+
         AppendSpoilage(text, slot);
         if (_simulation.Villagers.ColdDegrees > 0 && residents > 0)
         {

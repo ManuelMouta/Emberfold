@@ -401,6 +401,20 @@ public sealed class GameData
             buildingIds.Add(building.Id);
             building.ResolvedCost = ResolveCost(building, building.Cost, resourceIndex, errors);
             building.ResolvedCostPerCell = ResolveCost(building, building.CostPerCell, resourceIndex, errors);
+            if (building.WearPerYear > 0 && building.Repair is null)
+            {
+                errors.Add($"{BuildingsFileName}: '{building.Id}' wears ('wearPerYear') but has no 'repair'.");
+            }
+
+            if (building.Repair is { } repair)
+            {
+                repair.ResourceIndex = resourceIndex.GetValueOrDefault(repair.Resource, -1);
+                if (repair.ResourceIndex < 0 || repair.Amount <= 0)
+                {
+                    errors.Add($"{BuildingsFileName}: '{building.Id}' repairs with '{repair.Resource}' x{repair.Amount}, which is not a resource and a positive amount.");
+                }
+            }
+
             if (building.Unlock is { } unlock)
             {
                 var built = new int[unlock.Built.Length];

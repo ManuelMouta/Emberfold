@@ -1097,6 +1097,90 @@ Also: Escape closes the trade window.
 - **Saves:** `~/.local/share/Emberfold/saves`, the folder Godot gives `user://` with `custom_user_dir_name` (it follows `XDG_DATA_HOME`). No code changes.
 - **Renderer and sound:** no changes. Godot's defaults on Linux are Vulkan and PulseAudio (also served by PipeWire), with ALSA as a fallback.
 
+### D75: Defeat and legacy score (tasks 32.1 and 32.2)
+
+- **User request:** "the engine is very basic": a village could never be lost, so there was no end to play towards.
+- **Rule** (`Progress/VillageEnd`): a village that has had people and has none left is lost. A world that never had anybody (hand-made test worlds) is never lost. The check runs every tick after the villagers and raises `VillageEnded` (event 32; A: the `DeathCause` of the last death, B: the legacy score) exactly once.
+- **The game keeps running after the end** (decision of ours, for the user to confirm). The simulation is not stopped: it stays a pure function of the seed and the commands, so replay and save/load stay exact, and a "keep watching" option costs nothing. The interface pauses the game behind the end screen, which offers *keep watching* (closes the screen, the player may unpause), *new game*, *load game* and *main menu*. The end is final: the flag, the tick and the score never change again, even if nomads were accepted later.
+- **Legacy score** (`config.jsonc`, `legacy`): `perPerson` 10 per person at the village's peak, `perYear` 25 per full year survived, `perAchievement` 150 per achievement won in the village, and one point per `stockValuePerPoint` 20 of the stock in finished buildings valued at the merchants' `tradeValue` (`resources.jsonc`). The four parts are frozen at the moment of the end. A typical lost village of 5 years scores a few hundred points; a village of 100 people after 20 years and ten achievements, a few thousand. The weights are ours.
+- **State** (save v38): the peak population, the cause of the latest death (fed by `VillagerSystem.Kill`), the tick of the end (-1 while alive) and the four score parts; all in the hash. Old saves take the population they have as the peak. Reference save `v38.b2save`.
+- **Profile:** `GameSettings.BestScores` keeps the best score per difficulty and climate in `settings.cfg` (section `scores`), outside the saves, like the achievements; automated runs use their own file. The end screen compares with the previous best and says when the score is a new best. A lost village that is saved and loaded again shows the end screen at once (without recording a score).
+- **Balance:** none. Nothing in the simulation reads the flag; collapses were already counted by the bot sweeps.
+- **Tests:** `VillageEndTests` (a village left alone ends once with the cause; the score parts add up and the stock is the finished buildings' at `tradeValue`; empty and living worlds do not end; save, load, keep running and replay stay in step; the v37 reference save loads).
+
+### D76: Sanitation and crowding (task 32.3)
+
+- **User request:** illness spread the same everywhere; nothing in how people lived changed it.
+- **Rule** (`VillagerSystem.Sanitation.cs`, data in `config.jsonc` `disease.sanitation`): the diseases flagged `waterborne` in the data (cholera, typhus, dysentery: 125 of the 505 outbreak weight) are caught with the usual chance multiplied, in percent, by two factors worked out when someone is exposed:
+  - **water at home:** `wellPercent` 70 when a finished well is within its `happinessRadius` of the house (the same reach as the happiness a well gives), `noWellPercent` 170 when not;
+  - **crowding:** from `sparePercent` 60 (empty house) to `crowdedPercent` 140 (residents equal to the capacity), in a straight line with the residents.
+  Somebody with no home counts as having no well and a full house (170% x 140%). The other nine diseases do not change.
+- **No new state, no format change** (save stays v38): the wells and the residents are read from the buildings, and the factor is computed per exposed neighbour inside `Spread` with a reused well list (no allocation). The random draws are the same as before; only the threshold moves, so determinism holds. A test checks that asking changes no hash.
+- **Interface:** the house panel says whether a well is within reach and when the house is crowded (from `crowdedFrom` 90% of its capacity).
+- **Balance sweeps** (12 years, 40 seeds per level, perishable food, no disasters, fair climate, 256 map; "survive" is a village that does not end below half its peak population; disease deaths are per village; before = commit d646ed2):
+
+  | Player / level | Survive before | Survive after | Disease deaths before | after |
+  |---|---|---|---|---|
+  | Expert, Easy | 97.5% | 97.5% | 4.45 | 4.83 |
+  | Expert, Medium | 87.5% | 85.0% | 2.83 | 3.08 |
+  | Expert, Hard | 57.5% | 65.0% | 3.17 | 3.50 |
+  | Average, Easy | 97.5% | 97.5% | 5.95 | 7.97 |
+  | Average, Medium | 77.5% | 75.0% | 8.40 | 9.12 |
+  | Average, Hard | 47.5% | 45.0% | 5.45 | 6.72 |
+
+  Reading: the average player, who does not plan health, loses 9 to 34% more people to disease (8.4 to 9.1 on Medium, 5.95 to 7.97 on Easy), the expert 9 to 10% more; survival moves by 2.5 to 7.5 points either way, which is the noise of 40 villages (the Hard expert's 7.5 points up is a reshuffled run, not an effect). The order between levels and players that `DifficultyBalanceTests` asserts is unchanged and the test passes unmodified.
+- **Decisions of ours, for the user to confirm:** which three diseases are waterborne, the four percentages (70, 170, 60, 140), no home counting as the worst case, and that crowding only touches the waterborne ones.
+
+### D77: Unrest and emigration (tasks 32.4 and 32.5)
+
+- **User request:** nothing happened to a village whose people were miserable for years; happiness only slowed work and births.
+- **Rule** (`VillagerSystem.Emigration.cs`, data in `config.jsonc` `emigration` and `difficulties.jsonc` `emigrationPercent`):
+  - each grown-up has a count of **unhappy days** (`VillagerStore.UnhappyDays`, saved and hashed): +1 on a day (once a day, with the happiness step) when happiness is below `unhappyBelow` 20, minus `recoverPerDay` 3 on any other day; children stay at 0;
+  - at the start of each month, a **household** (everyone with the same `Family`: the couple and their children) with someone past `graceDays` 240 may leave, with `monthlyChancePercent` 2 times the level's `emigrationPercent` (Easy 50, Medium 100, Hard 150: 1%, 2%, 3% a month). They all go together, so no child is left alone (D35); what they carry goes into a store, nobody grieves, there is no death;
+  - a household with anyone hungry or, in the cold, cold, stays: people in want cannot pick up and leave (without this the first versions were a way out of a famine);
+  - the draw comes from its own stream (`RngStream.Emigration` 16, saved), so no other lottery moves.
+- **Guards against a death spiral** (all in the data): emigration alone never takes the village below `minPopulation` 12 or below `minPeakPercent` 85 of the most people it ever had (`VillageEnd.PeakPopulation`, from D75); no more than `maxMonthlyPercent` 2 of the village leaves in a month (the first household of a month may always go); and the chance is small. People who die of other causes still count, so a village can still collapse; emigration alone never empties it.
+- **Nomads and contentment:** the wait for the next group of nomads (`NomadSystem.ScheduleNext`) is scaled by the average happiness of the grown-ups, in a straight line from 150% of the usual at happiness 40 or less to 70% at 85 or more (`nomadsSadAt`, `nomadsSadPercent`, `nomadsHappyAt`, `nomadsHappyPercent`). No new state: `_nextArrival` was already saved. The sweeps cannot see it (the bots rarely take nomads in); it is covered by a unit test.
+- **Event** `VillagerLeft` (33; A: name of the one who decided, B: people who left). The interface shows it as a notice and in the log, in both languages ("X left the village, unhappy for too long" / "X and N more of the household left...").
+- **Save v39:** `UnhappyDays` per villager and the emigration stream. Older saves start with nobody unhappy. Reference save `v39.b2save`.
+- **What the sweeps found, and why the values are small.** Ignoring the demands of D58 puts every villager of the average player at happiness 0 for years, so any rule tied to happiness reaches that player first. Measured on the way (12 years, 40 seeds, perishable food, no disasters; "survive" = ends with at least half its peak population):
+
+  | Setting (average player) | Easy | Medium | Hard | Emigrants per village (Hard) | Hunger deaths (Hard) |
+  |---|---|---|---|---|---|
+  | none (after D76) | 97.5% | 75.0% | 45.0% | 0 | 27.7 |
+  | 30 / 60 days / 25% a month / floor 12 | 100% | 97.5% | 95.0% | 45 | 1.8 |
+  | 25 / 120 days / 15% / 8% a month | 97.5% | 92.5% | 92.5% | 44 | 3.5 |
+  | 20 / 240 days / 10% / 6% a month, floor 75% of peak | 97.5% | 100% | 90.0% | 35 | 5.1 |
+  | **same, with 2% / 2% a month, floor 85% of peak, no household in want (chosen)** | **97.5%** | **85.0%** | **62.5%** | **10** | **18.8** |
+
+  People leaving before the winter ate less, so almost nobody starved: emigration turned the boom and bust of a badly run village into a steady, smaller one, and Hard became easier for the average player than Medium was. That is the same trap as D59 (births), and the answer here was the same kind of one: make the effect small, not retune food for everybody. The expert player is hardly touched (0 to 0.3 people per village, survival within the noise of 40 villages).
+- **Final result against the same sweep before the feature** (D76 numbers): average player, survive Easy 97.5 -> 97.5%, Medium 75.0 -> 85.0%, Hard 45.0 -> 62.5%; mean final population 67 -> 66, 50 -> 54, 38 -> 43; expert player 97.5 / 85.0 / 65.0% -> 97.5 / 82.5 / 62.5%, population 135 / 110 / 56 -> 135 / 107 / 56. The average player's Hard and Medium got easier by 10 to 17 points, which is the one place where this feature changes the balance: a village that neglects its people now shrinks instead of starving. `DifficultyBalanceTests` passes unmodified.
+- **Decisions of ours, for the user to confirm:** the threshold, the grace and the recovery; households leaving whole; the 2% a month and the per-level scale; the two floors and the monthly cap; people in want staying; that emigration is a mild help to a badly run village rather than a punishment (the other way needs less forgiving food rules).
+
+### D78: Building wear and upkeep (tasks 32.6 and 32.7)
+
+- **User request:** a building stayed as good as new forever, so there was nothing to maintain and no reason to keep builders once the village was built.
+- **Data** (`buildings.jsonc`, `config.jsonc` `wear`): each building that is not an area has `wearPerYear` (percent of its condition lost in a year: houses 6, workshops and huts 4 to 6, barn 4, stone house 3, public buildings 2 to 3, well 2) and a `repair` (one material and amount that a builder carries in one load: 4 to 6 logs, 3 to 5 stone, 2 iron for the blacksmith). Fields, orchards, pastures, roads, stockpiles and the settlers' cart do not wear. Loading the data fails if a building wears without a valid `repair` that fits in one load.
+- **State** (save v40): `BuildingStore` keeps each building's condition (0 to 1,000,000, a new one is full) and the villager who has promised to repair it; `VillagerStore.RepairTarget` keeps the other half of the promise. Both are hashed. Older saves load with every building as good as new.
+- **Wear** (`Buildings/WearSystem.UpdateDay`, once a day, integer, no random draws): every finished building loses `wearPerYear` / 360 of a new one's condition a day. A building at or below `collapseAt` 10% **collapses**: `RuinsSystem.Record` notes it and `ConstructionSystem.Collapse` removes it (what it held goes to the nearest store, no materials come back); the ruins system then offers to rebuild it at full price when the village has the materials (D40). `BuildingWorn` (35) comes once as it falls below `warnBelow` 40%; `BuildingCollapsed` (34) when it falls; `BuildingRepaired` (36) after a repair.
+- **What poor condition costs**, from `poorBelow` 60% down to nothing, in a straight line: a house burns up to `fuelExtraAtZero` 60% more fuel per log (`BurnFuel`), and a workplace works at down to `workPercentAtZero` 50% of its speed (`WorkUnits` for crafts, digging and fishing). The slowdown costs more than it looks because a batch cut short by a meal starts again: a smithy at 15% condition made 1 tool in the time a new one made 7 (test `AWornWorkshopMakesLess`).
+- **Repair** (`VillagerSystem.Repair.cs`). **Deviation from the brief:** the brief said "through the existing task board", but `TaskBoard` holds only gathering marks on map cells (drawn on the map, one per cell, no building). Repairs follow the way builders already take on construction instead: they are planned in the builder's decision, with the same promise-and-walk pattern as delivering materials to a site. A builder with nothing to build or deliver (after `PlanConstruction` and `PlanDelivery`, before gathering) takes the nearest building below `repairBelow` 70% that nobody has promised to, whose repair material is in a reachable store: fetches it, walks to the building, works `repairTicks` 300 and sets the condition back to full (`ActionType.Repair` 34). At most `maxRepairs` 2 are under way at once, so building sites are never starved of builders. The promise is released if the builder dies, is interrupted or the building goes. Cost in operations: one scan of the buildings per idle builder decision (the same as `PlanConstruction` and `PlanDelivery`, and decisions are already spaced by `NextDecisionTick`), nothing per tick.
+- **Interface:** the building panel shows the condition, with a line for "worn", "falling apart" and "a builder is repairing it"; an icon (hammer over a cracked wall, `StatusIcon.NeedsRepair`) over a building below the warning condition; notices for the warning and the collapse, and a line in the log for each repair. All in both languages.
+- **Balance sweeps** (12 years, 40 seeds per level, perishable food, no disasters; before = D77's final numbers):
+
+  | Player / level | Survive before | Survive after | Mean people before | after | Repairs per village | Collapses |
+  |---|---|---|---|---|---|---|
+  | Expert, Easy | 97.5% | 97.5% | 135 | 138 | 42 | 0 |
+  | Expert, Medium | 82.5% | 87.5% | 107 | 108 | 37 | 0 |
+  | Expert, Hard | 62.5% | 60.0% | 56 | 57 | 30 | 0 |
+  | Average, Easy | 97.5% | 97.5% | 66 | 67 | 31 | 0 |
+  | Average, Medium | 85.0% | 90.0% | 54 | 54 | 29 | 0 |
+  | Average, Hard | 62.5% | 62.5% | 43 | 41 | 25 | 0 |
+
+  Reading: with builders kept, the upkeep is 25 to 42 repairs of 2 to 6 units in twelve years, which is nothing next to what a village makes, and nothing collapses; survival moves within the noise of 40 villages (the average player on Hard has 0.75 cold deaths against 0.03: worn houses burn more). The cost is for the player who dismisses the builders: such a village loses its houses' efficiency from year 7 and its first buildings to collapse around year 15 (houses reach 10% after 15 years). `DifficultyBalanceTests` and the other balance tests pass unmodified.
+- **Tests revised:** the trading-post test (`TheBotBuysSeedsAtItsTradingPost`) moved from seed 28 to 179. Only 2 or 3 Hard villages in 100 trade at all (D45), and any change to the simulation reshuffles which; 8 of seeds 160 to 499 do after this change (none of 1 to 159), the same rate as before.
+- **Decisions of ours, for the user to confirm:** the wear rates per building, the four thresholds (60 / 70 / 40 / 10%), the two penalties (+60% fuel and 50% speed at nothing), at most two repairs at once, a repair taking one load of one material and restoring the building completely, collapsed buildings keeping their goods, and rebuilding of the ruin being left to the existing ruins system (automatic, full price).
+
 ## 4. Performance budgets
 
 Measured on this Mac (Apple M4, 10 cores, 24 GB, screen at 120 Hz), on 6 December 2026.
@@ -1280,3 +1364,7 @@ A task is only complete when:
 | 2026-12-14 | Task 29.4 (D72): medieval roofs. Hand-made clay tile, lichen-covered stone slabs, oak shingles and old thatch instead of ember-red barrel tile and blue slate; thick thatch with rounded eaves, half-hip and notched ridge; moss and grime in patches. No change to the save. |
 | 2026-12-17 | Phase 30 (D73): game test fixes. Only destinations reachable on foot, nobody walled in by a construction, workplaces out of reach get no workers, per-tick caches forgotten before the orders. No change to the save. |
 | 2026-12-18 | Phase 31 (D74): the game now also exports to Linux. |
+| 2026-12-20 | Phase 32.1 and 32.2 (D75): a village with nobody left is lost; end screen with the cause and the legacy score; best score per level and climate in the profile; save v38. |
+| 2026-12-20 | Task 32.3 (D76): cholera, typhus and dysentery are caught more where there is no well and in full houses; no new state. |
+| 2026-12-20 | Tasks 32.4 and 32.5 (D77): households unhappy for months leave (with floors and a monthly cap), nomads come sooner to a content village, save v39. |
+| 2026-12-20 | Tasks 32.6 and 32.7 (D78): buildings wear, builders repair them with a load of material, worn houses burn more and workshops work slower, neglected buildings collapse into ruins; save v40. |

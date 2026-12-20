@@ -92,6 +92,8 @@ public sealed class BuildingStore
     private int[] _cropHealth = [];
     private bool[] _fallow = [];
     private bool[] _autoFallow = [];
+    private int[] _condition = [];
+    private int[] _repairBy = [];
     private byte[] _crop = [];
     private byte[] _nextCrop = [];
     private int[] _orchardAge = [];
@@ -282,6 +284,24 @@ public sealed class BuildingStore
 
     /// <summary>True when the field rests and is sown again by itself, as its soil wears and recovers (task 20.3).</summary>
     public bool IsAutoFallow(int slot) => _autoFallow[slot];
+
+    /// <summary>The condition of a new building (task 32.6): a hundredth of a percent is 100.</summary>
+    public const int FullCondition = 1_000_000;
+
+    /// <summary>The building's condition, 0 to <see cref="FullCondition"/>.</summary>
+    public int ConditionOf(int slot) => _condition[slot];
+
+    /// <summary>The condition in whole percent.</summary>
+    public int ConditionPercent(int slot) => _condition[slot] / (FullCondition / 100);
+
+    internal void SetCondition(int slot, int condition) => _condition[slot] = Math.Clamp(condition, 0, FullCondition);
+
+    /// <summary>The builder who has promised to repair the building, or -1.</summary>
+    public int RepairerOf(int slot) => _repairBy[slot] - 1;
+
+    internal void ClaimRepair(int slot, int villager) => _repairBy[slot] = villager + 1;
+
+    internal void ReleaseRepair(int slot) => _repairBy[slot] = 0;
 
     internal void SetAutoFallow(int slot, bool auto) => _autoFallow[slot] = auto;
 
@@ -1009,6 +1029,8 @@ public sealed class BuildingStore
         _cropHealth[slot] = 100;
         _fallow[slot] = false;
         _autoFallow[slot] = false;
+        _condition[slot] = FullCondition;
+        _repairBy[slot] = 0;
         _crop[slot] = 0;
         _nextCrop[slot] = 0;
         _orchardAge[slot] = 0;
@@ -1192,6 +1214,8 @@ public sealed class BuildingStore
             writer.Write(_cropHealth[slot]);
             writer.Write(_fallow[slot]);
             writer.Write(_autoFallow[slot]);
+            writer.Write(_condition[slot]);
+            writer.Write(_repairBy[slot]);
             writer.Write(_crop[slot]);
             writer.Write(_nextCrop[slot]);
             writer.Write(_orchardAge[slot]);
@@ -1241,6 +1265,7 @@ public sealed class BuildingStore
             _cropHealth[slot] = reader.ReadInt32();
             _fallow[slot] = reader.ReadBoolean();
             _autoFallow[slot] = SaveFormat.Version >= 33 && reader.ReadBoolean();
+            (_condition[slot], _repairBy[slot]) = SaveFormat.Version >= 40 ? (reader.ReadInt32(), reader.ReadInt32()) : (FullCondition, 0);
             (_crop[slot], _nextCrop[slot]) = SaveFormat.Version >= 10 ? (reader.ReadByte(), reader.ReadByte()) : ((byte)0, (byte)0); // before v10 every field grew wheat
             _orchardAge[slot] = SaveFormat.Version >= 12 ? reader.ReadInt32() : 0;
             (_animals[slot], _breeding[slot], _products[slot]) = SaveFormat.Version >= 13 ? (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()) : (0, 0, 0);
@@ -1283,6 +1308,8 @@ public sealed class BuildingStore
         hasher.Add<int>(_cropHealth.AsSpan(0, count));
         hasher.Add<bool>(_fallow.AsSpan(0, count));
         hasher.Add<bool>(_autoFallow.AsSpan(0, count));
+        hasher.Add<int>(_condition.AsSpan(0, count));
+        hasher.Add<int>(_repairBy.AsSpan(0, count));
         hasher.Add<byte>(_crop.AsSpan(0, count));
         hasher.Add<byte>(_nextCrop.AsSpan(0, count));
         hasher.Add<int>(_orchardAge.AsSpan(0, count));
@@ -1336,6 +1363,8 @@ public sealed class BuildingStore
         Array.Resize(ref _cropHealth, capacity);
         Array.Resize(ref _fallow, capacity);
         Array.Resize(ref _autoFallow, capacity);
+        Array.Resize(ref _condition, capacity);
+        Array.Resize(ref _repairBy, capacity);
         Array.Resize(ref _crop, capacity);
         Array.Resize(ref _nextCrop, capacity);
         Array.Resize(ref _orchardAge, capacity);

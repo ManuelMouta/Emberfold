@@ -79,6 +79,7 @@ public static class WorkMotions
         switch (front)
         {
             case ActionType.Construct:
+            case ActionType.Repair:
                 return (WorkMotion.Hammer, HeldTool.Hammer);
             case ActionType.Craft:
                 return store.Profession[slot] switch

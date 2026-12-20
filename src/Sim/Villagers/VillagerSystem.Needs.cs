@@ -319,6 +319,7 @@ public sealed partial class VillagerSystem
         _appetitePercent = difficulty.AppetitePercent;
         _outbreakPercent = difficulty.OutbreakPercent;
         _demandPercent = difficulty.DemandPercent;
+        _emigrationPercent = difficulty.EmigrationPercent;
     }
 
     /// <summary>
@@ -976,6 +977,7 @@ public sealed partial class VillagerSystem
         // The slot is reused, so the event carries the name, not the slot.
         int name = (store.FirstName[slot] << 16) | store.FamilyName[slot];
         Events.Add(new SimEvent(SimEventType.VillagerDied, tick, name, (int)cause));
+        End?.NoteDeath((int)cause);
         Grieve(store.Family[slot], slot, tick, buried: Bury(tick));
         store.Remove(slot);
     }
@@ -1215,6 +1217,12 @@ public sealed partial class VillagerSystem
         _buildings.Withdraw(house, fuel, 1);
         // A stone house keeps the warmth longer: each log lasts in proportion.
         int use = _buildings.DefOf(house).FuelUsePercent * (100 - Bonus(SkillEffect.HouseFuel)) / 100;
+        if (Wear is not null)
+        {
+            // Task 32.6: a worn house lets the heat out, so each log lasts less.
+            use = use * (100 + Wear.FuelExtraPercent(house)) / 100;
+        }
+
         _buildings.SetHeat(house, _buildings.HeatOf(house) + (Needs.FirewoodEnergy * 100 / Math.Max(1, use)));
         return true;
     }

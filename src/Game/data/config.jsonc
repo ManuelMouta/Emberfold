@@ -15,6 +15,12 @@
   // has no spoilage). Rates per food are in resources.jsonc (spoilPerMille), per building in
   // buildings.jsonc (spoilagePercent). After a month below freezing food spoils at this percent.
   "spoilage": { "coldPercent": 50 },
+  // Task 32.1 (our rule): when the last villager dies the village is lost, and the end screen
+  // shows its legacy: "perPerson" points for the most people it ever had, "perYear" for each
+  // full year survived, "perAchievement" for each achievement won, and one point for every
+  // "stockValuePerPoint" of what is in the finished buildings, at the merchants' tradeValue
+  // (resources.jsonc). The best score per level and climate goes in the player's profile.
+  "legacy": { "perPerson": 10, "perYear": 25, "perAchievement": 150, "stockValuePerPoint": 20 },
   "achievements": [
     { "id": "settlement", "kind": "Population", "count": 300, "name": "Primeiras lareiras", "nameEn": "First Hearths",
       "description": "Chegar aos 300 habitantes.", "descriptionEn": "Reach 300 people." },
@@ -338,6 +344,34 @@
     "goodsPerVisit": 8, "lotValueMin": 150, "lotValueMax": 600,
     "seedValue": 2500, "orderMarkupPercent": 25, "illnessPer10000": 500
   },
+  // Task 32.6 (our rule; doc 05, D78): buildings wear (buildings.jsonc, "wearPerYear") and builders
+  // repair them. Below "poorBelow" percent condition a house burns up to "fuelExtraAtZero" percent more
+  // fuel and a workplace works down to "workPercentAtZero" percent of its speed, both in a straight line
+  // to a building with nothing left. Builders with nothing to build or deliver go to buildings below
+  // "repairBelow" percent, at most "maxRepairs" at a time, and work "repairTicks" on each, with the
+  // material of its "repair". A notice comes once when a building falls below "warnBelow" percent; one at
+  // "collapseAt" percent or less falls down into a ruin (the ruins system offers to rebuild it).
+  "wear": {
+    "poorBelow": 60, "fuelExtraAtZero": 60, "workPercentAtZero": 50,
+    "repairBelow": 70, "warnBelow": 40, "collapseAt": 10, "repairTicks": 300, "maxRepairs": 2
+  },
+  // Task 32.4 (our rule; doc 05, D77): a grown-up whose happiness is below "unhappyBelow" adds a day to
+  // a personal count (a day at or above takes "recoverPerDay" off). At the start of each month a
+  // household with someone past "graceDays" that is fed and warm leaves for good, all together, with
+  // chance "monthlyChancePercent" (times the level's "emigrationPercent"). Guards against a death
+  // spiral: emigration alone never takes the village below "minPopulation" or below "minPeakPercent"
+  // of the most people it ever had, and no more than "maxMonthlyPercent" of it leaves in a month (the
+  // first household may always go). The values are small on purpose: a village that ignores the
+  // demands (doc 05, D58) sits at happiness 0 for years, and with a bigger chance people leaving
+  // before the winter ate less and nobody starved, which made Hard easy for the average player
+  // (collapses 52% -> 8%). Contentment also moves the wait for the next nomads: at the
+  // "nomadsHappyAt" average happiness it is "nomadsHappyPercent" of the usual, at or below
+  // "nomadsSadAt" it is "nomadsSadPercent" (a straight line between).
+  "emigration": {
+    "unhappyBelow": 20, "graceDays": 240, "recoverPerDay": 3, "monthlyChancePercent": 2,
+    "minPopulation": 12, "minPeakPercent": 85, "maxMonthlyPercent": 2,
+    "nomadsHappyAt": 85, "nomadsHappyPercent": 70, "nomadsSadAt": 40, "nomadsSadPercent": 150
+  },
   "nomads": {
     // Task 12.3. Original: a town hall is needed; groups of 10-30% of the
     // village wait at its door; they come content, uneducated, without tools,
@@ -428,14 +462,14 @@
     // between transmissions" (0.5 to 0.9) read as tenths of 10 days.
     "diseases": [
       { "id": "plague", "name": "Peste", "nameEn": "Plague", "deathOneIn": 3, "spreadEveryDays": 9, "radius": 12, "weight": 1 },
-      { "id": "cholera", "name": "Cólera", "nameEn": "Cholera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5 },
+      { "id": "cholera", "name": "Cólera", "nameEn": "Cholera", "deathOneIn": 4, "spreadEveryDays": 9, "radius": 12, "weight": 5, "waterborne": true },
       { "id": "smallpox", "name": "Varíola", "nameEn": "Smallpox", "deathOneIn": 5, "spreadEveryDays": 9, "radius": 8, "weight": 50 },
       { "id": "tuberculosis", "name": "Tuberculose", "nameEn": "Tuberculosis", "deathOneIn": 8, "spreadEveryDays": 8, "radius": 8, "weight": 20 },
       { "id": "measles", "name": "Sarampo", "nameEn": "Measles", "deathOneIn": 10, "spreadEveryDays": 8, "radius": 8, "weight": 30 },
-      { "id": "typhus", "name": "Tifo", "nameEn": "Typhus", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40 },
+      { "id": "typhus", "name": "Tifo", "nameEn": "Typhus", "deathOneIn": 12, "spreadEveryDays": 8, "radius": 8, "weight": 40, "waterborne": true },
       { "id": "scarlet_fever", "name": "Escarlatina", "nameEn": "Scarlet fever", "deathOneIn": 15, "spreadEveryDays": 7, "radius": 8, "weight": 50 },
       { "id": "yellow_fever", "name": "Febre-amarela", "nameEn": "Yellow fever", "deathOneIn": 20, "spreadEveryDays": 7, "radius": 8, "weight": 60 },
-      { "id": "dysentery", "name": "Disenteria", "nameEn": "Dysentery", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80 },
+      { "id": "dysentery", "name": "Disenteria", "nameEn": "Dysentery", "deathOneIn": 25, "spreadEveryDays": 6, "radius": 8, "weight": 80, "waterborne": true },
       { "id": "mumps", "name": "Papeira", "nameEn": "Mumps", "deathOneIn": 35, "spreadEveryDays": 5, "radius": 8, "weight": 90 },
       { "id": "influenza", "name": "Gripe", "nameEn": "Influenza", "deathOneIn": 50, "spreadEveryDays": 6, "radius": 8, "weight": 100 },
       { "id": "diphtheria", "name": "Difteria", "nameEn": "Diphtheria", "deathOneIn": 80, "spreadEveryDays": 6, "radius": 8, "weight": 80 }
@@ -451,7 +485,13 @@
     "outbreakPer10000": 250, "poorHealthExtraPer10000": 1500, "poorHealthBelowPercent": 50,
     "sickDays": 20, "damageEveryTicks": 10, "restTicks": 200,
     "catchPercentHealthy": 3, "catchPercentWeak": 30, "immuneDays": 360,
-    "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50
+    "hospitalBelowPercent": 70, "hospitalDeathPercent": 33, "herbDeathPercent": 50,
+    // Task 32.3 (our rule; doc 05, D76): the waterborne illnesses (cholera, typhus, dysentery) are
+    // caught by dirty water and dirty living. The usual chance above is multiplied, in percent, by
+    // the water at home (a well within its reach, or none, or no home) and by how full the house is
+    // (empty to full, in a straight line; no home counts as full). Worked out from where the
+    // buildings are whenever someone is exposed, so nothing is saved.
+    "sanitation": { "wellPercent": 70, "noWellPercent": 170, "sparePercent": 60, "crowdedPercent": 140, "crowdedFrom": 90 }
   },
   // Task 21.6 (our rule): a growing village expects more. Each expectation counts from
   // "from" people (scaled by the level's "demandPercent": later on Easy, sooner on Hard;

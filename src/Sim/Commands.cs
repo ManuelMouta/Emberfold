@@ -309,6 +309,21 @@ public enum SimEventType : ushort
     /// <summary>The village grew enough for a skill token (task 21.8). A: tokens free.</summary>
     SkillTokenEarned = 31,
 
+    /// <summary>The last villager died and the village is lost (task 32.1). A: <see cref="Villagers.DeathCause"/> of that death, B: the legacy score.</summary>
+    VillageEnded = 32,
+
+    /// <summary>A household left the village unhappy (task 32.4). A: first name index &lt;&lt; 16 | family name index of the one who decided, B: people who left.</summary>
+    VillagerLeft = 33,
+
+    /// <summary>A building fell down from neglect (task 32.6). A: its former slot, B: definition index.</summary>
+    BuildingCollapsed = 34,
+
+    /// <summary>A building has worn below the warning condition (task 32.6). A: slot, B: definition index.</summary>
+    BuildingWorn = 35,
+
+    /// <summary>A builder put a building right again (task 32.6). A: slot, B: definition index.</summary>
+    BuildingRepaired = 36,
+
     /// <summary>An illness broke out (Phase 10). A: disease index, B: the first patient's slot.</summary>
     Outbreak = 13,
 }

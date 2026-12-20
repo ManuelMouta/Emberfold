@@ -22,7 +22,7 @@ public partial class UiTour
     private async Task AuditMouse(string screen)
     {
         // A menu or the pause menu covers the game on purpose: only its own buttons count then.
-        Node root = _app.HasScreen ? _app.TopScreen! : _app.Session?.PauseMenu ?? (Node)GetTree().Root;
+        Node root = _app.HasScreen ? _app.TopScreen! : _app.Session?.PauseMenu ?? _app.Session?.Hud.EndScreenRoot ?? (Node)GetTree().Root;
         foreach (string line in await Mouse.Unreachable(root))
         {
             // A window open in the middle lies over the HUD, as windows do.

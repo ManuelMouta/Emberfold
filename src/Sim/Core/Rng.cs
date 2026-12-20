@@ -22,6 +22,7 @@ public enum RngStream : ulong
     Tornado = 13,
     Blight = 14,
     SkillTree = 15,
+    Emigration = 16,
 }
 
 /// <summary>

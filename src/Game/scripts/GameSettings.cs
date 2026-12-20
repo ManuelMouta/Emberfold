@@ -63,6 +63,31 @@ public sealed class GameSettings
     /// </summary>
     public HashSet<string> WonAchievements { get; } = [];
 
+    /// <summary>
+    /// The best legacy score (task 32.1) reached in a lost village, by difficulty and climate. In the player's
+    /// profile, never in a save, like the achievements.
+    /// </summary>
+    public Dictionary<string, int> BestScores { get; } = [];
+
+    public static string ScoreKey(string difficultyId, string climateId) => $"{difficultyId}.{climateId}";
+
+    /// <summary>The best score for a level and climate (0: none yet).</summary>
+    public int BestScore(string difficultyId, string climateId) => BestScores.GetValueOrDefault(ScoreKey(difficultyId, climateId));
+
+    /// <summary>Keeps the score when it beats the best; true when it did.</summary>
+    public bool RecordScore(string difficultyId, string climateId, int score)
+    {
+        string key = ScoreKey(difficultyId, climateId);
+        if (score <= BestScores.GetValueOrDefault(key))
+        {
+            return false;
+        }
+
+        BestScores[key] = score;
+        Save();
+        return true;
+    }
+
     /// <summary>Reads the settings file (missing or damaged: defaults) and applies it.</summary>
     public static void Load(Viewport viewport)
     {
@@ -85,6 +110,14 @@ public sealed class GameSettings
                 foreach (string id in file.GetSectionKeys("achievements"))
                 {
                     settings.WonAchievements.Add(id);
+                }
+            }
+
+            if (file.HasSection("scores"))
+            {
+                foreach (string key in file.GetSectionKeys("scores"))
+                {
+                    settings.BestScores[key] = Math.Max(0, (int)file.GetValue("scores", key, 0));
                 }
             }
 
@@ -133,6 +166,11 @@ public sealed class GameSettings
         foreach (string id in WonAchievements)
         {
             file.SetValue("achievements", id, true);
+        }
+
+        foreach ((string key, int score) in BestScores)
+        {
+            file.SetValue("scores", key, score);
         }
 
         file.Save(FilePath);

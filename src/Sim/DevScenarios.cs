@@ -461,6 +461,43 @@ public static class DevScenarios
         return placed;
     }
 
+    /// <summary>
+    /// Kills every villager of the starving kind, as a village lost in a hard winter would (task 32.1), and runs a
+    /// tick so that the end is noticed. For the interface tour and for photographs.
+    /// </summary>
+    public static void LoseVillage(Simulation simulation)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        Villagers.VillagerStore store = simulation.Villagers.Store;
+        for (int slot = 0; slot < store.Slots.HighWater; slot++)
+        {
+            if (store.Slots.IsAlive(slot))
+            {
+                simulation.Villagers.KillBy(slot, simulation.Clock.Tick, Villagers.DeathCause.Starvation);
+            }
+        }
+
+        simulation.Tick();
+    }
+
+    /// <summary>Wears a building down to <paramref name="percent"/> of its condition (task 32.6), for the interface tour and photographs.</summary>
+    public static void WearOut(Simulation simulation, int slot, int percent)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        simulation.Buildings.SetCondition(slot, percent * (Buildings.BuildingStore.FullCondition / 100));
+    }
+
+    /// <summary>
+    /// Announces that a household has left, as the monthly check would (task 32.4), for the interface
+    /// tour: the village is too small there for anyone to be allowed to go. Nobody is removed.
+    /// </summary>
+    public static void AnnounceDeparture(Simulation simulation, int slot, int people)
+    {
+        ArgumentNullException.ThrowIfNull(simulation);
+        Villagers.VillagerStore store = simulation.Villagers.Store;
+        simulation.Events.Add(new SimEvent(SimEventType.VillagerLeft, simulation.Clock.Tick, (store.FirstName[slot] << 16) | store.FamilyName[slot], people));
+    }
+
     private static int PlaceFinished(Simulation simulation, BuildingDef def)
     {
         // Buildings the player sizes by dragging (fields, pastures) have no size of their own.

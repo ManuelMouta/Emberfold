@@ -99,7 +99,8 @@ public class NomadTests
         simulation.Tick();
         Assert.Equal(0, simulation.Nomads.Waiting);
 
-        Assert.True(RunUntilNomads(simulation, config.EveryDaysMax + 5) >= 0);
+        // The wait is longer for a village that is not content (task 32.4): at most the sad end of the scale.
+        Assert.True(RunUntilNomads(simulation, (config.EveryDaysMax * simulation.Data.Config.Emigration.NomadsSadPercent / 100) + 5) >= 0);
         int people = simulation.Villagers.Store.Slots.Count;
         Assert.True(simulation.Nomads.Waiting <= Math.Max(2, people * config.SizeMaxPercent / 100 * config.AfterRefusalPercent / 100));
     }

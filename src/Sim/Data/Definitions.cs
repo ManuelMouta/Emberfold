@@ -280,6 +280,15 @@ public sealed record BuildingDef
     /// <summary>What the village needs before it can build this (task 21.4); none: from the start.</summary>
     public UnlockDef? Unlock { get; set; }
 
+    /// <summary>
+    /// How much of its condition the building loses in a year, in percent of a new one (task 32.6). 0:
+    /// it does not wear (fields, roads, stockpiles). A building that wears needs a <see cref="Repair"/>.
+    /// </summary>
+    public int WearPerYear { get; set; }
+
+    /// <summary>What a builder brings to put a worn building right again (task 32.6).</summary>
+    public RepairDef? Repair { get; set; }
+
     /// <summary>Most workers the building takes; it starts with all of them wanted.</summary>
     public int Workers { get; set; }
 
@@ -525,6 +534,45 @@ public sealed record ClimateDef
     public float WetSummerChance { get; set; } = 0.2f;
 }
 
+/// <summary>The material one repair of a building takes (task 32.6): carried to it by a builder.</summary>
+public sealed record RepairDef
+{
+    public required string Resource { get; init; }
+
+    public required int Amount { get; init; }
+
+    [JsonIgnore]
+    public int ResourceIndex { get; internal set; } = -1;
+}
+
+/// <summary>Wear, repair and collapse of buildings (task 32.6). See config.jsonc.</summary>
+public sealed record WearConfig
+{
+    /// <summary>Below this condition (percent) the effects begin: houses burn more, workplaces produce less.</summary>
+    public int PoorBelow { get; set; } = 60;
+
+    /// <summary>Extra fuel a house burns at condition 0, in percent; rises in a straight line from <see cref="PoorBelow"/>.</summary>
+    public int FuelExtraAtZero { get; set; } = 60;
+
+    /// <summary>The speed of the work in a workplace at condition 0, in percent of normal; falls in a straight line from <see cref="PoorBelow"/>.</summary>
+    public int WorkPercentAtZero { get; set; } = 50;
+
+    /// <summary>Builders go to repair a building below this condition (percent).</summary>
+    public int RepairBelow { get; set; } = 70;
+
+    /// <summary>A notice, once, when a building falls below this condition (percent).</summary>
+    public int WarnBelow { get; set; } = 40;
+
+    /// <summary>A building at or below this condition (percent) collapses into a ruin.</summary>
+    public int CollapseAt { get; set; } = 10;
+
+    /// <summary>Ticks of a builder's work on one repair.</summary>
+    public int RepairTicks { get; set; } = 300;
+
+    /// <summary>At most this many repairs are under way at once, so the builders are never all taken from the building sites.</summary>
+    public int MaxRepairs { get; set; } = 2;
+}
+
 /// <summary>
 /// When a building becomes available (task 21.4): enough people in the village, and
 /// some buildings finished. Once met, it stays available for the rest of the game.
@@ -601,6 +649,12 @@ public sealed record DifficultyDef
     /// (task 21.6): later on Easy, sooner on Hard (the other way round from the unlocks).
     /// </summary>
     public int DemandPercent { get; set; } = 100;
+
+    /// <summary>
+    /// How often a household that has been unhappy long enough packs up and leaves, in percent of the
+    /// base monthly chance (task 32.4): rarer on Easy, likelier on Hard.
+    /// </summary>
+    public int EmigrationPercent { get; set; } = 100;
 }
 
 public sealed record TimeConfig
@@ -1276,6 +1330,34 @@ public sealed record DiseaseDef
 
     /// <summary>How often this one is the illness that breaks out (a weight).</summary>
     public int Weight { get; set; } = 50;
+
+    /// <summary>
+    /// Spread by dirty water and dirty living (task 32.3): the chance to catch it follows the well
+    /// near the home and how full the house is (<see cref="SanitationConfig"/>).
+    /// </summary>
+    public bool Waterborne { get; set; }
+}
+
+/// <summary>
+/// How water and crowding change the chance to catch a waterborne illness (task 32.3), in percent of
+/// the usual chance. All of it is worked out from where the buildings are when someone is exposed.
+/// </summary>
+public sealed record SanitationConfig
+{
+    /// <summary>Home within reach of a well (the well's <c>happinessRadius</c>).</summary>
+    public int WellPercent { get; set; } = 70;
+
+    /// <summary>No well within reach, or no home at all.</summary>
+    public int NoWellPercent { get; set; } = 170;
+
+    /// <summary>An empty house; the factor rises in a straight line with the residents to the capacity.</summary>
+    public int SparePercent { get; set; } = 60;
+
+    /// <summary>A house full to its capacity, or no house at all.</summary>
+    public int CrowdedPercent { get; set; } = 140;
+
+    /// <summary>The house panel calls a home crowded from this share of its capacity, in percent.</summary>
+    public int CrowdedFrom { get; set; } = 90;
 }
 
 /// <summary>Illness (task 10.3). See config.jsonc.</summary>
@@ -1315,6 +1397,9 @@ public sealed record DiseaseConfig
 
     /// <summary>With a herb at the end of the illness, in percent again.</summary>
     public int HerbDeathPercent { get; set; } = 50;
+
+    /// <summary>Wells and crowding for the waterborne illnesses (task 32.3).</summary>
+    public SanitationConfig Sanitation { get; set; } = new();
 }
 
 /// <summary>A kind of merchant (task 11.2): what it sells and what it takes in payment.</summary>
@@ -1504,6 +1589,41 @@ public sealed record BlightConfig
 
     /// <summary>Share of the animals a sick pasture loses each day, in percent (at least one).</summary>
     public int SickLossPercent { get; set; } = 6;
+}
+
+/// <summary>People who leave a village they are unhappy in (task 32.4). See config.jsonc.</summary>
+public sealed record EmigrationConfig
+{
+    /// <summary>A grown-up whose happiness is below this counts the day as unhappy.</summary>
+    public int UnhappyBelow { get; set; } = 30;
+
+    /// <summary>Unhappy days in a row, roughly (see <see cref="RecoverPerDay"/>), before they may decide to go.</summary>
+    public int GraceDays { get; set; } = 60;
+
+    /// <summary>A day at or above the threshold takes this many days off the count.</summary>
+    public int RecoverPerDay { get; set; } = 2;
+
+    /// <summary>At the start of each month, the chance in percent that a household with someone past the grace leaves (scaled by the level).</summary>
+    public int MonthlyChancePercent { get; set; } = 25;
+
+    /// <summary>Emigration alone never takes the village below this many people...</summary>
+    public int MinPopulation { get; set; } = 12;
+
+    /// <summary>...nor below this share of the most people it has ever had, in percent.</summary>
+    public int MinPeakPercent { get; set; } = 75;
+
+    /// <summary>No more than this share of the village leaves in one month, in percent (the first household may always go).</summary>
+    public int MaxMonthlyPercent { get; set; } = 10;
+
+    /// <summary>The contentment from which nomads come most often, and the share of the usual wait then, in percent.</summary>
+    public int NomadsHappyAt { get; set; } = 85;
+
+    public int NomadsHappyPercent { get; set; } = 70;
+
+    /// <summary>The contentment at or below which nomads come least often, and the share of the usual wait then.</summary>
+    public int NomadsSadAt { get; set; } = 40;
+
+    public int NomadsSadPercent { get; set; } = 150;
 }
 
 /// <summary>Nomads (task 12.3). See config.jsonc.</summary>
@@ -1878,8 +1998,33 @@ public sealed record SkillTreeConfig
     public SkillNodeDef[] Nodes { get; set; } = [];
 }
 
+/// <summary>The legacy score shown when the village is lost (task 32.1). Our own formula.</summary>
+public sealed record LegacyConfig
+{
+    /// <summary>Points for each person in the village at its biggest.</summary>
+    public int PerPerson { get; set; } = 10;
+
+    /// <summary>Points for each full year survived.</summary>
+    public int PerYear { get; set; } = 25;
+
+    /// <summary>Points for each achievement won in this village.</summary>
+    public int PerAchievement { get; set; } = 150;
+
+    /// <summary>Stock value (the merchants' <c>tradeValue</c>, summed over the finished buildings) that earns one point.</summary>
+    public int StockValuePerPoint { get; set; } = 20;
+}
+
 public sealed record SimConfig
 {
+    /// <summary>The legacy score of a lost village (task 32.1).</summary>
+    public LegacyConfig Legacy { get; set; } = new();
+
+    /// <summary>Wear and repair of buildings (task 32.6).</summary>
+    public WearConfig Wear { get; set; } = new();
+
+    /// <summary>Unhappy households leaving, and nomads drawn by a content village (task 32.4).</summary>
+    public EmigrationConfig Emigration { get; set; } = new();
+
     /// <summary>The village's skill tree (task 21.8).</summary>
     public SkillTreeConfig SkillTree { get; set; } = new();
 

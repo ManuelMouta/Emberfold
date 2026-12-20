@@ -592,6 +592,21 @@ Goal: play on Linux x86_64 without changing anything on macOS or Windows.
 
 To be confirmed on other Linux machines: the list at the end of doc 14.
 
+### Phase 32: Engine depth (user request: "the engine is very basic")
+
+Goal: give the simulation the consequences it lacked: a village can be lost, bad living conditions make people ill and unhappy people leave, and buildings need looking after. One feature per decision (D75 to D78); the other ideas of the survey (second-level production chains, winter fodder, seasonal events, trade depth, control commands, skill-gated recipes) are not part of this phase.
+
+| # | Task | Verification |
+|---|---|---|
+| 32.1 | **S** Defeat: a village that had people and has none is lost (`VillageEnd`, `VillageEnded` event, save v38); legacy score from population, years, achievements and stock value, weights in `config.jsonc` | `VillageEndTests` (ends once, score adds up, save/load/replay, old save) · **done** (D75) |
+| 32.2 | **J** End screen with the cause and the legacy; best score per level and climate in the player's profile; play can continue watching | Interface tour shows the end screen in pt and en · **done** (D75) |
+| 32.3 | **S** Sanitation and crowding: waterborne diseases caught more where there is no well and in full houses, computed from positions (no new state) | `SanitationTests`; balance sweeps before and after · **done** (D76) |
+| 32.4 | **S** Emigration: villagers unhappy for long enough leave, with a floor against death spirals; contented villages draw more nomads (save v39) | `EmigrationTests`; balance sweeps · **done** (D77) |
+| 32.5 | **J** Notification of who leaves and why | Interface tour · **done** (D77) |
+| 32.6 | **S** Building wear and upkeep: a condition that decays, builders repair it with materials, poor condition costs fuel and output, neglected buildings fall into ruin (save v40) | `WearTests`; budgets; balance sweeps · **done** (D78) |
+| 32.7 | **J** Condition in the building panel and a warning icon and notice | Interface tour · **done** (D78) |
+
+
 ---
 
 ## Cross-cutting work (in all phases)

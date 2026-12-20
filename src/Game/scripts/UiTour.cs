@@ -117,6 +117,10 @@ public partial class UiTour : Node
                 throw new InvalidOperationException($"{_mouseFailures.Count} mouse checks failed.");
             }
 
+            await CheckWear(_app.Session!);
+            await CheckEmigrationNotice(_app.Session!);
+            await CheckEndScreen(_app.Session!);
+
             GD.Print("TOUR|ok");
         }
         catch (Exception e)
@@ -871,6 +875,61 @@ public partial class UiTour : Node
         await Frames(30);
         Expect(session.NeedIcons.Shown > 0, "and brings them back");
         GD.Print("TOUR|standstill|ok");
+    }
+
+    /// <summary>A worn house (task 32.6) says so in its panel and carries the repair icon over its roof.</summary>
+    private async Task CheckWear(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        int house = -1;
+        for (int b = 0; b < sim.Buildings.Slots.HighWater && house < 0; b++)
+        {
+            house = sim.Buildings.Slots.IsAlive(b) && sim.Buildings.IsComplete(b) && sim.Buildings.IsHouse(b) && sim.Buildings.DefOf(b).WearPerYear > 0 ? b : -1;
+        }
+
+        Expect(house >= 0, "the village has a house that can wear");
+        Sim.DevScenarios.WearOut(sim, house, 35);
+        await ShowBuildingPanel(session, house, "painel-casa-gasta", distance: 30f);
+        Expect(sim.Buildings.ConditionPercent(house) <= 35, "the house is worn");
+        session.Interaction.ClearSelection();
+        await Frames(20);
+        await Shot("casa-gasta-icone");
+        Sim.DevScenarios.WearOut(sim, house, 100);
+        GD.Print("TOUR|wear|ok");
+    }
+
+    /// <summary>A household leaving the village (task 32.4) is announced as a notice, alone or with the family.</summary>
+    private async Task CheckEmigrationNotice(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        int slot = Enumerable.Range(0, sim.Villagers.Store.Slots.HighWater).First(s => sim.Villagers.Store.Slots.IsAlive(s));
+        Sim.DevScenarios.AnnounceDeparture(sim, slot, 4);
+        await Frames(15);
+        await Shot("emigracao-aviso");
+        Sim.DevScenarios.AnnounceDeparture(sim, slot, 1);
+        await Frames(15);
+        GD.Print("TOUR|emigration|ok");
+    }
+
+    /// <summary>
+    /// The end of the game (task 32.1): when the last villager dies the game pauses on the end screen, which says
+    /// why and what the village leaves behind; the profile keeps the score; "keep watching" closes it.
+    /// </summary>
+    private async Task CheckEndScreen(GameSession session)
+    {
+        Sim.Simulation sim = session.Simulation;
+        Expect(!sim.End.Ended && !session.Hud.EndScreenOpen, "the village is alive and there is no end screen");
+        Sim.DevScenarios.LoseVillage(sim);
+        await Frames(20);
+        Expect(sim.End.Ended, "with nobody left the village is lost");
+        Expect(session.Hud.EndScreenOpen && session.Runner.Paused, "the end screen opens and the game pauses");
+        await Shot("fim-do-jogo");
+        Expect(GameSettings.Current.BestScore(sim.Params.DifficultyId, sim.Params.ClimateId) == sim.End.Legacy.Total, "the profile keeps the score");
+
+        await ClickText(UI.Texts.EndKeepWatching);
+        await Frames(5);
+        Expect(!session.Hud.EndScreenOpen, "keep watching closes the end screen");
+        GD.Print("TOUR|end|ok");
     }
 
     /// <summary>

@@ -57,6 +57,8 @@ public sealed class Simulation
         Villagers.SetDifficulty(data.Difficulty(parameters.DifficultyId));
         Construction = new ConstructionSystem(data, grid, Navigation, Buildings, Tasks, Villagers.Store, Events);
         Ruins = new Disasters.RuinsSystem(data, Buildings);
+        Wear = new Buildings.WearSystem(data, Buildings);
+        Villagers.Wear = Wear;
         Limits = new Buildings.ProductionLimits(data, Buildings);
         DifficultyDef level = data.Difficulty(parameters.DifficultyId);
         SkillTree = new Progress.SkillTree(data.Config.SkillTree, (level.Families * 2) + level.Children);
@@ -95,6 +97,8 @@ public sealed class Simulation
         Ecology.Tree = SkillTree;
         Trade.Tree = SkillTree;
         Villagers.Limits = Limits;
+        End = new Progress.VillageEnd(data.Config.Legacy);
+        Villagers.End = End;
         Villagers.Climate = Climate;
         Ecology.Occupancy = Buildings.Occupancy;
         Ecology.GatherMarks = Tasks;
@@ -147,11 +151,17 @@ public sealed class Simulation
 
     public Disasters.RuinsSystem Ruins { get; }
 
+    /// <summary>The wear of buildings (task 32.6); their condition is saved in <see cref="Buildings"/>.</summary>
+    public Buildings.WearSystem Wear { get; }
+
     /// <summary>The production limits the player set.</summary>
     public Buildings.ProductionLimits Limits { get; }
 
     /// <summary>The village's skill tree (task 21.8).</summary>
     public Progress.SkillTree SkillTree { get; }
+
+    /// <summary>Whether the village is lost, and what it leaves behind (task 32.1).</summary>
+    public Progress.VillageEnd End { get; }
 
     /// <summary>Which buildings the village can build (task 21.4).</summary>
     public Buildings.UnlockSystem Unlocks { get; }
@@ -342,6 +352,7 @@ public sealed class Simulation
             Fire.UpdateDay(Clock.Tick, Events);
             Tornado.UpdateDay(Clock.Tick, Events);
             Ruins.UpdateDay(Clock.Tick, Events, Construction);
+            Wear.UpdateDay(Clock.Tick, Events, Ruins, Construction);
             Unlocks.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
             SkillTree.UpdateDay(Villagers.Store.Slots.Count, Clock.Tick, Events);
         }
@@ -359,6 +370,11 @@ public sealed class Simulation
         start = SimTimings.Now();
         Villagers.Tick(Clock.Tick, Clock.IsStartOfDay, Climate.TemperatureC);
         Construction.Tick(Clock.Tick);
+        if (End.Check(this))
+        {
+            Events.Add(new SimEvent(SimEventType.VillageEnded, Clock.Tick, End.LastDeathCause, End.Legacy.Total));
+        }
+
         Timings.Record(SimSystem.Villagers, start);
 
         Timings.RecordTick(tickStart);
@@ -422,6 +438,7 @@ public sealed class Simulation
         Limits.AddTo(ref hasher);
         Unlocks.AddTo(ref hasher);
         SkillTree.AddTo(ref hasher);
+        End.AddTo(ref hasher);
 
         return hasher;
     }

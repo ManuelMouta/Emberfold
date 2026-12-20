@@ -164,7 +164,27 @@ public sealed class NomadSystem
     }
 
     private void ScheduleNext(long tick, int ticksPerDay) =>
-        _nextArrival = tick + ((long)_rng.NextInt(Config.EveryDaysMin, Config.EveryDaysMax + 1) * ticksPerDay);
+        _nextArrival = tick + ((long)_rng.NextInt(Config.EveryDaysMin, Config.EveryDaysMax + 1) * ticksPerDay * WaitPercent(_villagers.AverageHappiness()) / 100);
+
+    /// <summary>
+    /// How long the wait for the next group is, in percent of the usual (task 32.4): a content village
+    /// draws nomads sooner, a miserable one later. A straight line between the two ends in the data.
+    /// </summary>
+    internal int WaitPercent(int averageHappiness)
+    {
+        EmigrationConfig c = _data.Config.Emigration;
+        if (averageHappiness >= c.NomadsHappyAt)
+        {
+            return c.NomadsHappyPercent;
+        }
+
+        if (averageHappiness <= c.NomadsSadAt)
+        {
+            return c.NomadsSadPercent;
+        }
+
+        return c.NomadsSadPercent + ((c.NomadsHappyPercent - c.NomadsSadPercent) * (averageHappiness - c.NomadsSadAt) / (c.NomadsHappyAt - c.NomadsSadAt));
+    }
 
     /// <summary>Told how many people joined (the achievements count them).</summary>
     internal Action<int>? Joined { get; set; }

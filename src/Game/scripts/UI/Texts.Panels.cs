@@ -332,6 +332,10 @@ public static partial class Texts
 
     public static string HouseSupplies(int food, int firewood) => Lang.F("house.supplies", food, firewood);
 
+    public static string HouseWell(bool near) => Lang.T(near ? "house.wellNear" : "house.noWell");
+
+    public static string HouseCrowded => Lang.T("house.crowded");
+
     // Workplaces
     /// <summary>What a workplace makes, from what it needs, and how long one cycle of work takes.</summary>
     public static string Production(string outputs, string? inputs, string duration) =>
@@ -779,6 +783,10 @@ public static partial class Texts
 
     public static string NomadsArrived(int size) => Lang.F("event.nomadsArrived", size);
 
+    /// <summary>A household left the village unhappy (task 32.4); <paramref name="size"/> counts the one who decided.</summary>
+    public static string Emigrated(string name, int size) =>
+        size <= 1 ? Lang.F("event.leftAlone", name) : Lang.F("event.leftFamily", name, size - 1);
+
     public static string NomadsLeft(int size) => Lang.F("event.nomadsLeft", size);
 
     public static string NomadsJoined(int size) => Lang.F("event.nomadsJoined", size);
@@ -794,6 +802,19 @@ public static partial class Texts
     public static string HudDisasters(bool on) => Lang.T(on ? "hud.disastersOn" : "hud.disastersOff");
 
     public static string PanelBurning(int percent) => Lang.F("panel.burning", percent);
+
+    /// <summary>The condition of a building that wears (task 32.6) and what it means just now.</summary>
+    public static string PanelCondition(int percent, bool beingRepaired, bool poor, bool failing) =>
+        beingRepaired ? Lang.F("panel.conditionRepairing", percent)
+        : failing ? Lang.F("panel.conditionFailing", percent)
+        : poor ? Lang.F("panel.conditionPoor", percent)
+        : Lang.F("panel.condition", percent);
+
+    public static string BuildingWorn(string building) => Lang.F("event.buildingWorn", building);
+
+    public static string BuildingCollapsed(string building) => Lang.F("event.buildingCollapsed", building);
+
+    public static string BuildingRepaired(string building) => Lang.F("event.buildingRepaired", building);
 
     public static string PanelBlight => Lang.T("panel.blight");
 
